@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anueron: AI takes the call. You approve.</title>
+<meta name="description" content="A voice agent for small businesses. It answers and makes calls, notes what was said, and waits for a person to approve.">
+<meta name="theme-color" content="#A78BFA">
+<link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+  <header class="top" id="top">
+    <div class="nav wrap">
+    <a class="brand" href="#main" aria-label="Anueron home">
+      <svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 8v4M8 4v12M14 1v18M20 5v10M26 8v4"/></svg>Anueron
+    </a>
+    <nav aria-label="Main">
+      <a href="#jobs">Jobs</a><a href="#proof">Proof</a><a href="#day">Daily result</a><a href="#questions">Questions</a>
+    </nav>
+    <a class="btn small light" href="https://github.com/Prkhr01dev/anueron">GitHub</a>
+    </div>
+  </header>
+
+<div class="sky">
+  <div class="glow" aria-hidden="true"></div>
+
+  <main id="main">
+    <section class="hero wrap">
+      <h1>AI takes the call.<br>You approve.</h1>
+      <p class="lead">Anueron answers your business calls, notes what people need and gets it ready for you. Nothing changes until you say yes.</p>
+      <div class="cta">
+        <button class="btn dark" type="button" data-hear>Hear a sample call</button>
+        <a class="btn light" href="https://github.com/Prkhr01dev/anueron">See how it's built</a>
+      </div>
+      <p class="when">In development, 25 to 29 December</p>
+    </section>
+
+    <section class="stage wrap" id="demo" aria-label="Sample order call">
+      <article class="card call" id="call">
+        <header>
+          <h2 id="calltitle">Shop 04 is calling</h2>
+          <span class="tools"><span class="time" id="clock">00:00</span><button type="button" class="sound" id="sound" aria-pressed="false">Sound off</button><button type="button" class="sound" id="pause">Pause</button></span>
+        </header>
+        <div class="wave" aria-hidden="true" id="wave"></div>
+        <div class="room">
+          <ol class="talk" id="talk">
+            <li class="ai off"><b>Anueron</b><p lang="hi">नमस्ते, मैं AI सहायक हूँ। कॉल रिकॉर्ड हो रही है। क्या भेजना है?</p><small>Hello, I'm an AI assistant. This call is recorded. What should we send?</small></li>
+            <li class="shop off" data-proof><b>Shopkeeper</b><p lang="hi">दस पैकेट वॉशिंग पाउडर भेज दो।</p><small>Send 10 packets of washing powder.</small></li>
+            <li class="ai off" data-proof><b>Anueron</b><p lang="hi">एक किलो वाले दस पैकेट, सही है?</p><small>10 of the 1 kg packets, is that right?</small></li>
+            <li class="shop off" data-proof><b>Shopkeeper</b><p lang="hi">हाँ, सही है।</p><small>Yes, that's right.</small></li>
+          </ol>
+        </div>
+      </article>
+
+      <div class="side">
+        <article class="card order" id="order">
+          <header><h2>New order</h2><span class="tag none" id="state">No order yet</span></header>
+          <dl>
+            <div><dt>Washing powder, 1 kg</dt><dd><span class="qty" id="qty">–</span></dd></div>
+            <div><dt>Powder in stock</dt><dd id="stock">140</dd></div>
+          </dl>
+          <p class="hint" id="qtyhint">The order fills in from the call.</p>
+          <div class="acts">
+            <span class="btn dark" id="approve">Approve order</span>
+            <span class="btn quiet" id="decline">Decline</span>
+          </div>
+        </article>
+
+        <article class="card wa" id="wa">
+          <header><h2>WhatsApp</h2><span class="muted" id="wastate">Waiting</span></header>
+          <p class="empty muted" id="waempty">Messages go out after you approve.</p>
+          <ul class="chat">
+            <li class="off"><b>To Shop 04</b><p lang="hi" id="toshop"></p><span class="meta"><time></time><span class="ticks" aria-hidden="true"></span></span></li>
+            <li class="off"><b>To the owner</b><p id="toowner"></p><span class="meta"><time></time><span class="ticks" aria-hidden="true"></span></span></li>
+          </ul>
+        </article>
+      </div>
+      <p class="note">A sample that plays by itself. No real call is placed and no message is sent. The voice comes from your device, not Sarvam.</p>
+    </section>
+  </main>
+</div>
+
+<section class="block wrap" id="jobs">
+  <h2 class="h">One agent, many jobs</h2>
+  <p class="sub">Tell it the job in plain words. Check the plan it drafts, then put it to work.</p>
+  <div class="jobs">
+    <div class="tabs" role="tablist" aria-label="Jobs">
+      <button role="tab" id="t1" aria-controls="p1" aria-selected="true">Take orders</button>
+      <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Restock shops</button>
+      <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Collect feedback</button>
+    </div>
+    <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
+      <p class="ask">“Answer when shops call and take their order.”</p>
+      <dl><div><dt>Who starts</dt><dd>The shop calls you</dd></div><div><dt>It finds out</dt><dd>Product, quantity, date needed</dd></div><div><dt>It prepares</dt><dd>An order and a stock change</dd></div><div><dt>You decide</dt><dd>Approve, edit or decline</dd></div></dl>
+    </div>
+    <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+      <p class="ask">“Call my regular shops and ask what is running low.”</p>
+      <dl><div><dt>Who starts</dt><dd>Anueron calls shops that agreed</dd></div><div><dt>It finds out</dt><dd>Stock left, quantity to refill</dd></div><div><dt>It prepares</dt><dd>A repeat order for each shop</dd></div><div><dt>You decide</dt><dd>Approve, edit or decline</dd></div></dl>
+    </div>
+    <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+      <p class="ask">“Ask customers what they think of our washing powder.”</p>
+      <dl><div><dt>Who starts</dt><dd>Anueron calls customers who agreed</dd></div><div><dt>It finds out</dt><dd>Rating, complaints, suggestions</dd></div><div><dt>It prepares</dt><dd>Saved feedback and callback requests</dd></div><div><dt>You decide</dt><dd>Who to call back, what to fix</dd></div></dl>
+    </div>
+  </div>
+</section>
+
+<section class="proof" id="proof">
+  <div class="wrap split">
+    <div>
+      <h2 class="h">Hear it before you trust it</h2>
+      <p class="sub">Every verified detail links to the moment someone said it. If a detail is unclear, Anueron asks you to check. If nobody said it, the space stays empty.</p>
+    </div>
+    <ul class="states">
+      <li><span class="big">10</span><span>The words, the quantity and the product all match</span><span class="tag ok">Verified</span></li>
+      <li><span class="big">10 or 12</span><span>The caller changed their mind or the line was noisy</span><span class="tag rev">Needs review</span></li>
+      <li><span class="big">–</span><span>Nobody mentioned it on the call</span><span class="tag none">Not stated</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="block wrap" id="day">
+  <h2 class="h">End the day with an answer</h2>
+  <p class="sub">See how many calls were made, what people said and what still needs you.</p>
+  <div class="day card">
+    <header><h3>Today: product feedback</h3><span class="tag ok">Final</span></header>
+    <ul class="counts"><li><b>24</b>Calls made</li><li><b>18</b>Completed</li><li><b>2</b>Ended early</li><li><b>4</b>Not reached</li></ul>
+    <div class="found">
+      <div><p class="row"><span>Cleaning score</span><b>4.1 of 5</b></p><div class="bar" aria-hidden="true"><i></i></div><p class="muted">16 answers, 2 not stated</p></div>
+      <div><p class="row"><span>Top complaint</span><b>7 of 18</b></p><p class="q" lang="hi">“खुशबू थोड़ी तेज़ है।”</p><p class="muted">The fragrance is a bit strong.</p></div>
+    </div>
+    <p class="todo"><b>Needs you</b><span>2 customers asked for a callback</span></p>
+  </div>
+  <p class="note left">Sample data.</p>
+</section>
+
+<section class="block wrap" id="sarvam">
+  <h2 class="h">Built on Sarvam AI</h2>
+  <dl class="stack">
+    <div><dt>Voice Agents</dt><dd>Holds the conversation on the phone</dd></div>
+    <div><dt>Saaras v4</dt><dd>Writes down the original words with their timing</dd></div>
+    <div><dt>Sarvam 105B</dt><dd>Finds the details and answers business questions</dd></div>
+    <div><dt>Sarvam Prism</dt><dd>Checks whether the words support each detail</dd></div>
+  </dl>
+</section>
+
+<section class="block wrap split" id="questions">
+  <h2 class="h">Fair questions</h2>
+  <div class="faq">
+    <details open><summary>Can the AI change my stock by itself?</summary><p>No. It can only prepare a change. A person has to approve it before anything is saved.</p></details>
+    <details><summary>Will callers know they are talking to an AI?</summary><p>Yes. It says so at the start, along with the fact that the call is recorded.</p></details>
+    <details><summary>Which languages does it speak?</summary><p>We are testing Hindi, Hinglish and English first. We will add others once we have measured how well they work.</p></details>
+    <details><summary>Can I use it today?</summary><p>Not yet. We are building it from 25 to 29 December for the Sarvam Year-End Hackathon. You can follow the work on GitHub.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="finale">
+      <p class="end">Let the phone ring.</p>
+      <button class="btn light" type="button" data-hear>Hear a sample call</button>
+    </div>
+    <div class="cols">
+      <div><p class="brand">Anueron</p><p>A voice agent for small businesses. AI proposes, people approve.</p></div>
+      <nav aria-label="Page sections"><h2>Explore</h2><ul><li><a href="#jobs">Jobs</a></li><li><a href="#proof">Proof</a></li><li><a href="#day">Daily result</a></li><li><a href="#questions">Questions</a></li></ul></nav>
+      <nav aria-label="Project links"><h2>Project</h2><ul><li><a href="https://github.com/Prkhr01dev/anueron">GitHub</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/PRD.md">Product plan</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/ARCHITECTURE.md">Architecture</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/SECURITY.md">Security</a></li></ul></nav>
+    </div>
+    <p class="fine">An independent project for the Sarvam Year-End Hackathon. Not an official Sarvam product.</p>
+  </div>
+  <p class="giant" aria-hidden="true">Anueron</p>
+</footer>
+</body>
+</html>
