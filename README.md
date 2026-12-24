@@ -71,6 +71,14 @@ actions:
 
 The same approach could suit dealer surveys, delivery confirmation or service follow-ups. A job that needs a completely new kind of action still needs code, and we would rather say so.
 
+## The day, on one screen
+
+<p align="center">
+  <img src="docs/assets/daily-summary.svg" width="100%" alt="Today's product feedback: 24 calls made, 18 completed, 2 ended early, 4 not reached. Cleaning score 4.1 out of 5 from 16 answers. Top complaint: fragrance is too strong, 7 of 18. Two items wait for a decision. Sample data.">
+</p>
+
+Every call is saved and organised: who was called, what they said and what happened next. At the end of the day, the owner sees how many calls were made, **what the answer turned out to be**, and what still needs a decision. Click any figure to open the calls behind it, or download everything to Excel.
+
 ## Why you can trust it
 
 <p align="center">
@@ -165,7 +173,7 @@ The full rules are in [SECURITY.md](docs/SECURITY.md).
 | A call becomes an order proposal with playable evidence | 25 Dec | ⬜ Next |
 | Approval, stock and WhatsApp confirmation | 26 Dec | ⬜ Planned |
 | Restock and feedback playbooks, playbook builder | 27 Dec | ⬜ Planned |
-| Consultant, evaluation and public demo | 28 Dec | ⬜ Planned |
+| Daily summary, consultant, evaluation and public demo | 28 Dec | ⬜ Planned |
 | Demo video and submission | 29 Dec | ⬜ Planned |
 
 **Contributing now:** install [gitleaks](https://github.com/gitleaks/gitleaks), then run `make hooks`. Copy `.env.example` to `.env` for your own keys; Git ignores it. Setup steps, the live link and the demo video will be added as they become real.

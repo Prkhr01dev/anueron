@@ -98,6 +98,7 @@ Test behaviour where a mistake would hurt. There is no coverage target.
 | Verification | Wrong ID, altered quote, agent-only evidence, "haan" to a read-back, "10... no, 12", unknown product, missing unit |
 | Hindi numbers | `अठारह`, `18`, `१८`, `eighteen`, `साढ़े सात`, `डेढ़` |
 | Consultant | Digit outside a placeholder, unknown reference, `n < 5`, unanswerable question |
+| Daily summary | Counts add up; 11:59 PM and midnight IST; "So far" and "Final"; `n < 5`; matches the consultant |
 | Access | Every route against owner, manager, demo, voice agent and anonymous |
 | Export | Formula injection, Hindi text, links |
 

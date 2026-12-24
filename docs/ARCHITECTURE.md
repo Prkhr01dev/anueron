@@ -197,6 +197,22 @@ Metrics come from orders, stock and the numeric or choice fields of published pl
 
 Answers contain placeholders such as `{{r1.value}}`. The server rejects unknown references or digits outside placeholders, then fills in values. After one failed repair it shows the raw table. Limits: 6 tool calls and 30 seconds.
 
+### Daily summary
+
+`GET /summary` builds the owner's **Today** view from saved records. It uses the same metric code as the consultant, so the two can never show different figures.
+
+| Part | Source |
+|---|---|
+| Call counts | `calls`, grouped by state |
+| Findings | Numeric and choice fields: SQL over `verified` values, with sample size and excluded count |
+| Themes in open answers | `sarvam-105b` groups the replies and returns their IDs; **the server counts them** |
+| Waiting | Proposals not yet decided, values needing review, failed messages |
+
+- "Today" means the calendar day in IST. A call belongs to the day it started.
+- Call counts are mutually exclusive: completed, ended early, not reached, still processing. They always add up to the calls attempted.
+- While calls are processing, the summary is labelled **"So far"**. It becomes **"Final"** when none remain. A later correction updates it and shows the time.
+- Fewer than five answers are shown individually, without an average.
+
 ## 8. Data model
 
 ```mermaid
@@ -258,6 +274,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET /values/{id}/evidence` · `/clip` | Owner, manager, demo | Quote and short clip |
 | `GET /orders` · `/products` · `/results` | Owner, manager, demo | Lists |
 | `GET /results/export.xlsx` | Owner, manager, demo | Excel |
+| `GET /summary?date=&playbook=` | Owner, manager, demo | Daily counts, findings and open items |
 | `POST /consult` | Owner, demo (limited) | Ask the consultant |
 
 ## 10. Background jobs

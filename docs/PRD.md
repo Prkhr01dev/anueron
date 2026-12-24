@@ -63,6 +63,10 @@ A playbook defines:
 6. On approval, the order is created and stock is reserved **in one step**.
 7. The owner and shopkeeper receive WhatsApp confirmations.
 
+### At the end of the day
+
+The owner opens **Today** and sees, for example, that 24 feedback calls were made and 18 were completed. Below that is the result: the average cleaning score, the most common complaint and the quotes behind them. Anything still undecided is listed last. The same view works for every playbook, so a research job ends with an answer and not just a list of recordings.
+
 ## 6. Goals and non-goals
 
 **Goals**
@@ -100,7 +104,9 @@ P0 is required to submit. P1 starts only after every P0 passes.
 | FR-13 | P0 | Excel export | Results with status and evidence links, for any playbook. |
 | FR-14 | P0 | Public demo | Read-only, no login. Cannot place calls, approve or reveal phone numbers. |
 | FR-15 | P0 | Evaluation report | One command produces the accuracy tables in the README. |
+| FR-18 | P0 | Daily summary | For any day and playbook, shows calls attempted, connected, completed and not reached; the main findings with sample sizes and quotes; and what still needs a decision. Every count opens the calls behind it. Past days stay available. |
 | FR-16 | P1 | Visitor calls | Judges can call the order desk from the browser in a private sandbox with strict time and cost limits. |
+| FR-19 | P1 | Summary on WhatsApp | Owner receives the day's totals and a link at a chosen time, if opted in. |
 | FR-17 | P1 | Handover | Agent transfers a phone call to a person on request. |
 
 ## 8. Decision rules
@@ -159,12 +165,12 @@ About ₹300 remains for failed calls and retesting. WhatsApp is billed separate
 | 25 Dec | A browser call to the order desk becomes a proposal with playable evidence. **Start number KYC.** | FR-6, 8 on one call |
 | 26 Dec | Approval, orders, stock and WhatsApp. One real incoming call. | FR-9, 10, 11. **Phone decision, 6 PM** |
 | 27 Dec | Restock and feedback playbooks, builder, outgoing calls. First 10 test calls. | FR-1, 2, 5 |
-| 28 Dec | Consultant, export, 20 held-out calls, public deployment | FR-12 to 15. **Feature freeze, 10 PM** |
+| 28 Dec | Consultant, export, 20 held-out calls, public deployment | FR-12 to 15, FR-18. **Feature freeze, 10 PM** |
 | 29 Dec | README results, 90-second video, final checks | **Submit by 8 PM** |
 
 **Phone decision:** if KYC or a real call is not working by 6 PM on 26 Dec, stop working on it. All testing moves to browser calls and the README says so.
 
-**Cut order if late:** FR-17, FR-16, FR-13, then builder drafting (keep editable configuration). Never cut approval, evidence, consent or evaluation.
+**Cut order if late:** FR-19, FR-17, FR-16, FR-13, then builder drafting (keep editable configuration). Never cut approval, evidence, consent or evaluation.
 
 ## 13. Demo video, 90 seconds
 
