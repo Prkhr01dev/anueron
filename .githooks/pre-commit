@@ -1,0 +1,10 @@
+#!/bin/sh
+# Blocks secrets, .env files and recordings before they enter history.
+set -eu
+command -v gitleaks >/dev/null || { echo "Blocked: install gitleaks first (brew install gitleaks)."; exit 1; }
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env($|\.)|\.(pem|key|wav|mp3|m4a|ogg|dump)$' | grep -vE '(^|/)\.env\.example$' || true)
+if [ -n "$bad" ]; then
+  echo "Blocked: these files must not be committed:"; echo "$bad"; exit 1
+fi
+gitleaks git --pre-commit --staged --redact --no-banner --log-level warn . || {
+  echo "Blocked: possible secret found. Remove it. If it was real, revoke it now."; exit 1; }

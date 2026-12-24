@@ -2,191 +2,210 @@
 
 | | |
 |---|---|
-| Status | Draft for build, 24 Dec 2026 |
+| Status | Version 2, 24 Dec 2026. Replaces the single-purpose research tool in version 1. |
 | Event | Sarvam Year-End Hackathon, track: **Stop Procrastinating** ("an agent that gets everyday tasks done for you") |
 | Build window | 12 AM IST 25 Dec to 12 AM IST 30 Dec. **29 Dec is the last full day.** |
-| Related | [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Coding standards](CODING_STANDARDS.md) · [Working rules](../AGENTS.md) |
+| Related | [Market](MARKET.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Coding standards](CODING_STANDARDS.md) · [Working rules](../AGENTS.md) |
 
 ## 1. Summary
 
-Anueron calls the market for you. A solo founder states a goal. Voice agents phone the respondents in their own language, every answer lands in a spreadsheet, and an AI consultant answers questions about the results.
+Anueron is a voice agent that does a small business's phone work. It makes calls, answers calls, writes down what was said and prepares the next step. A manager approves it, and WhatsApp confirms it to everyone involved.
 
-**The promise: every number has a real voice behind it.** Click any value and hear the moment the respondent said it. If nobody said it, Anueron shows "not stated" and never guesses.
+**One engine, many jobs.** Each job is a *playbook*: a short configuration that says whom to talk to, what to find out, what the agent may propose and who must approve. A new job needs a new playbook, not new code.
+
+**The promise: AI proposes, people approve, and every detail has a voice behind it.** Click any quantity, rating or date and hear the person say it.
 
 ## 2. Problem
 
-A founder launching a namkeen brand needs to know what kirana shops stock, what margin they get and how long they get credit. That means calling dozens of shops, often in another language, taking notes and cleaning a sheet. One person keeps putting it off, then decides on instinct.
+In many small businesses, work arrives and leaves by phone. A supplier rings shops for repeat orders. Shops ring back while the supplier is driving. Orders end up in a notebook, stock is updated later, and "I said 10, not 12" has no answer. Feedback calls simply never happen.
 
-Existing options fail in specific ways:
+One person cannot be on every call. Hiring is expensive, and rigid software does not fit how each business works.
 
-| Option | Why it falls short |
-|---|---|
-| Call personally | Slow; notes are inconsistent and cannot be checked later |
-| Online form | Shopkeepers rarely fill in forms |
-| Research agency | Priced and paced for larger companies |
-| Ask a chatbot | Has no primary data and may invent a figure |
-
-These are our working assumptions, not survey findings.
+See [Market](MARKET.md) for evidence and its limits.
 
 ## 3. Users
 
-- **Founder (primary):** works alone, speaks Hindi or English, comfortable with Excel.
-- **Respondent:** a shopkeeper with about three minutes, speaking Hindi or Hinglish, possibly from a noisy shop.
-- **Judge:** opens the live link with no login and must understand the value within 60 seconds.
+| Role | Needs |
+|---|---|
+| **Owner** | Set up jobs, see results, get a WhatsApp message when something is confirmed |
+| **Manager** | Review proposed orders and stock changes quickly, with proof |
+| **Contact** (shop, dealer or customer) | Speak normally in their own language and get a clear confirmation |
+| **Judge** | Understand the value within 60 seconds, without logging in |
 
-## 4. Goals and non-goals
+## 4. Playbooks
+
+The demo business is a fictional **detergent maker** that supplies local shops. Three playbooks run on the same engine:
+
+| Playbook | Direction | What happens | Proposed action |
+|---|---|---|---|
+| **Order desk** | Shop calls in | Agent takes the order, checks the catalogue and reads it back | Create order, reserve stock |
+| **Restock calls** | Agent calls shops | Asks what is running low and takes a repeat order | Create order, reserve stock |
+| **Product feedback** | Agent calls customers | Asks about cleaning, fragrance, price and complaints | Log feedback, request a callback |
+
+A playbook defines:
+
+- **Goal and direction:** inbound, outbound or both
+- **Conversation:** opening line, questions, languages, when to hand over to a person
+- **Fields:** text, number, choice, date or line items, each with limits
+- **Allowed actions:** chosen from a fixed list
+- **Approval:** the role that must approve each action
+- **Messages:** who gets a WhatsApp message, and when
+
+**Adding a use case:** describe it in plain words, review the drafted playbook, test it in the browser, then publish. If it needs an action that is not on the list, that action requires code. We say so plainly instead of claiming the product can do anything.
+
+## 5. Main journey: a shop places an order
+
+1. A shopkeeper calls: *"दस पैकेट वॉशिंग पाउडर भेज दो।"*
+2. The agent says it is an AI and the call is recorded, matches the product, checks availability and reads the order back.
+3. It says a manager will confirm. It never promises delivery.
+4. The manager sees *Washing powder 1 kg × 10* and clicks `10` to hear the shopkeeper say it.
+5. The manager approves, edits or declines.
+6. On approval, the order is created and stock is reserved **in one step**.
+7. The owner and shopkeeper receive WhatsApp confirmations.
+
+## 6. Goals and non-goals
 
 **Goals**
-1. Go from a one-line goal to a verified dataset without manual note-taking.
-2. Make every reported value traceable to audio.
-3. Publish measured accuracy, including failures.
+1. Run three different jobs on one engine with no job-specific code in the core.
+2. Change no order or stock without a person's approval.
+3. Make every captured value traceable to audio.
+4. Publish measured accuracy, including failures.
 
 **Non-goals for this build**
-- Cold-calling strangers, sales calls or bulk campaigns
-- Multi-tenancy, billing, team accounts, mobile apps
-- A general survey builder: the engine is generic, but we demo and test one use case
-- Languages beyond Hindi and Hinglish as a *claimed* capability
-- Statistical claims about the real namkeen market (see section 9)
-
-## 5. Demo use case
-
-**Goal:** "Find out namkeen margins and demand from kirana shops in Indore."
-
-| Field key | Type | Question intent |
-|---|---|---|
-| `top_brand` | text | Best-selling namkeen brand |
-| `retailer_margin_pct` | number, % **of MRP** | Margin the shop earns |
-| `credit_days` | number, days | Credit period from the distributor |
-| `weekly_packets` | number, packets | Namkeen packets sold per week |
-| `top_complaint` | text | Biggest problem with current suppliers |
-| `would_stock_new` | enum: yes / no / maybe | Openness to a new brand |
-
-The agent must say "MRP par" when asking about margin. Margin on MRP and margin on purchase price are different numbers and must not be mixed.
-
-## 6. User journey
-
-1. Founder types the goal. Anueron drafts the fields and questions; the founder edits and approves them.
-2. Founder imports contacts, each with recorded consent.
-3. Anueron shows the call count, calling window and estimated cost. The founder presses **Start calls**.
-4. The agent says it is an AI, says the call is recorded, asks permission, then asks the questions.
-5. Rows fill in as calls finish. Each value is *verified*, *needs review* or *not stated*.
-6. Founder clicks `18%` and hears the shopkeeper say it.
-7. Founder asks "Which area should I start with?" The consultant answers with counts, quotes and sample size.
-8. Founder downloads the Excel file.
+- Payments, invoices, GST, delivery routing or a full inventory system
+- Approving by WhatsApp reply or by voice
+- Cold calling, promotional calling or bulk campaigns
+- Multiple businesses on one deployment
+- Healthcare, lending, debt collection or other regulated uses
+- Claimed support for languages beyond Hindi, Hinglish and English
 
 ## 7. Functional requirements
 
-P0 is required to submit. P1 only starts after every P0 passes.
+P0 is required to submit. P1 starts only after every P0 passes.
 
 | ID | P | Requirement | Acceptance criteria |
 |---|---|---|---|
-| FR-1 | P0 | Goal to study draft | Produces 3 to 8 typed fields with questions. Nothing is used until the founder approves. Approved fields are frozen for that study. |
-| FR-2 | P0 | Contact import | CSV with name, phone, area, language, consent. Invalid rows are listed with reasons. Rows without consent import but cannot be called. |
-| FR-3 | P0 | Launch gate | Shows eligible count, excluded count with reasons, and estimated cost. No call is placed without this explicit approval. |
-| FR-4 | P0 | Outbound call | Discloses AI and recording before the first question. A refusal ends the call politely. "Don't call again" adds the number to the suppression list. Target length is 3 minutes. |
-| FR-5 | P0 | Recording upload | A founder can upload a call recording, and it goes through the same pipeline as a live call. |
-| FR-6 | P0 | Timed transcript | Original-language transcript, split by speaker, with start and end times per utterance. |
-| FR-7 | P0 | Extraction and verification | Every field ends in exactly one status: `verified`, `needs_review`, `not_stated` or `refused`. A `verified` value always links to at least one utterance. |
-| FR-8 | P0 | Tap to verify | Clicking a value plays the matching clip and shows the quote. Playback starts within 1 second on the demo deployment. |
-| FR-9 | P0 | Excel export | Data sheet, evidence sheet and method sheet. Each value links to its evidence. Status is visible without relying on colour. |
-| FR-10 | P0 | Consultant | Figures come from database queries; quotes come from retrieval. Every claim cites its evidence and sample size. It declines when the data cannot answer. |
-| FR-11 | P0 | Public demo | Read-only study with no login. Cannot place calls, upload files or reveal phone numbers. |
-| FR-12 | P0 | Evaluation report | One command produces the accuracy tables published in the README. |
-| FR-13 | P1 | Review queue | Founder accepts, corrects or rejects `needs_review` values. The original is kept. |
-| FR-14 | P1 | Spoken answer | Consultant's answer read aloud in Hindi with Bulbul. |
+| FR-1 | P0 | Playbook engine | All three playbooks run from configuration. A test adds a fourth without changing application code. |
+| FR-2 | P0 | Playbook builder | Plain-language description becomes a valid draft. Only a person can publish. Published versions never change; edits create a new version. |
+| FR-3 | P0 | Contacts and catalogue | CSV import for contacts (with consent) and products (name, aliases, unit, stock). Invalid rows are listed with reasons. |
+| FR-4 | P0 | Incoming calls | Agent answers, discloses AI and recording, completes the playbook. Unknown callers are accepted and marked "new". |
+| FR-5 | P0 | Outgoing calls | Launch screen shows eligible contacts, exclusions and cost. No call without consent and explicit launch. Phone dialling also needs a confirmed telecom declaration; until then the playbook runs as a browser call. |
+| FR-6 | P0 | Browser calls | An authorised tester can talk to any playbook from the browser. The Sarvam key never reaches the browser. |
+| FR-7 | P0 | Live product lookup | During a call the agent can look up products and availability. This access is read-only. |
+| FR-8 | P0 | Evidence | Every captured value is `verified`, `needs_review`, `not_stated` or `refused`. Verified values link to the words and audio clip. |
+| FR-9 | P0 | Approval inbox | Shows each proposal with its values, clips, warnings and stock effect. Manager can approve, edit or decline with a reason. |
+| FR-10 | P0 | Orders and stock | Approval creates the order and stock movement together. Stock cannot go below zero. Approving twice has no extra effect. |
+| FR-11 | P0 | WhatsApp confirmation | Sent to the owner and the contact only after approval is saved. Shows sent, delivered or failed. Without WhatsApp credentials, a clearly marked preview appears instead. |
+| FR-12 | P0 | Business consultant | Answers questions across orders and feedback. Figures come from the database, quotes from calls, each with sample size. Declines when data is missing. |
+| FR-13 | P0 | Excel export | Results with status and evidence links, for any playbook. |
+| FR-14 | P0 | Public demo | Read-only, no login. Cannot place calls, approve or reveal phone numbers. |
+| FR-15 | P0 | Evaluation report | One command produces the accuracy tables in the README. |
+| FR-16 | P1 | Visitor calls | Judges can call the order desk from the browser in a private sandbox with strict time and cost limits. |
+| FR-17 | P1 | Handover | Agent transfers a phone call to a person on request. |
 
-## 8. Answer rules
+## 8. Decision rules
 
-1. An empty cell is acceptable. An invented value is a release blocker.
-2. Aggregates use `verified` answers only and show how many were excluded.
-3. Every aggregate shows `n`. Below `n = 5`, show the individual answers and no average.
-4. Vague answers ("15-20 ke beech") are stored as a range and marked `needs_review`, not silently averaged.
-5. Observations and recommendations are labelled separately.
+1. A blank is acceptable. An invented value is a release blocker.
+2. The agent may say "I've noted it" but never "it's confirmed".
+3. If a product, quantity or unit is unclear, the agent asks once. If still unclear, the line needs review.
+4. A proposal cannot be approved while any line needs review. The manager must fix or remove it.
+5. Two similar orders from one shop within 24 hours show a possible-duplicate warning.
+6. Edits keep the original value, the new value, and who changed it.
+7. The confirmation always shows the final approved quantities.
+8. Consultant averages need at least five answers. Below that, show the individual answers.
 
-## 9. Test data and honesty
+## 9. Testing honestly
 
-We will not cold-call shops. **10 to 15 people we know play shopkeepers**, with consent.
+We will not call strangers. **10 to 15 people we know** play shopkeepers and customers, with consent. Each follows a **persona card** with known facts, such as "10 packets of 1 kg, then change to 12". The card is the ground truth for measuring accuracy.
 
-Each call uses a **persona card** containing planted answers, for example "margin 18%, credit 7 days, do not reveal weekly sales". The card is the ground truth, so accuracy can be measured rather than claimed.
-
-Because respondents are role-playing, the results say nothing about the real market. The UI, Excel file, README and video must all carry the label **"Simulated respondents"**.
+Results show how well Anueron works. They say nothing about real demand for a product. The app, exports, README and video carry the label **"Simulated respondents"**.
 
 ## 10. Success metrics
 
-Targets, not results. The README reports whatever we actually measure.
+Targets, not results. The README will report what we measure.
 
 | Metric | Definition | Target |
 |---|---|---|
-| Field accuracy | Correct `verified` values ÷ all `verified` values | ≥ 95% |
-| Coverage | `verified` values ÷ values the respondent actually gave | ≥ 80% |
-| False values | Values filled where the respondent gave none | 0 |
-| Evidence accuracy | Clips that contain the claimed answer, checked by ear | ≥ 95% |
-| Consultant correctness | Correct on 20 fixed questions, including 5 unanswerable | ≥ 18 of 20 |
-| Processing time | Recording available to row complete, median | ≤ 2 min |
-| Cost | Total per completed call | Reported, no target |
+| Order line accuracy | Product, quantity and unit all correct ÷ verified lines | ≥ 95% |
+| Coverage | Verified values ÷ values the person actually gave | ≥ 80% |
+| False values | Values filled when none was given | 0 |
+| Evidence accuracy | Clips that contain the claimed value, checked by ear | ≥ 95% |
+| Unapproved changes | Orders or stock movements without an approval | 0 |
+| Consultant accuracy | Correct on 20 fixed questions, 5 of them unanswerable | ≥ 18 of 20 |
+| Processing time | Recording available to proposal ready, median | ≤ 2 min |
 
-Evaluation set: 30 calls. Ten may be used to tune prompts; **20 are held out** and only run for reported numbers.
+Evaluation set: 30 calls (12 order desk, 8 restock, 10 feedback). Ten may be used for tuning; **20 are held out**.
 
 ## 11. Budget
 
-The FAQ states 1,000 credits per participant. We **assume** 1 credit = ₹1; confirm in the dashboard. Prices below exclude GST.
+The FAQ states 1,000 credits per participant. We **assume** 1 credit = ₹1; confirm in the dashboard. Prices exclude GST.
 
 | Item | Basis | Estimate |
 |---|---|---|
 | Voice agent | 30 calls × 3 min × ₹3.50 | ₹315 |
-| Telephony | 90 min × ₹0.40 (₹0.20 per 30 s) | ₹36 |
+| Telephony, if all are phone calls | 90 min × ₹0.40 | ₹36 |
 | Number rental | 30 days | ₹59 |
 | Speech to text | 90 min × 2 channels × ₹0.49 | ₹88 |
 | LLM, decisions, embeddings | Allowance, to be measured | ₹50 |
-| **Total** | | **≈ ₹550** |
+| **Evaluation total** | | **≈ ₹550** |
+| Visitor calls (P1) | Hard cap | ₹150 |
 
-That leaves about ₹450 for failed calls and retesting. Voice minutes round up per call, so short test calls cost more than they appear to. The app stops placing calls at a configured spend cap.
+About ₹300 remains for failed calls and retesting. WhatsApp is billed separately by Meta; the demo uses its test number and verified recipients.
 
 ## 12. Plan
 
-Commit every day: the leaderboard awards points for each build day.
-
 | Day | Outcome | Gate |
 |---|---|---|
-| 25 Dec | Uploaded recording becomes one verified row with a playable clip. **One real outbound call attempted.** | FR-5, 6, 7, 8 on one file |
-| 26 Dec | Goal to study, contacts, launch gate, outbound calls, webhook | **Telephony decision, 6 PM** |
-| 27 Dec | Consultant and Excel export; first 10 calls | FR-9, 10 |
-| 28 Dec | Remaining 20 calls, evaluation, fixes, public deployment | FR-11, 12. **Feature freeze, 10 PM** |
-| 29 Dec | README, 90-second video, final checks | **Submit by 8 PM** |
+| 25 Dec | A browser call to the order desk becomes a proposal with playable evidence. **Start number KYC.** | FR-6, 8 on one call |
+| 26 Dec | Approval, orders, stock and WhatsApp. One real incoming call. | FR-9, 10, 11. **Phone decision, 6 PM** |
+| 27 Dec | Restock and feedback playbooks, builder, outgoing calls. First 10 test calls. | FR-1, 2, 5 |
+| 28 Dec | Consultant, export, 20 held-out calls, public deployment | FR-12 to 15. **Feature freeze, 10 PM** |
+| 29 Dec | README results, 90-second video, final checks | **Submit by 8 PM** |
 
-**Telephony decision:** if a real call has not completed by 6 PM on 26 Dec, stop working on it. Respondents record role-play calls, we use FR-5, and the README says so. The core promise still holds.
+**Phone decision:** if KYC or a real call is not working by 6 PM on 26 Dec, stop working on it. All testing moves to browser calls and the README says so.
 
-**Cut order if late:** FR-14, FR-13, study drafting (use a fixed template), live progress updates. Never cut evidence playback, evaluation or consent.
+**Cut order if late:** FR-17, FR-16, FR-13, then builder drafting (keep editable configuration). Never cut approval, evidence, consent or evaluation.
 
-## 13. Submission checklist
+## 13. Demo video, 90 seconds
 
-- [ ] Public repo with setup steps; no secrets, phone numbers or real recordings
+1. A shopkeeper calls and orders in Hindi (20 s)
+2. The proposal appears; click `10` and hear it (15 s)
+3. Approve; stock changes and two WhatsApp messages arrive (15 s)
+4. "Now make it collect feedback": switch playbook, same engine (20 s)
+5. Ask the consultant what customers complain about (10 s)
+6. Measured accuracy, including what failed (10 s)
+
+## 14. Submission checklist
+
+- [ ] Secret scan passes on the full history before the repo becomes public
+- [ ] No phone numbers or real recordings in the repo
 - [ ] Live link works in a private browser window
-- [ ] 90-second video: goal → calls → table → **click 18% and hear it** → consultant → accuracy numbers
-- [ ] "Simulated respondents" label is visible everywhere results appear
-- [ ] Leaderboard updates sent by 8 PM (reviews take about 3 hours and stop at midnight)
-- [ ] Social posts tag @SarvamAI and @SarvamForDevs with #SarvamYearEndHackathon
-- [ ] Product feedback form submitted
-- [ ] Final submission sent using the instructions shared on Discord
+- [ ] "Simulated respondents" label is visible wherever results appear
+- [ ] README has measured results, setup steps and the video
+- [ ] Leaderboard updates sent by 8 PM; reviews take about 3 hours and stop at midnight
+- [ ] Discord `#rules` checked, including any rule on AI tools
+- [ ] Product feedback form and final submission sent
 
-Leaderboard points are 10% of the final score and judges' review is 90%, so the demo takes priority over points.
-
-## 14. Risks
+## 15. Risks
 
 | Risk | Likelihood | Response |
 |---|---|---|
-| Telephony approval or setup takes too long | High | Test on day 1; 26 Dec cutoff; upload path |
-| Judges see market research as a weak fit for the track | Medium | Pitch it as "the calls you keep putting off", and lead the demo with the agent doing the work |
-| Poor transcription of phone audio | Medium | Test 11 kHz recordings on day 1; repeat numbers back during the call |
-| Credits run out | Medium | Spend cap; tune on uploads, not live calls |
-| Too few role-players | Medium | Two personas per person; schedule on 25 Dec |
+| Scope is too wide for five days | **High** | One journey first, fixed cut order, feature freeze |
+| Number KYC takes too long | High | Start on day 1; browser calls are the fallback |
+| Automated outbound calls need a telecom declaration | High | Inbound leads the demo; outbound runs in the browser until confirmed |
+| Similar products exist | High | Never claim to be first; show approval, evidence and flexibility |
+| "Works for everything" sounds vague to judges | High | Lead with one order from call to WhatsApp, then switch playbooks |
+| WhatsApp setup or template approval is delayed | Medium | Test number; marked preview |
+| Product names and units are misheard | Medium | Catalogue aliases, read-back, needs-review status |
+| Credits run out | Medium | Hard caps; tune on saved recordings |
 
-## 15. Open questions
+## 16. Open questions
 
-1. Does one hackathon credit equal ₹1, and do credits cover number rental?
-2. Can a hackathon account rent a number and call Indian mobiles without extra KYC?
-3. Does the "Stop Procrastinating" track accept a business task? Ask on Discord on day 1.
+1. Does one credit equal ₹1, and do credits cover number rental?
+2. How long does KYC take for an individual account?
+3. Is a number rented from Sarvam already declared for automated calls, or must we do it? Ask on Discord.
+4. Can WhatsApp templates be approved in time for the demo?
 
 ## Sources
 
-Checked 24 Dec 2026: [hackathon page](https://www.sarvam.ai/year-end-hackathon) · [FAQ](https://www.sarvam.ai/year-end-hackathon/faq) · [model pricing](https://docs.sarvam.ai/api/getting-started/pricing) · [voice agent pricing](https://docs.sarvam.ai/voice-agents/pricing)
+Checked 24 Dec 2026: [hackathon](https://www.sarvam.ai/year-end-hackathon) · [FAQ](https://www.sarvam.ai/year-end-hackathon/faq) · [inbound calls](https://docs.sarvam.ai/voice-agents/deploy/inbounds) · [number rental and KYC](https://docs.sarvam.ai/voice-agents/deploy/telephony/rent-from-sarvam) · [voice agent pricing](https://docs.sarvam.ai/voice-agents/pricing) · [model pricing](https://docs.sarvam.ai/api/getting-started/pricing)

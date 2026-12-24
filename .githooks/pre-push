@@ -1,0 +1,6 @@
+#!/bin/sh
+# Last check before anything reaches GitHub.
+set -eu
+command -v gitleaks >/dev/null || { echo "Blocked: install gitleaks first (brew install gitleaks)."; exit 1; }
+gitleaks git --redact --no-banner --log-level warn . || {
+  echo "Blocked: a secret is in the history. Revoke it, then clean the history."; exit 1; }

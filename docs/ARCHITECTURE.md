@@ -1,341 +1,348 @@
 # Anueron: Architecture
 
-Implements the [PRD](PRD.md). Controls are in [SECURITY.md](SECURITY.md). Sarvam facts were checked against its docs on 24 Dec 2026; anything unproven is listed in section 13.
+Implements the [PRD](PRD.md). Controls are in [SECURITY.md](SECURITY.md). Sarvam facts were checked against its docs on 24 Dec 2026; anything unproven is listed in section 14.
 
 ## 1. What drives the design
 
-1. **Traceability.** A value without evidence cannot be `verified`. The database enforces this, not a prompt.
-2. **Calls reach real people.** A duplicate call is worse than a missed one.
-3. **One developer, five days.** One codebase, one database, one server.
-4. **Telephony may not be ready.** Live calls and uploads share everything after the recording arrives.
+1. **Configuration over code.** The core knows about fields, proposals and approvals. It does not know about detergent.
+2. **AI proposes, people approve, code executes.** No model or voice agent can change an order or stock.
+3. **Traceability.** The database rejects a verified value without evidence.
+4. **Calls reach real people.** A duplicate call is worse than a missed one.
+5. **One developer, five days.** One codebase, one database, one server.
 
 ## 2. Overview
 
 ```mermaid
 flowchart LR
-  F[Founder / Judge] --> W[React app]
-  W --> A[FastAPI]
+  C[Shop, dealer or customer] <-->|phone or browser| VA[Sarvam Voice Agents]
+  VA -->|read-only lookup| A[FastAPI]
+  VA -->|call finished| A
+  U[Owner and manager] --> W[React app]
+  W --> A
   A --> DB[(PostgreSQL + pgvector)]
-  A --> FS[(Private audio volume)]
   J[Worker] --> DB
-  J --> FS
-  J -->|place call, fetch recording| VA[Sarvam Voice Agents]
-  VA -->|phone call| R[Respondent]
-  VA -->|webhook| A
-  J --> S[Saaras v4]
-  J --> L[Sarvam 105B]
-  J --> P[Sarvam Prism]
-  J --> E[EmbeddingGemma 2]
-  A --> L
-  A --> E
+  J -->|calls, recordings| VA
+  J -->|speech, reasoning, checks| M[Sarvam models]
+  A -->|consultant| M
+  J -->|approved only| WA[WhatsApp Cloud API]
+  WA --> U
+  WA --> C
 ```
 
-The API and the worker are two processes from the same image. FastAPI serves the built React app, so there is one origin and no CORS setup.
+The API and worker are two processes from one image. FastAPI also serves the built React app, so there is one origin.
 
 | Part | Choice | Reason |
 |---|---|---|
-| Backend | Python 3.12, FastAPI, Pydantic v2 | Official `sarvamai` SDK; typed boundaries |
-| Data | PostgreSQL 17 + pgvector, SQLAlchemy 2, Alembic | Records, queue and vectors in one place |
-| Frontend | React, TypeScript, Vite, TanStack Query | Static build, no second server |
-| Hosting | Docker Compose + Caddy on one VM | Automatic HTTPS for webhooks, simple rollback |
+| Backend | Python 3.12, FastAPI, Pydantic v2 | Official SDK; typed boundaries |
+| Data | PostgreSQL 17 + pgvector, SQLAlchemy 2, Alembic | Transactions, queue and vectors in one place |
+| Frontend | React, TypeScript, Vite, TanStack Query | Static build |
+| Hosting | Docker Compose + Caddy on one VM | HTTPS for webhooks, simple rollback |
 
-## 3. Sarvam products
+## 3. External services
 
-| Need | Product | Detail |
-|---|---|---|
-| Conversation | Voice Agents | `POST apps.sarvam.ai/api/outbounds/v1/orgs/{org}/workspaces/{ws}/outbounds` |
-| Recording | Voice Agents analytics | `GET .../api/analytics/v1/{org}/{ws}/{app}/recordings/{interaction_id}` |
-| Speech to text | `saaras:v4`, Batch API | Word timestamps; REST is limited to 30 s per file |
-| Drafting, extraction, consultant | `sarvam-105b` | JSON schema output and tool calling |
-| Evidence check | `sarvam-prism` | Yes/no with probability |
-| Retrieval | `embeddinggemma-2` | 768 dimensions, requires task prefixes |
+| Need | Service |
+|---|---|
+| Conversation | Sarvam Voice Agents: inbound deployment, instant outbound, browser SDK |
+| Transcript | `saaras:v4` Batch API with word timestamps |
+| Drafting, extraction, consultant | `sarvam-105b` with JSON schema and tools |
+| Evidence check | `sarvam-prism`, a yes/no answer with probability |
+| Quote search | `embeddinggemma-2`, 768 dimensions |
+| Confirmation | WhatsApp Cloud API, called by our worker |
 
-Two auth headers are in play: `api-subscription-key` for `api.sarvam.ai`, and `X-API-Key` for `apps.sarvam.ai`.
+`api.sarvam.ai` uses the `api-subscription-key` header; `apps.sarvam.ai` uses `X-API-Key`.
 
-**The voice agent** is built once in the dashboard. It is generic: study questions, respondent name and area are passed as `agent_variables`, so a new study needs no new agent. Its version is pinned in config.
+## 4. Playbooks
 
-## 4. Pipeline
+A playbook is data, validated by a strict schema. Example, shortened:
+
+```yaml
+key: order-desk
+direction: inbound
+goal: Take a repeat order from a shop
+languages: [hi-IN, en-IN]
+fields:
+  - key: items
+    type: line_items
+    ask: What would you like to order, and how many?
+    required: true
+  - key: needed_by
+    type: date
+    ask: When do you need it?
+actions:
+  - use: create_order
+    from: items
+    approve: manager
+notify:
+  - on: order.approved
+    to: [owner, contact]
+    template: order_confirmed
+```
+
+- **Field types:** `text`, `number`, `choice`, `date`, `line_items`.
+- **Actions** come from a registry in code. Each has an input schema, a preview and an executor. Version 1 has `create_order`, `adjust_stock`, `log_feedback` and `request_callback`.
+- **Approval:** `create_order` and `adjust_stock` always need approval. A playbook cannot switch this off; validation rejects it. Logging feedback changes nothing outside the call record, so it needs none.
+- **Versions:** publishing freezes a version. Each call stores the version it used, so old results stay explainable.
+- **No code:** playbooks cannot contain expressions, templates that execute, URLs or credentials.
+
+**Drafting:** `sarvam-105b` turns a description into this schema. Invalid drafts return clear errors. Only an owner can publish.
+
+**One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
+
+## 5. Call pipeline
 
 ```mermaid
 sequenceDiagram
-  participant W as Worker
-  participant VA as Voice Agents
+  participant C as Contact
+  participant VA as Voice Agent
   participant API as FastAPI
-  participant M as Sarvam models
-  W->>W: Check consent, suppression, hours, budget
-  W->>VA: Place call (call_id + nonce in metadata)
-  VA-->>API: Webhook: attempt finished
-  API->>API: Check nonce, enqueue, return 200
-  W->>VA: Fetch stereo recording
-  W->>M: Transcribe each channel
-  W->>M: Extract fields with utterance IDs
-  W->>W: Rule checks
-  W->>M: Prism check
-  W->>W: Save answers + evidence, embed exchanges
+  participant W as Worker
+  participant M as Manager
+  C->>VA: Speaks
+  VA->>API: Look up product (read-only)
+  VA-->>API: Call finished
+  API->>W: Queue job
+  W->>VA: Fetch recording
+  W->>W: Transcribe, extract, verify
+  W->>API: Save proposal
+  M->>API: Listen, then approve
+  API->>API: Order + stock + messages, one transaction
+  W->>C: WhatsApp confirmation
 ```
 
-### 4.1 Call states
+### 5.1 Three ways in, one pipeline
+
+| Source | Start | Identifying the call |
+|---|---|---|
+| Inbound phone | Caller dials our number | Signed deployment webhook with `interaction_id` |
+| Outbound phone | Worker, after the call gate | `call_id` and random nonce in webhook metadata |
+| Browser | Signed-in tester | Session created by our server |
+
+After the recording arrives, all three follow the same path.
+
+### 5.2 Outbound calls
+
+The worker checks the gate just before dialling: launched run, consent, suppression, telecom declaration, hours, attempts, budget, kill switch. It commits the `dialing` state **before** sending the request.
+
+**The request is never retried automatically.** After a timeout we cannot know whether the phone rang, so the call becomes `dial_unknown` until a webhook or the reconciler resolves it.
+
+### 5.3 Browser calls
+
+Sarvam's web SDK accepts a `baseUrl` and an empty `apiKey`, so our server can act as a proxy and add the key. The proxy allows only the paths the SDK needs, for one configured agent, with a signed-in session, a time limit and a spend cap.
+
+### 5.4 Live lookup
+
+The agent has one tool: `POST /api/v1/voice/products/lookup`. It uses its own bearer token, stored in Sarvam's Secrets, and returns matching names, units and whether stock is available. It cannot see customers or prices we have not approved for sharing, and cannot write. It answers within 1 second or the agent says the manager will check.
+
+### 5.5 Webhooks
+
+- **Inbound:** use a stored webhook configuration, so deliveries carry an HMAC signature. We verify it over the raw body.
+- **Outbound:** instant calls accept only a URL and metadata, with no documented signature. We verify our per-call nonce.
+- In both cases the payload is a **hint**. We fetch the recording from Sarvam with our own key.
+- Events are stored under a unique key, so repeats are harmless. A reconciler finds calls whose webhook never arrived.
+
+### 5.6 Transcript and evidence
+
+Phone recordings are stereo: the contact on the left, the agent on the right. We split the channels and transcribe each with word timestamps, which separates speakers without guessing. Words are grouped into utterances with IDs such as `u14`.
+
+Extraction returns values with utterance IDs and quotes. Each value then passes three checks:
+
+| Check | Method |
+|---|---|
+| 1. Evidence exists | IDs belong to this call, include the contact's words, and the quote matches |
+| 2. Value fits | Type, unit and range are valid; the number appears in that exchange, as digits or words; the product matches one catalogue item |
+| 3. Reply supports it | Prism probability is at or above the threshold (starts at 0.80, set on tuning calls only) |
+
+Any failure means `needs_review`. For line items, every line is checked separately.
+
+**Corrections matter.** In "10 packets... no, make it 12", the last confirmed value wins and both utterances are kept as evidence. The agent's read-back plus the contact's "yes" is the strongest evidence.
+
+## 6. Proposals, approval and stock
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued
-  queued --> blocked: gate failed
-  queued --> dialing
-  dialing --> dial_unknown: timeout, outcome unclear
-  dialing --> not_connected: busy, no answer, failed
-  dialing --> recording_pending: connected
-  dial_unknown --> recording_pending: reconciled
-  dial_unknown --> not_connected: reconciled
-  [*] --> recording_pending: upload
-  recording_pending --> transcribing
-  transcribing --> extracting
-  extracting --> verifying
-  verifying --> done
-  recording_pending --> failed
-  transcribing --> failed
-  extracting --> failed
-  verifying --> failed
+  [*] --> needs_review: some value is unclear
+  [*] --> ready: all values verified
+  needs_review --> ready: manager fixes or removes it
+  ready --> approved: manager approves
+  ready --> declined
+  needs_review --> declined
+  approved --> [*]
+  declined --> [*]
 ```
 
-Transitions happen in one function that updates `WHERE id = :id AND state = :expected`. Zero rows updated means another worker already moved it.
+Approval runs in **one database transaction**:
 
-### 4.2 Placing a call
+1. Lock the proposal and check that it is `ready` and its version matches what the manager saw.
+2. Lock the products in ID order, which avoids deadlocks.
+3. Check availability. If stock is short, stop and show the manager.
+4. Create the order, stock movements, approval record and queued WhatsApp messages.
+5. Commit.
 
-1. Lock the call row and run the gate: approved study, consent, not suppressed, inside calling hours, under attempt limit, under spend cap, kill switch off.
-2. Set `dialing` and **commit before** the HTTP request.
-3. Send the request with `call_id` and a random nonce in `webhook_config.metadata`.
-4. Save the returned `attempt_id`.
+So there is never an order without its stock movement, or a confirmation for something that was not saved. Approving twice returns the first result.
 
-**Never retry this request automatically.** After a timeout we cannot know whether the phone rang, so the call becomes `dial_unknown` and waits for the webhook or reconciler. Only a definite rejection (4xx) is treated as "not placed".
+**Stock is a ledger.** Each change is a new row in `stock_movements`; nothing is overwritten. Corrections are new movements. `products.available` is a running total with a database rule that keeps it at or above zero.
 
-### 4.3 Webhook
+**WhatsApp messages** are sent by the worker after commit. The Cloud API has no general idempotency guarantee we rely on, so an unclear timeout is marked `unknown` for a person to check, not resent. Messages use fixed templates filled with approved data. No model writes them.
 
-The documented signature applies to saved campaign webhooks. Instant outbound accepts only a URL and metadata, and its docs describe no signature. So:
-
-- Sarvam echoes our metadata; we compare the nonce in constant time against a stored hash.
-- The payload is a **hint**. We use it to identify the call and interaction, then fetch the recording with our own API key.
-- Handling is idempotent: the event is stored with a unique key, a job is enqueued, and we return 200.
-- Webhook transcripts contain only `en_text`, an English translation. They are never used as evidence.
-
-A reconciler runs every 5 minutes and queries the analytics API for calls stuck in `dialing` or `dial_unknown` for over 10 minutes.
-
-### 4.4 Audio and transcript
-
-Recordings are stereo: **respondent on the left, agent on the right**. This gives exact speaker separation without diarization.
-
-1. Validate the WAV, store it, split the channels using Python and NumPy. No FFmpeg required.
-2. Send both mono files in one Batch job with `timestamp_granularity=word`.
-3. Group words into utterances, splitting on pauses longer than 0.8 s.
-4. Merge both speakers by start time and assign IDs: `u1`, `u2`, and so on.
-
-Mono uploads use Batch diarization instead. The founder confirms which speaker is the respondent, because guessing wrong would attribute the agent's words to the respondent.
-
-### 4.5 Extraction and verification
-
-Input: approved fields plus the transcript with utterance IDs. Output, by strict JSON schema:
-
-```json
-{
-  "field_key": "retailer_margin_pct",
-  "status": "answered",
-  "value_number": 18,
-  "utterance_ids": ["u14"],
-  "quote": "हमको अठारह परसेंट मिलता है"
-}
-```
-
-`status` is `answered`, `not_stated`, `refused` or `unclear`. An `answered` value then passes three checks:
-
-| Check | Method | On failure |
-|---|---|---|
-| 1. Evidence exists | IDs belong to this call and include a respondent utterance; quote matches the text after normalisation | `needs_review` |
-| 2. Value is plausible | Type, unit and range; the number appears in the cited exchange as digits or Hindi/English words | `needs_review` |
-| 3. Evidence supports value | Prism: "Does the respondent state that {field} is {value}?" at or above the threshold | `needs_review` |
-
-Check 2 covers the **exchange**, meaning the agent's question plus the reply. When the agent asks "18 percent, sahi hai?" and the respondent says "haan", the number is only in the question.
-
-The Prism threshold starts at 0.80 and is set using the 10 tuning calls, never the held-out set.
-
-## 5. Consultant
+## 7. Business consultant
 
 **Figures come from SQL. Quotes come from retrieval. The model never writes a number.**
 
-Averages cannot come from RAG, because it sees only the passages it retrieved. The model gets two read-only tools:
-
-| Tool | Parameters | Returns |
+| Tool | Input | Returns |
 |---|---|---|
-| `query_metric` | field, aggregate, optional group and filters | Value, `n`, excluded count, answer IDs |
-| `search_quotes` | text, optional area and field | Up to 8 exchanges with utterance IDs |
+| `query_metric` | Metric, aggregate, optional group and filters, from fixed lists | Value, sample size, excluded count, source IDs |
+| `search_quotes` | Text and optional filters | Up to 8 exchanges with utterance IDs |
 
-`query_metric` accepts enumerated options only: count, mean, median, min, max, share. The server compiles these into parameterised SQL. **The model never writes SQL**, which removes a class of injection and wrong-query bugs.
+Metrics come from orders, stock and the numeric or choice fields of published playbooks, so a new playbook becomes queryable without code. The server builds parameterised SQL.
 
-Answers use placeholders:
+Answers contain placeholders such as `{{r1.value}}`. The server rejects unknown references or digits outside placeholders, then fills in values. After one failed repair it shows the raw table. Limits: 6 tool calls and 30 seconds.
 
-```json
-{
-  "claims": [
-    {
-      "kind": "observation",
-      "text": "The median margin is {{r1.value}}% across {{r1.n}} shops.",
-      "evidence": ["r1"]
-    }
-  ]
-}
-```
-
-The server rejects unknown references and any digit typed outside a placeholder, then fills in values. After one failed repair attempt, the user sees the raw results table instead of prose. Spelled-out numbers are not fully caught by this check, so the evaluation set tests for them.
-
-Limits: 6 tool calls, 30 seconds and one repair per question.
-
-**Retrieval:** each exchange is one chunk, embedded as `title: none | text: ...`; queries use `task: search result | query: ...`. At roughly 1,000 chunks, an exact vector scan is enough, so there is no approximate index.
-
-## 6. Data model
+## 8. Data model
 
 ```mermaid
 erDiagram
-  STUDY ||--o{ STUDY_FIELD : defines
-  STUDY ||--o{ CONTACT : targets
-  CONTACT ||--o{ CONSENT : gives
-  CONTACT ||--o{ CALL : receives
+  PLAYBOOK ||--o{ PLAYBOOK_VERSION : has
+  PLAYBOOK_VERSION ||--o{ CALL : guides
+  CONTACT ||--o{ CALL : takes_part_in
   CALL ||--o{ UTTERANCE : contains
-  CALL ||--o{ ANSWER : yields
-  STUDY_FIELD ||--o{ ANSWER : types
-  ANSWER ||--o{ ANSWER_EVIDENCE : cites
-  UTTERANCE ||--o{ ANSWER_EVIDENCE : supports
-  CALL ||--o{ EXCHANGE : indexed_as
+  CALL ||--o{ FIELD_VALUE : yields
+  FIELD_VALUE }o--o{ UTTERANCE : evidenced_by
+  CALL ||--o{ PROPOSAL : creates
+  PROPOSAL ||--o| APPROVAL : decided_by
+  APPROVAL ||--o| ORDER : creates
+  ORDER ||--|{ ORDER_LINE : has
+  APPROVAL ||--o{ STOCK_MOVEMENT : causes
+  PRODUCT ||--o{ STOCK_MOVEMENT : changes
+  APPROVAL ||--o{ NOTIFICATION : sends
 ```
 
-| Table | Key columns and constraints |
+| Table | Key columns and rules |
 |---|---|
-| `studies` | goal, status, `is_public_demo`, `is_simulated`, approved_at |
-| `study_fields` | key, type, unit, question, min/max, enum options; unique (study, key) |
-| `contacts` | name, area, language, `phone_encrypted`, `phone_hash`; unique (study, phone_hash) |
-| `consents` | contact, purposes, method, granted_at, withdrawn_at |
-| `suppressions` | `phone_hash` primary key, reason; applies to all studies |
-| `calls` | source, state, attempt_id, interaction_id, nonce_hash, audio_path, cost_paise |
-| `utterances` | call, seq, speaker, text, start_ms, end_ms; unique (call, seq) |
-| `answers` | call, field, status, value_number, value_text, value_min, value_max, prism_score, model, prompt_version; unique (call, field) |
-| `answer_evidence` | answer, utterance; composite primary key |
-| `exchanges` | call, first and last seq, text, `embedding vector(768)` |
-| `jobs` | kind, dedupe_key, status, run_after, attempts, locked_until; unique (kind, dedupe_key) |
-| `webhook_events` | dedupe_key unique, received_at, processed_at |
-| `usage_events` | product, model, units, cost_paise, latency_ms, request_id |
+| `playbook_versions` | playbook, version, `spec` JSON, published_at; immutable once published |
+| `contacts` | kind, name, language, `phone_encrypted`, `phone_hash` unique |
+| `consents`, `suppressions` | purpose, method, time; suppression applies to every playbook |
+| `runs` | outbound batch, playbook version, launched_by |
+| `calls` | direction, source, state, playbook version, interaction_id unique, cost_paise |
+| `utterances` | call, seq, speaker, text, start_ms, end_ms |
+| `field_values` | call, field key, item index, status, typed value, prism_score, model, prompt_version |
+| `value_evidence` | field value, utterance |
+| `products` | name, aliases, unit, `available` with `CHECK (available >= 0)` |
+| `proposals` | call, action, payload, version, status, warnings |
+| `approvals` | proposal unique, decision, user, original and final payload, reason |
+| `orders`, `order_lines` | approval unique; product, quantity, unit |
+| `stock_movements` | product, change, reason, approval; append-only |
+| `notifications` | approval, recipient, template, status; unique (approval, recipient, template) |
+| `exchanges` | question and reply, `embedding vector(768)` |
+| `jobs`, `webhook_events`, `usage_events`, `audit_events` | Operations |
 
-Conventions: UUIDv7 keys, `timestamptz` in UTC, money in integer paise, audio offsets in integer milliseconds.
+`orders`, and any stock movement caused by a call, require an `approval_id`. This makes "no change without approval" a foreign key, not a convention. Opening stock from a CSV import is recorded separately with the importing user.
 
-**Evidence rule in the database:** a deferred constraint trigger rejects a commit where a `verified` answer has no respondent utterance in `answer_evidence`.
+Conventions: UUIDv7 keys, UTC timestamps, money in paise, audio offsets in milliseconds, whole-number quantities in the product's base unit.
 
-## 7. API
+## 9. API
 
-All routes are under `/api/v1`. Errors use one shape: `{"error": {"code", "message", "request_id"}}`.
+All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "request_id"}}`.
 
 | Method and path | Access | Purpose |
 |---|---|---|
-| `POST /session` | Public, rate limited | Founder login |
-| `POST /studies` · `PATCH /studies/{id}` | Founder | Draft and edit |
-| `POST /studies/{id}/approve` | Founder | Freeze fields |
-| `POST /studies/{id}/contacts` | Founder | Import CSV |
-| `GET /studies/{id}/launch-preview` | Founder | Counts, exclusions, cost |
-| `POST /studies/{id}/launch` | Founder | Requires the preview token |
-| `POST /studies/{id}/recordings` | Founder | Upload audio |
-| `GET /studies/{id}/results` | Founder, demo | Table rows |
-| `GET /answers/{id}/evidence` · `/clip` | Founder, demo | Quote and short audio clip |
-| `GET /studies/{id}/export.xlsx` | Founder, demo | Excel file |
-| `POST /studies/{id}/consult` | Founder, demo (limited) | Ask the consultant |
-| `POST /webhooks/sarvam/call-finished` | Nonce | Attempt result |
-| `GET /healthz` | Public | Liveness and database check |
+| `POST /session` | Public, limited | Login |
+| `POST /playbooks/draft` | Owner | Description to draft |
+| `POST /playbooks/{id}/publish` | Owner | Freeze a version |
+| `POST /contacts/import` · `/products/import` | Owner | CSV |
+| `GET /runs/preview` · `POST /runs` | Owner | Review, then launch outbound calls |
+| `POST /browser-calls` · `/sarvam-proxy/*` | Owner, manager | Test in the browser |
+| `POST /voice/products/lookup` · `/voice/on-start` | Voice agent token | Read-only call context |
+| `POST /webhooks/sarvam/*` · `/webhooks/whatsapp` | Signature or nonce | Events |
+| `GET /proposals` | Manager, demo | Inbox |
+| `POST /proposals/{id}/approve` · `/decline` | Manager | Needs the version seen |
+| `GET /values/{id}/evidence` · `/clip` | Owner, manager, demo | Quote and short clip |
+| `GET /orders` · `/products` · `/results` | Owner, manager, demo | Lists |
+| `GET /results/export.xlsx` | Owner, manager, demo | Excel |
+| `POST /consult` | Owner, demo (limited) | Ask the consultant |
 
-The launch preview token binds the study version, contact list and cost. If any of them changes, the founder must review again. The UI polls results every 3 seconds, so no WebSocket is needed.
+## 10. Background jobs
 
-## 8. Background jobs
+Jobs live in PostgreSQL, claimed with `FOR UPDATE SKIP LOCKED` and a lease. A job is created in the same transaction as the change that needs it.
 
-Jobs live in PostgreSQL and are claimed with `FOR UPDATE SKIP LOCKED` and a lease. Creating a job in the same transaction as the state change means neither can be lost without the other.
+| Job | Retries |
+|---|---|
+| `place_call` | **0** |
+| `fetch_recording` | 6; the recording may arrive after the webhook |
+| `transcribe`, `extract`, `verify`, `embed` | 4; each replaces its earlier output |
+| `send_whatsapp` | 4, only after a definite temporary rejection |
+| `reconcile_calls`, `purge_expired` | Scheduled |
 
-| Job | Retries | Notes |
-|---|---|---|
-| `place_call` | **0** | Max 4 concurrent, the pay-as-you-go limit |
-| `fetch_recording` | 6 | A recording may lag the webhook, so 404 is retried |
-| `transcribe` | 4 | Stores the job ID so a restart resumes polling |
-| `extract`, `verify`, `embed` | 4 | Replace previous output in one transaction |
-| `reconcile_calls`, `purge_expired` | Scheduled | |
-
-## 9. Failure handling
+## 11. Failure handling
 
 | Failure | Behaviour |
 |---|---|
-| 429, 500, 502, 503 | Backoff with jitter from 1 s, max 60 s; honour `Retry-After` |
-| 400, 403, 422 | No retry; mark failed with a readable reason |
-| 402, credits exhausted | Pause all paid jobs and show a banner |
-| Output cut off (`finish_reason=length`) | Treat as failure; retry once with a higher limit, never parse partial JSON |
+| Sarvam 429, 500, 502, 503 | Backoff with jitter, 1 s to 60 s; honour `Retry-After` |
+| Sarvam 402 | Pause paid jobs and show a banner; retrying will not help |
+| Truncated model output | Failure; retry once with a higher limit |
 | Prism unavailable | Values stay `needs_review`; the check is never skipped |
-| Webhook lost | Reconciler recovers it |
-| Worker dies | Lease expires and another run picks up the job |
+| Lookup tool fails mid-call | Agent notes the request and says the manager will check |
+| Stock changed since the call | Approval stops and shows current availability |
+| WhatsApp fails | Order stays valid; failure is visible in the inbox |
+| Webhook lost, worker dies | Reconciler, or lease expiry, recovers the work |
 
-`max_tokens` is always set explicitly: the 2,048 default includes reasoning tokens and can truncate extraction.
+## 12. Observability and evaluation
 
-## 10. Observability
+Logs carry request, call and job IDs, never phone numbers or transcripts. `usage_events` records the cost and latency of each paid request. `audit_events` records who published, launched, approved, edited or declined.
 
-JSON logs carry `request_id`, `call_id` and `job_id`, never phone numbers or transcripts. `usage_events` records cost, latency and Sarvam's request ID for each paid request. A founder-only status page shows calls by state, failed jobs, oldest queued job, and spend against the cap.
+`make eval` compares results with persona cards and writes `eval/report.md`: PRD metrics per playbook, every error, model and prompt versions, and commit hash. Held-out calls are fixed in a committed file before tuning.
 
-## 11. Evaluation
-
-`make eval` compares results with persona cards and writes `eval/report.md`: metrics from PRD section 10, a per-field breakdown, every error, model IDs, prompt versions and commit hash.
-
-- Persona cards live in `eval/personas/` with fictional names and no phone numbers.
-- Tuning and held-out call IDs are fixed in a committed file before tuning starts.
-- Model responses are cached by input hash, so report changes cost nothing.
-
-## 12. Decisions
+## 13. Decisions
 
 | # | Decision | Rejected | Reason and cost |
 |---|---|---|---|
-| 1 | Modular monolith | Microservices | One developer; module boundaries keep later splits possible |
-| 2 | PostgreSQL queue | Redis, Celery | Atomic with state changes; would need revisiting at high volume |
-| 3 | pgvector | Separate vector database | About 1,000 vectors |
-| 4 | Typed metric tool | Free-form text-to-SQL | Safer and testable; answers fewer kinds of question |
-| 5 | Re-transcribe the recording | Webhook or analytics transcript | Need original words with timestamps; costs about ₹1 per call-minute for both channels |
-| 6 | Own extraction step | Agent output variables | Output variables are string or enum and carry no evidence |
-| 7 | Instant outbound API | Campaigns | Per-call gate and correlation; we give up built-in retries and signed webhooks |
-| 8 | Python | Java | Official SDK and AI tooling |
+| 1 | Playbooks as validated data | Generated code or a workflow engine | Safe and testable; new action types still need code |
+| 2 | Approval enforced by foreign keys | Approval as a UI step | Cannot be bypassed by a bug elsewhere |
+| 3 | Proposal built after the call | Agent writes orders live | A mishearing never becomes an order; confirmation comes minutes later |
+| 4 | Stock ledger | Editable stock number | Full history; slightly more work to read |
+| 5 | One generic voice agent | One agent per playbook | New jobs without dashboard work; instructions must stay compact |
+| 6 | Transcribe recordings ourselves | Webhook transcript | We need original words with timing; about ₹1 per call-minute |
+| 7 | Server proxy for browser calls | Key in the browser | A key in a public page will be stolen |
+| 8 | WhatsApp for messages only | Approval by reply | Clear identity and audit trail |
+| 9 | Modular monolith on PostgreSQL | Microservices, Redis, vector database | Fits the team size and data volume |
 
-**Beyond the hackathon:** signed campaign webhooks, object storage, tenant isolation with row-level security, and a telemarketing compliance review would come first.
+**After the hackathon:** separate businesses with row-level security, accounting and stock-system connectors, object storage, and a full calling-compliance review.
 
-## 13. Unproven: test on day 1
+## 14. Unproven: test on day 1
 
 | # | Question | If it fails |
 |---|---|---|
-| 1 | Can our account call an Indian mobile? | Upload path (PRD section 12) |
-| 2 | Does Batch STT handle the 11.025 kHz recordings well? | Resample to 16 kHz and compare |
-| 3 | Are word timestamps accurate enough for clips? | Widen clip padding from 1 s to 2 s |
-| 4 | Does metadata come back unchanged in the webhook? | Match on `attempt_id`; keep fetching from the API |
-| 5 | Does `sarvam-105b` follow strict schemas and placeholders reliably? | Simplify the schema; one field per request |
-| 6 | How are spoken Hindi numbers written in `transcribe` mode? | Extend the number normaliser |
+| 1 | Does the browser SDK work through our proxy, including its WebSocket? | Use the Python SDK on the server and stream audio ourselves |
+| 2 | Are browser calls recorded in stereo and available through the API? | Capture both sides in our own session |
+| 3 | Can agent variables carry a full playbook reliably? | One agent per playbook |
+| 4 | Can an `on_start` hook set the inbound playbook before the greeting? | One inbound agent, order desk only |
+| 5 | How long does number KYC take? | Browser calls only |
+| 6 | Are timestamps accurate on 11 kHz phone audio? | Resample; widen clips to 2 s each side |
+| 7 | Does `sarvam-105b` handle corrections and Hindi numbers? | Rely on the agent's read-back; extend number rules |
 
-## 14. Repository layout
+## 15. Repository layout
 
 ```text
 backend/
   app/
-    api/          routes, auth, request and response models
-    studies/      goal, fields, contacts, consent
-    calls/        gate, dialing, webhook, reconciliation
-    evidence/     audio, transcript, extraction, verification
-    consultant/   tools, retrieval, answer rendering
-    export/       Excel
-    sarvam/       the only code that calls Sarvam
-    jobs/         queue and worker
-    core/         config, database, logging, errors
-  prompts/        versioned prompt files
-  migrations/
-  tests/
-frontend/src/     features/, components/, api/
-eval/             personas/, splits.json, report.md
-deploy/           compose file, Caddyfile
-docs/
+    api/            routes, auth, request and response models
+    playbooks/      schema, drafting, publishing, versions
+    calls/          inbound, outbound gate, browser proxy, webhooks
+    evidence/       audio, transcript, extraction, verification
+    actions/        registry, proposals, approval
+    commerce/       products, stock ledger, orders
+    notifications/  WhatsApp templates and delivery
+    consultant/     metric and quote tools, answer rendering
+    sarvam/         the only code that calls Sarvam
+    jobs/  core/
+  prompts/  migrations/  tests/
+playbooks/          order-desk, restock-calls, product-feedback
+frontend/src/       features/, components/, api/
+eval/               personas/, splits.json, report.md
+deploy/  docs/
 ```
 
-Modules call each other through their `service.py`. `sarvam/` and `core/` import no feature module.
+`playbooks`, `evidence` and `actions` never import `commerce`. Actions register themselves at startup, which keeps the core free of business specifics.
 
 ## Sources
 
-[Instant outbound](https://docs.sarvam.ai/api-reference/instant-outbound/create) · [its webhook](https://docs.sarvam.ai/api-reference/instant-outbound/webhook-payload) · [recordings API](https://docs.sarvam.ai/api-reference/analytics/recordings) · [stereo recordings](https://docs.sarvam.ai/voice-agents/monitor/call-recordings) · [Batch STT](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/batch-api) · [Chat](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) · [Decisions](https://docs.sarvam.ai/api/token-factory/decisions-api) · [Embeddings](https://docs.sarvam.ai/api/token-factory/embeddings-api) · [errors](https://docs.sarvam.ai/api/getting-started/errors-troubleshooting)
+[Inbound calls](https://docs.sarvam.ai/voice-agents/deploy/inbounds) · [inbound webhook](https://docs.sarvam.ai/api-reference/deployments/webhooks/webhook-payload) · [instant outbound](https://docs.sarvam.ai/api-reference/instant-outbound/create) · [API tools](https://docs.sarvam.ai/voice-agents/build/tools/https-tool) · [browser SDK and proxy](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) · [recordings](https://docs.sarvam.ai/voice-agents/monitor/call-recordings) · [Batch speech to text](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/batch-api) · [Prism](https://docs.sarvam.ai/api/token-factory/decisions-api) · [embeddings](https://docs.sarvam.ai/api/token-factory/embeddings-api)

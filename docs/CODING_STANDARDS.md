@@ -14,6 +14,7 @@ Tools enforce what they can. Review covers the rest. Security rules live in [SEC
 - Python 3.12, managed with `uv`. `ruff` formats and lints; `mypy --strict` checks `app/`.
 - Type every function. Avoid `Any`; where a library forces it, convert to a typed model at once.
 - Use Pydantic at boundaries (HTTP, webhooks, model output, config) and frozen dataclasses inside.
+- Keep business words such as "order" out of `playbooks`, `evidence` and `actions`. If the core needs an `if playbook == ...`, the design is wrong.
 - Use `StrEnum` for states and statuses, never bare strings.
 - Use `async` for I/O. Move CPU work, such as audio splitting, to a thread.
 - Every network call has an explicit timeout.
@@ -29,9 +30,9 @@ async def verify_answer(candidate: Candidate, exchange: Exchange) -> Verdict:
     ...
 
 # Bad: hides failure and invents a default
-def get_margin(data):
+def get_quantity(data):
     try:
-        return float(data["margin"])
+        return float(data["quantity"])
     except:
         return 0
 ```
@@ -50,7 +51,7 @@ def get_margin(data):
 
 - Change the schema only through Alembic migrations. Never edit one that has been deployed.
 - Enforce invariants with `NOT NULL`, `CHECK`, `UNIQUE` and foreign keys.
-- Units belong in names: `start_ms`, `cost_paise`, `retailer_margin_pct`.
+- Units belong in names: `start_ms`, `cost_paise`, `credit_days`.
 - Store UTC; convert to IST only for display and calling hours.
 - Avoid N+1 queries. Add an index when a real query needs it.
 
@@ -90,18 +91,21 @@ Test behaviour where a mistake would hurt. There is no coverage target.
 |---|---|
 | Call gate | No consent, withdrawn, suppressed, 6:59 PM and 7:00 PM, cap reached, kill switch |
 | Dialing | Timeout becomes `dial_unknown`; no second request |
+| Playbooks | All three run; a fourth from a test file; removing approval is rejected; published versions cannot change |
+| Approval | Double click, stale version, two managers at once, last item in stock, crash before commit |
+| WhatsApp | Nothing sent before approval; unclear timeout is not resent; missing credentials show a preview |
 | Webhook | Forged nonce, duplicate, arrives before `attempt_id` is saved |
-| Verification | Wrong ID, altered quote, agent-only evidence, "haan" to a number, ranges |
+| Verification | Wrong ID, altered quote, agent-only evidence, "haan" to a read-back, "10... no, 12", unknown product, missing unit |
 | Hindi numbers | `अठारह`, `18`, `१८`, `eighteen`, `साढ़े सात`, `डेढ़` |
 | Consultant | Digit outside a placeholder, unknown reference, `n < 5`, unanswerable question |
-| Access | Every route against founder, demo and anonymous |
+| Access | Every route against owner, manager, demo, voice agent and anonymous |
 | Export | Formula injection, Hindi text, links |
 
 - Use `pytest` with a real PostgreSQL container. Do not mock the database.
 - Fake Sarvam at the client interface, using recorded and scrubbed response shapes.
 - CI never calls a paid API or places a call. Live checks run by hand with `make smoke-live`.
 - Every bug fix adds a test that fails without it.
-- One Playwright test covers the demo path: open, click a value, hear the clip, ask a question.
+- One Playwright test covers the demo path: open a proposal, hear a clip, approve it, see stock change.
 
 ## 9. Dependencies
 

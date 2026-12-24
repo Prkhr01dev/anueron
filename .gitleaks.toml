@@ -1,0 +1,29 @@
+title = "Anueron secret rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "sarvam-key"
+description = "Possible Sarvam API key"
+regex = '''\bsk_[A-Za-z0-9]{6,}_[A-Za-z0-9]{16,}\b'''
+keywords = ["sk_"]
+
+[[rules]]
+id = "sarvam-webhook-secret"
+description = "Possible Sarvam webhook signing secret"
+regex = '''\bwhsec_[A-Za-z0-9+/=_-]{16,}'''
+keywords = ["whsec_"]
+
+[[rules]]
+id = "whatsapp-token"
+description = "Possible Meta access token"
+regex = '''\bEAA[A-Za-z0-9]{40,}'''
+keywords = ["eaa"]
+
+[[rules]]
+id = "filled-project-secret"
+description = "A project secret has a value"
+regex = '''(?i)\b(?:SARVAM_(?:AGENTS_)?API_KEY|SARVAM_WEBHOOK_SECRET|VOICE_TOOL_TOKEN|WHATSAPP_ACCESS_TOKEN|WHATSAPP_APP_SECRET|SESSION_SECRET|PHONE_ENCRYPTION_KEY|PHONE_HASH_KEY)["']?[ \t]*[:=][ \t]*["']?([A-Za-z0-9_+/=-]{12,})'''
+secretGroup = 1
+keywords = ["sarvam_", "voice_tool_token", "whatsapp_", "session_secret", "phone_"]
