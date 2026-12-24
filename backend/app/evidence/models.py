@@ -1,0 +1,68 @@
+from enum import StrEnum
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db import Base, Entity, enum_type
+
+
+class ValueStatus(StrEnum):
+    VERIFIED = "verified"
+    NEEDS_REVIEW = "needs_review"
+    NOT_STATED = "not_stated"
+    REFUSED = "refused"
+
+
+class FieldValue(Entity, Base):
+    """Written as needs_review with its evidence; the verification step then sets verified."""
+
+    __tablename__ = "field_values"
+    __table_args__ = (
+        UniqueConstraint("call_id", "field_key", "item_index"),
+        UniqueConstraint("id", "call_id"),
+        # Together with the CHECK below: verified means a value_evidence row exists.
+        ForeignKeyConstraint(
+            ["id", "confirmed_by_utterance_id"],
+            ["value_evidence.field_value_id", "value_evidence.utterance_id"],
+            use_alter=True,
+        ),
+        CheckConstraint(
+            "status <> 'verified' OR (value IS NOT NULL AND confirmed_by_utterance_id IS NOT NULL)",
+            name="verified_has_evidence",
+        ),
+        CheckConstraint(
+            "status NOT IN ('not_stated', 'refused') OR value IS NULL", name="blank_has_no_value"
+        ),
+        CheckConstraint("item_index >= 0", name="item_index_not_negative"),
+        CheckConstraint("prism_score BETWEEN 0 AND 1", name="prism_score_is_probability"),
+    )
+
+    call_id: Mapped[UUID] = mapped_column(ForeignKey("calls.id"))
+    field_key: Mapped[str]
+    item_index: Mapped[int] = mapped_column(default=0)
+    status: Mapped[ValueStatus] = mapped_column(enum_type(ValueStatus))
+    value: Mapped[object | None] = mapped_column(JSONB(none_as_null=True))
+    confirmed_by_utterance_id: Mapped[UUID | None]
+    prism_score: Mapped[float | None]
+    model: Mapped[str]
+    prompt_version: Mapped[str]
+
+
+class ValueEvidence(Base):
+    """Both foreign keys share `call_id`, so evidence cannot come from another call."""
+
+    __tablename__ = "value_evidence"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["field_value_id", "call_id"],
+            ["field_values.id", "field_values.call_id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(["utterance_id", "call_id"], ["utterances.id", "utterances.call_id"]),
+    )
+
+    field_value_id: Mapped[UUID] = mapped_column(primary_key=True)
+    utterance_id: Mapped[UUID] = mapped_column(primary_key=True, index=True)
+    call_id: Mapped[UUID]

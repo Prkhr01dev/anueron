@@ -1,0 +1,146 @@
+"""What approving an order or a stock change does. Runs inside the approval's transaction."""
+
+from typing import Annotated, Protocol
+from uuid import UUID
+
+from pydantic import AfterValidator, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.actions.models import Proposal
+from app.actions.registry import Effect, Preview
+from app.commerce import repository
+from app.commerce.models import Order, OrderLine, Product, StockMovement, StockReason
+from app.commerce.schemas import MAX_QUANTITY
+from app.core.errors import Conflict, InvalidInput
+from app.core.ids import new_id
+from app.core.schemas import Schema
+from app.core.transactions import add_first
+
+
+class _ForProduct(Protocol):
+    @property
+    def product_id(self) -> UUID: ...
+
+
+def _one_line_per_product[T: _ForProduct](items: list[T]) -> list[T]:
+    if len({item.product_id for item in items}) != len(items):
+        raise ValueError("each product may appear only once")
+    return items
+
+
+def _not_zero(change: int) -> int:
+    if change == 0:
+        raise ValueError("must not be zero")
+    return change
+
+
+class OrderItem(Schema):
+    product_id: UUID
+    quantity: Annotated[int, Field(ge=1, le=MAX_QUANTITY)]
+
+
+class StockChange(Schema):
+    product_id: UUID
+    change: Annotated[int, Field(ge=-MAX_QUANTITY, le=MAX_QUANTITY), AfterValidator(_not_zero)]
+
+
+class CreateOrderInput(Schema):
+    items: Annotated[
+        list[OrderItem], Field(min_length=1, max_length=50), AfterValidator(_one_line_per_product)
+    ]
+
+    @property
+    def changes(self) -> dict[UUID, int]:
+        return {item.product_id: -item.quantity for item in self.items}
+
+
+class AdjustStockInput(Schema):
+    items: Annotated[
+        list[StockChange], Field(min_length=1, max_length=50), AfterValidator(_one_line_per_product)
+    ]
+
+    @property
+    def changes(self) -> dict[UUID, int]:
+        return {item.product_id: item.change for item in self.items}
+
+
+async def preview_order(
+    session: AsyncSession, proposal: Proposal, order: CreateOrderInput
+) -> Preview:
+    preview = await _preview(session, order.changes)
+    if await repository.has_similar_proposal(session, proposal, order.changes):
+        warning = "Possible duplicate: this contact has a similar order within 24 hours."
+        return Preview(effects=preview.effects, warnings=[*preview.warnings, warning])
+    return preview
+
+
+async def preview_adjustment(
+    session: AsyncSession, _: Proposal, adjustment: AdjustStockInput
+) -> Preview:
+    return await _preview(session, adjustment.changes)
+
+
+async def create_order(session: AsyncSession, approval_id: UUID, data: CreateOrderInput) -> None:
+    products = await _move_stock(session, approval_id, data.changes, StockReason.ORDER)
+    order = Order(id=new_id(), approval_id=approval_id)
+    lines = [
+        OrderLine(
+            order_id=order.id,
+            product_id=item.product_id,
+            quantity=item.quantity,
+            unit=products[item.product_id].unit,
+        )
+        for item in data.items
+    ]
+    await add_first(session, order)
+    session.add_all(lines)
+
+
+async def adjust_stock(session: AsyncSession, approval_id: UUID, data: AdjustStockInput) -> None:
+    await _move_stock(session, approval_id, data.changes, StockReason.ADJUSTMENT)
+
+
+async def _preview(session: AsyncSession, changes: dict[UUID, int]) -> Preview:
+    products = await _products(session, changes)
+    return Preview(
+        effects=[
+            Effect(
+                label=product.name,
+                unit=product.unit,
+                before=product.available,
+                after=product.available + changes[product.id],
+            )
+            for product in products.values()
+        ],
+        warnings=_shortages(products, changes),
+    )
+
+
+async def _move_stock(
+    session: AsyncSession, approval_id: UUID, changes: dict[UUID, int], reason: StockReason
+) -> dict[UUID, Product]:
+    products = await _products(session, changes, lock=True)
+    if shortages := _shortages(products, changes):
+        raise Conflict(" ".join(shortages))
+    session.add_all(
+        StockMovement(product_id=product_id, change=change, reason=reason, approval_id=approval_id)
+        for product_id, change in changes.items()
+    )
+    return products
+
+
+async def _products(
+    session: AsyncSession, changes: dict[UUID, int], *, lock: bool = False
+) -> dict[UUID, Product]:
+    products = await repository.products_by_id(session, changes, lock=lock)
+    if len(products) != len(changes):
+        raise InvalidInput("items: a product is not in the catalogue")
+    return products
+
+
+def _shortages(products: dict[UUID, Product], changes: dict[UUID, int]) -> list[str]:
+    return [
+        f"{product.name}: only {product.available} {product.unit} available."
+        for product in products.values()
+        if product.available + changes[product.id] < 0
+    ]

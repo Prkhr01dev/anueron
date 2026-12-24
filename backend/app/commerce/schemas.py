@@ -1,0 +1,75 @@
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import BeforeValidator, Field, StringConstraints
+
+from app.commerce.models import StockReason
+from app.core.csv_import import SheetText
+from app.core.schemas import Schema, UtcDatetime
+from app.core.text import OneLine
+
+MAX_QUANTITY = 1_000_000
+
+
+def _split_aliases(cell: object) -> list[str]:
+    return [alias for alias in str(cell).split(";") if alias.strip()]
+
+
+class ProductRow(Schema):
+    name: SheetText
+    aliases: Annotated[list[SheetText], Field(max_length=20), BeforeValidator(_split_aliases)] = (
+        Field(default_factory=list)
+    )
+    unit: SheetText
+    stock: Annotated[int, Field(ge=0, le=MAX_QUANTITY)]
+
+
+class ProductDetail(Schema):
+    id: UUID
+    name: str
+    aliases: list[str]
+    unit: str
+    available: int
+
+
+class MovementDetail(Schema):
+    id: UUID
+    change: int
+    reason: StockReason
+    approval_id: UUID | None
+    created_at: UtcDatetime
+
+
+class OrderLineDetail(Schema):
+    product_id: UUID
+    product_name: str
+    quantity: int
+    unit: str
+
+
+class OrderDetail(Schema):
+    id: UUID
+    proposal_id: UUID
+    contact_name: str | None
+    created_at: UtcDatetime
+    lines: list[OrderLineDetail]
+
+
+SpokenName = Annotated[OneLine, StringConstraints(max_length=200)]
+
+
+class LookupRequest(Schema):
+    names: Annotated[list[SpokenName], Field(min_length=1, max_length=10)]
+
+
+class ProductMatch(Schema):
+    """All a caller may learn about stock: never a quantity, an ID or a price."""
+
+    name: str
+    unit: str
+    in_stock: bool
+
+
+class LookupResult(Schema):
+    spoken: str
+    matches: list[ProductMatch]

@@ -1,0 +1,42 @@
+key: product-feedback
+name: Product feedback
+direction: outbound
+goal: Learn how a customer finds the product. Record their own words, and do not argue, sell or offer refunds.
+languages: [hi-IN, en-IN]
+opening: हम आपसे हमारे उत्पाद के बारे में आपकी राय जानना चाहते हैं।
+hand_over_when:
+  - The customer asks to speak to a person
+  - The customer reports skin irritation or another safety problem
+fields:
+  - key: cleaning_score
+    type: number
+    ask: How well does it clean, from 1 to 5?
+    required: true
+    min: 1
+    max: 5
+  - key: fragrance
+    type: choice
+    ask: How do you find the fragrance?
+    options: [Too light, Just right, Too strong]
+  - key: price
+    type: choice
+    ask: How do you find the price?
+    options: [Low, Fair, High]
+  - key: complaint
+    type: text
+    ask: Is there anything you were not happy with?
+  - key: callback_on
+    type: date
+    ask: If you would like us to call you back, which day suits you?
+    within_days: 14
+actions:
+  - use: log_feedback
+    from: complaint
+    approve: manager
+  - use: request_callback
+    from: callback_on
+    approve: manager
+notify:
+  - on: callback.approved
+    to: [owner]
+    template: callback_requested

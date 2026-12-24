@@ -1,0 +1,77 @@
+"""Sessions: signing in and out, and changing a password."""
+
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.audit.service import record
+from app.core.errors import InvalidInput, Unauthenticated
+from app.identity import repository
+from app.identity.credentials import digest, hash_new_password, new_token, password_matches
+from app.identity.models import Session, User
+from app.identity.schemas import Credentials, CurrentUser, PasswordChange
+
+SESSION_LIFETIME = timedelta(hours=12)
+
+
+async def log_in(session: AsyncSession, credentials: Credentials) -> str:
+    refusal = Unauthenticated("Email or password is incorrect.")
+    async with session.begin():
+        user = await repository.active_user_by_email(session, credentials.email)
+    checked_hash = user.password_hash if user else None
+    if not await password_matches(checked_hash, credentials.password) or user is None:
+        raise refusal
+    async with session.begin():
+        if not await _unchanged_since(session, user.id, checked_hash):
+            raise refusal
+        return open_session(session, user.id)
+
+
+def open_session(session: AsyncSession, user_id: UUID) -> str:
+    token = new_token()
+    expires_at = datetime.now(UTC) + SESSION_LIFETIME
+    session.add(Session(token_hash=digest(token), user_id=user_id, expires_at=expires_at))
+    return token
+
+
+async def log_out(session: AsyncSession, token: str) -> None:
+    async with session.begin():
+        await repository.delete_session(session, digest(token))
+
+
+async def log_out_everywhere(session: AsyncSession, user_id: UUID) -> None:
+    async with session.begin():
+        await repository.delete_sessions_of(session, user_id)
+        record(session, user_id, "user.signed_out_everywhere", user_id)
+
+
+async def user_for_token(session: AsyncSession, token: str) -> User | None:
+    return await repository.user_by_token(session, digest(token))
+
+
+async def change_password(
+    session: AsyncSession, user: CurrentUser, token: str, change: PasswordChange
+) -> None:
+    refusal = InvalidInput("The current password is incorrect.")
+    async with session.begin():
+        account = await repository.active_user_by_email(session, user.email)
+    checked_hash = account.password_hash if account else None
+    if not await password_matches(checked_hash, change.current_password):
+        raise refusal
+    new_hash = await hash_new_password(change.new_password, user.email)
+    async with session.begin():
+        account = await _unchanged_since(session, user.id, checked_hash)
+        if account is None:
+            raise refusal
+        account.password_hash = new_hash
+        await repository.delete_sessions_of(session, user.id, keep=digest(token))
+        record(session, user.id, "user.password_changed", user.id)
+
+
+async def _unchanged_since(
+    session: AsyncSession, user_id: UUID, checked_hash: str | None
+) -> User | None:
+    """Hashing takes a while and holds no lock, so the account may have changed meanwhile."""
+    user = await repository.lock_user(session, user_id)
+    return user if user and user.is_active and user.password_hash == checked_hash else None

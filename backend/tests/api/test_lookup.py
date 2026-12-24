@@ -1,0 +1,84 @@
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session as DbSession
+
+from app.commerce.models import StockMovement, StockReason
+from tests.api.conftest import VOICE_TOKEN, Headers
+from tests.db.world import product, save, user
+
+LOOKUP = "/api/v1/voice/products/lookup"
+AGENT = {"Authorization": f"Bearer {VOICE_TOKEN}"}
+
+
+@pytest.fixture
+def catalogue(sync_engine: Engine) -> None:
+    with DbSession(sync_engine) as session, session.begin():
+        owner = save(session, user()).id
+        small = save(session, product(name="Washing powder 1 kg", aliases=["वॉशिंग पाउडर"]))
+        save(session, product(name="Washing powder 5 kg"))
+        opening = StockMovement(
+            product_id=small.id, change=73, reason=StockReason.OPENING_STOCK, imported_by=owner
+        )
+        save(session, opening)
+
+
+@pytest.mark.usefixtures("catalogue")
+@pytest.mark.parametrize(
+    ("spoken", "matches"),
+    [
+        ("WASHING-POWDER 1 KG", ["Washing powder 1 kg"]),
+        ("वॉशिंग पाउडर", ["Washing powder 1 kg"]),
+        ("powder washing", ["Washing powder 1 kg", "Washing powder 5 kg"]),
+        ("shampoo", []),
+        ("...", []),
+    ],
+)
+def test_products_are_found_by_what_was_said(
+    api: TestClient, spoken: str, matches: list[str]
+) -> None:
+    [result] = api.post(LOOKUP, headers=AGENT, json={"names": [spoken]}).json()
+    assert [match["name"] for match in result["matches"]] == matches
+
+
+@pytest.mark.usefixtures("catalogue")
+def test_a_caller_learns_only_whether_it_is_in_stock(api: TestClient) -> None:
+    response = api.post(LOOKUP, headers=AGENT, json={"names": ["washing powder"]})
+    assert response.json()[0]["matches"] == [
+        {"name": "Washing powder 1 kg", "unit": "packet", "in_stock": True},
+        {"name": "Washing powder 5 kg", "unit": "packet", "in_stock": False},
+    ]
+    assert "73" not in response.text
+
+
+@pytest.mark.parametrize(
+    "authorization", ["", "Bearer", "Bearer wrong", f"Basic {VOICE_TOKEN}", VOICE_TOKEN]
+)
+def test_a_bad_token_is_refused(api: TestClient, authorization: str) -> None:
+    headers = {"Authorization": authorization}
+    assert api.post(LOOKUP, headers=headers, json={"names": ["a"]}).status_code == 401
+
+
+def test_a_signed_in_owner_is_not_the_voice_agent(api: TestClient, owner: Headers) -> None:
+    assert api.post(LOOKUP, headers=owner, json={"names": ["a"]}).status_code == 401
+
+
+def test_without_a_configured_token_nobody_gets_in(app: FastAPI, api: TestClient) -> None:
+    app.state.settings = app.state.settings.model_copy(update={"voice_tool_token": None})
+    for headers in (AGENT, {"Authorization": "Bearer "}, {"Authorization": "Bearer None"}):
+        assert api.post(LOOKUP, headers=headers, json={"names": ["a"]}).status_code == 401
+
+
+def test_lookups_are_limited(api: TestClient) -> None:
+    def look_up(headers: dict[str, str]) -> int:
+        return int(api.post(LOOKUP, headers=headers, json={"names": ["a"]}).status_code)
+
+    # Strangers are turned away before they can use up the agent's allowance.
+    assert {look_up({}) for _ in range(121)} == {401}
+    assert [look_up(AGENT) for _ in range(121)] == [200] * 120 + [429]
+
+
+@pytest.mark.parametrize("names", [[], ["a"] * 11, [""], ["a" * 201]])
+def test_the_request_size_is_limited(api: TestClient, names: list[str]) -> None:
+    assert api.post(LOOKUP, headers=AGENT, json={"names": names}).status_code == 422

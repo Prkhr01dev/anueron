@@ -1,0 +1,16 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: anueron
+      POSTGRES_DB: anueron
+      # Local development only: the port below is not reachable from other machines.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U anueron
+      interval: 2s
+      retries: 15
+volumes:
+  db:

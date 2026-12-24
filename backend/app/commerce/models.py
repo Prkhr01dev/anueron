@@ -1,0 +1,82 @@
+from enum import StrEnum
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.actions.models import approved_decision, approved_foreign_key
+from app.core.db import Base, Entity, enum_type
+
+
+class StockReason(StrEnum):
+    OPENING_STOCK = "opening_stock"
+    ORDER = "order"
+    ADJUSTMENT = "adjustment"
+
+
+class Product(Entity, Base):
+    __tablename__ = "products"
+    __table_args__ = (CheckConstraint("available >= 0", name="available_not_negative"),)
+
+    name: Mapped[str] = mapped_column(unique=True)
+    aliases: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    unit: Mapped[str]
+    # Read-only: a trigger adds each stock movement and rejects any other write.
+    available: Mapped[int] = mapped_column(server_default="0")
+    is_public_demo: Mapped[bool] = mapped_column(default=False)
+
+
+class Order(Entity, Base):
+    """Append-only, like its lines: changing an order needs a new approval."""
+
+    __tablename__ = "orders"
+    __table_args__ = (approved_foreign_key(),)
+
+    approval_id: Mapped[UUID] = mapped_column(unique=True)
+    approval_decision: Mapped[str] = approved_decision()
+
+
+class OrderLine(Entity, Base):
+    __tablename__ = "order_lines"
+    __table_args__ = (
+        UniqueConstraint("order_id", "product_id"),
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+    )
+
+    order_id: Mapped[UUID] = mapped_column(ForeignKey("orders.id"))
+    product_id: Mapped[UUID] = mapped_column(ForeignKey("products.id"), index=True)
+    quantity: Mapped[int]
+    unit: Mapped[str]
+
+
+class StockMovement(Entity, Base):
+    """The stock ledger. Append-only; inserting a row updates `products.available`."""
+
+    __tablename__ = "stock_movements"
+    __table_args__ = (
+        approved_foreign_key(),
+        UniqueConstraint("approval_id", "product_id"),
+        Index(
+            "uq_stock_movements_one_opening",
+            "product_id",
+            unique=True,
+            postgresql_where=text("imported_by IS NOT NULL"),
+        ),
+        CheckConstraint("change <> 0", name="change_not_zero"),
+        CheckConstraint("num_nonnulls(approval_id, imported_by) = 1", name="one_authority"),
+        CheckConstraint(
+            "(reason = 'opening_stock') = (imported_by IS NOT NULL)", name="import_is_opening_stock"
+        ),
+        CheckConstraint(
+            "reason = 'adjustment' OR (change > 0) = (reason = 'opening_stock')",
+            name="change_sign_fits_reason",
+        ),
+    )
+
+    product_id: Mapped[UUID] = mapped_column(ForeignKey("products.id"), index=True)
+    change: Mapped[int]
+    reason: Mapped[StockReason] = mapped_column(enum_type(StockReason))
+    approval_id: Mapped[UUID | None]
+    approval_decision: Mapped[str] = approved_decision()
+    imported_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)

@@ -1,0 +1,27 @@
+key: order-desk
+name: Order desk
+direction: inbound
+goal: Take an order from a shop, check each product in the catalogue and read the order back. Say that a manager will confirm it, and never promise delivery.
+languages: [hi-IN, en-IN]
+opening: ऑर्डर डेस्क में आपका स्वागत है। यहाँ आप अपना ऑर्डर लिखवा सकते हैं।
+hand_over_when:
+  - The caller asks to speak to a person
+  - The caller has a complaint or a question about payment
+  - A product or quantity is still unclear after asking once
+fields:
+  - key: items
+    type: line_items
+    ask: Which products would you like, and how many of each?
+    required: true
+  - key: needed_by
+    type: date
+    ask: When do you need them?
+    within_days: 30
+actions:
+  - use: create_order
+    from: items
+    approve: manager
+notify:
+  - on: order.approved
+    to: [owner, contact]
+    template: order_confirmed

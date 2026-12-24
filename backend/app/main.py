@@ -1,0 +1,49 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI
+
+from app.actions import routes as proposals
+from app.commerce import routes as commerce
+from app.contacts import routes as contacts
+from app.core.config import Settings, load_settings
+from app.core.db import create_engine, create_session_factory
+from app.core.errors import install_error_handlers
+from app.core.limits import Limits
+from app.core.logging import configure_logging
+from app.core.middleware import RequestGuard
+from app.identity import routes as identity
+from app.identity.access import undeclared_routes
+from app.playbooks import routes as playbooks
+from app.registry import all_actions
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    configure_logging()
+    engine = create_engine(settings.database_url.get_secret_value())
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        await engine.dispose()
+
+    # No schema URL means no /docs either (SECURITY P5). Types are generated from `app.openapi()`.
+    app = FastAPI(title="Anueron", openapi_url=None, lifespan=lifespan)
+    app.state.session_factory = create_session_factory(engine)
+    app.state.actions = all_actions()
+    app.state.settings = settings
+    app.state.limits = Limits()
+    app.add_middleware(RequestGuard, origin=settings.app_origin)
+    install_error_handlers(app)
+
+    api = APIRouter(prefix="/api/v1")
+    api.include_router(identity.router)
+    api.include_router(playbooks.router)
+    api.include_router(contacts.router)
+    api.include_router(proposals.router)
+    api.include_router(commerce.router)
+    app.include_router(api)
+    if undeclared := list(undeclared_routes(app)):
+        raise RuntimeError(f"Routes without declared access: {undeclared}")
+    return app

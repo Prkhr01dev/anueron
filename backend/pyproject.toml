@@ -1,0 +1,45 @@
+[project]
+name = "anueron"
+version = "0.1.0"
+description = "Voice agent that does a small business's phone work"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "alembic",
+  "argon2-cffi",
+  "cryptography>=51.0.1",
+  "fastapi",
+  "psycopg[binary]",
+  "pydantic-settings",
+  "pyyaml",
+  "sqlalchemy[asyncio]>=2",
+  "uvicorn",
+]
+
+[dependency-groups]
+dev = ["httpx", "mypy", "pytest", "ruff", "types-pyyaml"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S", "SIM", "RUF", "ANN", "BLE", "C90"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+files = ["app", "tests"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

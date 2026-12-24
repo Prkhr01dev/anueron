@@ -1,0 +1,29 @@
+key: restock-calls
+name: Restock calls
+direction: outbound
+goal: Ask an existing shop what is running low and take a repeat order. Read the order back and say that a manager will confirm it.
+languages: [hi-IN, en-IN]
+opening: हम यह जानने के लिए कॉल कर रहे हैं कि आपकी दुकान में कौन सा सामान कम हो रहा है।
+hand_over_when:
+  - The shop asks to speak to a person
+  - The shop reports a problem with an earlier order
+fields:
+  - key: running_low
+    type: text
+    ask: Which products are running low?
+    max_length: 300
+  - key: items
+    type: line_items
+    ask: What should we send, and how many of each?
+  - key: needed_by
+    type: date
+    ask: When do you need them?
+    within_days: 30
+actions:
+  - use: create_order
+    from: items
+    approve: manager
+notify:
+  - on: order.approved
+    to: [owner, contact]
+    template: order_confirmed
