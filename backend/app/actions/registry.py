@@ -1,0 +1,58 @@
+from collections.abc import Awaitable, Callable, Iterable, Iterator
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.actions.models import Proposal
+from app.core.fields import FieldType
+from app.core.schemas import Schema
+
+
+class Effect(Schema):
+    """One quantity that approval would change."""
+
+    label: str
+    unit: str
+    before: int
+    after: int
+
+
+class Preview(Schema):
+    effects: list[Effect]
+    warnings: list[str]
+
+
+@dataclass(frozen=True)
+class ActionDefinition[Input: Schema]:
+    key: str
+    accepts: FieldType
+    emits: str
+    """The event raised once a person approves the action."""
+    input: type[Input]
+    value: Callable[[Input], Any]
+    """The part that the playbook field's own limits apply to: text, a date or quantities."""
+    preview: Callable[[AsyncSession, Proposal, Input], Awaitable[Preview]] | None = None
+    execute: Callable[[AsyncSession, UUID, Input], Awaitable[None]] | None = None
+    """Runs inside the approval's transaction. None when the approval is itself the result."""
+
+
+class ActionRegistry:
+    """The fixed list of things a playbook may propose. Business packages supply the entries."""
+
+    def __init__(self, definitions: Iterable[ActionDefinition[Any]]) -> None:
+        self._by_key: dict[str, ActionDefinition[Any]] = {}
+        for definition in definitions:
+            if definition.key in self._by_key:
+                raise ValueError(f"Action {definition.key} is registered twice")
+            self._by_key[definition.key] = definition
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._by_key)
+
+    def __getitem__(self, key: str) -> ActionDefinition[Any]:
+        return self._by_key[key]
+
+    def get(self, key: str) -> ActionDefinition[Any] | None:
+        return self._by_key.get(key)

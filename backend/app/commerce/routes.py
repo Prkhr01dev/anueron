@@ -1,0 +1,57 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends
+
+from app.commerce import catalogue, orders
+from app.commerce.schemas import (
+    LookupRequest,
+    LookupResult,
+    MovementDetail,
+    OrderDetail,
+    ProductDetail,
+)
+from app.core.csv_import import CsvBody, ImportReport
+from app.core.deps import SessionDep
+from app.core.limits import ClientIp, LimitsDep
+from app.core.paging import AnyRow, Page, PageQuery, Slice
+from app.identity.access import Owner, Staff, voice_agent
+
+router = APIRouter(tags=["catalogue and orders"])
+
+
+def limit_lookups(ip: ClientIp, limits: LimitsDep) -> None:
+    limits.lookup_by_ip.hit(ip)
+
+
+@router.get("/products", response_model=Page[ProductDetail])
+async def list_products(_: Staff, session: SessionDep, page: PageQuery) -> Slice[AnyRow]:
+    return await catalogue.list_products(session, page)
+
+
+@router.post("/products/import")
+async def import_products(
+    owner: Owner, body: CsvBody, session: SessionDep, dry_run: bool = False
+) -> ImportReport:
+    return await catalogue.import_products(session, body, owner.id, dry_run=dry_run)
+
+
+@router.get("/products/{product_id}/movements", response_model=Page[MovementDetail])
+async def list_movements(
+    product_id: UUID, _: Staff, session: SessionDep, page: PageQuery
+) -> Slice[AnyRow]:
+    return await catalogue.list_movements(session, product_id, page)
+
+
+@router.get("/orders", response_model=Page[OrderDetail])
+async def list_orders(_: Staff, session: SessionDep, page: PageQuery) -> Slice[OrderDetail]:
+    return await orders.list_orders(session, page)
+
+
+@router.get("/orders/{order_id}")
+async def get_order(order_id: UUID, _: Staff, session: SessionDep) -> OrderDetail:
+    return await orders.get_order(session, order_id)
+
+
+@router.post("/voice/products/lookup", dependencies=[Depends(voice_agent), Depends(limit_lookups)])
+async def look_up_products(request: LookupRequest, session: SessionDep) -> list[LookupResult]:
+    return await catalogue.look_up(session, request.names)

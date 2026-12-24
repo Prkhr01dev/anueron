@@ -1,0 +1,31 @@
+# A job the application has never heard of. It must work without any code change (FR-1).
+key: visit-booking
+name: Visit booking
+direction: both
+goal: Arrange a day for a service visit.
+languages: [en-IN]
+opening: We are calling about your service visit.
+hand_over_when:
+  - The person asks for the technician
+fields:
+  - key: machines
+    type: number
+    ask: How many machines need a service?
+    min: 1
+    max: 20
+  - key: slot
+    type: choice
+    ask: Do you prefer the morning or the evening?
+    options: [Morning, Evening]
+  - key: visit_on
+    type: date
+    ask: Which day suits you?
+    required: true
+actions:
+  - use: request_callback
+    from: visit_on
+    approve: owner
+notify:
+  - on: callback.approved
+    to: [contact]
+    template: visit_booked

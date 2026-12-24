@@ -1,0 +1,120 @@
+from collections.abc import Sequence
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Cookie, Depends, Response, status
+
+from app.core.deps import SessionDep, SettingsDep
+from app.core.limits import ClientIp, LimitsDep
+from app.identity import accounts, service
+from app.identity.access import SESSION_COOKIE, Owner, SignedIn, public
+from app.identity.models import Invitation, User
+from app.identity.schemas import (
+    Credentials,
+    CurrentUser,
+    InvitationDetail,
+    IssuedInvitation,
+    NewInvitation,
+    PasswordChange,
+    SignUp,
+    UserChange,
+    UserDetail,
+)
+
+router = APIRouter(tags=["accounts"])
+SessionToken = Annotated[str, Cookie(alias=SESSION_COOKIE)]
+NO_CONTENT = status.HTTP_204_NO_CONTENT
+
+
+def limit_logins(ip: ClientIp, limits: LimitsDep) -> None:
+    limits.login_by_ip.hit(ip)
+
+
+def limit_sign_ups(ip: ClientIp, limits: LimitsDep) -> None:
+    limits.sign_up_by_ip.hit(ip)
+
+
+@router.post(
+    "/session", status_code=NO_CONTENT, dependencies=[Depends(public), Depends(limit_logins)]
+)
+async def log_in(
+    credentials: Credentials, response: Response, session: SessionDep, limits: LimitsDep
+) -> None:
+    limits.login_by_email.hit(credentials.email)
+    _set_cookie(response, await service.log_in(session, credentials))
+
+
+@router.post(
+    "/sign-up", status_code=NO_CONTENT, dependencies=[Depends(public), Depends(limit_sign_ups)]
+)
+async def sign_up(request: SignUp, response: Response, session: SessionDep) -> None:
+    _set_cookie(response, await accounts.sign_up(session, request))
+
+
+@router.get("/session")
+async def current_user(user: SignedIn) -> CurrentUser:
+    return user
+
+
+@router.delete("/session", status_code=NO_CONTENT)
+async def log_out(
+    _: SignedIn, token: SessionToken, response: Response, session: SessionDep
+) -> None:
+    await service.log_out(session, token)
+    _clear_cookie(response)
+
+
+@router.delete("/session/all", status_code=NO_CONTENT)
+async def log_out_everywhere(user: SignedIn, response: Response, session: SessionDep) -> None:
+    await service.log_out_everywhere(session, user.id)
+    _clear_cookie(response)
+
+
+@router.put("/session/password", status_code=NO_CONTENT)
+async def change_password(
+    change: PasswordChange,
+    user: SignedIn,
+    token: SessionToken,
+    session: SessionDep,
+    limits: LimitsDep,
+) -> None:
+    limits.password_change_by_email.hit(user.email)
+    await service.change_password(session, user, token, change)
+
+
+@router.post("/invitations", status_code=status.HTTP_201_CREATED)
+async def invite(
+    invitation: NewInvitation, owner: Owner, session: SessionDep, settings: SettingsDep
+) -> IssuedInvitation:
+    return await accounts.invite(session, settings.app_origin, invitation, owner.id)
+
+
+@router.get("/invitations", response_model=list[InvitationDetail])
+async def list_invitations(_: Owner, session: SessionDep) -> Sequence[Invitation]:
+    return await accounts.list_invitations(session)
+
+
+@router.delete("/invitations/{invitation_id}", status_code=NO_CONTENT)
+async def revoke_invitation(invitation_id: UUID, owner: Owner, session: SessionDep) -> None:
+    await accounts.revoke_invitation(session, invitation_id, owner.id)
+
+
+@router.get("/users", response_model=list[UserDetail])
+async def list_users(_: Owner, session: SessionDep) -> Sequence[User]:
+    return await accounts.list_users(session)
+
+
+@router.patch("/users/{user_id}", response_model=UserDetail)
+async def change_user(user_id: UUID, change: UserChange, owner: Owner, session: SessionDep) -> User:
+    return await accounts.change_user(session, user_id, change, owner.id)
+
+
+def _set_cookie(response: Response, token: str) -> None:
+    max_age = int(service.SESSION_LIFETIME.total_seconds())
+    response.set_cookie(
+        SESSION_COOKIE, token, max_age=max_age, httponly=True, secure=True, samesite="lax"
+    )
+
+
+def _clear_cookie(response: Response) -> None:
+    response.delete_cookie(SESSION_COOKIE, httponly=True, secure=True, samesite="lax")

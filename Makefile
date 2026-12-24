@@ -1,4 +1,7 @@
-.PHONY: hooks secrets
+.PHONY: hooks secrets dev migrate check
+
+# Tests create and drop their own databases on this server.
+export TEST_DATABASE_URL ?= postgresql+psycopg://anueron@127.0.0.1:5433/anueron
 
 hooks: ## Turn on secret-scanning Git hooks
 	git config core.hooksPath .githooks
@@ -6,3 +9,16 @@ hooks: ## Turn on secret-scanning Git hooks
 secrets: ## Scan history and working files
 	gitleaks git --redact --no-banner .
 	gitleaks dir --redact --no-banner .
+
+dev: migrate ## Run the database and API with reload
+	cd backend && uv run --locked uvicorn --factory app.main:create_app --reload --no-access-log --no-proxy-headers
+
+migrate: ## Start the database and apply migrations
+	docker compose up --detach --wait db
+	cd backend && uv run --locked alembic upgrade head
+
+check: secrets ## Format, lint, types, tests, secret scan
+	cd backend && uv run --locked ruff format --check .
+	cd backend && uv run --locked ruff check .
+	cd backend && uv run --locked mypy
+	cd backend && uv run --locked pytest

@@ -1,0 +1,81 @@
+import re
+from collections.abc import Mapping, Set
+from uuid import uuid4
+
+import pytest
+from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
+from fastapi.testclient import TestClient
+
+from app.core.roles import Role
+from app.identity.access import undeclared_routes
+from tests.api.conftest import VOICE_TOKEN, SignIn
+
+OWNER, MANAGER, DEMO = Role.OWNER, Role.MANAGER, Role.DEMO
+ANONYMOUS, VOICE_AGENT = "anonymous", "voice agent"
+SIGNED_IN: set[str] = {OWNER, MANAGER, DEMO}
+STAFF: set[str] = {OWNER, MANAGER}
+EVERYONE = {*SIGNED_IN, ANONYMOUS, VOICE_AGENT}
+
+# Written out by hand: a changed or new route must be reviewed here.
+ALLOWED: Mapping[tuple[str, str], Set[str]] = {
+    ("POST", "/api/v1/session"): EVERYONE,
+    ("GET", "/api/v1/session"): SIGNED_IN,
+    ("DELETE", "/api/v1/session"): SIGNED_IN,
+    ("DELETE", "/api/v1/session/all"): SIGNED_IN,
+    ("PUT", "/api/v1/session/password"): SIGNED_IN,
+    ("POST", "/api/v1/sign-up"): EVERYONE,
+    ("POST", "/api/v1/invitations"): {OWNER},
+    ("GET", "/api/v1/invitations"): {OWNER},
+    ("DELETE", "/api/v1/invitations/{invitation_id}"): {OWNER},
+    ("GET", "/api/v1/users"): {OWNER},
+    ("PATCH", "/api/v1/users/{user_id}"): {OWNER},
+    ("GET", "/api/v1/playbooks"): STAFF,
+    ("GET", "/api/v1/playbooks/{playbook_id}"): STAFF,
+    ("POST", "/api/v1/playbooks"): {OWNER},
+    ("PUT", "/api/v1/playbooks/{playbook_id}/draft"): {OWNER},
+    ("POST", "/api/v1/playbooks/{playbook_id}/publish"): {OWNER},
+    ("GET", "/api/v1/contacts"): STAFF,
+    ("POST", "/api/v1/contacts/import"): {OWNER},
+    ("POST", "/api/v1/contacts/{contact_id}/suppress"): STAFF,
+    ("GET", "/api/v1/products"): STAFF,
+    ("POST", "/api/v1/products/import"): {OWNER},
+    ("GET", "/api/v1/products/{product_id}/movements"): STAFF,
+    ("GET", "/api/v1/proposals"): STAFF,
+    ("GET", "/api/v1/proposals/{proposal_id}"): STAFF,
+    ("PUT", "/api/v1/proposals/{proposal_id}"): STAFF,
+    ("POST", "/api/v1/proposals/{proposal_id}/approve"): STAFF,
+    ("POST", "/api/v1/proposals/{proposal_id}/decline"): STAFF,
+    ("GET", "/api/v1/orders"): STAFF,
+    ("GET", "/api/v1/orders/{order_id}"): STAFF,
+    ("POST", "/api/v1/voice/products/lookup"): {VOICE_AGENT},
+}
+
+
+def test_every_route_is_declared_and_reviewed(app: FastAPI) -> None:
+    routes = {
+        (method, route.path)
+        for route in iter_route_contexts(app.routes)
+        for method in route.methods or {"MOUNT"}
+    }
+    assert routes == set(ALLOWED)
+    assert list(undeclared_routes(app)) == []
+
+
+def test_an_undeclared_route_is_found(app: FastAPI) -> None:
+    app.add_api_route("/open", lambda: None)
+    app.mount("/files", FastAPI())
+    assert len(list(undeclared_routes(app))) == 2
+
+
+@pytest.mark.parametrize("caller", [OWNER, MANAGER, DEMO, ANONYMOUS, VOICE_AGENT])
+def test_each_route_admits_only_its_callers(api: TestClient, sign_in: SignIn, caller: str) -> None:
+    for (method, path), allowed in ALLOWED.items():
+        headers = {"Authorization": f"Bearer {VOICE_TOKEN}"} if caller == VOICE_AGENT else {}
+        if caller in SIGNED_IN:
+            # A new session each time, because some of these routes end it.
+            headers = sign_in(Role(caller))
+        response = api.request(method, re.sub(r"{\w+}", str(uuid4()), path), headers=headers)
+        # 401 also answers a signed-in person who calls the voice agent's route without its token.
+        refused = response.status_code in {401, 403}
+        assert refused == (caller not in allowed), (method, path, response.status_code)
