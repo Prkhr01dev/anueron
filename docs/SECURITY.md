@@ -130,7 +130,7 @@ A deletion request removes audio, transcript, answers, embeddings and contact, b
 
 ## 12. Supply chain and deployment
 
-- **P1. MUST** commit lockfiles and install from them (`uv sync --locked`, `pnpm install --frozen-lockfile`).
+- **P1. MUST** commit lockfiles and install from them (`uv sync --locked`, `npm ci`, with install scripts off).
 - **P2. MUST** run dependency audits in CI. A known exploitable high-severity issue blocks release.
 - **P3. MUST** run containers as a non-root user, expose only ports 80 and 443, and use SSH keys only.
 - **P4. SHOULD** pin GitHub Actions to commit SHAs and give CI tokens read-only permissions.

@@ -1,0 +1,168 @@
+import type { Schemas } from "../api/client.ts";
+
+const states: Record<Schemas["CallState"], string> = {
+  queued: "Waiting to connect",
+  cancelled: "Cancelled",
+  dialing: "Dialling",
+  dial_unknown: "Outcome unknown",
+  in_progress: "In progress",
+  processing: "Processing",
+  completed: "Completed",
+  ended_early: "Ended early",
+  not_reached: "Not reached",
+};
+
+/** What the counts on Today are made of. */
+const outcomes: Record<Schemas["CallOutcome"], string> = {
+  attempted: "Attempted",
+  connected: "Connected",
+  completed: "Completed",
+  ended_early: "Ended early",
+  not_reached: "Not reached",
+  processing: "Still processing",
+};
+
+const directions: Record<Schemas["CallSummary"]["direction"], string> = {
+  inbound: "Incoming",
+  outbound: "Outgoing",
+};
+
+const sources: Record<Schemas["CallSource"], string> = {
+  phone: "Phone",
+  browser: "Browser test",
+};
+
+const speakers: Record<Schemas["Speaker"], string> = {
+  agent: "AI agent",
+  contact: "Caller",
+};
+
+/** Why a test call ended. The first four are the server's words, in `calls/relay.py`. */
+const ends = {
+  completed: "The call has ended.",
+  not_allowed: "The server stopped this call, because your session ended or it was not allowed.",
+  time_limit: "The call reached its time limit and was ended.",
+  unavailable: "The voice service could not connect or stopped answering.",
+  no_microphone:
+    "The microphone could not be used. Allow it for this site in your browser, then start again.",
+  lost: "The connection was lost, so the call ended.",
+  not_connected: "You ended this before the call connected.",
+};
+
+const jobs: Record<string, string> = {
+  fetch_recording: "The recording could not be fetched",
+  transcribe: "The transcript could not be written",
+  extract: "The details could not be taken from the transcript",
+  verify: "The details could not be checked",
+};
+
+const jobErrors: Record<string, string> = {
+  no_recording: "there is no recording for this call",
+  recording_not_ready: "the voice service never had it ready",
+  recording_not_wav: "the file was not a usable recording",
+  recording_incomplete: "the file was incomplete",
+  recording_not_stereo_16_bit: "the recording is in a format we cannot read",
+  recording_too_long: "the recording is too long",
+  recording_too_large: "the recording is too large",
+  transcription_failed: "the speech service failed",
+  transcription_incomplete: "the speech service returned only a part",
+  transcription_without_times: "the speech service left out the times",
+  no_transcript: "there is no transcript to read",
+  model_answer_cut: "the AI model's answer was cut off",
+  model_did_not_answer: "the AI model did not answer",
+  model_bad_answer: "the AI model's answer could not be used",
+  sarvam_bad_reply: "the voice service sent an answer we cannot read",
+  spend_cap: "the spending limit was reached",
+  sarvam_timeout: "the voice service did not answer in time",
+  sarvam_unreachable: "the voice service could not be reached",
+  sarvam_402: "the credits have run out",
+  worker_stopped: "the background worker kept stopping",
+  job_timeout: "it took too long",
+};
+
+export const calls = {
+  title: "Calls",
+  intro: "Every call is recorded and written down.",
+  stateFilter: "State",
+  states,
+  directions,
+  sources,
+  empty: "No calls yet.",
+  emptyFiltered: "No calls match these filters.",
+  outcomeFilter: "Result",
+  outcomes,
+  dayFilter: "Day",
+  startTest: "Start a test call",
+  speakers,
+
+  about: "About this call",
+  playbook: (name: string, version: number) => `${name}, version ${version}`,
+  playbookLabel: "Playbook",
+  direction: "Direction",
+  source: "Source",
+  started: "Started",
+  notStarted: "Not started",
+  length: "Length",
+  cost: "Cost",
+  upTo: (amount: string) => `Up to ${amount}`,
+
+  settling: "This page updates by itself until the call is processed.",
+  outcomeUnknown:
+    "The dialling request got no answer, so the phone may or may not have rung. It is never repeated by itself.",
+  failed: (job: string, error: string) =>
+    `${jobs[job] ?? "A step after the call failed"}: ${jobErrors[error] ?? "an unexpected problem"}.`,
+  failureCode: (error: string) => `Code: ${error}`,
+
+  recording: "Recording",
+  recordingFailed: "The recording could not be played. Reload the page and try again.",
+  noRecording: "No recording is saved for this call.",
+  recordingLater: "The recording appears here after it has been fetched.",
+  ownersListen: "Only an owner can play the recording.",
+  transcript: "Transcript",
+  transcriptHint: "Choose a line to hear it.",
+  noTranscript: "There is no transcript for this call.",
+  transcriptLater: "The transcript appears here after the call has been processed.",
+
+  test: {
+    title: "Test call",
+    intro: "Talk to a playbook in this browser. You play the caller.",
+    cost: "This call is recorded and costs money: it uses paid voice credits for as long as it is connected.",
+    microphone: "Your browser asks for the microphone first. Nothing starts until you allow it.",
+    choose: "Choose what to test",
+    playbook: "Playbook",
+    version: "Version",
+    versionName: (version: number, isPublished: boolean) =>
+      `Version ${version}, ${isPublished ? "published" : "draft"}`,
+    goal: "Goal",
+    opening: "The agent opens with",
+    noPlaybooks: "There are no playbooks yet, so there is nothing to test.",
+    start: "Start the call",
+    notLoaded:
+      "The part of the app that makes calls could not be loaded, so no call was started. Reload the page and try again.",
+    call: "The call",
+    phases: {
+      asking: "Waiting for the microphone",
+      connecting: "Connecting",
+      connected: "Connected. Speak now.",
+      ending: "Ending the call",
+      ended: "Ended",
+    },
+    elapsed: "Time",
+    end: "End call",
+    mute: "Mute",
+    unmute: "Unmute",
+    muted: "Microphone muted. The agent cannot hear you.",
+    unmuted: "Microphone on.",
+    leaving: "Leaving this page ends the call.",
+    captions: "Live captions",
+    captionsHint:
+      "Captions are a rough guide. The transcript is written from the recording afterwards.",
+    noCaptions: "Nothing has been said yet.",
+    you: "You",
+    agent: "AI agent",
+    ends,
+    reserved: "It ended before the agent was ready. It may cost up to one minute.",
+    open: "Open this call",
+    another: "Start another",
+  },
+};

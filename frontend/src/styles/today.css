@@ -1,0 +1,91 @@
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  align-items: start;
+  gap: 0.75rem 1rem;
+}
+
+.filters .filter {
+  width: 100%;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.count {
+  display: grid;
+  height: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--pale);
+  text-decoration: none;
+}
+
+.count strong,
+.average strong {
+  font: 400 1.75rem/1.35 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.choices,
+.answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.answers {
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-block: 0.25rem;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 99px;
+  background: var(--neutral-tint);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--neutral-tint);
+}
+
+progress::-webkit-progress-value {
+  background: #8f86d8;
+}
+
+progress::-moz-progress-bar {
+  background: #8f86d8;
+}
+
+summary {
+  min-height: var(--touch);
+  padding-block: 0.6rem;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.call-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.waiting .list-row {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 12px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .count:hover {
+    background: var(--tint);
+  }
+}

@@ -1,0 +1,48 @@
+import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from "react";
+import { createHistory } from "./history.ts";
+
+const appHistory = createHistory(window);
+let hasNavigated = false;
+
+export const askBeforeLeaving = appHistory.guard;
+
+export function navigate(to: string, options?: { replace?: boolean }): void {
+  hasNavigated = true;
+  appHistory.navigate(to, options);
+}
+
+/** Only a page reached by a link takes the focus, not the first one the browser opens. */
+export function cameFromLink(): boolean {
+  return hasNavigated;
+}
+
+export function usePath(): string {
+  return useSyncExternalStore(appHistory.subscribe, () => appHistory.shown().pathname);
+}
+
+/** A choice kept in the address, so Back and a shared link both restore it. "" when absent. */
+export function useSearchParam(name: string): [string, (value: string) => void] {
+  const search = useSyncExternalStore(appHistory.subscribe, () => appHistory.shown().search);
+  function change(value: string): void {
+    const params = new URLSearchParams(location.search);
+    if (value) params.set(name, value);
+    else params.delete(name);
+    const query = params.toString();
+    navigate(location.pathname + (query && `?${query}`), { replace: true });
+  }
+  return [new URLSearchParams(search).get(name) ?? "", change];
+}
+
+interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  href: string;
+}
+
+export function Link({ href, ...props }: LinkProps) {
+  function follow(event: MouseEvent) {
+    const opensElsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (opensElsewhere || event.button !== 0) return;
+    event.preventDefault();
+    navigate(href);
+  }
+  return <a href={href} onClick={follow} {...props} />;
+}

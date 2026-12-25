@@ -1,0 +1,63 @@
+import { strings } from "../strings/index.ts";
+
+/** Codes the server sends are listed in `backend/app/core/errors.py`. These two are ours. */
+export const NO_ANSWER = "no_answer";
+export const UNREADABLE = "unreadable";
+
+export class ApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+  readonly requestId: string | undefined;
+
+  constructor(code: string, status: number, message: string, requestId?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.status = status;
+    this.requestId = requestId;
+  }
+}
+
+/** A change may or may not have reached the server, so the message must not assume either. */
+export function noAnswer(isChange: boolean): ApiError {
+  const { changeUnknown, noAnswer } = strings.errors;
+  return new ApiError(NO_ANSWER, 0, isChange ? changeUnknown : noAnswer);
+}
+
+/** Only a refusal (4xx) says for certain that a change was not made. */
+export function errorFrom(status: number, body: unknown, isChange: boolean): ApiError {
+  const { changeUnknown, unreadable } = strings.errors;
+  const mayBeSaved = isChange && !(status >= 400 && status < 500);
+  if (isErrorBody(body)) {
+    const { code, message, request_id } = body.error;
+    return new ApiError(code, status, mayBeSaved ? changeUnknown : message, request_id);
+  }
+  return new ApiError(UNREADABLE, status, mayBeSaved ? changeUnknown : unreadable);
+}
+
+export function isApiError(error: unknown, code: string): boolean {
+  return error instanceof ApiError && error.code === code;
+}
+
+export function isSignedOut(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
+/** Asking again can only help when the server failed or did not answer. */
+export function isWorthRetrying(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 0 || error.status >= 500);
+}
+
+interface ErrorBody {
+  error: { code: string; message: string; request_id: string };
+}
+
+function isErrorBody(body: unknown): body is ErrorBody {
+  if (!isObject(body) || !isObject(body.error)) return false;
+  const { code, message, request_id } = body.error;
+  return [code, message, request_id].every((part) => typeof part === "string");
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}

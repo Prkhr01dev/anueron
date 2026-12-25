@@ -1,0 +1,173 @@
+.shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 1.25rem 0.875rem;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.sidebar .account {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--touch);
+  padding-inline: 0.75rem;
+  font: 400 1.5rem/1 var(--serif);
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 26px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--touch);
+  padding-inline: 0.75rem;
+  border-radius: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav-link[aria-current] {
+  background: var(--tint);
+  color: var(--indigo);
+  font-weight: 600;
+}
+
+.account {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.account p {
+  display: grid;
+  padding-inline: 0.75rem;
+}
+
+.account-email {
+  overflow-wrap: anywhere;
+}
+
+.simulated {
+  padding: 0.35rem 1.25rem;
+  background: var(--plum-tint);
+  color: var(--plum);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+main > .page {
+  width: min(1080px, 100% - 2.5rem);
+  margin-inline: auto;
+  padding-block: 2rem 4rem;
+}
+
+.phone-header,
+.bottom-bar {
+  display: none;
+}
+
+.skip {
+  position: absolute;
+  top: -5rem;
+  left: 1rem;
+  z-index: 3;
+  padding: 0.6rem 1rem;
+  background: var(--paper);
+}
+
+.skip:focus {
+  top: 1rem;
+}
+
+.entry {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  width: min(420px, 100% - 2rem);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding-block: 2rem;
+}
+
+.entry main > .page {
+  width: 100%;
+  padding: 0;
+}
+
+@media (max-width: 820px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .phone-header {
+    display: block;
+    padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.5rem 0.5rem;
+  }
+
+  main > .page {
+    width: calc(100% - 2rem);
+    padding-block: 1.25rem 2rem;
+  }
+
+  .bottom-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding: 0.25rem 0.5rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+  }
+
+  .bottom-bar .nav-link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    min-height: 56px;
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:not([aria-current]):hover {
+    background: var(--pale);
+  }
+}

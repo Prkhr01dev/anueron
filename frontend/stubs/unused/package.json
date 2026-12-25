@@ -1,0 +1,6 @@
+{
+  "name": "unused",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stands in for the Node-only packages the Sarvam SDK lists but its browser code never loads. One has an unfixed security advisory; the others are large."
+}

@@ -1,0 +1,369 @@
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  padding: 0.5rem 1.15rem;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.15s ease,
+    transform 0.16s var(--ease-out);
+}
+
+.button:focus-visible {
+  border-radius: 99px;
+}
+
+.button.dark {
+  background: var(--night);
+  color: #fff;
+}
+
+.button.quiet {
+  background: var(--paper);
+  border-color: #c5c9de;
+}
+
+.button:is(:disabled, [aria-disabled]) {
+  background: var(--neutral-tint);
+  border-color: transparent;
+  color: var(--soft);
+  cursor: default;
+}
+
+.button:active:not(:disabled, [aria-disabled]) {
+  transform: scale(0.97);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.page,
+.page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page {
+  gap: 1.25rem;
+}
+
+.page-header {
+  gap: 0.35rem;
+}
+
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.4rem;
+  min-height: var(--touch);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.tag {
+  flex: none;
+  padding: 0.15rem 0.7rem;
+  border-radius: 99px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag.neutral {
+  background: var(--neutral-tint);
+  color: var(--soft);
+}
+
+.tag.info {
+  background: var(--tint);
+  color: var(--indigo);
+}
+
+.tag.attention {
+  background: var(--plum-tint);
+  color: var(--plum);
+}
+
+.tag.danger {
+  background: var(--rose-tint);
+  color: var(--rose);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.facts dt {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--pale);
+  overflow-wrap: anywhere;
+}
+
+.notice > div {
+  min-width: 0;
+}
+
+.notice.danger {
+  background: var(--rose-tint);
+  color: var(--rose);
+}
+
+.notice.danger .muted {
+  color: inherit;
+}
+
+.empty {
+  padding: 2.5rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--pale);
+  color: var(--soft);
+  text-align: center;
+}
+
+/* Quick answers never flash this. */
+.loading {
+  padding: 2.5rem 1.25rem;
+  color: var(--soft);
+  text-align: center;
+  animation: appear 0.2s 0.2s ease backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.list {
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* One row: a main part, and a side part that drops below it when there is no room. */
+.list-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1.5rem;
+  min-height: 64px;
+  padding: 0.75rem 1.25rem;
+  text-decoration: none;
+}
+
+.list-row:focus-visible,
+.list .nav-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.list-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.list-main {
+  display: grid;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field :is(input, select, textarea) {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--control-line);
+  border-radius: 10px;
+}
+
+.field textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.filter {
+  width: min(16rem, 100%);
+}
+
+.dialog {
+  width: min(560px, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 20px;
+  color: inherit;
+  box-shadow: 0 24px 64px rgb(31 33 48 / 0.3);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out);
+}
+
+.dialog::backdrop {
+  background: rgb(31 33 48 / 0.45);
+}
+
+.dialog > h2 {
+  margin-bottom: 1rem;
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button.dark:not(:disabled, [aria-disabled]):hover {
+    background: #34374e;
+  }
+
+  .button.quiet:not(:disabled, [aria-disabled]):hover {
+    background: var(--pale);
+  }
+
+  a.list-row:hover {
+    background: var(--pale);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .dialog {
+    transform: none !important;
+  }
+}
+
+/* Items inside a card, divided by lines. */
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--line);
+}
+
+.rows > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.rows > li:last-child {
+  padding-bottom: 0;
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.columns > * {
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
+  background: var(--pale);
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+blockquote {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--tint);
+  overflow-wrap: anywhere;
+}

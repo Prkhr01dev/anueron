@@ -1,0 +1,46 @@
+@font-face {
+  font-family: Newsreader;
+  src: url("../fonts/newsreader.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Figtree;
+  src: url("../fonts/figtree.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Deva;
+  src: url("../fonts/devanagari.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+
+:root {
+  --ink: #131313;
+  --soft: #4a4d63;
+  --line: #e1e4f3;
+  --control-line: #7f839c;
+  --paper: #fff;
+  --page: #fbfbff;
+  --indigo: #2b2bb8;
+  --tint: #e6e9ff;
+  --pale: #f3f5ff;
+  --plum: #5b21b6;
+  --plum-tint: #ede6ff;
+  --rose: #9f1239;
+  --rose-tint: #fdeef2;
+  --neutral-tint: #eceef7;
+  --night: #1f2130;
+
+  --serif: Newsreader, Deva, Georgia, serif;
+  --sans: Figtree, Deva, system-ui, sans-serif;
+
+  --radius: 16px;
+  --touch: 44px;
+  --shadow:
+    0 0 0 1px rgb(43 43 184 / 0.08), 0 1px 2px rgb(43 43 184 / 0.05),
+    0 8px 24px rgb(43 43 184 / 0.05);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}

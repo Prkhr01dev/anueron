@@ -1,0 +1,83 @@
+audio {
+  width: 100%;
+  min-height: var(--touch);
+}
+
+.clip {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.speech-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.speech {
+  display: grid;
+  padding: 0.625rem 0.875rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+
+.speech.agent {
+  background: var(--pale);
+}
+
+[aria-current] > .speech,
+[aria-current] > .speech-button > .speech {
+  border-color: var(--indigo);
+}
+
+.speech-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.speech-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.speech-time .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.speech-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.captions {
+  max-height: 45dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.call-phase {
+  font: 400 1.35rem/1.35 var(--serif);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .speech-button:hover > .speech {
+    border-color: #c5c9de;
+  }
+}

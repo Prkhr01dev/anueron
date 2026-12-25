@@ -52,7 +52,9 @@ After the feature freeze at 10 PM on 28 Dec, only fixes, docs and the demo.
 |---|---|
 | `make hooks` | Turn on the secret-scanning Git hooks (run once after cloning) |
 | `make secrets` | Scan the full history and working files for secrets |
-| `make dev` | Run database, API, worker and frontend |
+| `make dev` | Run database and API |
+| `make web` | Run the screens on http://localhost:5173 |
+| `make worker` | Run background jobs |
 | `make check` | Format, lint, types, tests, secret scan |
 | `make migrate` | Apply migrations |
 | `make eval` | Produce `eval/report.md` |

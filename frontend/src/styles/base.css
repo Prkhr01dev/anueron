@@ -1,0 +1,114 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 1.6 leaves room for the marks above and below Hindi letters. */
+body {
+  font: 400 1rem/1.6 var(--sans);
+  color: var(--ink);
+  background: var(--page);
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.35rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+h3,
+h4 {
+  font: 600 1rem/1.5 var(--sans);
+}
+
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+dd {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a,
+button,
+summary {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--indigo);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.muted {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--indigo);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.stack > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.stack > :is(.field, .notice, .list, .empty, .rows, form) {
+  width: 100%;
+}
