@@ -8,15 +8,18 @@ dependencies = [
   "argon2-cffi",
   "cryptography>=51.0.1",
   "fastapi",
+  "httpx",
   "psycopg[binary]",
   "pydantic-settings",
   "pyyaml",
+  "sarvamai>=0.1.52",
   "sqlalchemy[asyncio]>=2",
   "uvicorn",
+  "websockets",
 ]
 
 [dependency-groups]
-dev = ["httpx", "mypy", "pytest", "ruff", "types-pyyaml"]
+dev = ["mypy", "pytest", "ruff", "types-pyyaml"]
 
 [tool.uv]
 package = false

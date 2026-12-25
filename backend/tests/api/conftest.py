@@ -31,18 +31,21 @@ Audit = Callable[[], list[tuple[str, dict[str, Any]]]]
 
 
 @pytest.fixture
-def app(sync_engine: Engine) -> FastAPI:
-    return create_app(
-        Settings.model_validate(
-            {
-                "database_url": sync_engine.url.render_as_string(hide_password=False),
-                "app_origin": ORIGIN,
-                "phone_encryption_key": b64encode(ENCRYPTION_KEY).decode(),
-                "phone_hash_key": b64encode(HASH_KEY).decode(),
-                "voice_tool_token": VOICE_TOKEN,
-            }
-        )
+def settings(sync_engine: Engine, tmp_path: Path) -> Settings:
+    """As a fresh install has them: no Sarvam keys and calls switched off."""
+    return Settings(
+        database_url=sync_engine.url.render_as_string(hide_password=False),
+        app_origin=ORIGIN,
+        phone_encryption_key=b64encode(ENCRYPTION_KEY).decode(),
+        phone_hash_key=b64encode(HASH_KEY).decode(),
+        voice_tool_token=VOICE_TOKEN,
+        data_dir=tmp_path,
     )
+
+
+@pytest.fixture
+def app(settings: Settings) -> FastAPI:
+    return create_app(settings)
 
 
 @pytest.fixture

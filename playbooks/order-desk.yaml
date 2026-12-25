@@ -1,5 +1,6 @@
 key: order-desk
 name: Order desk
+business_name: अन्यूरॉन
 direction: inbound
 goal: Take an order from a shop, check each product in the catalogue and read the order back. Say that a manager will confirm it, and never promise delivery.
 languages: [hi-IN, en-IN]

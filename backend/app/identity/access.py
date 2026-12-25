@@ -1,8 +1,8 @@
 """How every route says who may call it. An undeclared route stops the app from starting."""
 
 import hmac
-from collections.abc import Iterator
-from typing import Annotated
+from collections.abc import Callable, Iterator
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.routing import iter_route_contexts
@@ -14,6 +14,7 @@ from app.identity import service
 from app.identity.schemas import CurrentUser
 
 SESSION_COOKIE = "anueron_session"
+_rules: set[Callable[..., Any]] = set()
 
 
 class Access:
@@ -32,10 +33,18 @@ class Access:
         return CurrentUser(id=user.id, email=user.email, role=user.role)
 
 
+def access_rule[Rule: Callable[..., Any]](rule: Rule) -> Rule:
+    """Marks a dependency that decides who may enter without a signed-in role."""
+    _rules.add(rule)
+    return rule
+
+
+@access_rule
 async def public() -> None:
     """Declares a route that anyone may call."""
 
 
+@access_rule
 async def voice_agent(settings: SettingsDep, authorization: Annotated[str, Header()] = "") -> None:
     """Admits only Sarvam's agent, which can look products up and nothing else (SECURITY A6)."""
     scheme, _, token = authorization.partition(" ")
@@ -57,5 +66,5 @@ def undeclared_routes(app: FastAPI) -> Iterator[str]:
     for route in iter_route_contexts(app.routes):
         dependant = getattr(route, "dependant", None)
         calls = [item.call for item in dependant.dependencies] if dependant else []
-        if not any(call in (public, voice_agent) or isinstance(call, Access) for call in calls):
+        if not any(isinstance(call, Access) or call in _rules for call in calls):
             yield f"{route.methods} {route.path}"

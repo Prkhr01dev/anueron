@@ -1,14 +1,14 @@
 """The AI and recording notice (SECURITY C4).
 
-It lives in code and has no playbook setting, so no playbook can remove or reword it.
+It lives in code. A playbook gives only the business name, so none can remove or reword it.
 """
 
 from app.core.language import Language
 from app.playbooks.spec import PlaybookSpec
 
 _NOTICE = {
-    Language.HINDI: "नमस्ते। आप एक AI असिस्टेंट से बात कर रहे हैं और यह कॉल रिकॉर्ड हो रही है।",
-    Language.ENGLISH: "Hello. You are speaking with an AI assistant and this call is recorded.",
+    Language.HINDI: "नमस्ते, मैं {business} से AI असिस्टेंट बात कर रहा हूँ। यह कॉल रिकॉर्ड हो रही है।",
+    Language.ENGLISH: "Hello, I am an AI assistant speaking for {business}. This call is recorded.",
 }
 _PERMISSION = {
     Language.HINDI: "क्या हम बात आगे बढ़ाएँ? आप मना भी कर सकते हैं।",
@@ -19,4 +19,5 @@ _PERMISSION = {
 def spoken_opening(spec: PlaybookSpec) -> str:
     """The exact first words of every call. Callers must speak this, never `spec.opening` alone."""
     language = spec.languages[0]
-    return f"{_NOTICE[language]} {spec.opening} {_PERMISSION[language]}"
+    notice = _NOTICE[language].format(business=spec.business_name)
+    return f"{notice} {spec.opening} {_PERMISSION[language]}"

@@ -20,6 +20,7 @@ VALID = {
         ({"PHONE_ENCRYPTION_KEY": b64encode(b"short").decode()}, "PHONE_ENCRYPTION_KEY"),
         ({"PHONE_HASH_KEY": VALID["PHONE_ENCRYPTION_KEY"]}, "PHONE_HASH_KEY"),
         ({"VOICE_TOOL_TOKEN": "too-short"}, "VOICE_TOOL_TOKEN"),
+        ({"SARVAM_ORG_ID": "org/../other"}, "SARVAM_ORG_ID"),
     ],
 )
 def test_a_bad_setting_stops_the_start_by_name_only(

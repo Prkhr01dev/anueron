@@ -8,6 +8,7 @@ from app.contacts import models as contacts
 from app.core.db import Base
 from app.evidence import models as evidence
 from app.identity import models as identity
+from app.jobs import models as jobs
 from app.notifications import models as notifications
 from app.playbooks import models as playbooks
 
@@ -20,6 +21,7 @@ __all__ = [
     "contacts",
     "evidence",
     "identity",
+    "jobs",
     "notifications",
     "playbooks",
 ]

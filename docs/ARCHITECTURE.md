@@ -57,6 +57,7 @@ A playbook is data, validated by a strict schema. Example, shortened:
 
 ```yaml
 key: order-desk
+business_name: Anueron
 direction: inbound
 goal: Take a repeat order from a shop
 languages: [hi-IN, en-IN]
@@ -335,6 +336,14 @@ Logs carry request, call and job IDs, never phone numbers or transcripts. `usage
 | 5 | How long does number KYC take? | Browser calls only |
 | 6 | Are timestamps accurate on 11 kHz phone audio? | Resample; widen clips to 2 s each side |
 | 7 | Does `sarvam-105b` handle corrections and Hindi numbers? | Rely on the agent's read-back; extend number rules |
+
+**Seen on 25 Dec, in one 83-second browser call:**
+
+- **1, yes.** The SDK worked through our proxy and WebSocket relay.
+- **2, yes.** The recording is 16 kHz stereo, contact left and agent right. It was not ready at once; the first retry, about a minute later, found it. In the next call, Sarvam answered 200 after 3 seconds with a file that was not a usable WAV; minutes later the file was good. Both cases are retried.
+- **3, partly.** The agent followed the opening and goal. Nobody placed an order, so the questions and read-back are untested.
+- An interaction ID holds a time with colons, as in `20260828/8448d531-12:47:17-0f1a2cb7`.
+- Before it confirms a call, Sarvam sends sound at 8 kHz even when 16 kHz was asked for. The relay drops it. In two recordings the agent starts speaking at 0.9 s or later, and two other calls were confirmed within 0.8 s, so no words seem to be lost.
 
 ## 15. Repository layout
 

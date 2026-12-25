@@ -6,3 +6,8 @@ class Language(StrEnum):
 
     HINDI = "hi-IN"
     ENGLISH = "en-IN"
+
+    @property
+    def spoken_name(self) -> str:
+        """As Sarvam's voice agents name it, such as "Hindi"."""
+        return self.name.capitalize()
