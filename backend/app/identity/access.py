@@ -58,6 +58,7 @@ async def voice_agent(settings: SettingsDep, authorization: Annotated[str, Heade
 
 
 Owner = Annotated[CurrentUser, Depends(Access(Role.OWNER))]
+# Excludes the demo login. Visitors share it, so none may change its password or sign others out.
 Staff = Annotated[CurrentUser, Depends(Access(Role.OWNER, Role.MANAGER))]
 SignedIn = Annotated[CurrentUser, Depends(Access(*Role))]
 

@@ -46,3 +46,10 @@ def seal_phone(number: str, settings: Settings) -> SealedPhone:
     # Binding the hash stops ciphertext from being moved to another contact's row.
     cipher = AESGCM(settings.phone_encryption_key.get_secret_value())
     return SealedPhone(nonce + cipher.encrypt(nonce, plain, phone_hash), phone_hash, number[-4:])
+
+
+def open_phone(encrypted: bytes, phone_hash: bytes, settings: Settings) -> str:
+    """Only for the moment of calling or messaging. Never store, log or return the result."""
+    cipher = AESGCM(settings.phone_encryption_key.get_secret_value())
+    nonce, ciphertext = encrypted[:_NONCE_BYTES], encrypted[_NONCE_BYTES:]
+    return cipher.decrypt(nonce, ciphertext, phone_hash).decode()

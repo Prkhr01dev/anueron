@@ -40,6 +40,7 @@ def settings(sync_engine: Engine, tmp_path: Path) -> Settings:
         phone_hash_key=b64encode(HASH_KEY).decode(),
         voice_tool_token=VOICE_TOKEN,
         data_dir=tmp_path,
+        web_dir=tmp_path / "web",
     )
 
 

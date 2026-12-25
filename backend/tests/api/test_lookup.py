@@ -77,6 +77,9 @@ def test_lookups_are_limited(api: TestClient) -> None:
     # Strangers are turned away before they can use up the agent's allowance.
     assert {look_up({}) for _ in range(121)} == {401}
     assert [look_up(AGENT) for _ in range(121)] == [200] * 120 + [429]
+    # A new call still gets its opening. No line is set up here, hence the 404.
+    start = api.post("/api/v1/voice/on-start", headers=AGENT, json={})
+    assert start.status_code == 404
 
 
 @pytest.mark.parametrize("names", [[], ["a"] * 11, [""], ["a" * 201]])

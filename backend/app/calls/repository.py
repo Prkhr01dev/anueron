@@ -7,11 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.calls.models import Call, CallSource, CallState, Utterance
 from app.calls.schemas import CallFilter
+from app.calls.selection import selected
 from app.core.db import JsonObject
 from app.core.paging import AnyRow, Slice, paginate
 from app.core.roles import StaffRole
 from app.identity.models import Session, User
 from app.playbooks.models import PlaybookVersion
+from app.sarvam.models import UsageEvent
 
 # Any fixed number, used by nothing else.
 _SPENDING_LOCK = 7_200_001
@@ -23,7 +25,11 @@ async def lock_spending(session: AsyncSession) -> None:
 
 
 async def spent_paise(session: AsyncSession) -> int:
-    return await session.scalar(select(func.coalesce(func.sum(Call.cost_paise), 0))) or 0
+    calls, requests = (
+        select(func.coalesce(func.sum(cost), 0)).scalar_subquery()
+        for cost in (Call.cost_paise, UsageEvent.cost_paise)
+    )
+    return await session.scalar(select(calls + requests)) or 0
 
 
 async def call(session: AsyncSession, call_id: UUID) -> Call | None:
@@ -105,7 +111,7 @@ async def calls(session: AsyncSession, query: CallFilter) -> Slice[AnyRow]:
         Call.started_at,
         Call.ended_at,
         Call.created_at,
-    )
+    ).where(*selected(query))
     if query.state:
         statement = statement.where(Call.state == query.state)
     return await paginate(session, statement, Call.id, query)

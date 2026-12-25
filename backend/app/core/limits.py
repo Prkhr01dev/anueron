@@ -16,6 +16,8 @@ class Limits:
         self.password_change_by_email = RateLimiter(10, 15 * 60)
         self.sign_up_by_ip = RateLimiter(10, 15 * 60)
         self.lookup_by_ip = RateLimiter(120, 60)
+        # Separate, so product lookups never leave a new call without its opening.
+        self.call_start_by_ip = RateLimiter(120, 60)
 
 
 def limits(request: Request) -> Limits:

@@ -26,8 +26,8 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("POST", "/api/v1/session"): EVERYONE,
     ("GET", "/api/v1/session"): SIGNED_IN,
     ("DELETE", "/api/v1/session"): SIGNED_IN,
-    ("DELETE", "/api/v1/session/all"): SIGNED_IN,
-    ("PUT", "/api/v1/session/password"): SIGNED_IN,
+    ("DELETE", "/api/v1/session/all"): STAFF,
+    ("PUT", "/api/v1/session/password"): STAFF,
     ("POST", "/api/v1/sign-up"): EVERYONE,
     ("POST", "/api/v1/invitations"): {OWNER},
     ("GET", "/api/v1/invitations"): {OWNER},
@@ -53,11 +53,24 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("GET", "/api/v1/orders"): STAFF,
     ("GET", "/api/v1/orders/{order_id}"): STAFF,
     ("POST", "/api/v1/voice/products/lookup"): {VOICE_AGENT},
+    # Only Meta, with its verify token or its signature. Its tests are in `notifications`.
+    ("GET", "/api/v1/webhooks/whatsapp"): set(),
+    ("POST", "/api/v1/webhooks/whatsapp"): set(),
     ("POST", "/api/v1/browser-calls"): STAFF,
     ("GET", CONNECT): STAFF,
     ("GET", "/api/v1/calls"): STAFF,
     ("GET", "/api/v1/calls/{call_id}"): STAFF,
     ("GET", "/api/v1/calls/{call_id}/recording"): {OWNER},
+    ("GET", "/api/v1/values/{value_id}/evidence"): SIGNED_IN,
+    ("GET", "/api/v1/values/{value_id}/clip"): SIGNED_IN,
+    ("POST", "/api/v1/voice/on-start"): {VOICE_AGENT},
+    ("GET", "/api/v1/phone-lines"): {OWNER},
+    ("PUT", "/api/v1/phone-lines"): {OWNER},
+    ("DELETE", "/api/v1/phone-lines/{line_id}"): {OWNER},
+    # Admits only a signed delivery. Its own tests are in `test_incoming_calls`.
+    ("POST", "/api/v1/webhooks/sarvam/calls"): set(),
+    ("GET", "/api/v1/results"): SIGNED_IN,
+    ("GET", "/api/v1/summary"): SIGNED_IN,
 }
 
 

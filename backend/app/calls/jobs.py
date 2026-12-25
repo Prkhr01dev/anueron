@@ -22,6 +22,7 @@ from app.sarvam.agents import VoiceAgents
 from app.sarvam.speech import SpeechToText
 
 TRANSCRIBE = "transcribe"
+EXTRACT = "extract"
 
 
 def call_jobs(
@@ -81,3 +82,4 @@ async def transcribe(
     async with sessions() as session, session.begin():
         await repository.replace_transcript(session, call_id, lines)
         await repository.update_call(session, call_id, state=CallState.COMPLETED)
+        await enqueue(session, EXTRACT, call_id)

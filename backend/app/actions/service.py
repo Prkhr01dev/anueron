@@ -34,6 +34,8 @@ from app.core.schemas import IST, Schema
 from app.core.transactions import add_first
 from app.evidence.repository import captured_values
 from app.identity.schemas import CurrentUser
+from app.notifications.repository import by_proposal
+from app.notifications.service import announce
 from app.playbooks.spec import PlaybookSpec
 
 
@@ -67,6 +69,7 @@ async def get_proposal(
         decision=DecisionDetail.model_validate(decision, from_attributes=True)
         if decision
         else None,
+        notifications=(await by_proposal(session, [proposal_id])).get(proposal_id, []),
     )
 
 
@@ -82,7 +85,7 @@ async def edit_proposal(
         proposal = await _lock_seen(session, proposal_id, edit)
         if proposal.status in (ProposalStatus.APPROVED, ProposalStatus.DECLINED):
             raise Conflict("This was already decided, so it can no longer be edited.")
-        data = await _checked_input(session, registry, proposal, edit.payload)
+        data = await checked_input(session, registry, proposal, edit.payload)
         if preview := registry[proposal.action].preview:
             await preview(session, proposal, data)
         after = data.model_dump(mode="json")
@@ -108,17 +111,29 @@ async def approve(
     proposal_id: UUID,
     seen: SeenProposal,
     staff: CurrentUser,
+    *,
+    send_messages: bool,
 ) -> ProposalDetail:
+    """Without `send_messages`, the messages that this announces are only previews."""
     async with session.begin():
         proposal = await _lock_seen(session, proposal_id, seen)
         await _require_approver(session, proposal, staff)
         if proposal.status is ProposalStatus.NEEDS_REVIEW:
             raise Conflict("Some values still need review. Correct or remove them first.")
         if not _already(proposal, Decision.APPROVED):
-            data = await _checked_input(session, registry, proposal, proposal.payload)
+            data = await checked_input(session, registry, proposal, proposal.payload)
             approval_id = await _decide(session, proposal, Decision.APPROVED, staff)
-            if execute := registry[proposal.action].execute:
-                await execute(session, approval_id, data)
+            action = registry[proposal.action]
+            if action.execute:
+                await action.execute(session, approval_id, data)
+            await announce(
+                session,
+                await repository.call_of(session, proposal),
+                approval_id,
+                action.emits,
+                await action.describe(session, data),
+                live=send_messages,
+            )
     return await get_proposal(session, registry, proposal_id)
 
 
@@ -201,7 +216,7 @@ def _input(registry: ActionRegistry, action: str, payload: dict[str, object]) ->
     return data
 
 
-async def _checked_input(
+async def checked_input(
     session: AsyncSession, registry: ActionRegistry, proposal: Proposal, payload: dict[str, object]
 ) -> Schema:
     """The payload, once it also fits the limits its playbook sets for that field."""

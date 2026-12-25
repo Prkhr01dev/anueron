@@ -106,6 +106,20 @@ class Call(Entity, Base):
     is_public_demo: Mapped[bool] = mapped_column(default=False)
 
 
+class PhoneLine(Entity, Base):
+    """One of our own numbers and the playbook that answers it. Its newest version is used."""
+
+    __tablename__ = "phone_lines"
+    __table_args__ = (
+        CheckConstraint("octet_length(phone_hash) = 32", name="phone_hash_length"),
+        CheckConstraint("phone_last4 ~ '^[0-9]{4}$'", name="phone_last4_digits"),
+    )
+
+    phone_hash: Mapped[bytes] = mapped_column(unique=True)
+    phone_last4: Mapped[str]
+    playbook_id: Mapped[UUID] = mapped_column(ForeignKey("playbooks.id"), index=True)
+
+
 class Utterance(Entity, Base):
     __tablename__ = "utterances"
     __table_args__ = (

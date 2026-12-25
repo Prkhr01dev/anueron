@@ -13,7 +13,7 @@ from app.actions.schemas import (
     Refusal,
     SeenProposal,
 )
-from app.core.deps import SessionDep
+from app.core.deps import SessionDep, SettingsDep
 from app.core.paging import AnyRow, Page, Slice
 from app.identity.access import Staff
 
@@ -52,8 +52,11 @@ async def approve(
     staff: Staff,
     session: SessionDep,
     registry: RegistryDep,
+    settings: SettingsDep,
 ) -> ProposalDetail:
-    return await service.approve(session, registry, proposal_id, seen, staff)
+    return await service.approve(
+        session, registry, proposal_id, seen, staff, send_messages=settings.whatsapp is not None
+    )
 
 
 @router.post("/{proposal_id}/decline")

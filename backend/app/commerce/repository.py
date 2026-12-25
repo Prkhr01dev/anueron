@@ -13,6 +13,7 @@ from app.commerce.models import Order, OrderLine, Product, StockMovement
 from app.commerce.schemas import OrderDetail, OrderLineDetail
 from app.contacts.models import Contact
 from app.core.paging import AnyRow, PageRequest, Slice, paginate
+from app.notifications.repository import by_proposal
 
 
 async def lock_catalogue(session: AsyncSession) -> None:
@@ -33,7 +34,17 @@ async def product(session: AsyncSession, product_id: UUID) -> Product | None:
 
 
 async def movements(session: AsyncSession, product_id: UUID, page: PageRequest) -> Slice[AnyRow]:
-    statement = select(StockMovement.__table__).where(StockMovement.product_id == product_id)
+    statement = (
+        select(
+            StockMovement.id,
+            StockMovement.change,
+            StockMovement.reason,
+            StockMovement.created_at,
+            Approval.proposal_id,
+        )
+        .outerjoin(Approval, Approval.id == StockMovement.approval_id)
+        .where(StockMovement.product_id == product_id)
+    )
     return await paginate(session, statement, StockMovement.id, page)
 
 
@@ -96,7 +107,15 @@ def _orders() -> Select[*tuple[Any, ...]]:
 
 async def _with_lines(session: AsyncSession, orders: Sequence[AnyRow]) -> list[OrderDetail]:
     lines = await _lines(session, [order.id for order in orders])
-    return [OrderDetail(**order._mapping, lines=lines[order.id]) for order in orders]
+    messages = await by_proposal(session, [order.proposal_id for order in orders])
+    return [
+        OrderDetail(
+            **order._mapping,
+            lines=lines[order.id],
+            notifications=messages.get(order.proposal_id, []),
+        )
+        for order in orders
+    ]
 
 
 async def _lines(

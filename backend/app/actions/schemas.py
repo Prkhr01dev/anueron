@@ -10,7 +10,8 @@ from app.core.paging import PageRequest
 from app.core.roles import StaffRole
 from app.core.schemas import Schema, UtcDatetime
 from app.core.text import OneLine
-from app.evidence.schemas import CapturedValue
+from app.evidence.schemas import CheckedValue
+from app.notifications.schemas import NotificationDetail
 
 
 class SeenProposal(Schema):
@@ -62,6 +63,7 @@ class ProposalDetail(ProposalSummary):
     warnings: list[str]
     preview: Preview | None
     """What approving would do now. Absent once decided, or while the payload is incomplete."""
-    values: list[CapturedValue]
+    values: list[CheckedValue]
     edits: list[EditDetail]
     decision: DecisionDetail | None
+    notifications: list[NotificationDetail]

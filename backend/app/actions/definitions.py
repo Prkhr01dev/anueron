@@ -2,6 +2,7 @@ from datetime import date
 from typing import Annotated
 
 from pydantic import StringConstraints
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.registry import ActionDefinition
 from app.core.fields import FieldType
@@ -17,6 +18,14 @@ class RequestCallbackInput(Schema):
     callback_on: date
 
 
+async def _describe_feedback(_: AsyncSession, feedback: LogFeedbackInput) -> str:
+    return feedback.comment
+
+
+async def _describe_callback(_: AsyncSession, callback: RequestCallbackInput) -> str:
+    return callback.callback_on.strftime("%d-%m-%Y")
+
+
 CALL_ACTIONS = (
     ActionDefinition(
         "log_feedback",
@@ -24,6 +33,8 @@ CALL_ACTIONS = (
         "feedback.approved",
         LogFeedbackInput,
         lambda feedback: feedback.comment,
+        lambda values: {"comment": values[0]},
+        _describe_feedback,
     ),
     ActionDefinition(
         "request_callback",
@@ -31,5 +42,7 @@ CALL_ACTIONS = (
         "callback.approved",
         RequestCallbackInput,
         lambda callback: callback.callback_on,
+        lambda values: {"callback_on": values[0]},
+        _describe_callback,
     ),
 )

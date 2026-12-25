@@ -45,6 +45,12 @@ class SarvamAccount:
     agent_version: int | None = None
 
 
+@dataclass(frozen=True)
+class WhatsAppAccount:
+    access_token: SecretStr
+    phone_number_id: str
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
@@ -68,12 +74,27 @@ class Settings(BaseSettings):
     sarvam_agent_id: PathId | None = None
     # Without it, Sarvam picks the version, so a change in its dashboard could reach live calls.
     sarvam_agent_version: PositiveInt | None = None
+    # Without it, Sarvam's webhooks are refused.
+    sarvam_webhook_secret: SecretStr | None = None
     speech_model: str = "saaras:v4"
+    chat_model: str = "sarvam-105b"
+    decision_model: str = "sarvam-prism"
+    # How sure Prism must be. Changed only on tuning calls, never on held-out ones.
+    evidence_threshold: Annotated[float, Field(ge=0.5, le=1)] = 0.8
 
+    whatsapp_access_token: SecretStr | None = None
+    whatsapp_app_secret: SecretStr | None = None
+    whatsapp_phone_number_id: PathId | None = None
+    # Our own random text, typed into Meta's dashboard too. Without it, Meta cannot connect.
+    whatsapp_verify_token: Annotated[SecretStr, Field(min_length=32)] | None = None
+
+    messages_enabled: bool = False
     calls_enabled: bool = False
     # Without a cap set, nothing may be spent.
     spend_cap_paise: NonNegativeInt = 0
     data_dir: Path = REPO_ROOT / "data"
+    # Built by `npm run build`. During development Vite serves the screens instead.
+    web_dir: Path = REPO_ROOT / "frontend" / "dist"
 
     @field_validator("phone_hash_key")
     @classmethod
@@ -95,6 +116,15 @@ class Settings(BaseSettings):
         if not (speech and agents and org and workspace and agent):
             return None
         return SarvamAccount(speech, agents, org, workspace, agent, self.sarvam_agent_version)
+
+    @property
+    def whatsapp(self) -> WhatsAppAccount | None:
+        """Absent while switched off or incomplete. Messages are then only previews."""
+        token, number = self.whatsapp_access_token, self.whatsapp_phone_number_id
+        # Without the app secret we could send, but never learn what happened to a message.
+        if not (self.messages_enabled and token and number and self.whatsapp_app_secret):
+            return None
+        return WhatsAppAccount(token, number)
 
 
 def load_settings() -> Settings:

@@ -136,7 +136,7 @@ The agent has one tool: `POST /api/v1/voice/products/lookup`. It uses its own be
 
 ### 5.5 Webhooks
 
-- **Inbound:** use a stored webhook configuration, so deliveries carry an HMAC signature. We verify it over the raw body.
+- **Inbound:** use a stored webhook configuration, so deliveries carry an HMAC signature. We verify it over the timestamp and raw body. The call record is created when the call ends.
 - **Outbound:** instant calls accept only a URL and metadata, with no documented signature. We verify our per-call nonce.
 - In both cases the payload is a **hint**. We fetch the recording from Sarvam with our own key.
 - Events are stored under a unique key, so repeats are harmless. A reconciler finds calls whose webhook never arrived.
@@ -241,14 +241,15 @@ erDiagram
 | `runs` | outbound batch, playbook version, launched_by |
 | `calls` | direction, source, state, playbook version, interaction_id unique, cost_paise |
 | `utterances` | call, seq, speaker, text, start_ms, end_ms |
-| `field_values` | call, field key, item index, status, typed value, prism_score, model, prompt_version |
-| `value_evidence` | field value, utterance |
+| `field_values` | call, field key, item index, status, review_reason, typed value, prism_score, model, prompt_version |
+| `value_evidence` | field value, utterance, exact quote |
 | `products` | name, aliases, unit, `available` with `CHECK (available >= 0)` |
-| `proposals` | call, action, payload, version, status, warnings |
+| `proposals` | call, action, payload, version, status, warnings; unique (call, action) |
 | `approvals` | proposal unique, decision, user, original and final payload, reason |
 | `orders`, `order_lines` | approval unique; product, quantity, unit |
 | `stock_movements` | product, change, reason, approval; append-only |
-| `notifications` | approval, recipient, template, status; unique (approval, recipient, template) |
+| `notifications` | approval, recipient, template, language, approved text, status, reason; unique (approval, recipient, template); never queued again once sent or ended |
+| `phone_lines` | number we own (hash and last 4 digits), playbook that answers it |
 | `exchanges` | question and reply, `embedding vector(768)` |
 | `jobs`, `webhook_events`, `usage_events`, `audit_events` | Operations |
 
@@ -269,7 +270,9 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET /runs/preview` · `POST /runs` | Owner | Review, then launch outbound calls |
 | `POST /browser-calls` · `/sarvam-proxy/*` | Owner, manager | Test in the browser |
 | `POST /voice/products/lookup` · `/voice/on-start` | Voice agent token | Read-only call context |
-| `POST /webhooks/sarvam/*` · `/webhooks/whatsapp` | Signature or nonce | Events |
+| `GET` · `PUT` · `DELETE /phone-lines` | Owner | Which playbook answers which number |
+| `POST /webhooks/sarvam/calls` · `/webhooks/whatsapp` | Signature | Events |
+| `GET /webhooks/whatsapp` | Verify token | Meta's one-time check of our address |
 | `GET /proposals` | Manager, demo | Inbox |
 | `POST /proposals/{id}/approve` · `/decline` | Manager | Needs the version seen |
 | `GET /values/{id}/evidence` · `/clip` | Owner, manager, demo | Quote and short clip |
@@ -301,11 +304,12 @@ Jobs live in PostgreSQL, claimed with `FOR UPDATE SKIP LOCKED` and a lease. A jo
 | Lookup tool fails mid-call | Agent notes the request and says the manager will check |
 | Stock changed since the call | Approval stops and shows current availability |
 | WhatsApp fails | Order stays valid; failure is visible in the inbox |
+| No WhatsApp consent, or contact suppressed | Not sent; the reason is shown |
 | Webhook lost, worker dies | Reconciler, or lease expiry, recovers the work |
 
 ## 12. Observability and evaluation
 
-Logs carry request, call and job IDs, never phone numbers or transcripts. `usage_events` records the cost and latency of each paid request. `audit_events` records who published, launched, approved, edited or declined.
+Logs carry request, call and job IDs, never phone numbers or transcripts. `usage_events` records each paid model request. Its highest possible cost is saved before the request, corrected afterwards, and counts towards the spend cap. `audit_events` records who published, launched, approved, edited or declined.
 
 `make eval` compares results with persona cards and writes `eval/report.md`: PRD metrics per playbook, every error, model and prompt versions, and commit hash. Held-out calls are fixed in a committed file before tuning.
 
@@ -341,7 +345,10 @@ Logs carry request, call and job IDs, never phone numbers or transcripts. `usage
 
 - **1, yes.** The SDK worked through our proxy and WebSocket relay.
 - **2, yes.** The recording is 16 kHz stereo, contact left and agent right. It was not ready at once; the first retry, about a minute later, found it. In the next call, Sarvam answered 200 after 3 seconds with a file that was not a usable WAV; minutes later the file was good. Both cases are retried.
-- **3, partly.** The agent followed the opening and goal. Nobody placed an order, so the questions and read-back are untested.
+- **3, partly.** The agent followed the opening and goal. In a second call it took a Hindi order, accepted a correction, read the order back and said a manager will confirm it.
+- **4, open.** Sarvam's docs let `on_start` fill variables before the agent speaks, but not replace the greeting. So the greeting must be only the `opening` variable, with a default that holds the AI and recording notice. The docs do not list the dialled number as an input: with one phone line we do not need it.
+- Sarvam's docs say a call uses the latest committed version of the agent. Ours kept using version 1 after version 2 was committed, so `SARVAM_AGENT_VERSION` names the version.
+- **Not yet run against the real service:** reading and checking values (request shapes, whether strict mode accepts our schema, and whether 0.80 is the right threshold), clip timing, phone calls, Sarvam's signed webhook, and WhatsApp.
 - An interaction ID holds a time with colons, as in `20260828/8448d531-12:47:17-0f1a2cb7`.
 - Before it confirms a call, Sarvam sends sound at 8 kHz even when 16 kHz was asked for. The relay drops it. In two recordings the agent starts speaking at 0.9 s or later, and two other calls were confirmed within 0.8 s, so no words seem to be lost.
 

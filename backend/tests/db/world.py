@@ -8,7 +8,16 @@ from sqlalchemy.orm import Session
 
 from app.actions.models import Approval, Decision, Proposal, ProposalEdit, ProposalStatus
 from app.audit.models import AuditEvent
-from app.calls.models import Call, CallSource, CallState, Direction, Run, Speaker, Utterance
+from app.calls.models import (
+    Call,
+    CallSource,
+    CallState,
+    Direction,
+    PhoneLine,
+    Run,
+    Speaker,
+    Utterance,
+)
 from app.commerce.models import Order, OrderLine, Product, StockMovement, StockReason
 from app.contacts.models import Consent, ConsentPurpose, Contact, ContactKind, Suppression
 from app.core.db import Base
@@ -19,10 +28,13 @@ from app.identity.models import Invitation, User
 from app.jobs.models import Job
 from app.notifications.models import Notification, NotificationStatus
 from app.playbooks.models import Playbook, PlaybookVersion
+from app.sarvam.models import UsageEvent
+from app.webhooks.models import WebhookEvent
 
 NOW = datetime(2026, 12, 25, 6, 30, tzinfo=UTC)
 OPENING_STOCK = 10
 TICKET_HASH = bytes(32)
+LINE_HASH = b"l" * 32
 
 
 def user(**changes: object) -> User:
@@ -106,6 +118,17 @@ class World:
     def job(self, **changes: object) -> Job:
         return Job(**{"kind": "transcribe", "subject_id": self.call} | changes)
 
+    def phone_line(self, **changes: object) -> PhoneLine:
+        defaults: dict[str, object] = {
+            "phone_hash": new_id().bytes * 2,
+            "phone_last4": "0000",
+            "playbook_id": self.playbook,
+        }
+        return PhoneLine(**defaults | changes)
+
+    def webhook_event(self, **changes: object) -> WebhookEvent:
+        return WebhookEvent(**{"event_key": "20261225/one", "call_id": self.call} | changes)
+
     def new_utterance(self, **changes: object) -> Utterance:
         return new_utterance(self.call, **{"seq": 1} | changes)
 
@@ -120,8 +143,12 @@ class World:
         }
         return ValueEvidence(**defaults | changes)
 
+    def usage(self, **changes: object) -> UsageEvent:
+        defaults = {"model": "test", "prompt_version": "v1", "cost_paise": 1}
+        return UsageEvent(**defaults | changes)
+
     def proposal(self, **changes: object) -> Proposal:
-        return new_proposal(self.call, ProposalStatus.READY, **changes)
+        return new_proposal(self.call, ProposalStatus.READY, **{"action": "other"} | changes)
 
     def edit(self, **changes: object) -> ProposalEdit:
         defaults: dict[str, object] = {
@@ -167,9 +194,16 @@ class World:
             "approval_id": self.approved,
             "recipient_id": self.contact,
             "template": "order_confirmed",
+            "language": "en-IN",
+            "parameters": ["Test", "Product × 1 packet"],
+            "body": "Order confirmed",
             "status": NotificationStatus.QUEUED,
         }
         return Notification(**defaults | changes)
+
+    def message(self, **changes: object) -> Notification:
+        """A second one, which breaks no rule by itself."""
+        return self.notification(**{"template": "another"} | changes)
 
 
 def new_call(version_id: UUID, **changes: object) -> Call:
@@ -204,6 +238,7 @@ def new_value(call_id: UUID, **changes: object) -> FieldValue:
         "value": 10,
         "model": "test",
         "prompt_version": "v1",
+        "prism_score": 0.9,
     }
     return FieldValue(**defaults | changes)
 
@@ -242,7 +277,9 @@ def save[Row: Base](db: Session, row: Row) -> Row:
 
 
 def decide(db: Session, call_id: UUID, user_id: UUID, decision: Decision) -> UUID:
-    proposal = save(db, new_proposal(call_id, ProposalStatus(decision)))
+    # A call has one proposal per action, so each of these needs its own.
+    action = f"action_{new_id().hex}"
+    proposal = save(db, new_proposal(call_id, ProposalStatus(decision), action=action))
     return save(db, new_approval(proposal.id, decision, user_id)).id
 
 
@@ -287,6 +324,8 @@ def build_world(db: Session) -> World:
     save(db, invitation())
     save(db, world.browser_call(nonce_hash=TICKET_HASH))
     save(db, world.job())
+    save(db, world.phone_line(phone_hash=LINE_HASH))
+    save(db, world.webhook_event())
     event = AuditEvent(action="order.approved", entity_type="order", entity_id=world.order)
     event.detail = {}
     save(db, event)

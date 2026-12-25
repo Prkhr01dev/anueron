@@ -42,4 +42,5 @@ class Job(Entity, Base):
     attempts: Mapped[int] = mapped_column(default=0)
     run_after: Mapped[datetime] = mapped_column(server_default=func.now())
     leased_until: Mapped[datetime | None]
+    last_run_at: Mapped[datetime | None]
     error: Mapped[str | None]
