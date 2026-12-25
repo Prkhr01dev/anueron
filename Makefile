@@ -1,4 +1,4 @@
-.PHONY: hooks secrets dev migrate check
+.PHONY: hooks secrets dev worker migrate check
 
 # Tests create and drop their own databases on this server.
 export TEST_DATABASE_URL ?= postgresql+psycopg://anueron@127.0.0.1:5433/anueron
@@ -12,6 +12,9 @@ secrets: ## Scan history and working files
 
 dev: migrate ## Run the database and API with reload
 	cd backend && uv run --locked uvicorn --factory app.main:create_app --reload --no-access-log --no-proxy-headers
+
+worker: ## Run background jobs
+	cd backend && uv run --locked python -m app.worker
 
 migrate: ## Start the database and apply migrations
 	docker compose up --detach --wait db

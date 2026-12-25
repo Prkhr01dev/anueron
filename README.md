@@ -6,7 +6,7 @@
   <a href="https://docs.sarvam.ai"><img alt="Built with Sarvam AI" src="https://img.shields.io/badge/Built_with-Sarvam_AI-7C5CE0?style=flat-square"></a>
   <a href="https://www.sarvam.ai/year-end-hackathon"><img alt="Sarvam Year-End Hackathon 2026" src="https://img.shields.io/badge/Year--End_Hackathon-2026-2B2BB8?style=flat-square"></a>
   <img alt="Track: Stop Procrastinating" src="https://img.shields.io/badge/Track-Stop_Procrastinating-1F2130?style=flat-square">
-  <img alt="Status: design complete, build starting" src="https://img.shields.io/badge/Status-Build_starting-8F9FF0?style=flat-square">
+  <img alt="Status: in progress" src="https://img.shields.io/badge/Status-In_progress-8F9FF0?style=flat-square">
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
 ---
 
 > [!NOTE]
-> The design is complete and the build runs from 25 to 29 December 2026. This page describes what we are building; [Status](#status) shows what works today.
+> The build runs from 25 to 29 December 2026. This page describes what we are building; [Status](#status) shows what works today.
 
 ## The problem
 
@@ -170,8 +170,9 @@ The full rules are in [SECURITY.md](docs/SECURITY.md).
 | Milestone | Planned | State |
 |---|---|---|
 | Market research, requirements, architecture and security design | 24 Dec | ✅ Done |
-| A call becomes an order proposal with playable evidence | 25 Dec | ⬜ Next |
-| Approval, stock and WhatsApp confirmation | 26 Dec | ⬜ Planned |
+| Browser calls: a live conversation, then a saved recording and transcript | 25 Dec | 🟨 Server works in our own test calls; no app screen yet |
+| A call becomes an order proposal with playable evidence | 25 Dec | 🟨 In progress |
+| Approval, stock and WhatsApp confirmation | 26 Dec | 🟨 Approval and stock work through the API; WhatsApp in progress |
 | Restock and feedback playbooks, playbook builder | 27 Dec | ⬜ Planned |
 | Daily summary, consultant, evaluation and public demo | 28 Dec | ⬜ Planned |
 | Demo video and submission | 29 Dec | ⬜ Planned |

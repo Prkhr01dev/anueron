@@ -1,0 +1,71 @@
+"""The only place that ends a browser call, so its state, cost and next job always agree."""
+
+from datetime import UTC, datetime, timedelta
+from math import ceil
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.calls import repository
+from app.calls.models import Call, CallState
+from app.core.logging import log_event
+from app.jobs.queue import enqueue
+
+TICKET_LIFE = timedelta(minutes=2)
+CALL_LIMIT = timedelta(minutes=5)
+FETCH_RECORDING = "fetch_recording"
+_MARGIN = timedelta(minutes=1)
+_AGENT_PAISE, _SPEECH_PAISE = 350, 100
+
+
+def cost_of(length: timedelta) -> int:
+    """Both services bill by the minute, and a started minute counts."""
+    minutes = max(1, ceil(min(length, CALL_LIMIT) / timedelta(minutes=1)))
+    return minutes * (_AGENT_PAISE + _SPEECH_PAISE)
+
+
+MAX_COST_PAISE = cost_of(CALL_LIMIT)
+
+
+async def finish(session: AsyncSession, call_id: UUID, *, opened: bool) -> None:
+    """`opened`: whether Sarvam accepted the connection, and so may bill it."""
+    async with session.begin():
+        call = await repository.lock_call(session, call_id)
+        if call and call.state is CallState.IN_PROGRESS and call.started_at:
+            # The clock may have been set back since.
+            now = max(datetime.now(UTC), call.started_at)
+            cost = cost_of(now - call.started_at) if opened else 0
+            await _end(session, call, ended_at=now, cost_paise=cost)
+
+
+async def settle_abandoned(session: AsyncSession, *, new_call_by: UUID | None = None) -> None:
+    """Ends calls whose browser never came, or whose server stopped. Joins the transaction.
+
+    A tester who starts a new call has given up on one that never connected.
+    """
+    now = datetime.now(UTC)
+    for call in await repository.lock_abandoned(
+        session,
+        queued_before=now - TICKET_LIFE,
+        started_before=now - CALL_LIMIT - _MARGIN,
+        new_call_by=new_call_by,
+    ):
+        if call.started_at:
+            # Nobody knows when it really ended, so the full reservation stays.
+            await _end(
+                session, call, ended_at=call.started_at + CALL_LIMIT, cost_paise=MAX_COST_PAISE
+            )
+        else:
+            call.state, call.cost_paise, call.nonce_hash = CallState.CANCELLED, 0, None
+            log_event("call.cancelled", call_id=call.id)
+
+
+async def _end(session: AsyncSession, call: Call, *, ended_at: datetime, cost_paise: int) -> None:
+    call.ended_at = ended_at
+    if call.interaction_id:
+        call.state, call.cost_paise = CallState.PROCESSING, cost_paise
+        await enqueue(session, FETCH_RECORDING, call.id)
+    else:
+        # Sarvam's records show a call it never confirmed to us, so its first minute counts.
+        call.state, call.cost_paise = CallState.NOT_REACHED, min(cost_paise, _AGENT_PAISE)
+    log_event("call.ended", call_id=call.id, state=call.state)

@@ -8,17 +8,19 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.actions.models import Decision, Proposal, ProposalStatus
-from app.calls.models import Call, CallSource, Direction, Utterance
+from app.calls.models import Call, CallSource, CallState, Direction, Utterance
 from app.commerce.models import Product, StockReason
 from app.core.db import Base
 from app.core.ids import new_id
 from app.evidence.models import FieldValue, ValueEvidence, ValueStatus
 from app.identity.models import Invitation
 from app.identity.models import Session as LoginSession
+from app.jobs.models import Job, JobStatus
 from app.playbooks.models import Playbook, PlaybookVersion
 from tests.db.world import (
     NOW,
     OPENING_STOCK,
+    TICKET_HASH,
     World,
     build_world,
     contact,
@@ -88,13 +90,32 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     (
         "fk_calls_run_id_playbook_version_id",
         lambda w: w.new_call(
-            direction=Direction.OUTBOUND, run_id=w.run, playbook_version_id=w.draft
+            direction=Direction.OUTBOUND,
+            run_id=w.run,
+            contact_id=w.contact,
+            playbook_version_id=w.draft,
         ),
     ),
     ("ck_calls_cost_not_negative", lambda w: w.new_call(cost_paise=-1)),
     ("ck_calls_ended_after_started", lambda w: w.new_call(ended_at=EARLIER)),
     ("ck_calls_nonce_hash_length", lambda w: w.new_call(nonce_hash=b"plain")),
     ("ck_calls_call_state", lambda w: w.new_call(state="lost")),
+    ("ck_calls_recording_not_empty", lambda w: w.new_call(recording_ms=0)),
+    ("ck_calls_only_browser_has_tester", lambda w: w.browser_call(tester_id=None)),
+    ("ck_calls_only_browser_has_tester", lambda w: w.new_call(tester_id=w.owner)),
+    ("uq_calls_one_live_per_tester", lambda w: w.browser_call()),
+    ("uq_calls_one_live_per_tester", lambda w: w.browser_call(state=CallState.IN_PROGRESS)),
+    ("uq_calls_nonce_hash", lambda w: w.new_call(nonce_hash=TICKET_HASH)),
+    ("uq_jobs_subject_id_kind", lambda w: w.job()),
+    ("ck_jobs_job_status", lambda w: w.job(kind="other", status="paused")),
+    ("ck_jobs_attempts_not_negative", lambda w: w.job(kind="other", attempts=-1)),
+    (
+        "ck_jobs_only_running_has_lease",
+        lambda w: w.job(kind="other", status=JobStatus.RUNNING),
+    ),
+    ("ck_jobs_only_running_has_lease", lambda w: w.job(kind="other", leased_until=NOW)),
+    ("ck_jobs_failed_has_error", lambda w: w.job(kind="other", status=JobStatus.FAILED)),
+    ("ck_jobs_error_is_code", lambda w: w.job(kind="other", error="Caller said +91 00000")),
     ("uq_utterances_call_id_seq", lambda w: w.new_utterance(seq=0)),
     ("ck_utterances_seq_not_negative", lambda w: w.new_utterance(seq=-1)),
     ("ck_utterances_valid_time_range", lambda w: w.new_utterance(start_ms=901)),
@@ -224,6 +245,40 @@ def test_call_keeps_the_spec_it_used(db: Session, world: World) -> None:
 
     with pytest.raises(IntegrityError, match="playbook_spec_is_immutable"):
         db.execute(update(Call).values(playbook_spec={"goal": "edited"}))
+
+
+def test_tester_can_call_again_once_the_last_call_ends(db: Session, world: World) -> None:
+    db.execute(update(Call).values(state=CallState.PROCESSING))
+
+    save(db, world.browser_call())
+
+
+def test_simultaneous_browser_calls_start_only_one(sync_engine: Engine) -> None:
+    with Session(sync_engine) as db:
+        world = build_world(db)
+        db.execute(update(Call).values(state=CallState.COMPLETED))
+        db.commit()
+
+    def start_call(_: int) -> bool:
+        with Session(sync_engine) as db:
+            try:
+                save(db, world.browser_call())
+                db.commit()
+            except IntegrityError:
+                return False
+            return True
+
+    with ThreadPoolExecutor() as pool:
+        assert sorted(pool.map(start_call, range(2))) == [False, True]
+
+
+def test_job_moves_through_its_life(db: Session, world: World) -> None:
+    job = update(Job).where(Job.subject_id == world.call)
+    db.execute(job.values(status=JobStatus.RUNNING, leased_until=NOW, attempts=1))
+    db.execute(job.values(status=JobStatus.QUEUED, leased_until=None, error="not_ready"))
+    db.execute(job.values(status=JobStatus.FAILED))
+
+    assert db.scalar(select(Job.error).where(Job.status == JobStatus.FAILED)) == "not_ready"
 
 
 def test_proposal_edit_needs_a_new_version(db: Session, world: World) -> None:

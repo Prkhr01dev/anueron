@@ -1,17 +1,14 @@
-import logging
-import traceback
 from http import HTTPStatus
-from pathlib import Path
 from uuid import uuid4
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException
+from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.errors import Forbidden, error_response
-from app.core.logging import log_event, request_id
+from app.core.logging import log_event, log_failure, request_id
 
-APP_ROOT = str(Path(__file__).parents[1])
 MAX_BODY_BYTES = 1_000_000
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 SECURITY_HEADERS = {
@@ -23,17 +20,33 @@ SECURITY_HEADERS = {
 
 
 class RequestGuard:
-    """Applies to every HTTP request, including ones that fail before reaching a route."""
+    """Applies to every request and WebSocket, including ones that fail before reaching a route."""
 
     def __init__(self, app: ASGIApp, origin: str) -> None:
         self.app = app
         self.origin = origin
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
+        if scope["type"] == "lifespan":
             await self.app(scope, receive, send)
             return
         request_id.set(uuid4().hex)
+        if scope["type"] == "websocket":
+            await self._guard_websocket(scope, receive, send)
+        else:
+            await self._guard_http(scope, receive, send)
+
+    async def _guard_websocket(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Browsers open these from any site and send cookies, so Origin is always required."""
+        if Headers(scope=scope).get("origin") != self.origin:
+            await _another_site()(scope, receive, send)
+            return
+        try:
+            await self.app(scope, receive, send)
+        except Exception as error:  # noqa: BLE001 - the server would log its text and stack
+            log_failure("websocket.failed", error)
+
+    async def _guard_http(self, scope: Scope, receive: Receive, send: Send) -> None:
         status = 0
 
         async def guarded_send(message: Message) -> None:
@@ -46,14 +59,11 @@ class RequestGuard:
 
         try:
             if self._is_forged(scope):
-                refusal = error_response(
-                    Forbidden.status, Forbidden.code, "This request came from another site."
-                )
-                await refusal(scope, receive, guarded_send)
+                await _another_site()(scope, receive, guarded_send)
             else:
                 await self.app(scope, _capped(receive), guarded_send)
         except Exception as error:  # noqa: BLE001 - last resort: log it safely, answer 500
-            _log_unexpected(error)
+            log_failure("http.failed", error)
             if status:
                 raise RuntimeError("Response failed after it started") from None
             failure = error_response(
@@ -74,6 +84,11 @@ class RequestGuard:
         return origin != self.origin and (origin is not None or "cookie" in headers)
 
 
+def _another_site() -> Response:
+    message = "This request came from another site."
+    return error_response(Forbidden.status, Forbidden.code, message)
+
+
 def _capped(receive: Receive) -> Receive:
     """FastAPI's `max_body_size` also counts chunks, but answers in plain text, not our shape."""
     received = 0
@@ -87,11 +102,3 @@ def _capped(receive: Receive) -> Receive:
         return message
 
     return capped_receive
-
-
-def _log_unexpected(error: Exception) -> None:
-    # The error text may hold query values or personal data, so log only its type and place.
-    frames = traceback.extract_tb(error.__traceback__)
-    ours = [frame for frame in frames if frame.filename.startswith(APP_ROOT)][-1]
-    where = f"{ours.filename.removeprefix(APP_ROOT)}:{ours.lineno}"
-    log_event("http.failed", level=logging.ERROR, error=type(error).__name__, at=where)

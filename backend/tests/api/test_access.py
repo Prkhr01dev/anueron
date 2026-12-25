@@ -17,6 +17,10 @@ SIGNED_IN: set[str] = {OWNER, MANAGER, DEMO}
 STAFF: set[str] = {OWNER, MANAGER}
 EVERYONE = {*SIGNED_IN, ANONYMOUS, VOICE_AGENT}
 
+CONNECT = "/api/v1/browser-calls/{call_id}/sdk/orgs/{org}/workspaces/{workspace}/apps/{agent}/url"
+# Admits whoever holds a call's ticket. Its own tests are in `browser_calls`.
+WEBSOCKETS = {("WEBSOCKET", "/api/v1/browser-calls/ws")}
+
 # Written out by hand: a changed or new route must be reviewed here.
 ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("POST", "/api/v1/session"): EVERYONE,
@@ -49,6 +53,11 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("GET", "/api/v1/orders"): STAFF,
     ("GET", "/api/v1/orders/{order_id}"): STAFF,
     ("POST", "/api/v1/voice/products/lookup"): {VOICE_AGENT},
+    ("POST", "/api/v1/browser-calls"): STAFF,
+    ("GET", CONNECT): STAFF,
+    ("GET", "/api/v1/calls"): STAFF,
+    ("GET", "/api/v1/calls/{call_id}"): STAFF,
+    ("GET", "/api/v1/calls/{call_id}/recording"): {OWNER},
 }
 
 
@@ -56,16 +65,17 @@ def test_every_route_is_declared_and_reviewed(app: FastAPI) -> None:
     routes = {
         (method, route.path)
         for route in iter_route_contexts(app.routes)
-        for method in route.methods or {"MOUNT"}
+        for method in route.methods or {"WEBSOCKET"}
     }
-    assert routes == set(ALLOWED)
+    assert routes == set(ALLOWED) | WEBSOCKETS
     assert list(undeclared_routes(app)) == []
 
 
 def test_an_undeclared_route_is_found(app: FastAPI) -> None:
     app.add_api_route("/open", lambda: None)
     app.mount("/files", FastAPI())
-    assert len(list(undeclared_routes(app))) == 2
+    app.add_api_websocket_route("/listen", lambda: None)
+    assert len(list(undeclared_routes(app))) == 3
 
 
 @pytest.mark.parametrize("caller", [OWNER, MANAGER, DEMO, ANONYMOUS, VOICE_AGENT])

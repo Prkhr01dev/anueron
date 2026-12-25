@@ -14,6 +14,8 @@ from app.playbooks.text import PlainText
 
 PlaybookKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{1,49}$")]
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,49}$")]
+# Spoken inside the AI notice, so it cannot start a sentence of its own there.
+BusinessName = Annotated[PlainText, StringConstraints(max_length=60, pattern=r"^[^.,:;!?।…]+$")]
 EventName = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}\.[a-z_]{1,40}$")]
 
 
@@ -120,6 +122,7 @@ class NotifyRule(Schema):
 class PlaybookSpec(Schema):
     key: PlaybookKey
     name: PlainText
+    business_name: BusinessName
     direction: Direction
     goal: PlainText
     # The first language is the one the opening line is written in.

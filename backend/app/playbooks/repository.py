@@ -43,3 +43,11 @@ async def versions(session: AsyncSession, playbook_id: UUID) -> Sequence[Playboo
         .order_by(PlaybookVersion.version.desc())
     )
     return (await session.scalars(statement)).all()
+
+
+async def version(session: AsyncSession, playbook_id: UUID, number: int) -> PlaybookVersion | None:
+    return await session.scalar(
+        select(PlaybookVersion).where(
+            PlaybookVersion.playbook_id == playbook_id, PlaybookVersion.version == number
+        )
+    )

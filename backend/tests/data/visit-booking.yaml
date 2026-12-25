@@ -1,6 +1,7 @@
 # A job the application has never heard of. It must work without any code change (FR-1).
 key: visit-booking
 name: Visit booking
+business_name: Example Clinic
 direction: both
 goal: Arrange a day for a service visit.
 languages: [en-IN]

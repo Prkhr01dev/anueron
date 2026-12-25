@@ -1,5 +1,6 @@
 key: restock-calls
 name: Restock calls
+business_name: अन्यूरॉन
 direction: outbound
 goal: Ask an existing shop what is running low and take a repeat order. Read the order back and say that a manager will confirm it.
 languages: [hi-IN, en-IN]

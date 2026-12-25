@@ -91,8 +91,7 @@ async def publish(
 ) -> PlaybookVersion:
     async with session.begin():
         found(await repository.lock_playbook(session, playbook_id), "Playbook")
-        versions = await repository.versions(session, playbook_id)
-        version = found(next((v for v in versions if v.version == seen.version), None), "Playbook")
+        version = found(await repository.version(session, playbook_id, seen.version), "Playbook")
         _require_revision(version, seen)
         if version.published_at is not None:
             return version

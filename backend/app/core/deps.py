@@ -1,16 +1,17 @@
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from starlette.requests import HTTPConnection
 
 from app.core.config import Settings
 
 SessionFactory = async_sessionmaker[AsyncSession]
 
 
-def session_factory(request: Request) -> SessionFactory:
-    factory: SessionFactory = request.app.state.session_factory
+def session_factory(connection: HTTPConnection) -> SessionFactory:
+    factory: SessionFactory = connection.app.state.session_factory
     return factory
 
 
@@ -22,8 +23,8 @@ async def _session(factory: SessionFactoryDep) -> AsyncIterator[AsyncSession]:
         yield session
 
 
-def settings(request: Request) -> Settings:
-    loaded: Settings = request.app.state.settings
+def settings(connection: HTTPConnection) -> Settings:
+    loaded: Settings = connection.app.state.settings
     return loaded
 
 

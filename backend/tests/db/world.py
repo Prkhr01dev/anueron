@@ -16,11 +16,13 @@ from app.core.ids import new_id
 from app.core.roles import Role
 from app.evidence.models import FieldValue, ValueEvidence, ValueStatus
 from app.identity.models import Invitation, User
+from app.jobs.models import Job
 from app.notifications.models import Notification, NotificationStatus
 from app.playbooks.models import Playbook, PlaybookVersion
 
 NOW = datetime(2026, 12, 25, 6, 30, tzinfo=UTC)
 OPENING_STOCK = 10
+TICKET_HASH = bytes(32)
 
 
 def user(**changes: object) -> User:
@@ -91,6 +93,18 @@ class World:
 
     def new_call(self, **changes: object) -> Call:
         return new_call(self.published, **changes)
+
+    def browser_call(self, **changes: object) -> Call:
+        """Live by default; the world already holds one, so its owner cannot start another."""
+        defaults: dict[str, object] = {
+            "source": CallSource.BROWSER,
+            "state": CallState.QUEUED,
+            "tester_id": self.owner,
+        }
+        return self.new_call(**defaults | changes)
+
+    def job(self, **changes: object) -> Job:
+        return Job(**{"kind": "transcribe", "subject_id": self.call} | changes)
 
     def new_utterance(self, **changes: object) -> Utterance:
         return new_utterance(self.call, **{"seq": 1} | changes)
@@ -163,7 +177,7 @@ def new_call(version_id: UUID, **changes: object) -> Call:
         "playbook_version_id": version_id,
         "playbook_spec": {},
         "direction": Direction.INBOUND,
-        "source": CallSource.BROWSER,
+        "source": CallSource.PHONE,
         "state": CallState.COMPLETED,
         "started_at": NOW,
     }
@@ -271,6 +285,8 @@ def build_world(db: Session) -> World:
     save(db, world.notification())
     save(db, world.edit())
     save(db, invitation())
+    save(db, world.browser_call(nonce_hash=TICKET_HASH))
+    save(db, world.job())
     event = AuditEvent(action="order.approved", entity_type="order", entity_id=world.order)
     event.detail = {}
     save(db, event)
