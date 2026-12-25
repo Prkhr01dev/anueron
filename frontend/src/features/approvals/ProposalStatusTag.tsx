@@ -5,9 +5,9 @@ import { strings } from "../../strings/index.ts";
 type Status = Schemas["ProposalStatus"];
 
 const TONES: Record<Status, Tone> = {
-  needs_review: "attention",
+  needs_review: "danger",
   ready: "info",
-  approved: "neutral",
+  approved: "good",
   declined: "neutral",
 };
 

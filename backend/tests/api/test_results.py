@@ -280,6 +280,8 @@ def test_four_answers_are_listed_and_five_are_averaged(shop: Shop, get: Get) -> 
         "utterance_id": str(given[0].confirmed_by_utterance_id),
         "speaker": "contact",
         "text": "हाँ",
+        "start_ms": 0,
+        "end_ms": 900,
     }
     shop.said(3)
     shop.said(4)

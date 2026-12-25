@@ -274,6 +274,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /webhooks/sarvam/calls` · `/webhooks/whatsapp` | Signature | Events |
 | `GET /webhooks/whatsapp` | Verify token | Meta's one-time check of our address |
 | `GET /proposals` | Manager, demo | Inbox |
+| `GET /proposals/open` | Manager | How many wait for a decision |
 | `POST /proposals/{id}/approve` · `/decline` | Manager | Needs the version seen |
 | `GET /values/{id}/evidence` · `/clip` | Owner, manager, demo | Quote and short clip |
 | `GET /orders` · `/products` · `/results` | Owner, manager, demo | Lists |

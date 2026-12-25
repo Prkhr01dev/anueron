@@ -1,65 +1,98 @@
 import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
-import { Link } from "../../app/router.tsx";
+import { usePages } from "../../api/usePages.ts";
+import { Link, useSearchParam } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
-import { Button } from "../../components/Button.tsx";
+import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Page } from "../../components/Page.tsx";
-import { PagedList } from "../../components/PagedList.tsx";
-import { Tag } from "../../components/Tag.tsx";
+import { Segmented } from "../../components/Segmented.tsx";
+import { Toolbar } from "../../components/Toolbar.tsx";
 import { strings } from "../../strings/index.ts";
 import { PRODUCTS_KEY } from "./queries.ts";
 import { StockHistory } from "./StockHistory.tsx";
+import { StockTag } from "./StockTag.tsx";
 
 type Product = Schemas["ProductDetail"];
 
 const { products } = strings;
 
+const COLUMNS: readonly Column<Product>[] = [
+  { key: "name", header: products.product, cell: ({ name }) => name, phone: "title" },
+  {
+    key: "aliases",
+    header: products.aliases,
+    cell: ({ aliases }) => <span className="muted">{aliases.join(", ")}</span>,
+  },
+  {
+    key: "available",
+    header: products.inStock,
+    phone: "detail",
+    isNumber: true,
+    cell: ({ available, unit }) => (
+      <>
+        <span className="stock-count">{available}</span> {unit}
+      </>
+    ),
+  },
+  {
+    key: "level",
+    header: products.level,
+    phone: "status",
+    cell: ({ available }) => <StockTag available={available} />,
+  },
+];
+
 export function ProductsPage() {
+  const [q, setQ] = useState("");
+  const [stock, setStock] = useSearchParam("stock");
   const [shown, setShown] = useState<Product | null>(null);
   const isOwner = useUser().role === "owner";
+  const query = usePages({
+    queryKey: [...PRODUCTS_KEY, "list", { q, stock }],
+    load: (cursor, signal) =>
+      api("get", "/api/v1/products", {
+        query: {
+          ...cursor,
+          ...(q && { q }),
+          ...(stock === "in" && { in_stock: true }),
+          ...(stock === "out" && { in_stock: false }),
+        },
+        signal,
+      }),
+  });
   return (
     <Page
       title={products.title}
       intro={products.intro}
       aside={
         isOwner && (
-          <Link className="button quiet" href="/products/import">
+          <Link className="button dark" href="/products/import">
             {products.import}
           </Link>
         )
       }
     >
-      <PagedList
+      <div className="list-controls">
+        <Segmented
+          label={products.show}
+          options={products.tabs}
+          value={stock}
+          onChange={setStock}
+        />
+        <Toolbar search={{ label: products.search, value: q, onChange: setQ }} />
+      </div>
+      <DataTable
         label={products.title}
-        empty={products.empty}
-        queryKey={[...PRODUCTS_KEY, "list"]}
-        load={(cursor, signal) => api("get", "/api/v1/products", { query: cursor, signal })}
-      >
-        {(product) => <ProductRow product={product} onHistory={() => setShown(product)} />}
-      </PagedList>
+        columns={COLUMNS}
+        query={query}
+        empty={q || stock ? products.noMatch : products.empty}
+        rowName={({ name }) => name}
+        onOpen={setShown}
+        menu={(product) => [
+          { label: products.history, icon: "history", onSelect: () => setShown(product) },
+        ]}
+      />
       {shown && <StockHistory product={shown} onClose={() => setShown(null)} />}
     </Page>
-  );
-}
-
-function ProductRow({ product, onHistory }: { product: Product; onHistory: () => void }) {
-  const { name, aliases, available, unit } = product;
-  return (
-    <div className="list-row">
-      <span className="list-main">
-        <strong>{name}</strong>
-        {aliases.length > 0 && <span className="muted">{products.alsoCalled(aliases)}</span>}
-      </span>
-      <span className="row-side">
-        {available > 0 ? (
-          <span>{products.available(available, unit)}</span>
-        ) : (
-          <Tag tone="attention" text={products.outOfStock} />
-        )}
-        <Button aria-label={products.historyOf(name)} onClick={onHistory}>
-          {products.history}
-        </Button>
-      </span>
-    </div>
   );
 }

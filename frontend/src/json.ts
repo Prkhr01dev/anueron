@@ -14,8 +14,16 @@ export function isDay(value: Json): value is string {
 
 /** The day in an address, or null when it is not one that the server accepts. */
 export function dayFrom(text: string): string | null {
-  const isReal = isDay(text) && !Number.isNaN(Date.parse(text));
+  // A date that does not exist, such as 31 February, would come out as another day.
+  const isReal = isDay(text) && !Number.isNaN(Date.parse(text)) && dayAfter(text, 0) === text;
   return isReal && text >= "2000-01-01" && text <= "2100-01-01" ? text : null;
+}
+
+/** 2026-12-27 and -1 give 2026-12-26 */
+export function dayAfter(day: string, days: number): string {
+  const date = new Date(day);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
 
 /**

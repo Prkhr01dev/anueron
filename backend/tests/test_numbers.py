@@ -189,7 +189,10 @@ def test_quantities_on_several_lines_are_not_hidden() -> None:
 
 def test_only_demo_visitors_get_numbers_hidden() -> None:
     texts = ["98765", "43211"]
-    quotes = [Quote(utterance_id=new_id(), speaker=Speaker.CONTACT, text=text) for text in texts]
+    quotes = [
+        Quote(utterance_id=new_id(), speaker=Speaker.CONTACT, text=text, start_ms=0, end_ms=1)
+        for text in texts
+    ]
     item_id = "12345678-1234-4234-8234-123456789012"
     value = {"name": "call 00000 00000", "item_id": item_id, "more": ["00000, 00000", 10, None]}
     assert shown_to(Role.MANAGER, value, quotes) == (value, quotes)

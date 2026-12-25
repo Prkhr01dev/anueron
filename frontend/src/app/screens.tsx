@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { Role } from "../api/client.ts";
-import { ApprovalPage } from "../features/approvals/ApprovalPage.tsx";
 import { ApprovalsPage } from "../features/approvals/ApprovalsPage.tsx";
 import { CallPage } from "../features/calls/CallPage.tsx";
 import { CallsPage } from "../features/calls/CallsPage.tsx";
@@ -23,8 +22,6 @@ import { EVERYONE, OWNER, STAFF } from "./roles.ts";
 
 interface Screen {
   roles: readonly Role[];
-  /** Shows who answered in the words the server sends, so the app does not add its own. */
-  labelsResults?: boolean;
   /** The screen for this path, or null when the path is another one's. */
   open: (path: string) => ReactNode;
 }
@@ -45,9 +42,9 @@ function screen<Pattern extends string>(
 
 /** The first match wins, so `/calls/new` comes before `/calls/:id`. */
 export const SCREENS: readonly Screen[] = [
-  { ...screen("/today", STAFF, () => <TodayPage />), labelsResults: true },
+  screen("/today", STAFF, () => <TodayPage />),
   screen("/approvals", STAFF, () => <ApprovalsPage />),
-  screen("/approvals/:id", STAFF, ({ id }) => <ApprovalPage key={id} id={id} />),
+  screen("/approvals/:id", STAFF, ({ id }) => <ApprovalsPage id={id} />),
   screen("/calls", STAFF, () => <CallsPage />),
   screen("/calls/new", STAFF, () => <TestCallPage />),
   screen("/calls/:id", STAFF, ({ id }) => <CallPage key={id} id={id} />),

@@ -36,11 +36,16 @@ export const playbooks = {
   filter: "Playbook",
   chosen: "Chosen playbook",
   title: "Playbooks",
-  intro: "Each playbook is one job: what to ask, what may be proposed, and who approves it.",
+  intro: "Each one tells Anueron who to talk to, what to find out and what it may propose.",
   empty: "No playbooks yet.",
-  published: (version: number) => `Version ${version} published`,
+  published: (version: number) => `Published, version ${version}`,
   unpublished: "Not published",
-  hasDraft: "Has a draft",
+  hasDraft: "Draft",
+  open: "Open",
+  openDraft: "Open the draft",
+  mayPropose: (actions: string) => `May propose: ${actions}.`,
+  collectsOnly: "Only collects answers.",
+  versionsNote: "Published versions never change. Editing creates a new version.",
 
   version: "Version",
   versionName: (version: number, isPublished: boolean) =>
@@ -94,7 +99,7 @@ export const playbooks = {
   sentTo: "Sent to",
   template: "Template",
 
-  editTitle: "Edit playbook",
+  editTitle: (name: string) => `Edit ${name}`,
   newVersion: (current: number) =>
     `Version ${current} is published and stays as it is. Saving starts version ${current + 1} as a draft.`,
   sameDraft: (version: number) => `You are editing the draft of version ${version}.`,

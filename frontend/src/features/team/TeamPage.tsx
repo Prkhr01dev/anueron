@@ -7,9 +7,13 @@ import { Users } from "./Users.tsx";
 export function TeamPage() {
   return (
     <Page title={strings.team.title} intro={strings.team.intro}>
-      <Users />
-      <InviteForm />
-      <Invitations />
+      <div className="two-columns">
+        <div className="column">
+          <Users />
+          <Invitations />
+        </div>
+        <InviteForm />
+      </div>
     </Page>
   );
 }

@@ -2,6 +2,10 @@
 @import "./base.css";
 @import "./shell.css";
 @import "./components.css";
+@import "./controls.css";
+@import "./table.css";
+@import "./overlays.css";
+@import "./approvals.css";
 @import "./calls.css";
 @import "./management.css";
 @import "./today.css";

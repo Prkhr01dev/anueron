@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.commerce import catalogue, orders
 from app.commerce.schemas import (
@@ -8,7 +9,9 @@ from app.commerce.schemas import (
     LookupResult,
     MovementDetail,
     OrderDetail,
+    OrderFilter,
     ProductDetail,
+    ProductFilter,
 )
 from app.core.csv_import import CsvBody, ImportReport
 from app.core.deps import SessionDep
@@ -24,8 +27,10 @@ def limit_lookups(ip: ClientIp, limits: LimitsDep) -> None:
 
 
 @router.get("/products", response_model=Page[ProductDetail])
-async def list_products(_: Staff, session: SessionDep, page: PageQuery) -> Slice[AnyRow]:
-    return await catalogue.list_products(session, page)
+async def list_products(
+    _: Staff, session: SessionDep, query: Annotated[ProductFilter, Query()]
+) -> Slice[AnyRow]:
+    return await catalogue.list_products(session, query)
 
 
 @router.post("/products/import")
@@ -43,8 +48,10 @@ async def list_movements(
 
 
 @router.get("/orders", response_model=Page[OrderDetail])
-async def list_orders(_: Staff, session: SessionDep, page: PageQuery) -> Slice[OrderDetail]:
-    return await orders.list_orders(session, page)
+async def list_orders(
+    _: Staff, session: SessionDep, query: Annotated[OrderFilter, Query()]
+) -> Slice[OrderDetail]:
+    return await orders.list_orders(session, query)
 
 
 @router.get("/orders/{order_id}")

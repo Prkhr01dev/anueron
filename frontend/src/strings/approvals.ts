@@ -2,21 +2,38 @@ import type { Schemas } from "../api/client.ts";
 
 const statuses: Record<Schemas["ProposalStatus"], string> = {
   needs_review: "Needs review",
-  ready: "Waiting for approval",
+  ready: "Ready to approve",
   approved: "Approved",
   declined: "Declined",
 };
 
+function requests(count: number): string {
+  return count === 1 ? "1 request" : `${count} requests`;
+}
+
 export const approvals = {
   title: "Approvals",
-  intro: "Prepared from calls. Nothing changes until a person approves it.",
+  intro: "Nothing changes until you approve it.",
   statusFilter: "Status",
   statuses,
-  empty: "No proposals yet. They appear here after a call has been processed.",
-  emptyFiltered: "No proposals with this status.",
+  empty: "Nothing is waiting. New requests appear here after a call.",
+  emptyFiltered: "No requests match this.",
+  nothingChosen: "Choose a request from the list to see its evidence.",
+  tabs: { waiting: "Waiting", approved: "Approved", declined: "Declined", all: "All" },
+  search: "Search by contact",
+  canApprove: "Can it be approved?",
+  selectAll: "Select all shown requests that you can decide",
+  review: "Review",
+  allRequests: "All requests",
+  next: "Next request",
+  titleOf: (action: string, contact: string) => `${action}: ${contact}`,
   unknownContact: "Unknown contact",
 
-  details: "Details",
+  details: {
+    open: "What will be saved",
+    approved: "What was saved",
+    declined: "What was not saved",
+  },
   openCall: "Open the call",
   versionShown: (version: number) => `Version ${version}`,
   versionLabel: "Version",
@@ -45,6 +62,40 @@ export const approvals = {
   decidedBy: "By",
   decidedAt: "Time",
   reason: "Reason",
+
+  bulk: {
+    titles: {
+      approved: "Approve the selected requests",
+      declined: "Decline the selected requests",
+    },
+    checks: {
+      approved: "Check what will be saved. This cannot be undone here.",
+      declined: "Nothing will be saved for these requests.",
+    },
+    confirm: {
+      approved: (count: number) => `Approve ${count}`,
+      declined: (count: number) => `Decline ${count}`,
+    },
+    done: {
+      approved: (count: number) => `${requests(count)} approved.`,
+      declined: (count: number) => `${requests(count)} declined.`,
+    },
+    results: "What happened to each request:",
+    staysWaiting: "Left out",
+    leftOut: {
+      needs_review: "It needs review. Open it to fix the details.",
+      approved: "It was already approved.",
+      declined: "It was already declined.",
+    },
+    reasonHint: "Kept with each decision, so others know why.",
+    states: {
+      sending: "Sending",
+      done: "Done",
+      refused: "Not done",
+      unknown: "Not known",
+      not_sent: "Not sent",
+    },
+  },
 
   approve: "Approve",
   approveTitle: (action: string) => `Approve: ${action}`,

@@ -2,10 +2,11 @@ from uuid import UUID
 
 from pydantic import PositiveInt
 
+from app.actions.models import ProposalStatus
 from app.calls.models import CallSource, CallState, Direction, Speaker
 from app.calls.selection import CallSelection
-from app.core.paging import PageRequest
 from app.core.schemas import Schema, UtcDatetime
+from app.core.search import SearchRequest
 from app.evidence.schemas import CheckedValue
 
 
@@ -27,12 +28,14 @@ class ConnectUrl(Schema):
     reference_id: UUID
 
 
-class CallFilter(CallSelection, PageRequest):
+class CallFilter(CallSelection, SearchRequest):
     state: CallState | None = None
+    direction: Direction | None = None
 
 
 class CallSummary(Schema):
     id: UUID
+    contact_name: str | None
     playbook: str
     direction: Direction
     source: CallSource
@@ -57,8 +60,15 @@ class FailedJob(Schema):
     error: str
 
 
+class CallProposal(Schema):
+    id: UUID
+    action: str
+    status: ProposalStatus
+
+
 class CallDetail(CallSummary):
     playbook_version: int
     transcript: list[TranscriptLine]
     values: list[CheckedValue]
+    proposals: list[CallProposal]
     failed_job: FailedJob | None

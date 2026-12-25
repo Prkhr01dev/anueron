@@ -3,11 +3,11 @@ import { api } from "../../api/client.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { Link, navigate } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
-import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
 import { strings } from "../../strings/index.ts";
 import { EntryPage } from "./EntryPage.tsx";
 import { takeInvitation } from "./invitation.ts";
+import { PasswordField } from "./PasswordField.tsx";
 import { useReloadSession } from "./session.ts";
 
 export function SignUpPage({ invitation }: { invitation: string | null }) {
@@ -40,14 +40,12 @@ function PasswordForm({ token }: { token: string }) {
   });
   return (
     <Form error={signUp.error} onSubmit={() => signUp.submit()}>
-      <TextField
+      <PasswordField
         label={strings.session.newPassword}
         hint={strings.session.passwordRules}
-        type="password"
         autoComplete="new-password"
         minLength={12}
         maxLength={128}
-        required
         value={password}
         onChange={setPassword}
       />

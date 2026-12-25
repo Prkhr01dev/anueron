@@ -4,11 +4,12 @@ from collections.abc import Mapping
 from datetime import date as Day
 from datetime import datetime, time, timedelta
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import Field
 from sqlalchemy import ColumnElement, and_, case, exists, or_, select
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.calls.models import Call, CallSource, CallState
 from app.contacts.models import Consent, ConsentPurpose
@@ -64,11 +65,16 @@ class CallSelection(Schema):
     outcome: CallOutcome | None = None
 
 
+def on_day(moment: InstrumentedAttribute[Any], day: Day) -> ColumnElement[bool]:
+    """Within that day in India."""
+    start = datetime.combine(day, time(), IST)
+    return and_(moment >= start, moment < start + timedelta(days=1))
+
+
 def selected(selection: CallSelection) -> list[ColumnElement[bool]]:
     conditions: list[ColumnElement[bool]] = []
     if selection.date:
-        start = datetime.combine(selection.date, time(), IST)
-        conditions += [Call.started_at >= start, Call.started_at < start + timedelta(days=1)]
+        conditions.append(on_day(Call.started_at, selection.date))
     if selection.playbook:
         versions = select(PlaybookVersion.id).where(
             PlaybookVersion.playbook_id == selection.playbook

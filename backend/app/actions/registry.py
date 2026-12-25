@@ -36,8 +36,11 @@ class ActionDefinition[Input: Schema]:
     """The part that the playbook field's own limits apply to: text, a date or quantities."""
     propose: Callable[[Sequence[object]], JsonObject]
     """The payload for a call's values, in their order. Whatever is unknown stays null."""
-    describe: Callable[[AsyncSession, Input], Awaitable[str]]
-    """What was approved, in one line, for the messages that announce it."""
+    describe: Callable[[AsyncSession, Sequence[Input]], Awaitable[Sequence[str | None]]]
+    """What each one asks for, in one line, for lists and for the messages that announce it.
+
+    Null when it names something that is not in the catalogue. Takes several, so a list of
+    requests costs one query."""
     preview: Callable[[AsyncSession, Proposal, Input], Awaitable[Preview]] | None = None
     execute: Callable[[AsyncSession, UUID, Input], Awaitable[None]] | None = None
     """Runs inside the approval's transaction. None when the approval is itself the result."""

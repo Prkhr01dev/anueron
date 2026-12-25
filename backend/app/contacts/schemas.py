@@ -9,6 +9,7 @@ from app.core.csv_import import SheetText
 from app.core.language import Language
 from app.core.phone import normalise_phone, without_phone
 from app.core.schemas import IST, Schema
+from app.core.search import SearchRequest
 
 
 def _iso_date(value: object) -> date:
@@ -53,6 +54,11 @@ class ContactRow(Schema):
             ConsentPurpose.WHATSAPP: self.consent_whatsapp,
         }
         return [purpose for purpose, agreed in given.items() if agreed]
+
+
+class ContactFilter(SearchRequest):
+    kind: ContactKind | None = None
+    is_suppressed: bool | None = None
 
 
 class ContactSummary(Schema):

@@ -11,18 +11,22 @@ interface TranscriptProps {
   lines: Schemas["TranscriptLine"][];
   /** The line that a link pointed to. */
   linkedLine: string;
+  /** Where the recording is, or null while it does not play. */
+  playingAt: number | null;
   /** Left out when this person may not hear the recording. */
   onPlay: ((ms: number) => void) | undefined;
 }
 
-export function Transcript({ lines, linkedLine, onPlay }: TranscriptProps) {
+export function Transcript({ lines, linkedLine, playingAt, onPlay }: TranscriptProps) {
   const linked = useRef<HTMLLIElement>(null);
   useEffect(() => {
     linked.current?.scrollIntoView({ block: "center" });
   }, [linkedLine]);
+  const heard =
+    playingAt === null ? undefined : lines.findLast((line) => line.start_ms <= playingAt);
   return (
     <>
-      {onPlay && <p className="muted">{calls.transcriptHint}</p>}
+      {onPlay && <p className="muted small">{calls.transcriptHint}</p>}
       <ol className="speech-list">
         {lines.map(({ id, speaker, text, start_ms }) => {
           const isLinked = id === linkedLine;
@@ -40,7 +44,12 @@ export function Transcript({ lines, linkedLine, onPlay }: TranscriptProps) {
             />
           );
           return (
-            <li key={id} ref={isLinked ? linked : undefined} aria-current={isLinked || undefined}>
+            <li
+              key={id}
+              ref={isLinked ? linked : undefined}
+              className={speaker === "agent" ? "agent" : undefined}
+              aria-current={(heard ? id === heard.id : isLinked) || undefined}
+            >
               {onPlay ? (
                 <button type="button" className="speech-button" onClick={() => onPlay(start_ms)}>
                   {speech}

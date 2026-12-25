@@ -44,42 +44,44 @@ function Playbook({ playbook }: { playbook: Schemas["PlaybookDetail"] }) {
   return (
     <>
       {isStale && <Notice tone="danger">{playbooks.publishStale}</Notice>}
-      <div className="filter">
-        <SelectField
-          label={playbooks.version}
-          hint={
-            shown.published_at
-              ? playbooks.publishedAt(formatDateTime(shown.published_at))
-              : playbooks.notPublished
-          }
-          options={versions.map(({ version, published_at }) => ({
-            value: String(version),
-            label: playbooks.versionName(version, published_at !== null),
-          }))}
-          value={String(shown.version)}
-          onChange={setChosen}
-        />
-      </div>
-      {isOwner && (
-        <div className="actions">
-          {shown.published_at === null && (
-            <Button
-              look="dark"
-              onClick={() => {
-                setIsStale(false);
-                setPublishing(shown);
-              }}
-            >
-              {playbooks.publish}
-            </Button>
-          )}
-          {shown === versions[0] && (
-            <Link className="button quiet" href={href("/playbooks/:id/edit", { id })}>
-              {playbooks.edit}
-            </Link>
-          )}
+      <div className="version-bar">
+        <div className="filter">
+          <SelectField
+            label={playbooks.version}
+            options={versions.map(({ version, published_at }) => ({
+              value: String(version),
+              label: playbooks.versionName(version, published_at !== null),
+            }))}
+            value={String(shown.version)}
+            onChange={setChosen}
+          />
         </div>
-      )}
+        <p className="muted">
+          {shown.published_at
+            ? playbooks.publishedAt(formatDateTime(shown.published_at))
+            : playbooks.notPublished}
+        </p>
+        {isOwner && (
+          <div className="actions">
+            {shown === versions[0] && (
+              <Link className="button quiet" href={href("/playbooks/:id/edit", { id })}>
+                {playbooks.edit}
+              </Link>
+            )}
+            {shown.published_at === null && (
+              <Button
+                look="dark"
+                onClick={() => {
+                  setIsStale(false);
+                  setPublishing(shown);
+                }}
+              >
+                {playbooks.publish}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
       <SpecView spec={shown.spec} spokenOpening={shown.spoken_opening} />
       {publishing && (
         <PublishDialog

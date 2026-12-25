@@ -3,8 +3,7 @@ import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { strings } from "../../strings/index.ts";
-import { CallQuote } from "../evidence/CallQuote.tsx";
-import { PlayClip } from "../evidence/PlayClip.tsx";
+import { ClipPlayer } from "../evidence/Clip.tsx";
 
 type Finding = Schemas["Finding"];
 
@@ -24,34 +23,55 @@ export function Findings({ findings }: { findings: Finding[] }) {
 function FindingRow({ finding }: { finding: Finding }) {
   const { answers, average, choices, playbook, question, sample_size } = finding;
   const isSummed = average !== null || choices !== null;
+  const [first, ...others] = isSummed ? answers : [];
   return (
     <li>
-      <div>
-        <h3>{question}</h3>
-        <p className="muted">{playbook}</p>
+      <div className="finding-head">
+        <div>
+          <h3>{question}</h3>
+          <p className="muted small">{playbook}</p>
+        </div>
+        {average !== null && (
+          <p className="average">
+            <span className="muted small">{today.average}</span> <strong>{average}</strong>
+          </p>
+        )}
       </div>
-      {average !== null && (
-        <p className="average">
-          {today.average} <strong>{average}</strong>
-        </p>
-      )}
       {choices && <Choices choices={choices} total={sample_size} />}
       {!isSummed && <p>{sample_size > 0 ? today.tooFew : today.noVerified}</p>}
-      <CallLinks text={today.answerCalls(sample_size)} ids={finding.call_ids} />
-      <CallLinks text={today.excluded(finding.excluded_count)} ids={finding.excluded_call_ids} />
-      {isSummed && <h4>{today.newest}</h4>}
-      <ul className="answers">
-        {answers.map(({ value_id, call_id, value, quotes }) => (
-          <li key={value_id}>
-            <strong>{value}</strong>
-            {quotes.map((quote) => (
-              <CallQuote key={quote.utterance_id} callId={call_id} quote={quote} />
-            ))}
-            {quotes.length > 0 && <PlayClip valueId={value_id} name={`${question} ${value}`} />}
-          </li>
-        ))}
-      </ul>
+      {!isSummed && <Answers question={question} answers={answers} />}
+      {first && <Answers question={question} answers={[first]} />}
+      <div className="finding-more">
+        {others.length > 0 && (
+          <details>
+            <summary>{today.moreAnswers(others.length)}</summary>
+            <Answers question={question} answers={others} />
+          </details>
+        )}
+        <CallLinks text={today.answerCalls(sample_size)} ids={finding.call_ids} />
+        <CallLinks text={today.excluded(finding.excluded_count)} ids={finding.excluded_call_ids} />
+      </div>
     </li>
+  );
+}
+
+function Answers({ question, answers }: { question: string; answers: Schemas["Answer"][] }) {
+  return (
+    <ul className="answers">
+      {answers.map(({ value_id, call_id, value, quotes }) => (
+        <li key={value_id}>
+          <strong>{value}</strong>
+          {quotes.length > 0 && (
+            <ClipPlayer
+              valueId={value_id}
+              name={`${question} ${value}`}
+              callId={call_id}
+              quotes={quotes}
+            />
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

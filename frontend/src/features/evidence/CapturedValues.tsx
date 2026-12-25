@@ -1,59 +1,100 @@
 import type { Schemas } from "../../api/client.ts";
+import { Link } from "../../app/router.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { JsonView } from "../../components/JsonView.tsx";
 import { Tag, type Tone } from "../../components/Tag.tsx";
 import { humanise } from "../../format.ts";
 import { isJsonObject, type Json } from "../../json.ts";
 import { strings } from "../../strings/index.ts";
-import { CallQuote } from "./CallQuote.tsx";
-import { PlayClip } from "./PlayClip.tsx";
+import { ClipButton, ClipPlayer, linkTo } from "./Clip.tsx";
 
 const { evidence } = strings;
 
-const TONES: Record<Schemas["ValueStatus"], Tone> = {
-  verified: "info",
-  needs_review: "attention",
-  not_stated: "neutral",
-  refused: "neutral",
-};
+type Value = Schemas["CheckedValue"];
 
-interface CapturedValuesProps {
+interface CapturedProps {
   callId: string;
-  values: Schemas["CheckedValue"][];
+  values: Value[];
 }
 
-/** Each value with its status, exactly as the server gives it, and the words behind it. */
-export function CapturedValues({ callId, values }: CapturedValuesProps) {
+const TONES: Record<Schemas["ValueStatus"], Tone> = {
+  verified: "good",
+  needs_review: "danger",
+  not_stated: "neutral",
+  refused: "attention",
+};
+
+/** Beside the conversation: a button plays the words, and a link goes to their line. */
+export function CapturedValues({ callId, values }: CapturedProps) {
+  if (values.length === 0) return <EmptyState text={evidence.empty} />;
+  return (
+    <ul className="items">
+      {values.map((captured) => {
+        const [quote] = captured.quotes;
+        return (
+          <li key={captured.id} className="item captured">
+            <div className="item-main">
+              <h3>{nameOf(captured)}</h3>
+              <Answer captured={captured} />
+              {quote && (
+                <Link className="text-link small" href={linkTo(callId, quote)}>
+                  {evidence.goToLine}
+                </Link>
+              )}
+            </div>
+            <StatusTag status={captured.status} />
+            {quote && <ClipButton valueId={captured.id} name={nameOf(captured)} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** On its own: each value with the words behind it. */
+export function Evidence({ callId, values }: CapturedProps) {
   if (values.length === 0) return <EmptyState text={evidence.empty} />;
   return (
     <ul className="rows">
       {values.map((captured) => (
         <li key={captured.id}>
-          <Captured callId={callId} captured={captured} />
+          <div className="split">
+            <div className="item-main">
+              <h4>{nameOf(captured)}</h4>
+              <Answer captured={captured} />
+            </div>
+            <StatusTag status={captured.status} />
+          </div>
+          {captured.quotes.length > 0 && (
+            <ClipPlayer
+              valueId={captured.id}
+              name={nameOf(captured)}
+              callId={callId}
+              quotes={captured.quotes}
+            />
+          )}
         </li>
       ))}
     </ul>
   );
 }
 
-function Captured({ callId, captured }: { callId: string; captured: Schemas["CheckedValue"] }) {
-  const { id, field_key, item_index, status, review_reason, value, quotes } = captured;
-  const label = humanise(field_key);
-  const name = item_index > 0 ? evidence.valueNumber(label, item_index + 1) : label;
+function Answer({ captured: { field_key, review_reason, value } }: { captured: Value }) {
   return (
     <>
-      <div className="split">
-        <h3>{name}</h3>
-        <Tag tone={TONES[status]} text={evidence.statuses[status]} />
-      </div>
-      {review_reason && <p>{evidence.reviewReasons[review_reason]}</p>}
       {value !== null && <JsonView name={field_key} value={readable(value as Json)} />}
-      {quotes.map((quote) => (
-        <CallQuote key={quote.utterance_id} callId={callId} quote={quote} />
-      ))}
-      {quotes.length > 0 && <PlayClip valueId={id} name={name} />}
+      {review_reason && <p className="muted small">{evidence.reviewReasons[review_reason]}</p>}
     </>
   );
+}
+
+function StatusTag({ status }: { status: Value["status"] }) {
+  return <Tag tone={TONES[status]} text={evidence.statuses[status]} />;
+}
+
+function nameOf({ field_key, item_index }: Value): string {
+  const label = humanise(field_key);
+  return item_index > 0 ? evidence.valueNumber(label, item_index + 1) : label;
 }
 
 /** An item from the catalogue comes with its name, so its ID says nothing more. */

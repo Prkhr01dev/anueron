@@ -1,4 +1,5 @@
 import type { Schemas } from "../../api/client.ts";
+import { formatDuration } from "../../format.ts";
 
 type Call = Schemas["CallDetail"];
 type Progress = Pick<Call, "state" | "failed_job">;
@@ -27,4 +28,13 @@ export function isBeingRead({
   const isUnfinished =
     values.length === 0 || values.some((value) => value.review_reason === "not_checked");
   return state === "completed" && !failed_job && isUnfinished;
+}
+
+/** 1 min 15 s, or null before a call has ended or when it never started. */
+export function lengthOf({
+  started_at,
+  ended_at,
+}: Pick<Call, "started_at" | "ended_at">): string | null {
+  if (!started_at || !ended_at) return null;
+  return formatDuration(Date.parse(ended_at) - Date.parse(started_at));
 }

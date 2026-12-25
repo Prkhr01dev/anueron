@@ -6,11 +6,12 @@
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
 }
 
-/* 1.6 leaves room for the marks above and below Hindi letters. */
 body {
-  font: 400 1rem/1.6 var(--sans);
+  font: 400 1rem/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   background: var(--page);
 }
@@ -19,17 +20,18 @@ h1,
 h2 {
   font-family: var(--serif);
   font-weight: 400;
-  line-height: 1.35;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: clamp(1.75rem, 4vw, 2.25rem);
-  letter-spacing: -0.02em;
+  font-size: 2.5rem;
 }
 
 h2 {
-  font-size: 1.35rem;
+  font-size: 1.6rem;
 }
 
 .visually-hidden {
@@ -86,7 +88,10 @@ summary {
 
 .muted {
   color: var(--soft);
-  font-size: 0.9375rem;
+}
+
+.small {
+  font-size: 0.875rem;
 }
 
 .text-link {
@@ -111,4 +116,10 @@ summary {
 
 .stack > :is(.field, .notice, .list, .empty, .rows, form) {
   width: 100%;
+}
+
+@media (max-width: 760px) {
+  h1 {
+    font-size: 2rem;
+  }
 }

@@ -1,56 +1,108 @@
 import { api, type Schemas } from "../../api/client.ts";
+import { usePages } from "../../api/usePages.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
-import { Dialog } from "../../components/Dialog.tsx";
-import { PagedList } from "../../components/PagedList.tsx";
+import { Drawer } from "../../components/Drawer.tsx";
+import { EmptyState } from "../../components/EmptyState.tsx";
+import { QueryView } from "../../components/QueryView.tsx";
 import { formatChange, formatDateTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { PRODUCTS_KEY } from "./queries.ts";
+import { StockTag } from "./StockTag.tsx";
+
+type Product = Schemas["ProductDetail"];
 
 const { products, common } = strings;
 
 interface StockHistoryProps {
-  product: Schemas["ProductDetail"];
+  product: Product;
   onClose: () => void;
 }
 
-/** A dialog, not a page: the API cannot name a single product after a reload. */
-export function StockHistory({ product: { id, name, unit }, onClose }: StockHistoryProps) {
+/** A drawer, not a page: the API cannot name a single product after a reload. */
+export function StockHistory({ product, onClose }: StockHistoryProps) {
+  const { name, aliases, available, unit } = product;
   return (
-    <Dialog title={products.historyOf(name)} onClose={onClose}>
-      <div className="stack">
-        <PagedList
-          label={products.historyOf(name)}
-          empty={products.noHistory}
-          queryKey={[...PRODUCTS_KEY, "movements", id]}
-          load={(cursor, signal) =>
-            api("get", "/api/v1/products/{product_id}/movements", {
-              path: { product_id: id },
-              query: cursor,
-              signal,
-            })
-          }
-        >
-          {({ change, reason, created_at, proposal_id }) => (
-            <div className="list-row">
-              <span className="list-main">
-                <strong>{products.reasons[reason]}</strong>
-                <span className="muted">{formatDateTime(created_at)}</span>
-                {proposal_id && (
-                  <Link className="text-link" href={href("/approvals/:id", { id: proposal_id })}>
-                    {products.approval}
-                  </Link>
-                )}
-              </span>
-              <span>
-                {formatChange(change)} {unit}
-              </span>
+    <Drawer title={name} onClose={onClose}>
+      <div className="details">
+        <div className="split">
+          <p className="figure">
+            {available} {unit}
+          </p>
+          <StockTag available={available} />
+        </div>
+        {aliases.length > 0 && (
+          <dl className="lines">
+            <div>
+              <dt className="muted">{products.aliases}</dt>
+              <dd>{aliases.join(", ")}</dd>
             </div>
-          )}
-        </PagedList>
-        <Button onClick={onClose}>{common.close}</Button>
+          </dl>
+        )}
+        <section>
+          <h3>{products.history}</h3>
+          <Movements product={product} />
+        </section>
       </div>
-    </Dialog>
+    </Drawer>
+  );
+}
+
+function Movements({ product: { id, unit } }: { product: Product }) {
+  const query = usePages({
+    queryKey: [...PRODUCTS_KEY, "movements", id],
+    load: (cursor, signal) =>
+      api("get", "/api/v1/products/{product_id}/movements", {
+        path: { product_id: id },
+        query: cursor,
+        signal,
+      }),
+  });
+  return (
+    <QueryView query={query}>
+      {(movements) =>
+        movements.length === 0 ? (
+          <EmptyState text={products.noHistory} />
+        ) : (
+          <>
+            <ul className="lines">
+              {movements.map((movement) => (
+                <li key={movement.id}>
+                  <Movement unit={unit} {...movement} />
+                </li>
+              ))}
+            </ul>
+            {query.hasNextPage && (
+              <Button isBusy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+                {common.showMore}
+              </Button>
+            )}
+          </>
+        )
+      }
+    </QueryView>
+  );
+}
+
+type MovementProps = Schemas["MovementDetail"] & { unit: string };
+
+function Movement({ change, reason, created_at, proposal_id, unit }: MovementProps) {
+  return (
+    <>
+      <span>
+        {proposal_id ? (
+          <Link className="text-link" href={href("/approvals/:id", { id: proposal_id })}>
+            {products.reasons[reason]}
+          </Link>
+        ) : (
+          products.reasons[reason]
+        )}
+        <span className="muted small block">{formatDateTime(created_at)}</span>
+      </span>
+      <strong className="no-wrap">
+        {formatChange(change)} {unit}
+      </strong>
+    </>
   );
 }

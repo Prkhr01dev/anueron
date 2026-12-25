@@ -13,9 +13,12 @@ export function EntryPage({ title, intro, children }: EntryPageProps) {
   return (
     <div className="entry">
       <Brand />
-      <main className="card">
-        <Page title={title} intro={intro}>
-          {children}
+      <main>
+        <Page title={title}>
+          <div className="card">
+            {children}
+            <p className="muted small">{intro}</p>
+          </div>
         </Page>
       </main>
     </div>

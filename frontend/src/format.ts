@@ -5,11 +5,30 @@ const dateTime = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 const time = new Intl.DateTimeFormat("en-IN", { timeStyle: "short", timeZone: "Asia/Kolkata" });
+const dayTime = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Kolkata",
+});
+// Swedish writes a day the way the API does.
+const isoDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" });
 const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 
 /** ₹4.50 from 450 */
 export function formatPaise(paise: number): string {
   return rupees.format(paise / 100);
+}
+
+/** 28 Dec, 10:42 am, for lists in which the year is plain */
+export function formatDayTime(iso: string): string {
+  return dayTime.format(new Date(iso));
+}
+
+/** 2026-12-28, the day it is in India */
+export function todayInIndia(): string {
+  return isoDay.format(new Date());
 }
 
 /** 11:59 pm in India, where the day is already known */

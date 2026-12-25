@@ -33,6 +33,9 @@ export function ProposalDialog({ title, confirm, change, onClose, children }: Pr
         {isStale && <Notice tone="danger">{approvals.stale}</Notice>}
         <ErrorNotice error={loadCurrent.error} />
         <div className="actions">
+          <Button isBusy={isBusy} onClick={onClose}>
+            {common.cancel}
+          </Button>
           {isStale ? (
             <Button look="dark" isBusy={isBusy} onClick={() => loadCurrent.submit()}>
               {approvals.loadCurrent}
@@ -42,9 +45,6 @@ export function ProposalDialog({ title, confirm, change, onClose, children }: Pr
               {confirm}
             </Button>
           )}
-          <Button isBusy={isBusy} onClick={onClose}>
-            {common.cancel}
-          </Button>
         </div>
       </Form>
     </Dialog>

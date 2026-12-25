@@ -30,6 +30,8 @@ export const team = {
   reactivate: "Reactivate",
   reactivateTitle: (email: string) => `Reactivate ${email}?`,
   reactivateText: "This person can sign in again with the same role and password.",
+  changed: (email: string) => `Account changed: ${email}.`,
+  revoked: (email: string) => `Invitation revoked: ${email}.`,
   actionFor: (action: string, email: string) => `${action}: ${email}`,
 
   invite: "Invite someone",
@@ -53,6 +55,7 @@ export const team = {
   password: "Change password",
   currentPassword: "Current password",
   passwordChanged: "Password changed. Your other sessions were signed out.",
+  sessions: "Signed-in devices",
   everywhere: "Sign out everywhere",
   everywhereIntro: "Ends every session of this account, including this one.",
   everywhereTitle: "Sign out everywhere?",

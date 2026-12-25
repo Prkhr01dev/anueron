@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query
 from app.actions import service
 from app.actions.deps import RegistryDep
 from app.actions.schemas import (
+    OpenProposals,
     PayloadEdit,
     ProposalDetail,
     ProposalFilter,
@@ -14,7 +15,7 @@ from app.actions.schemas import (
     SeenProposal,
 )
 from app.core.deps import SessionDep, SettingsDep
-from app.core.paging import AnyRow, Page, Slice
+from app.core.paging import Page, Slice
 from app.identity.access import Staff
 
 router = APIRouter(prefix="/proposals", tags=["proposals"])
@@ -22,9 +23,18 @@ router = APIRouter(prefix="/proposals", tags=["proposals"])
 
 @router.get("", response_model=Page[ProposalSummary])
 async def list_proposals(
-    _: Staff, session: SessionDep, query: Annotated[ProposalFilter, Query()]
-) -> Slice[AnyRow]:
-    return await service.list_proposals(session, query)
+    _: Staff,
+    session: SessionDep,
+    registry: RegistryDep,
+    query: Annotated[ProposalFilter, Query()],
+) -> Slice[ProposalSummary]:
+    return await service.list_proposals(session, registry, query)
+
+
+# Before the route below, which would take "open" for an ID.
+@router.get("/open")
+async def count_open(_: Staff, session: SessionDep) -> OpenProposals:
+    return await service.count_open(session)
 
 
 @router.get("/{proposal_id}")

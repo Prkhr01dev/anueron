@@ -7,6 +7,13 @@ export const common = {
   cancel: "Cancel",
   back: "Back",
   close: "Close",
+  position: "Position",
+};
+
+export const day = {
+  previous: "Previous day",
+  next: "Next day",
+  choose: "Choose a day",
 };
 
 export const errors = {
@@ -22,6 +29,7 @@ export const shell = {
   skip: "Skip to content",
   sections: "Sections",
   more: "More",
+  waiting: "waiting",
   // The label PRD section 9 asks for wherever results appear.
   simulated: "Simulated respondents",
   notFound: { title: "Page not found", text: "Check the address, or choose a section." },
@@ -53,11 +61,22 @@ function rows(count: number): string {
 }
 
 export const csv = {
-  file: "CSV file",
+  steps: ["Choose a file", "Check rows", "Finish"],
+  drop: "Drop a CSV file here",
+  choose: "Choose a file",
+  replace: "Replace file",
+  notCsv: "That is not a CSV file. In Excel or Sheets, save it as CSV and choose it again.",
+  checking: "Checking the file",
   check: "Check the file",
   import: (count: number) => `Import ${rows(count)}`,
-  ready: (count: number) => `${rows(count)} can be imported. Nothing is saved yet.`,
+  ready: "Ready",
+  needsFix: "Need a fix",
+  nothingSaved: "Nothing is saved yet.",
   done: (count: number) => `${rows(count)} imported.`,
-  skipped: (count: number) => `${rows(count)} left out:`,
-  rowError: (row: number, reason: string) => `Row ${row}: ${reason}`,
+  skipped: (count: number) => `${rows(count)} left out.`,
+  problems: "Rows that need a fix",
+  row: "Row",
+  problem: "What to fix",
+  fixNote: "Fix these in your file and choose it again, or import the rest without them.",
+  startAgain: "Import another file",
 };

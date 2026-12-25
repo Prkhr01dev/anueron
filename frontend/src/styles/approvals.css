@@ -1,0 +1,146 @@
+.inbox-head,
+.inbox-foot {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  background: var(--wash);
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.inbox-head {
+  border-bottom: 1px solid var(--line);
+}
+
+.inbox-head > span {
+  margin-left: 48px;
+}
+
+.inbox-head > .inbox-check + span {
+  margin-left: 0;
+}
+
+.inbox-foot {
+  justify-content: center;
+  padding: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Every row keeps room for the checkbox, so the names stay in line. */
+.inbox li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 44px;
+  align-items: start;
+  padding: 0.35rem 0.35rem 0.35rem 0;
+}
+
+.inbox li + li {
+  border-top: 1px solid var(--line);
+}
+
+.inbox li.current {
+  background: var(--selected);
+  box-shadow: inset 3px 0 var(--indigo);
+}
+
+.inbox-check {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.inbox-check input {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: var(--indigo);
+}
+
+.inbox-link {
+  display: grid;
+  grid-column: 2;
+  justify-items: start;
+  gap: 0.3rem;
+  padding-block: 0.6rem;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Stays in sight while the evidence above it is read. */
+.card-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.2rem -1.4rem -1.4rem;
+  padding: 1rem 1.4rem;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.problem {
+  color: var(--rose);
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  /* The request has its own heading, so the list's one makes way. */
+  .page:has(.split-view.detail) > .page-header {
+    display: none;
+  }
+
+  .inbox:not(.picking) .inbox-check {
+    display: none;
+  }
+
+  .inbox:not(.picking) li {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    padding-left: 1rem;
+  }
+
+  .inbox:not(.picking) .inbox-link {
+    grid-column: 1;
+  }
+
+  .inbox:not(.picking) .inbox-head > span:last-child {
+    margin-left: 1rem;
+  }
+
+  .detail-head {
+    flex-direction: column-reverse;
+    gap: 0.4rem;
+  }
+
+  .card-actions {
+    bottom: var(--phone-bar);
+    margin: 0 -1.1rem -1.1rem;
+    padding: 0.9rem 1.1rem;
+  }
+
+  .card-actions .button {
+    flex: 1;
+  }
+
+  .card-actions .button.dark {
+    flex: 1 0 100%;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .inbox li:not(.current):hover {
+    background: #f8f8ff;
+  }
+}

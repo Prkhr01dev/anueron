@@ -16,6 +16,15 @@ export function ImportContactsPage() {
       intro={contacts.importIntro}
       back={{ href: "/contacts", label: contacts.title }}
     >
+      <CsvImport
+        hint={contacts.importHint}
+        rules={contacts.importRules}
+        done={{ href: "/contacts", label: contacts.viewAll }}
+        send={(body, dry_run) =>
+          api("post", "/api/v1/contacts/import", { query: { dry_run }, body })
+        }
+        onImported={() => client.invalidateQueries({ queryKey: CONTACTS_KEY })}
+      />
       <Section title={contacts.consentTitle}>
         <ul className="bullets">
           {contacts.consentRules.map((rule) => (
@@ -23,16 +32,6 @@ export function ImportContactsPage() {
           ))}
         </ul>
       </Section>
-      <div className="card">
-        <p>{contacts.importRules}</p>
-        <CsvImport
-          hint={contacts.importHint}
-          send={(body, dry_run) =>
-            api("post", "/api/v1/contacts/import", { query: { dry_run }, body })
-          }
-          onImported={() => client.invalidateQueries({ queryKey: CONTACTS_KEY })}
-        />
-      </div>
     </Page>
   );
 }

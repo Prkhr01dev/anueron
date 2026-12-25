@@ -15,16 +15,15 @@ export function ImportProductsPage() {
       intro={products.importIntro}
       back={{ href: "/products", label: products.title }}
     >
-      <div className="card">
-        <p>{products.importRules}</p>
-        <CsvImport
-          hint={products.importHint}
-          send={(body, dry_run) =>
-            api("post", "/api/v1/products/import", { query: { dry_run }, body })
-          }
-          onImported={() => client.invalidateQueries({ queryKey: PRODUCTS_KEY })}
-        />
-      </div>
+      <CsvImport
+        hint={products.importHint}
+        rules={products.importRules}
+        done={{ href: "/products", label: products.viewAll }}
+        send={(body, dry_run) =>
+          api("post", "/api/v1/products/import", { query: { dry_run }, body })
+        }
+        onImported={() => client.invalidateQueries({ queryKey: PRODUCTS_KEY })}
+      />
     </Page>
   );
 }

@@ -5,12 +5,15 @@ from uuid import UUID
 from sqlalchemy import Select, and_, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.actions.models import Proposal
 from app.calls.models import Call, CallSource, CallState, Utterance
 from app.calls.schemas import CallFilter
 from app.calls.selection import selected
+from app.contacts.models import Contact
 from app.core.db import JsonObject
 from app.core.paging import AnyRow, Slice, paginate
 from app.core.roles import StaffRole
+from app.core.search import mentions
 from app.identity.models import Session, User
 from app.playbooks.models import PlaybookVersion
 from app.sarvam.models import UsageEvent
@@ -102,6 +105,7 @@ async def save_interaction(session: AsyncSession, call_id: UUID, interaction_id:
 async def calls(session: AsyncSession, query: CallFilter) -> Slice[AnyRow]:
     statement = select(
         Call.id,
+        Contact.name.label("contact_name"),
         Call.playbook_spec["name"].astext.label("playbook"),
         Call.direction,
         Call.source,
@@ -111,10 +115,22 @@ async def calls(session: AsyncSession, query: CallFilter) -> Slice[AnyRow]:
         Call.started_at,
         Call.ended_at,
         Call.created_at,
-    ).where(*selected(query))
+    ).outerjoin(Contact, Contact.id == Call.contact_id)
+    statement = statement.where(*selected(query), *mentions(query.q, Contact.name))
     if query.state:
         statement = statement.where(Call.state == query.state)
+    if query.direction:
+        statement = statement.where(Call.direction == query.direction)
     return await paginate(session, statement, Call.id, query)
+
+
+async def contact_name(session: AsyncSession, call: Call) -> str | None:
+    return await session.scalar(select(Contact.name).where(Contact.id == call.contact_id))
+
+
+async def proposals(session: AsyncSession, call_id: UUID) -> Sequence[Proposal]:
+    statement = select(Proposal).where(Proposal.call_id == call_id).order_by(Proposal.id)
+    return (await session.scalars(statement)).all()
 
 
 async def playbook_version(session: AsyncSession, call: Call) -> int:

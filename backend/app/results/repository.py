@@ -72,7 +72,7 @@ async def quotes_for(
     )
     quotes = defaultdict(list)
     for value_id, said in await session.execute(statement):
-        quotes[value_id].append(Quote(utterance_id=said.id, speaker=said.speaker, text=said.text))
+        quotes[value_id].append(Quote.of(said))
     return quotes
 
 

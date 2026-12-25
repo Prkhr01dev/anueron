@@ -17,8 +17,7 @@ export function EditPlaybookPage({ id }: { id: string }) {
   const query = useQuery(playbookQuery(id));
   return (
     <Page
-      title={playbooks.editTitle}
-      intro={query.data?.name}
+      title={query.data ? playbooks.editTitle(query.data.name) : playbooks.edit}
       back={{ href: href("/playbooks/:id", { id }), label: strings.common.back }}
     >
       <QueryView query={query}>{(playbook) => <Editor loaded={playbook} />}</QueryView>

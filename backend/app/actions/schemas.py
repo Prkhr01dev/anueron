@@ -5,10 +5,11 @@ from pydantic import PositiveInt, StringConstraints
 
 from app.actions.models import Decision, ProposalStatus
 from app.actions.registry import Preview
+from app.calls.selection import CallSelection
 from app.core.db import JsonObject
-from app.core.paging import PageRequest
 from app.core.roles import StaffRole
 from app.core.schemas import Schema, UtcDatetime
+from app.core.search import SearchRequest
 from app.core.text import OneLine
 from app.evidence.schemas import CheckedValue
 from app.notifications.schemas import NotificationDetail
@@ -26,8 +27,14 @@ class Refusal(SeenProposal):
     reason: Annotated[OneLine, StringConstraints(max_length=500)]
 
 
-class ProposalFilter(PageRequest):
+class ProposalFilter(CallSelection, SearchRequest):
     status: ProposalStatus | None = None
+    is_open: bool | None = None
+    """Whether it still waits for a decision."""
+
+
+class OpenProposals(Schema):
+    count: int
 
 
 class ProposalSummary(Schema):
@@ -36,7 +43,12 @@ class ProposalSummary(Schema):
     action: str
     status: ProposalStatus
     version: int
+    approver: StaffRole
     contact_name: str | None
+    playbook: str
+    call_started_at: UtcDatetime | None
+    summary: str | None
+    """What is asked, in one line. Absent while the payload is incomplete."""
     created_at: UtcDatetime
 
 
@@ -57,7 +69,6 @@ class DecisionDetail(Schema):
 
 
 class ProposalDetail(ProposalSummary):
-    approver: StaffRole
     original_payload: JsonObject
     payload: JsonObject
     warnings: list[str]

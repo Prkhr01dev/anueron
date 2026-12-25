@@ -30,6 +30,8 @@ export const evidence = {
   later: "Captured details appear here after the call has been processed.",
   valueNumber: (name: string, number: number) => `${name}, ${number}`,
   hearLine: "Show in the call",
+  goToLine: "Go to the words",
+  saidAt: (from: string, to: string) => `${from} to ${to}`,
   playClip: "Play the clip",
   stopClip: "Stop the clip",
   loadingClip: "Loading the clip",

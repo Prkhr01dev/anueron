@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date
 from typing import Annotated
 
@@ -18,12 +19,12 @@ class RequestCallbackInput(Schema):
     callback_on: date
 
 
-async def _describe_feedback(_: AsyncSession, feedback: LogFeedbackInput) -> str:
-    return feedback.comment
+async def _describe_feedback(_: AsyncSession, inputs: Sequence[LogFeedbackInput]) -> list[str]:
+    return [feedback.comment for feedback in inputs]
 
 
-async def _describe_callback(_: AsyncSession, callback: RequestCallbackInput) -> str:
-    return callback.callback_on.strftime("%d-%m-%Y")
+async def _describe_callback(_: AsyncSession, inputs: Sequence[RequestCallbackInput]) -> list[str]:
+    return [callback.callback_on.strftime("%d-%m-%Y") for callback in inputs]
 
 
 CALL_ACTIONS = (

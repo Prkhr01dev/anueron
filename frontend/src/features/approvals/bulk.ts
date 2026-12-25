@@ -1,0 +1,69 @@
+import type { Role, Schemas } from "../../api/client.ts";
+import { ApiError } from "../../api/errors.ts";
+import { strings } from "../../strings/index.ts";
+
+const { approvals } = strings;
+
+export type Decision = Schemas["Decision"];
+export type Checked = Pick<
+  Schemas["ProposalDetail"],
+  "status" | "approver" | "warnings" | "preview"
+>;
+
+/** The server checks this again. Here it only decides what to offer. */
+export function mayDecide(role: Role, { approver }: Pick<Checked, "approver">): boolean {
+  return role === "owner" || approver === "manager";
+}
+
+/** Whether it can be picked to be decided together with others. */
+export function canSelect(role: Role, proposal: Pick<Checked, "approver" | "status">): boolean {
+  return proposal.status === "ready" && mayDecide(role, proposal);
+}
+
+export function warningsOf({ warnings, preview }: Pick<Checked, "warnings" | "preview">): string[] {
+  return [...warnings, ...(preview?.warnings ?? [])];
+}
+
+/** Why a request cannot be decided together with others, or null when it can. */
+export function reasonToLeaveOut(proposal: Checked, decision: Decision, role: Role): string | null {
+  const { status } = proposal;
+  if (status !== "ready") return approvals.bulk.leftOut[status];
+  if (!mayDecide(role, proposal)) return approvals.ownerOnly;
+  // A person has to look at these one by one. Declining changes nothing, so it needs no care.
+  return decision === "approved" ? (warningsOf(proposal)[0] ?? null) : null;
+}
+
+export interface Outcome {
+  state: "sending" | "done" | "refused" | "unknown" | "not_sent";
+  /** What the server said, when it did not work. */
+  message?: string;
+}
+
+/**
+ * Sends one at a time and reports each. A refusal does not stop the others. After a request whose
+ * result is not known, nothing more is sent, and nothing is ever sent twice.
+ */
+export async function decideEach<Item extends { id: string }>(
+  items: readonly Item[],
+  send: (item: Item) => Promise<unknown>,
+  report: (id: string, outcome: Outcome) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  let mayGoOn = true;
+  for (const item of items) {
+    if (!mayGoOn || signal.aborted) {
+      report(item.id, { state: "not_sent" });
+      continue;
+    }
+    report(item.id, { state: "sending" });
+    try {
+      await send(item);
+      report(item.id, { state: "done" });
+    } catch (cause) {
+      const isRefused = cause instanceof ApiError && cause.status >= 400 && cause.status < 500;
+      const message = cause instanceof Error ? cause.message : strings.errors.unexpected;
+      report(item.id, { state: isRefused ? "refused" : "unknown", message });
+      mayGoOn = isRefused && cause.status !== 401;
+    }
+  }
+}

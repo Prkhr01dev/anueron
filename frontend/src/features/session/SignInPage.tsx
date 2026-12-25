@@ -6,6 +6,7 @@ import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
 import { strings } from "../../strings/index.ts";
 import { EntryPage } from "./EntryPage.tsx";
+import { PasswordField } from "./PasswordField.tsx";
 import { useReloadSession } from "./session.ts";
 
 /** Shown in place of any screen, so the person returns to the address they asked for. */
@@ -17,7 +18,7 @@ export function SignInPage() {
     onSuccess: useReloadSession(),
   });
   return (
-    <EntryPage title={strings.session.signIn} intro={strings.session.signInIntro}>
+    <EntryPage title={strings.session.welcome} intro={strings.session.signInIntro}>
       <Form error={signIn.error} onSubmit={() => signIn.submit()}>
         <TextField
           label={strings.session.email}
@@ -28,11 +29,9 @@ export function SignInPage() {
           value={email}
           onChange={setEmail}
         />
-        <TextField
+        <PasswordField
           label={strings.session.password}
-          type="password"
           autoComplete="current-password"
-          required
           value={password}
           onChange={setPassword}
         />

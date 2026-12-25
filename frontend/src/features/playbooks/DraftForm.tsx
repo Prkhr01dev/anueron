@@ -61,33 +61,35 @@ export function DraftForm({ id, base, loadLatest }: DraftFormProps) {
   return (
     <>
       {leaveQuestion}
-      <Form error={null} onSubmit={() => save.submit()}>
-        <p>
-          {base.published_at
-            ? playbooks.newVersion(base.version)
-            : playbooks.sameDraft(base.version)}
-        </p>
-        <ConversationFields draft={draft} onChange={change} />
-        <QuestionFields draft={draft} onChange={change} />
-        <ActionFields draft={draft} onChange={change} />
-        {/* Beside the button that caused it: the top of this form can be far off the screen. */}
-        {isStale ? (
-          <>
-            <Notice tone="danger">{playbooks.stale}</Notice>
-            <ErrorNotice error={loadLatest.error} />
-            <Button isBusy={loadLatest.isBusy} onClick={() => loadLatest.submit()}>
-              {playbooks.loadLatest}
-            </Button>
-          </>
-        ) : (
-          <>
-            <ErrorNotice error={withQuestionNumbers(save.error)} />
-            <Button type="submit" look="dark" isBusy={save.isBusy}>
-              {playbooks.save}
-            </Button>
-          </>
-        )}
-      </Form>
+      <div className="narrow">
+        <Form error={null} onSubmit={() => save.submit()}>
+          <p className="muted">
+            {base.published_at
+              ? playbooks.newVersion(base.version)
+              : playbooks.sameDraft(base.version)}
+          </p>
+          <ConversationFields draft={draft} onChange={change} />
+          <QuestionFields draft={draft} onChange={change} />
+          <ActionFields draft={draft} onChange={change} />
+          {/* Beside the button that caused it: the top of this form can be far off the screen. */}
+          {isStale ? (
+            <>
+              <Notice tone="danger">{playbooks.stale}</Notice>
+              <ErrorNotice error={loadLatest.error} />
+              <Button isBusy={loadLatest.isBusy} onClick={() => loadLatest.submit()}>
+                {playbooks.loadLatest}
+              </Button>
+            </>
+          ) : (
+            <>
+              <ErrorNotice error={withQuestionNumbers(save.error)} />
+              <Button type="submit" look="dark" isBusy={save.isBusy}>
+                {playbooks.save}
+              </Button>
+            </>
+          )}
+        </Form>
+      </div>
     </>
   );
 }

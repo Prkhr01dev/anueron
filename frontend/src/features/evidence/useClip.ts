@@ -1,26 +1,15 @@
-import { useEffect, useRef, useState } from "react";
 import { api, urlOf } from "../../api/client.ts";
 import { ApiError } from "../../api/errors.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
-import { pauseOthers } from "../../audio.ts";
-import { Button } from "../../components/Button.tsx";
-import { Icon } from "../../components/Icon.tsx";
-import { ErrorNotice } from "../../components/Notice.tsx";
+import { usePlayback } from "../../components/usePlayback.ts";
 import { strings } from "../../strings/index.ts";
 
 const { evidence } = strings;
 const CLIP = "/api/v1/values/{value_id}/clip";
 
-interface PlayClipProps {
-  valueId: string;
-  /** What the clip proves, for people who hear the button and not its surroundings. */
-  name: string;
-}
-
 /** Plays only the seconds in which this value was said. Nothing is loaded before that. */
-export function PlayClip({ valueId, name }: PlayClipProps) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+export function useClip(valueId: string) {
+  const { audio, events, seek, ...playback } = usePlayback();
   const path = { value_id: valueId };
   const { submit, isBusy, error } = useSubmit({
     send: async () => {
@@ -28,43 +17,24 @@ export function PlayClip({ valueId, name }: PlayClipProps) {
     },
   });
 
-  // Without this, a clip would go on after its page has closed.
-  useEffect(() => {
-    const player = audio.current;
-    return () => player?.pause();
-  }, []);
-
-  function stop(): void {
-    if (!audio.current) return;
+  function toggle(): void {
+    if (!playback.isPlaying || !audio.current) {
+      submit();
+      return;
+    }
     audio.current.pause();
-    audio.current.currentTime = 0;
+    seek(0);
   }
 
-  const ready = isPlaying ? evidence.stopClip : evidence.playClip;
-  const label = isBusy ? evidence.loadingClip : ready;
-  return (
-    <div className="clip">
-      <Button
-        aria-label={`${label}: ${name}`}
-        isBusy={isBusy}
-        onClick={isPlaying ? stop : () => submit()}
-      >
-        <Icon name={isPlaying ? "stop" : "play"} />
-        {label}
-      </Button>
-      <audio
-        ref={audio}
-        preload="none"
-        src={urlOf(CLIP, { path })}
-        onPlay={(event) => pauseOthers(event.currentTarget)}
-        onPlaying={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onEnded={() => setIsPlaying(false)}
-        onError={() => setIsPlaying(false)}
-      />
-      <ErrorNotice error={error} />
-    </div>
-  );
+  const ready = playback.isPlaying ? evidence.stopClip : evidence.playClip;
+  return {
+    ...playback,
+    label: isBusy ? evidence.loadingClip : ready,
+    isBusy,
+    error,
+    toggle,
+    sound: { ref: audio, preload: "none", src: urlOf(CLIP, { path }), ...events },
+  } as const;
 }
 
 /** False when the clip could not be loaded or played. */

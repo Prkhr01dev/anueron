@@ -1,99 +1,188 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
-import { announce } from "../../app/announce.ts";
-import { Link } from "../../app/router.tsx";
+import { usePages } from "../../api/usePages.ts";
+import { Link, useSearchParam } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
-import { Button } from "../../components/Button.tsx";
-import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { BulkBar } from "../../components/BulkBar.tsx";
+import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Page } from "../../components/Page.tsx";
-import { PagedList } from "../../components/PagedList.tsx";
+import { PickButton } from "../../components/PickButton.tsx";
+import { Segmented } from "../../components/Segmented.tsx";
 import { Tag } from "../../components/Tag.tsx";
+import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
+import { useSelection } from "../../components/useSelection.ts";
+import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
+import { describe } from "./describe.ts";
 import { CONTACTS_KEY } from "./queries.ts";
+import { StopContacting } from "./StopContacting.tsx";
 
 type Contact = Schemas["ContactSummary"];
 
 const { contacts } = strings;
+const LIST_ID = "contacts";
+
+const COLUMNS: readonly Column<Contact>[] = [
+  {
+    key: "name",
+    header: contacts.name,
+    cell: ({ name }) => name ?? contacts.unnamed,
+    phone: "title",
+  },
+  { key: "kind", header: contacts.kind, cell: ({ kind }) => contacts.kinds[kind] },
+  {
+    key: "language",
+    header: contacts.language,
+    cell: ({ language }) => languageName(language),
+  },
+  {
+    key: "phone",
+    header: contacts.number,
+    cell: ({ kind, phone_last4 }) => (
+      <span className="muted">
+        {/* On phones the type has no column of its own. */}
+        <span className="phone-only">{contacts.kinds[kind]}.</span> {contacts.endsIn(phone_last4)}
+      </span>
+    ),
+    phone: "detail",
+  },
+  {
+    key: "consent",
+    header: contacts.consent,
+    cell: (contact) => <Permissions {...contact} />,
+    phone: "status",
+  },
+];
 
 export function ContactsPage() {
-  const [stopping, setStopping] = useState<Contact | null>(null);
+  // Not in the address: a search can hold a name or the end of a number.
+  const [q, setQ] = useState("");
+  const [kindParam, setKind] = useSearchParam("kind");
+  const [stoppedParam, setStopped] = useSearchParam("stopped");
+  const [stopping, setStopping] = useState<[Contact, ...Contact[]] | null>(null);
   const isOwner = useUser().role === "owner";
+  const kind = knownKey(contacts.kinds, kindParam);
+  const stopped = knownKey(contacts.stoppedChoices, stoppedParam);
+  const query = usePages({
+    queryKey: [...CONTACTS_KEY, "list", { q, kind, stopped }],
+    load: (cursor, signal) =>
+      api("get", "/api/v1/contacts", {
+        query: {
+          ...cursor,
+          ...(q && { q }),
+          ...(kind && { kind }),
+          ...(stopped && { is_suppressed: stopped === "yes" }),
+        },
+        signal,
+      }),
+  });
+  const selection = useSelection(query.data);
+  const [first, ...others] = selection.chosen.filter(({ is_suppressed }) => !is_suppressed);
   return (
     <Page
       title={contacts.title}
       intro={contacts.intro}
       aside={
         isOwner && (
-          <Link className="button quiet" href="/contacts/import">
+          <Link className="button dark" href="/contacts/import">
             {contacts.import}
           </Link>
         )
       }
     >
-      <PagedList
-        label={contacts.title}
-        empty={contacts.empty}
-        queryKey={[...CONTACTS_KEY, "list"]}
-        load={(cursor, signal) => api("get", "/api/v1/contacts", { query: cursor, signal })}
-      >
-        {(contact) => <ContactRow contact={contact} onStop={() => setStopping(contact)} />}
-      </PagedList>
-      {stopping && <StopContacting contact={stopping} onClose={() => setStopping(null)} />}
+      <div className="list-controls">
+        <Segmented
+          label={contacts.show}
+          options={contacts.tabs}
+          value={stopped === "yes" ? "stopped" : (kind ?? "")}
+          onChange={(tab) => {
+            setKind(tab === "stopped" ? "" : tab);
+            setStopped(tab === "stopped" ? "yes" : "");
+          }}
+        />
+        <Toolbar
+          search={{ label: contacts.search, value: q, onChange: setQ }}
+          filters={[
+            {
+              key: "kind",
+              label: contacts.kind,
+              value: kind ?? "",
+              onChange: setKind,
+              options: optionsFrom(contacts.kinds),
+            },
+            {
+              key: "stopped",
+              label: contacts.suppressed,
+              value: stopped ?? "",
+              onChange: setStopped,
+              options: optionsFrom(contacts.stoppedChoices),
+            },
+          ]}
+        >
+          <PickButton {...selection.picking} />
+        </Toolbar>
+      </div>
+      <div id={LIST_ID} tabIndex={-1}>
+        <DataTable
+          label={contacts.title}
+          columns={COLUMNS}
+          query={query}
+          empty={q || kind || stopped ? contacts.noMatch : contacts.empty}
+          rowName={describe}
+          selection={selection.table}
+          menu={(contact) => [
+            {
+              label: contacts.suppress,
+              icon: "hang_up",
+              tone: "danger",
+              onSelect: () => setStopping([contact]),
+              ...(contact.is_suppressed && { disabledReason: contacts.alreadyStopped }),
+            },
+          ]}
+        />
+      </div>
+      <p className="muted small">{contacts.numbersHidden}</p>
+      <BulkBar
+        count={selection.chosen.length}
+        listId={LIST_ID}
+        onClear={selection.clear}
+        actions={
+          first
+            ? [
+                {
+                  label: contacts.suppress,
+                  icon: "hang_up",
+                  look: "main",
+                  onSelect: () => setStopping([first, ...others]),
+                },
+              ]
+            : []
+        }
+      />
+      {stopping && (
+        <StopContacting
+          people={stopping}
+          onStopped={selection.clear}
+          onClose={() => setStopping(null)}
+        />
+      )}
     </Page>
   );
 }
 
-/** Two contacts can share a name, so the digits always go with it. */
-function describe({ name, phone_last4 }: Contact): string {
-  const phone = contacts.phone(phone_last4);
-  return name ? `${name} (${phone})` : phone;
-}
-
-function ContactRow({ contact, onStop }: { contact: Contact; onStop: () => void }) {
-  const { name, kind, phone_last4, consents, is_suppressed } = contact;
+function Permissions({ consents, is_suppressed }: Contact) {
+  if (is_suppressed) return <Tag tone="danger" text={contacts.suppressed} />;
+  if (consents.length === 0) return <Tag text={contacts.noConsent} />;
   return (
-    <div className="list-row">
-      <span className="list-main">
-        <strong id={contact.id} tabIndex={-1}>
-          {name ?? contacts.unnamed}
-        </strong>
-        <span className="muted">
-          {contacts.kinds[kind]} · {contacts.phone(phone_last4)}
-        </span>
-      </span>
-      <span className="row-side">
-        {consents.length === 0 && <Tag text={contacts.noConsent} />}
-        {consents.map((purpose) => (
-          <Tag key={purpose} tone="info" text={contacts.consents[purpose]} />
-        ))}
-        {is_suppressed ? (
-          <Tag tone="danger" text={contacts.suppressed} />
-        ) : (
-          <Button aria-label={contacts.suppressLabel(describe(contact))} onClick={onStop}>
-            {contacts.suppress}
-          </Button>
-        )}
-      </span>
-    </div>
+    <span className="tags">
+      {consents.map((purpose) => (
+        <Tag key={purpose} tone="info" text={contacts.consents[purpose]} />
+      ))}
+    </span>
   );
 }
 
-function StopContacting({ contact, onClose }: { contact: Contact; onClose: () => void }) {
-  const client = useQueryClient();
-  return (
-    <ConfirmDialog
-      title={contacts.suppressTitle(describe(contact))}
-      text={contacts.suppressText}
-      confirm={contacts.suppress}
-      send={() =>
-        api("post", "/api/v1/contacts/{contact_id}/suppress", { path: { contact_id: contact.id } })
-      }
-      onSuccess={async () => {
-        await client.invalidateQueries({ queryKey: CONTACTS_KEY });
-        announce(contacts.suppressedNow(describe(contact)), contact.id);
-      }}
-      onClose={onClose}
-    />
-  );
+function languageName(language: string | null): string {
+  const known = language && knownKey(strings.playbooks.languages, language);
+  return known ? strings.playbooks.languages[known] : (language ?? contacts.noLanguage);
 }

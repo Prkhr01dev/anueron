@@ -1,34 +1,38 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.actions.models import Approval, Proposal, ProposalEdit
+from app.actions.models import Approval, Proposal, ProposalEdit, ProposalStatus
 from app.actions.schemas import ProposalFilter
 from app.calls.models import Call
+from app.calls.selection import selected
 from app.contacts.models import Contact
 from app.core.paging import AnyRow, Slice, paginate
+from app.core.search import mentions
 from app.identity.models import User
+
+OPEN = (ProposalStatus.NEEDS_REVIEW, ProposalStatus.READY)
 
 
 async def proposals(session: AsyncSession, query: ProposalFilter) -> Slice[AnyRow]:
     statement = (
-        select(
-            Proposal.id,
-            Proposal.call_id,
-            Proposal.action,
-            Proposal.status,
-            Proposal.version,
-            Proposal.created_at,
-            Contact.name.label("contact_name"),
-        )
+        select(Proposal.id, Proposal, Call, Contact.name.label("contact_name"))
         .join(Call, Call.id == Proposal.call_id)
         .outerjoin(Contact, Contact.id == Call.contact_id)
+        .where(*selected(query), *mentions(query.q, Contact.name))
     )
     if query.status:
         statement = statement.where(Proposal.status == query.status)
+    if query.is_open is not None:
+        statement = statement.where(Proposal.status.in_(OPEN) == query.is_open)
     return await paginate(session, statement, Proposal.id, query)
+
+
+async def count_open(session: AsyncSession) -> int:
+    count = select(func.count()).select_from(Proposal).where(Proposal.status.in_(OPEN))
+    return await session.scalar(count) or 0
 
 
 async def proposal(session: AsyncSession, proposal_id: UUID) -> Proposal | None:
@@ -47,11 +51,6 @@ async def lock_proposal_for(session: AsyncSession, call_id: UUID, action: str) -
 
 async def call_of(session: AsyncSession, proposal: Proposal) -> Call:
     return await session.get_one(Call, proposal.call_id)
-
-
-async def contact_name(session: AsyncSession, call_id: UUID) -> str | None:
-    statement = select(Contact.name).join(Call, Call.contact_id == Contact.id)
-    return await session.scalar(statement.where(Call.id == call_id))
 
 
 async def edits(session: AsyncSession, proposal_id: UUID) -> Sequence[AnyRow]:

@@ -3,10 +3,13 @@ from uuid import UUID
 
 from pydantic import BeforeValidator, Field, StringConstraints
 
+from app.calls.selection import CallDay
 from app.commerce.models import StockReason
 from app.core.csv_import import SheetText
 from app.core.schemas import Schema, UtcDatetime
+from app.core.search import SearchRequest
 from app.core.text import OneLine
+from app.notifications.models import NotificationStatus
 from app.notifications.schemas import NotificationDetail
 
 MAX_QUANTITY = 1_000_000
@@ -23,6 +26,17 @@ class ProductRow(Schema):
     )
     unit: SheetText
     stock: Annotated[int, Field(ge=0, le=MAX_QUANTITY)]
+
+
+class ProductFilter(SearchRequest):
+    in_stock: bool | None = None
+
+
+class OrderFilter(SearchRequest):
+    date: CallDay | None = None
+    """The day in India on which the order was approved."""
+    message_status: NotificationStatus | None = None
+    """Orders with at least one message in this state."""
 
 
 class ProductDetail(Schema):

@@ -15,8 +15,10 @@ const { team } = strings;
 export function AccountPage() {
   return (
     <Page title={team.account} intro={useUser().email}>
-      <PasswordForm />
-      <SignOutEverywhere />
+      <div className="column narrow">
+        <PasswordForm />
+        <SignOutEverywhere />
+      </div>
     </Page>
   );
 }
@@ -25,9 +27,12 @@ function SignOutEverywhere() {
   const [isAsking, setIsAsking] = useState(false);
   const client = useQueryClient();
   return (
-    <Section title={team.everywhere}>
-      <div className="stack">
-        <p>{team.everywhereIntro}</p>
+    <Section title={team.sessions}>
+      <div className="setting">
+        <div>
+          <strong>{team.everywhere}</strong>
+          <p className="muted small">{team.everywhereIntro}</p>
+        </div>
         <Button onClick={() => setIsAsking(true)}>{team.everywhere}</Button>
       </div>
       {isAsking && (

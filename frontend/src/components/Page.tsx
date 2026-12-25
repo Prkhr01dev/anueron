@@ -7,7 +7,7 @@ interface PageProps {
   title: string;
   intro?: ReactNode;
   back?: { href: string; label: string };
-  /** Beside the title: a status or the page's main link. */
+  /** Beside the title: a status, or the page's actions. */
   aside?: ReactNode;
   children?: ReactNode;
 }
@@ -27,17 +27,19 @@ export function Page({ title, intro, back, aside, children }: PageProps) {
       <header className="page-header">
         {back && (
           <Link className="back" href={back.href}>
-            <Icon name="back" />
+            <Icon name="left" />
             {back.label}
           </Link>
         )}
         <div className="page-title">
-          <h1 ref={heading} tabIndex={-1}>
-            {title}
-          </h1>
-          {aside}
+          <div>
+            <h1 ref={heading} tabIndex={-1}>
+              {title}
+            </h1>
+            {intro && <p className="page-intro">{intro}</p>}
+          </div>
+          {aside && <div className="page-aside">{aside}</div>}
         </div>
-        {intro && <p className="muted">{intro}</p>}
       </header>
       {children}
     </div>

@@ -2,7 +2,7 @@ import { api } from "../../api/client.ts";
 import { JsonView } from "../../components/JsonView.tsx";
 import { humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
-import { Effect } from "./Effect.tsx";
+import { Effects, Warnings } from "./Effect.tsx";
 import type { ProposalActionProps } from "./ProposalActions.tsx";
 import { ProposalDialog } from "./ProposalDialog.tsx";
 import { payloadOf } from "./queries.ts";
@@ -34,7 +34,8 @@ export function ApproveDialog({ proposal, onClose, onReload }: ProposalActionPro
         {approvals.approveCheck} <span className="muted">{approvals.versionShown(version)}.</span>
       </p>
       <JsonView value={payloadOf(proposal)} />
-      <Effect proposal={proposal} />
+      <Effects proposal={proposal} />
+      <Warnings proposal={proposal} />
     </ProposalDialog>
   );
 }

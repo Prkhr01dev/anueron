@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.audit.service import record
 from app.commerce import repository
 from app.commerce.models import Product, StockMovement, StockReason
-from app.commerce.schemas import LookupResult, ProductMatch, ProductRow
+from app.commerce.schemas import LookupResult, ProductFilter, ProductMatch, ProductRow
 from app.core.csv_import import ImportReport, drop_duplicates, import_report, read_csv
 from app.core.errors import found
 from app.core.ids import new_id
@@ -19,8 +19,8 @@ from app.core.transactions import add_first
 MAX_MATCHES = 5
 
 
-async def list_products(session: AsyncSession, page: PageRequest) -> Slice[AnyRow]:
-    return await repository.products(session, page)
+async def list_products(session: AsyncSession, query: ProductFilter) -> Slice[AnyRow]:
+    return await repository.products(session, query)
 
 
 async def list_movements(

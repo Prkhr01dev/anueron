@@ -6,10 +6,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.contacts.models import Consent, Contact, Suppression
-from app.core.paging import AnyRow, PageRequest, Slice, paginate
+from app.contacts.schemas import ContactFilter
+from app.core.paging import AnyRow, Slice, paginate
+from app.core.search import mentions
 
 
-async def contacts(session: AsyncSession, page: PageRequest) -> Slice[AnyRow]:
+async def contacts(session: AsyncSession, query: ContactFilter) -> Slice[AnyRow]:
     purposes = (
         select(Consent.purpose)
         .where(Consent.contact_id == Contact.id, Consent.withdrawn_at.is_(None))
@@ -25,8 +27,12 @@ async def contacts(session: AsyncSession, page: PageRequest) -> Slice[AnyRow]:
         Contact.phone_last4,
         func.array(purposes).label("consents"),
         suppressed.label("is_suppressed"),
-    )
-    return await paginate(session, statement, Contact.id, page)
+    ).where(*mentions(query.q, Contact.name, Contact.phone_last4))
+    if query.kind:
+        statement = statement.where(Contact.kind == query.kind)
+    if query.is_suppressed is not None:
+        statement = statement.where(suppressed == query.is_suppressed)
+    return await paginate(session, statement, Contact.id, query)
 
 
 async def contact(session: AsyncSession, contact_id: UUID) -> Contact | None:

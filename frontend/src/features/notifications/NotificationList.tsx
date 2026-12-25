@@ -1,23 +1,13 @@
 import type { Schemas } from "../../api/client.ts";
 import { EmptyState } from "../../components/EmptyState.tsx";
-import { Tag, type Tone } from "../../components/Tag.tsx";
 import { formatDateTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
+import { MessageStatusTag } from "./MessageStatusTag.tsx";
 import { explainReason } from "./reason.ts";
 
 type Notification = Schemas["NotificationDetail"];
 
 const text = strings.notifications;
-
-const TONES: Record<Notification["status"], Tone> = {
-  queued: "info",
-  preview: "attention",
-  sending: "info",
-  sent: "info",
-  delivered: "neutral",
-  failed: "danger",
-  unknown: "danger",
-};
 
 /** Who was told about an approval, and whether it reached them. Place it inside a Section. */
 export function NotificationList({ notifications }: { notifications: readonly Notification[] }) {
@@ -40,15 +30,15 @@ function NotificationRow(notification: Notification) {
       <div className="split">
         <span className="list-main">
           <strong>{recipient_name ?? role}</strong>
-          <span className="muted">
+          <span className="muted small">
             {role} · {formatDateTime(created_at)}
           </span>
         </span>
-        <Tag tone={TONES[status]} text={text.statuses[status]} />
+        <MessageStatusTag status={status} />
       </div>
       {reason && <p>{explainReason(reason)}</p>}
       {explanation && <p>{explanation}</p>}
-      <blockquote>{notification.text}</blockquote>
+      <p className="message">{notification.text}</p>
     </li>
   );
 }

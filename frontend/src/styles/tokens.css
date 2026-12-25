@@ -21,16 +21,23 @@
   --ink: #131313;
   --soft: #4a4d63;
   --line: #e1e4f3;
-  --control-line: #7f839c;
+  /* Round buttons and other edges that only decorate. */
+  --edge: #c5c9de;
+  /* The edge of a field is what shows where to type, so it is darker. */
+  --control-line: #8a8ea8;
   --paper: #fff;
   --page: #fbfbff;
+  --wash: #f5f6fd;
+  --selected: #f1f2ff;
   --indigo: #2b2bb8;
   --tint: #e6e9ff;
-  --pale: #f3f5ff;
-  --plum: #5b21b6;
-  --plum-tint: #ede6ff;
-  --rose: #9f1239;
-  --rose-tint: #fdeef2;
+  --pale: var(--wash);
+  --plum: #5b3fb0;
+  --plum-tint: #ede7ff;
+  --rose: #9a2350;
+  --rose-tint: #fce4ec;
+  --green: #1e6b43;
+  --green-tint: #e3f1d8;
   --neutral-tint: #eceef7;
   --night: #1f2130;
 
@@ -39,8 +46,18 @@
 
   --radius: 16px;
   --touch: 44px;
+  /* What the bar at the bottom of a phone covers. */
+  --phone-bar: 0px;
   --shadow:
     0 0 0 1px rgb(43 43 184 / 0.08), 0 1px 2px rgb(43 43 184 / 0.05),
-    0 8px 24px rgb(43 43 184 / 0.05);
+    0 10px 34px rgb(43 43 184 / 0.08);
+  --shadow-raised: 0 0 0 1px rgb(43 43 184 / 0.1), 0 14px 44px rgb(31 33 48 / 0.2);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --phone-bar: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
 }

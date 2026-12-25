@@ -1,23 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
 import type { Schemas } from "../../api/client.ts";
-import { useSearchParam } from "../../app/router.tsx";
-import { useUser } from "../../app/user.ts";
+import { href } from "../../app/match.ts";
+import { Link } from "../../app/router.tsx";
 import { Facts } from "../../components/Facts.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { Section } from "../../components/Section.tsx";
-import { formatDateTime, formatDuration, formatPaise } from "../../format.ts";
+import { formatDateTime, formatPaise, humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
+import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
 import { CapturedValues } from "../evidence/CapturedValues.tsx";
+import { isBeingRead, isLive, isSettling, lengthOf } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
-import { isBeingRead, isLive, isSettling } from "./callState.ts";
-import { callQuery } from "./queries.ts";
-import { Recording } from "./Recording.tsx";
-import { Transcript } from "./Transcript.tsx";
+import { Conversation } from "./Conversation.tsx";
+import { callerOf, callQuery } from "./queries.ts";
 
-const { calls, evidence } = strings;
+const { approvals, calls, evidence } = strings;
 const REFRESH_MS = 4_000;
 
 type Call = Schemas["CallDetail"];
@@ -35,11 +34,12 @@ function isUnfinished(call: Call): boolean {
 }
 
 function CallView({ call }: { call: Call }) {
-  const { playbook, state, failed_job } = call;
+  const { id, playbook, proposals, state, failed_job, values } = call;
+  const when = formatDateTime(call.started_at ?? call.created_at);
   return (
     <Page
-      title={playbook}
-      intro={formatDateTime(call.started_at ?? call.created_at)}
+      title={call.contact_name ? calls.with(call.contact_name) : callerOf(call)}
+      intro={[playbook, when, lengthOf(call)].filter(Boolean).join(", ")}
       back={{ href: "/calls", label: calls.title }}
       aside={<CallStateTag state={state} />}
     >
@@ -48,26 +48,53 @@ function CallView({ call }: { call: Call }) {
       {failed_job && (
         <Notice tone="danger">
           <p>{calls.failed(failed_job.kind, failed_job.error)}</p>
-          <p className="muted">{calls.failureCode(failed_job.error)}</p>
+          <p className="small">{calls.failureCode(failed_job.error)}</p>
         </Notice>
       )}
-      <Section title={calls.about}>
-        <About call={call} />
-      </Section>
-      <Section title={evidence.title}>
-        {isUnfinished(call) && call.values.length === 0 ? (
-          <p className="muted">{evidence.later}</p>
-        ) : (
-          <CapturedValues callId={call.id} values={call.values} />
-        )}
-      </Section>
-      <Conversation call={call} />
+      {proposals.map((proposal) => (
+        <Request key={proposal.id} {...proposal} />
+      ))}
+      <div className="two-columns">
+        <Conversation call={call} isSettling={isSettling(call)} />
+        <div className="column">
+          <Section title={evidence.title}>
+            {isUnfinished(call) && values.length === 0 ? (
+              <p className="muted">{evidence.later}</p>
+            ) : (
+              <CapturedValues callId={id} values={values} />
+            )}
+          </Section>
+          <Section title={calls.about}>
+            <About call={call} />
+          </Section>
+        </div>
+      </div>
     </Page>
   );
 }
 
+/** What the call led to. One that still waits for a person stands out. */
+function Request({ id, action, status }: Schemas["CallProposal"]) {
+  const isOpen = status === "ready" || status === "needs_review";
+  return (
+    <div className="callout">
+      <span className="item-main">
+        <strong>{isOpen ? calls.needsDecision : calls.ledTo}</strong>
+        <span>{humanise(action)}</span>
+      </span>
+      <ProposalStatusTag status={status} />
+      <Link
+        className={isOpen ? "button dark" : "button quiet"}
+        href={href("/approvals/:id", { id })}
+      >
+        {isOpen ? approvals.review : calls.openRequest}
+      </Link>
+    </div>
+  );
+}
+
 function About({ call }: { call: Call }) {
-  const { started_at, ended_at, cost_paise } = call;
+  const { started_at, cost_paise } = call;
   const cost = cost_paise === null ? null : formatPaise(cost_paise);
   return (
     <Facts
@@ -76,53 +103,9 @@ function About({ call }: { call: Call }) {
         [calls.direction]: calls.directions[call.direction],
         [calls.source]: calls.sources[call.source],
         [calls.started]: started_at ? formatDateTime(started_at) : calls.notStarted,
-        [calls.length]:
-          started_at && ended_at
-            ? formatDuration(Date.parse(ended_at) - Date.parse(started_at))
-            : null,
         // Until a call ends, the server keeps the most it could cost.
         [calls.cost]: cost && (isLive(call.state) ? calls.upTo(cost) : cost),
       }}
     />
-  );
-}
-
-function Conversation({ call }: { call: Call }) {
-  const [line] = useSearchParam("line");
-  const isOwner = useUser().role === "owner";
-  const audio = useRef<HTMLAudioElement>(null);
-  const missingRecording = isSettling(call) ? calls.recordingLater : calls.noRecording;
-  const mayPlay = isOwner && call.recording_ms !== null;
-
-  function playFrom(ms: number): void {
-    if (!audio.current) return;
-    audio.current.currentTime = ms / 1000;
-    // A failure to play is shown by the player itself.
-    audio.current.play().catch(() => undefined);
-  }
-
-  return (
-    <>
-      <Section title={calls.recording}>
-        {mayPlay ? (
-          <Recording ref={audio} callId={call.id} />
-        ) : (
-          <p className="muted">
-            {call.recording_ms === null ? missingRecording : calls.ownersListen}
-          </p>
-        )}
-      </Section>
-      <Section title={calls.transcript}>
-        {call.transcript.length > 0 ? (
-          <Transcript
-            lines={call.transcript}
-            linkedLine={line}
-            onPlay={mayPlay ? playFrom : undefined}
-          />
-        ) : (
-          <p className="muted">{isSettling(call) ? calls.transcriptLater : calls.noTranscript}</p>
-        )}
-      </Section>
-    </>
   );
 }

@@ -7,6 +7,7 @@ import { EmptyState } from "../../components/EmptyState.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { Section } from "../../components/Section.tsx";
 import { formatDateTime } from "../../format.ts";
+import { toast } from "../../components/toast.ts";
 import { strings } from "../../strings/index.ts";
 import { invitationsQuery } from "./queries.ts";
 
@@ -21,7 +22,7 @@ export function Invitations() {
           open.length === 0 ? (
             <EmptyState text={team.noInvitations} />
           ) : (
-            <ul className="rows">
+            <ul className="settings">
               {open.map((invitation) => (
                 <li key={invitation.id}>
                   <InvitationRow {...invitation} />
@@ -39,13 +40,13 @@ function InvitationRow({ id, email, role, expires_at }: Schemas["InvitationDetai
   const [isRevoking, setIsRevoking] = useState(false);
   const client = useQueryClient();
   return (
-    <div className="split">
-      <span className="list-main">
-        <strong>{email}</strong>
-        <span className="muted">
+    <div className="setting">
+      <div>
+        <strong className="wrap-anywhere">{email}</strong>
+        <p className="muted small">
           {session.roles[role]} · {team.expires(formatDateTime(expires_at))}
-        </span>
-      </span>
+        </p>
+      </div>
       <Button aria-label={team.actionFor(team.revoke, email)} onClick={() => setIsRevoking(true)}>
         {team.revoke}
       </Button>
@@ -57,7 +58,10 @@ function InvitationRow({ id, email, role, expires_at }: Schemas["InvitationDetai
           send={() =>
             api("delete", "/api/v1/invitations/{invitation_id}", { path: { invitation_id: id } })
           }
-          onSuccess={() => client.invalidateQueries(invitationsQuery)}
+          onSuccess={async () => {
+            await client.invalidateQueries(invitationsQuery);
+            toast(team.revoked(email));
+          }}
           onClose={() => setIsRevoking(false)}
         />
       )}

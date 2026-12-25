@@ -2,6 +2,15 @@ import type { Schemas } from "../api/client.ts";
 
 const statuses: Record<Schemas["SummaryStatus"], string> = { so_far: "So far", final: "Final" };
 
+const figures: Record<Schemas["CallOutcome"], string> = {
+  attempted: "Calls",
+  connected: "connected",
+  completed: "Completed",
+  ended_early: "Ended early",
+  not_reached: "Not reached",
+  processing: "still processing",
+};
+
 function answers(count: number): string {
   return count === 1 ? "1 answer" : `${count} answers`;
 }
@@ -12,17 +21,15 @@ function theCalls(count: number): string {
 
 export const today = {
   title: "Today",
-  day: "Day",
-  dayHint: "The day in India on which a call started.",
+  intro: "What your calls found, and what needs you.",
+  allPlaybooks: "All",
+  figures,
   statuses,
-  shown: (day: string) => `Results for ${day}`,
   changed: (time: string) => `Last change: ${time}`,
 
   calls: "Calls",
-  callsHint:
-    "Completed, ended early, not reached and still processing add up to the attempted calls.",
 
-  findings: "Findings",
+  findings: "What people said",
   noFindings: "No number or choice question was answered in these calls.",
   answers,
   answerCalls: (count: number) => `${answers(count)}: show ${theCalls(count)}`,
@@ -32,14 +39,16 @@ export const today = {
   average: "Average",
   tooFew: "Fewer than five answers, so each one is shown on its own.",
   noVerified: "No verified answers.",
-  newest: "Newest answers",
 
-  waiting: "Waiting for a decision",
-  nothingWaiting: "Nothing is waiting.",
-  proposals: "Proposals",
-  values: "Details to check in the call",
-  failedCalls: "Calls that could not be processed",
+  waiting: "Needs a decision",
+  nothingWaiting: "No request from this day is waiting.",
+  seeAll: (count: number) => `See all ${count}`,
+  problems: "Also needs a look",
+  showAll: (count: number) => `Show all ${count}`,
+  showFewer: "Show fewer",
+  message: (name: string) => `Message: ${name}`,
+  checkIn: (time: string) => `Detail to check in the call at ${time}`,
+  moreAnswers: (count: number) => `${count} more`,
   notProcessed: "Processing failed",
   callAt: (time: string) => `Call at ${time}`,
-  messages: "Messages that may not have arrived",
 };

@@ -15,7 +15,7 @@ export function Speech({ isAgent, speaker, time, text }: SpeechProps) {
         <span>{speaker}</span>
         {time && <span className="speech-time">{time}</span>}
       </span>
-      <span>{text}</span>
+      <span className="words">{text}</span>
     </span>
   );
 }

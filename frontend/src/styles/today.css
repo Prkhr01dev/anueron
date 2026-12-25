@@ -9,25 +9,52 @@
   width: 100%;
 }
 
-.counts {
+.figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(4, 1fr);
 }
 
-.count {
+.figures li {
+  padding: 0.3rem 1.2rem;
+  border-left: 1px solid var(--line);
+}
+
+.figures li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.figures a {
   display: grid;
-  height: 100%;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  background: var(--pale);
   text-decoration: none;
 }
 
-.count strong,
+.figures strong {
+  font: 400 3rem/1.1 var(--serif);
+  letter-spacing: -0.03em;
+}
+
+/* What the four figures leave out, and how fresh they are. */
+.figures-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+}
+
+.finding-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.average {
+  flex: none;
+}
+
 .average strong {
-  font: 400 1.75rem/1.35 var(--serif);
-  font-variant-numeric: tabular-nums;
+  font: 400 2rem/1.1 var(--serif);
 }
 
 .choices,
@@ -35,10 +62,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-}
-
-.answers {
-  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
 }
 
 progress {
@@ -50,19 +73,19 @@ progress {
   appearance: none;
   border: 0;
   border-radius: 99px;
-  background: var(--neutral-tint);
+  background: var(--tint);
 }
 
 progress::-webkit-progress-bar {
-  background: var(--neutral-tint);
+  background: var(--tint);
 }
 
 progress::-webkit-progress-value {
-  background: #8f86d8;
+  background: var(--indigo);
 }
 
 progress::-moz-progress-bar {
-  background: #8f86d8;
+  background: var(--indigo);
 }
 
 summary {
@@ -78,14 +101,24 @@ summary {
   gap: 0 1.25rem;
 }
 
-.waiting .list-row {
-  margin-inline: -0.75rem;
-  padding-inline: 0.75rem;
-  border-radius: 12px;
+@media (max-width: 760px) {
+  .figures {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 0;
+  }
+
+  .figures li:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .figures strong {
+    font-size: 2.5rem;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .count:hover {
-    background: var(--tint);
+  .figures a:hover strong {
+    color: var(--indigo);
   }
 }

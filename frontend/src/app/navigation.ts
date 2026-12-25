@@ -23,7 +23,6 @@ const NAVIGATION: readonly NavigationItem[] = [
   { href: "/contacts", label: contacts.title, icon: "contacts", roles: STAFF },
   { href: "/playbooks", label: playbooks.title, icon: "playbooks", roles: STAFF },
   { href: "/team", label: team.title, icon: "team", roles: OWNER },
-  { href: "/account", label: team.account, icon: "account", roles: STAFF },
 ];
 
 export function navigationFor(role: Role): NavigationItem[] {

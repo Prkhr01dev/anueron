@@ -5,14 +5,14 @@ import { strings } from "../../strings/index.ts";
 type State = Schemas["CallState"];
 
 const TONES: Record<State, Tone> = {
-  queued: "info",
+  queued: "neutral",
   cancelled: "neutral",
   dialing: "info",
-  dial_unknown: "attention",
+  dial_unknown: "danger",
   in_progress: "info",
-  processing: "info",
-  completed: "neutral",
-  ended_early: "neutral",
+  processing: "attention",
+  completed: "good",
+  ended_early: "danger",
   not_reached: "neutral",
 };
 

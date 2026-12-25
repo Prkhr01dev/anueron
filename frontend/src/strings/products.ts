@@ -7,19 +7,28 @@ const reasons: Record<Schemas["StockReason"], string> = {
 };
 
 export const products = {
-  title: "Products and stock",
-  intro: "Available stock already leaves out what approved orders have reserved.",
+  title: "Stock",
+  intro: "Orders lower stock only after approval.",
   empty: "No products yet. An owner can import them from a CSV file.",
-  alsoCalled: (aliases: string[]) => `Also called ${aliases.join(", ")}`,
-  available: (quantity: number, unit: string) => `${quantity} ${unit} available`,
+  noMatch: "No products match. Try another search.",
+  show: "Show",
+  tabs: [
+    { value: "", label: "All products" },
+    { value: "in", label: "In stock" },
+    { value: "out", label: "Out of stock" },
+  ],
+  search: "Product or other name",
+  product: "Product",
+  aliases: "Also called",
+  level: "Level",
+  inStock: "In stock",
   outOfStock: "Out of stock",
   history: "Stock history",
-  historyOf: (name: string) => `Stock history: ${name}`,
   noHistory: "No stock movements yet.",
   reasons,
-  approval: "See the approval",
   import: "Import products",
-  importIntro: "Add new products with their opening stock.",
+  viewAll: "View stock",
+  importIntro: "You check every row before anything is saved.",
   importRules:
     "An import only adds products. A row is left out if its name or an alias is already saved.",
   importHint:

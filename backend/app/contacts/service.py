@@ -6,19 +6,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.audit.service import record
 from app.contacts import repository
 from app.contacts.models import Consent, Contact
-from app.contacts.schemas import ContactRow
+from app.contacts.schemas import ContactFilter, ContactRow
 from app.core.config import Settings
 from app.core.csv_import import ImportReport, drop_duplicates, import_report, read_csv
 from app.core.errors import Conflict, found
 from app.core.ids import new_id
-from app.core.paging import AnyRow, PageRequest, Slice
+from app.core.paging import AnyRow, Slice
 from app.core.phone import SealedPhone, seal_phone
 from app.core.schemas import IST
 from app.core.transactions import add_first, begin_unique
 
 
-async def list_contacts(session: AsyncSession, page: PageRequest) -> Slice[AnyRow]:
-    return await repository.contacts(session, page)
+async def list_contacts(session: AsyncSession, query: ContactFilter) -> Slice[AnyRow]:
+    return await repository.contacts(session, query)
 
 
 async def import_contacts(

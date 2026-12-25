@@ -468,6 +468,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/proposals/open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Count Open */
+    get: operations["count_open_api_v1_proposals_open_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/proposals/{proposal_id}": {
     parameters: {
       query?: never;
@@ -744,6 +761,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Contact Name */
+      contact_name: string | null;
       /** Playbook */
       playbook: string;
       direction: components["schemas"]["app__calls__models__Direction"];
@@ -768,6 +787,8 @@ export interface components {
       transcript: components["schemas"]["TranscriptLine"][];
       /** Values */
       values: components["schemas"]["CheckedValue"][];
+      /** Proposals */
+      proposals: components["schemas"]["CallProposal"][];
       failed_job: components["schemas"]["FailedJob"] | null;
     };
     /**
@@ -776,6 +797,17 @@ export interface components {
      */
     CallOutcome:
       "attempted" | "connected" | "completed" | "ended_early" | "not_reached" | "processing";
+    /** CallProposal */
+    CallProposal: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Action */
+      action: string;
+      status: components["schemas"]["ProposalStatus"];
+    };
     /** CallResult */
     CallResult: {
       /**
@@ -824,6 +856,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Contact Name */
+      contact_name: string | null;
       /** Playbook */
       playbook: string;
       direction: components["schemas"]["app__calls__models__Direction"];
@@ -1014,11 +1048,6 @@ export interface components {
        */
       created_at: string;
     };
-    /**
-     * Direction
-     * @enum {string}
-     */
-    "Direction-Input": "inbound" | "outbound" | "both";
     /** DraftEdit */
     DraftEdit: {
       /** Version */
@@ -1299,6 +1328,11 @@ export interface components {
       /** Max */
       max: number;
     };
+    /** OpenProposals */
+    OpenProposals: {
+      /** Count */
+      count: number;
+    };
     /** OrderDetail */
     OrderDetail: {
       /**
@@ -1440,7 +1474,7 @@ export interface components {
       name: string;
       /** Business Name */
       business_name: string;
-      direction: components["schemas"]["Direction-Input"];
+      direction: components["schemas"]["app__playbooks__spec__Direction"];
       /** Goal */
       goal: string;
       /** Languages */
@@ -1507,6 +1541,7 @@ export interface components {
       published_version: number | null;
       /** Has Draft */
       has_draft: boolean;
+      spec: components["schemas"]["PlaybookSpec-Output"] | null;
     };
     /** Preview */
     Preview: {
@@ -1560,14 +1595,20 @@ export interface components {
       status: components["schemas"]["ProposalStatus"];
       /** Version */
       version: number;
+      approver: components["schemas"]["StaffRole"];
       /** Contact Name */
       contact_name: string | null;
+      /** Playbook */
+      playbook: string;
+      /** Call Started At */
+      call_started_at: string | null;
+      /** Summary */
+      summary: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
-      approver: components["schemas"]["StaffRole"];
       /** Original Payload */
       original_payload: {
         [key: string]: unknown;
@@ -1609,8 +1650,15 @@ export interface components {
       status: components["schemas"]["ProposalStatus"];
       /** Version */
       version: number;
+      approver: components["schemas"]["StaffRole"];
       /** Contact Name */
       contact_name: string | null;
+      /** Playbook */
+      playbook: string;
+      /** Call Started At */
+      call_started_at: string | null;
+      /** Summary */
+      summary: string | null;
       /**
        * Created At
        * Format: date-time
@@ -1627,6 +1675,10 @@ export interface components {
       speaker: components["schemas"]["Speaker"];
       /** Text */
       text: string;
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
     };
     /**
      * Recipient
@@ -2495,10 +2547,12 @@ export interface operations {
       query?: {
         limit?: number;
         before?: string | null;
+        q?: string | null;
         date?: string | null;
         playbook?: string | null;
         outcome?: components["schemas"]["CallOutcome"] | null;
         state?: components["schemas"]["CallState"] | null;
+        direction?: components["schemas"]["app__calls__models__Direction"] | null;
       };
       header?: never;
       path?: never;
@@ -2807,6 +2861,9 @@ export interface operations {
       query?: {
         limit?: number;
         before?: string | null;
+        q?: string | null;
+        kind?: components["schemas"]["ContactKind"] | null;
+        is_suppressed?: boolean | null;
       };
       header?: never;
       path?: never;
@@ -2899,7 +2956,12 @@ export interface operations {
       query?: {
         limit?: number;
         before?: string | null;
+        q?: string | null;
+        date?: string | null;
+        playbook?: string | null;
+        outcome?: components["schemas"]["CallOutcome"] | null;
         status?: components["schemas"]["ProposalStatus"] | null;
+        is_open?: boolean | null;
       };
       header?: never;
       path?: never;
@@ -2923,6 +2985,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  count_open_api_v1_proposals_open_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OpenProposals"];
         };
       };
     };
@@ -3068,6 +3150,8 @@ export interface operations {
       query?: {
         limit?: number;
         before?: string | null;
+        q?: string | null;
+        in_stock?: boolean | null;
       };
       header?: never;
       path?: never;
@@ -3165,6 +3249,9 @@ export interface operations {
       query?: {
         limit?: number;
         before?: string | null;
+        q?: string | null;
+        date?: string | null;
+        message_status?: components["schemas"]["NotificationStatus"] | null;
       };
       header?: never;
       path?: never;
