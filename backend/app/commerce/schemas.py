@@ -7,6 +7,7 @@ from app.commerce.models import StockReason
 from app.core.csv_import import SheetText
 from app.core.schemas import Schema, UtcDatetime
 from app.core.text import OneLine
+from app.notifications.schemas import NotificationDetail
 
 MAX_QUANTITY = 1_000_000
 
@@ -36,7 +37,8 @@ class MovementDetail(Schema):
     id: UUID
     change: int
     reason: StockReason
-    approval_id: UUID | None
+    proposal_id: UUID | None
+    """The approved request behind it. Absent for opening stock."""
     created_at: UtcDatetime
 
 
@@ -53,6 +55,7 @@ class OrderDetail(Schema):
     contact_name: str | None
     created_at: UtcDatetime
     lines: list[OrderLineDetail]
+    notifications: list[NotificationDetail]
 
 
 SpokenName = Annotated[OneLine, StringConstraints(max_length=200)]

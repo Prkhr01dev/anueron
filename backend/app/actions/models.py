@@ -38,12 +38,13 @@ class Proposal(Entity, Base):
     __tablename__ = "proposals"
     __table_args__ = (
         UniqueConstraint("id", "version", "status"),
+        UniqueConstraint("call_id", "action"),
         Index(None, "status", "created_at"),
         CheckConstraint("version > 0", name="version_positive"),
         CheckConstraint("version > 1 OR payload = original_payload", name="starts_as_original"),
     )
 
-    call_id: Mapped[UUID] = mapped_column(ForeignKey("calls.id"), index=True)
+    call_id: Mapped[UUID] = mapped_column(ForeignKey("calls.id"))
     action: Mapped[str]
     original_payload: Mapped[JsonObject]
     payload: Mapped[JsonObject]

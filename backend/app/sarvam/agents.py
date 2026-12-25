@@ -1,19 +1,21 @@
 """Sarvam Voice Agents (`apps.sarvam.ai`): live calls and their recordings."""
 
 import re
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager
-from typing import IO
+from datetime import UTC, datetime
+from typing import IO, Annotated
 from urllib.parse import urlencode, urlsplit
 from uuid import UUID
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import AfterValidator, BaseModel, Field, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import InvalidHandshake
 
 from app.core.config import SarvamAccount
 from app.core.external import ExternalFailure, TryAgainLater
+from app.core.logging import log_event
 from app.sarvam.http import external_errors, http_client
 
 SAMPLE_RATE = 16_000
@@ -22,11 +24,38 @@ _API = "https://apps.sarvam.ai/api"
 _MAX_MESSAGE_BYTES = 1_000_000
 _SARVAM_HOST = re.compile(r"(?:[a-z0-9-]+\.)*sarvam\.ai")
 
+_PAGE, _MAX_PAGES = 100, 10
+
 Connect = Callable[[str], Awaitable[ClientConnection]]
+
+
+# It becomes part of a URL, so its form is checked: a date, then an ID that may hold a time.
+InteractionId = Annotated[str, Field(pattern=r"^[0-9]{8}/[A-Za-z0-9_:-]{1,100}$")]
+# The interactions list leaves out the offset of its UTC times. Webhooks send it.
+SarvamTime = Annotated[
+    datetime, AfterValidator(lambda time: time if time.tzinfo else time.replace(tzinfo=UTC))
+]
 
 
 class _SignedUrl(BaseModel):
     url: str
+
+
+class Interaction(BaseModel):
+    """One finished conversation, by phone or browser. `user_contact` is a full phone number."""
+
+    interaction_id: InteractionId
+    user_identifier: str | None = None
+    user_contact: str | None = None
+    bot_contact_identifier: str | None = None
+    channel_direction: str | None = None
+    deployment_id: str | None = None
+    start_datetime: SarvamTime | None = None
+    end_datetime: SarvamTime | None = None
+
+
+class _Interactions(BaseModel):
+    items: list[dict[str, object]]
 
 
 class _ConnectOnce(connect):
@@ -115,3 +144,40 @@ class VoiceAgents:
                 if error.response.status_code == httpx.codes.NOT_FOUND:
                     raise TryAgainLater("recording_not_ready") from None
                 raise
+
+    async def interactions(self, start: datetime, end: datetime) -> list[Interaction]:
+        """Newest first, and at most 1,000."""
+        account = self._account
+        agent = f"{account.org_id}/{account.workspace_id}/{account.agent_id}"
+        listed: list[Interaction] = []
+        for page in range(_MAX_PAGES):
+            with external_errors():
+                reply = await self._http.get(
+                    f"{_API}/analytics/v1/{agent}/interactions",
+                    params={
+                        "start_datetime": start.isoformat(),
+                        "end_datetime": end.isoformat(),
+                        "sort_by": "start_datetime",
+                        "sort_order": "desc",
+                        "limit": _PAGE,
+                        "offset": page * _PAGE,
+                    },
+                )
+            try:
+                items = _Interactions.model_validate_json(reply.content).items
+            except ValidationError:
+                raise ExternalFailure("sarvam_bad_reply") from None
+            listed.extend(_readable(items))
+            if len(items) < _PAGE:
+                return listed
+        log_event("sarvam.interactions_cut", count=len(listed))
+        return listed
+
+
+def _readable(items: list[dict[str, object]]) -> Iterator[Interaction]:
+    """One odd item must not hide the rest."""
+    for item in items:
+        try:
+            yield Interaction.model_validate(item)
+        except ValidationError:
+            log_event("sarvam.interaction_unreadable")

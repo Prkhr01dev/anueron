@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable, Iterable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.models import Proposal
+from app.core.db import JsonObject
 from app.core.fields import FieldType
 from app.core.schemas import Schema
 
@@ -33,6 +34,10 @@ class ActionDefinition[Input: Schema]:
     input: type[Input]
     value: Callable[[Input], Any]
     """The part that the playbook field's own limits apply to: text, a date or quantities."""
+    propose: Callable[[Sequence[object]], JsonObject]
+    """The payload for a call's values, in their order. Whatever is unknown stays null."""
+    describe: Callable[[AsyncSession, Input], Awaitable[str]]
+    """What was approved, in one line, for the messages that announce it."""
     preview: Callable[[AsyncSession, Proposal, Input], Awaitable[Preview]] | None = None
     execute: Callable[[AsyncSession, UUID, Input], Awaitable[None]] | None = None
     """Runs inside the approval's transaction. None when the approval is itself the result."""

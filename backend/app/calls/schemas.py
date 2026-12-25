@@ -3,8 +3,10 @@ from uuid import UUID
 from pydantic import PositiveInt
 
 from app.calls.models import CallSource, CallState, Direction, Speaker
+from app.calls.selection import CallSelection
 from app.core.paging import PageRequest
 from app.core.schemas import Schema, UtcDatetime
+from app.evidence.schemas import CheckedValue
 
 
 class NewBrowserCall(Schema):
@@ -25,7 +27,7 @@ class ConnectUrl(Schema):
     reference_id: UUID
 
 
-class CallFilter(PageRequest):
+class CallFilter(CallSelection, PageRequest):
     state: CallState | None = None
 
 
@@ -58,4 +60,5 @@ class FailedJob(Schema):
 class CallDetail(CallSummary):
     playbook_version: int
     transcript: list[TranscriptLine]
+    values: list[CheckedValue]
     failed_job: FailedJob | None

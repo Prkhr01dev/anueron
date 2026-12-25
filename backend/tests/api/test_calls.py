@@ -9,12 +9,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, update
 from sqlalchemy.orm import Session as DbSession
 
-from app.calls.jobs import call_jobs
+from app.calls.jobs import EXTRACT, call_jobs
 from app.calls.models import Call, CallSource, CallState
 from app.core.deps import SessionFactory
 from app.core.ids import new_id
 from app.jobs.models import Job
-from app.jobs.runner import run_next
+from app.jobs.runner import JobKind, run_next
 from app.playbooks.models import Playbook, PlaybookVersion
 from app.sarvam.agents import VoiceAgents
 from app.sarvam.speech import SpeechToText
@@ -58,7 +58,14 @@ class Desk:
     def work(self) -> None:
         agents = VoiceAgents(ACCOUNT, self.sarvam.transport)
         speech = SpeechToText(ACCOUNT, "saaras:v4", self.sarvam.transport)
-        kinds = call_jobs(self.sessions, agents, speech, self.data)
+
+        async def not_this_test(_: UUID) -> None:
+            """What happens after the transcript is tested in `test_evidence`."""
+
+        kinds = {
+            **call_jobs(self.sessions, agents, speech, self.data),
+            EXTRACT: JobKind(not_this_test, attempts=1),
+        }
 
         async def run_all() -> None:
             while await run_next(self.sessions, kinds):

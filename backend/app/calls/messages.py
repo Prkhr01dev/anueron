@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from app.core.logging import log_event
 from app.playbooks.disclosure import spoken_opening
 from app.playbooks.spec import ChoiceField, PlaybookSpec
+from app.sarvam.agents import InteractionId
 
 # About one and a half seconds of audio. The SDK sends far smaller pieces.
 MAX_BROWSER_MESSAGE = 64_000
@@ -85,7 +86,7 @@ class _Signal(_FromSarvam):
 class Connected(_FromSarvam):
     type: Literal["server.action.interaction_connected"]
     # It becomes part of a URL later, so its form is checked here: a date, then an ID with a time.
-    interaction_id: Annotated[str, Field(pattern=r"^[0-9]{8}/[A-Za-z0-9_:-]{1,100}$")]
+    interaction_id: InteractionId
     reference_id: str
 
     def under_our_id(self, call_id: UUID) -> "Connected":

@@ -1,14 +1,16 @@
 """Jobs in PostgreSQL: created with the change that needs them, claimed by one worker at a time."""
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import Select, and_, exists, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.jobs.models import Job, JobStatus
+
+Subjects = Collection[UUID] | Select[UUID]
 
 
 async def enqueue(session: AsyncSession, kind: str, subject_id: UUID) -> None:
@@ -43,7 +45,7 @@ async def release(session: AsyncSession, claimed: Job, **outcome: object) -> Non
             Job.status == JobStatus.RUNNING,
             Job.attempts == claimed.attempts,
         )
-        .values(leased_until=None, **outcome)
+        .values(leased_until=None, last_run_at=datetime.now(UTC), **outcome)
     )
 
 
@@ -56,6 +58,17 @@ async def postpone(session: AsyncSession, kinds: Collection[str], until: datetim
 
 
 async def failed_job(session: AsyncSession, subject_id: UUID) -> Job | None:
-    return await session.scalar(
-        select(Job).where(Job.subject_id == subject_id, Job.status == JobStatus.FAILED)
+    return next(iter(await failed_jobs(session, [subject_id])), None)
+
+
+async def failed_jobs(session: AsyncSession, subjects: Subjects) -> Sequence[Job]:
+    """Jobs that nothing will try again."""
+    statement = select(Job).where(Job.subject_id.in_(subjects), Job.status == JobStatus.FAILED)
+    return (await session.scalars(statement)).all()
+
+
+async def has_open_jobs(session: AsyncSession, subjects: Subjects) -> bool:
+    open_job = exists().where(
+        Job.subject_id.in_(subjects), Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING])
     )
+    return bool(await session.scalar(select(open_job)))

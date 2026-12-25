@@ -18,3 +18,11 @@ OneLine = Annotated[
     StringConstraints(strip_whitespace=True, min_length=1),
     AfterValidator(_reject_hidden),
 ]
+
+
+def comparable(text: str) -> str:
+    """Ignores case, spacing and punctuation. Hindi vowel signs are marks, so they are kept."""
+    plain = unicodedata.normalize("NFKC", text).casefold()
+    return " ".join(
+        "".join(" " if unicodedata.category(char)[0] in "PZ" else char for char in plain).split()
+    )

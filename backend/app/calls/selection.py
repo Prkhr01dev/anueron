@@ -1,0 +1,95 @@
+"""Which calls a day's counts are made of. Counts and lists share it, so they cannot disagree."""
+
+from collections.abc import Mapping
+from datetime import date as Day
+from datetime import datetime, time, timedelta
+from enum import StrEnum
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import Field
+from sqlalchemy import ColumnElement, and_, case, exists, or_, select
+
+from app.calls.models import Call, CallSource, CallState
+from app.contacts.models import Consent, ConsentPurpose
+from app.core.roles import Role
+from app.core.schemas import IST, Schema
+from app.playbooks.models import PlaybookVersion
+
+
+class CallOutcome(StrEnum):
+    ATTEMPTED = "attempted"
+    CONNECTED = "connected"
+    COMPLETED = "completed"
+    ENDED_EARLY = "ended_early"
+    NOT_REACHED = "not_reached"
+    PROCESSING = "processing"
+
+
+# Every attempted call is in exactly one of these, so together they add up to the attempted calls.
+EXCLUSIVE: Mapping[CallOutcome, tuple[CallState, ...]] = {
+    CallOutcome.COMPLETED: (CallState.COMPLETED,),
+    CallOutcome.ENDED_EARLY: (CallState.ENDED_EARLY,),
+    CallOutcome.NOT_REACHED: (CallState.NOT_REACHED,),
+    CallOutcome.PROCESSING: (
+        CallState.DIALING,
+        CallState.DIAL_UNKNOWN,
+        CallState.IN_PROGRESS,
+        CallState.PROCESSING,
+    ),
+}
+exclusive_outcome = case(
+    *((Call.state.in_(states), outcome.value) for outcome, states in EXCLUSIVE.items())
+)
+
+_CONDITIONS: Mapping[CallOutcome, ColumnElement[bool]] = {
+    CallOutcome.ATTEMPTED: Call.state.not_in([CallState.QUEUED, CallState.CANCELLED]),
+    CallOutcome.CONNECTED: or_(
+        Call.state.in_([CallState.COMPLETED, CallState.ENDED_EARLY, CallState.PROCESSING]),
+        # Until Sarvam names the conversation, nobody may have been reached yet.
+        and_(Call.state == CallState.IN_PROGRESS, Call.interaction_id.is_not(None)),
+    ),
+    **{outcome: Call.state.in_(states) for outcome, states in EXCLUSIVE.items()},
+}
+
+
+# Bounded, because PostgreSQL and Python fail on the calendar's far ends.
+CallDay = Annotated[Day, Field(ge=Day(2000, 1, 1), le=Day(2100, 1, 1))]
+
+
+class CallSelection(Schema):
+    date: CallDay | None = None
+    """The day in India on which the call started."""
+    playbook: UUID | None = None
+    outcome: CallOutcome | None = None
+
+
+def selected(selection: CallSelection) -> list[ColumnElement[bool]]:
+    conditions: list[ColumnElement[bool]] = []
+    if selection.date:
+        start = datetime.combine(selection.date, time(), IST)
+        conditions += [Call.started_at >= start, Call.started_at < start + timedelta(days=1)]
+    if selection.playbook:
+        versions = select(PlaybookVersion.id).where(
+            PlaybookVersion.playbook_id == selection.playbook
+        )
+        conditions.append(Call.playbook_version_id.in_(versions))
+    if selection.outcome:
+        conditions.append(_CONDITIONS[selection.outcome])
+    return conditions
+
+
+def visible_to(role: Role) -> list[ColumnElement[bool]]:
+    """Demo visitors see calls marked public, for as long as the contact agrees (SECURITY A4, C1).
+
+    A browser call without a contact is one of our own testers, whom no consent row can name.
+    """
+    if role is not Role.DEMO:
+        return []
+    agreed = exists().where(
+        Consent.contact_id == Call.contact_id,
+        Consent.purpose == ConsentPurpose.PUBLIC_DEMO,
+        Consent.withdrawn_at.is_(None),
+    )
+    own_test = and_(Call.contact_id.is_(None), Call.source == CallSource.BROWSER)
+    return [Call.is_public_demo.is_(True), or_(agreed, own_test)]

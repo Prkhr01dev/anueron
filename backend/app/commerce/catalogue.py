@@ -1,6 +1,5 @@
 """Products: importing them, listing them, and finding one by its spoken name."""
 
-import unicodedata
 from collections.abc import Iterable, Sequence
 from uuid import UUID
 
@@ -14,6 +13,7 @@ from app.core.csv_import import ImportReport, drop_duplicates, import_report, re
 from app.core.errors import found
 from app.core.ids import new_id
 from app.core.paging import AnyRow, PageRequest, Slice
+from app.core.text import comparable
 from app.core.transactions import add_first
 
 MAX_MATCHES = 5
@@ -69,13 +69,17 @@ async def look_up(session: AsyncSession, spoken_names: Iterable[str]) -> list[Lo
     ]
 
 
+async def find_products(session: AsyncSession, spoken: str) -> list[Product]:
+    return _matches(await repository.catalogue(session), spoken)
+
+
 def _product(row: ProductRow) -> Product:
     return Product(name=row.name, aliases=row.aliases, unit=row.unit)
 
 
 def _matches(products: Sequence[Product], spoken: str) -> list[Product]:
     """An exact name or alias, or else every product whose name contains all the words said."""
-    wanted = _comparable(spoken)
+    wanted = comparable(spoken)
     if exact := [item for item in products if wanted in _names(item)]:
         return exact
     words = set(wanted.split())
@@ -84,12 +88,4 @@ def _matches(products: Sequence[Product], spoken: str) -> list[Product]:
 
 
 def _names(item: Product | ProductRow) -> set[str]:
-    return {_comparable(name) for name in (item.name, *item.aliases)}
-
-
-def _comparable(name: str) -> str:
-    """Ignores case, spacing and punctuation. Hindi vowel signs are marks, so they are kept."""
-    plain = unicodedata.normalize("NFKC", name).casefold()
-    return " ".join(
-        "".join(" " if unicodedata.category(char)[0] in "PZ" else char for char in plain).split()
-    )
+    return {comparable(name) for name in (item.name, *item.aliases)}

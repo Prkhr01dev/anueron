@@ -1,5 +1,6 @@
 """What approving an order or a stock change does. Runs inside the approval's transaction."""
 
+from collections.abc import Sequence
 from typing import Annotated, Protocol
 from uuid import UUID
 
@@ -11,10 +12,12 @@ from app.actions.registry import Effect, Preview
 from app.commerce import repository
 from app.commerce.models import Order, OrderLine, Product, StockMovement, StockReason
 from app.commerce.schemas import MAX_QUANTITY
+from app.core.db import JsonObject
 from app.core.errors import Conflict, InvalidInput
 from app.core.ids import new_id
 from app.core.schemas import Schema
 from app.core.transactions import add_first
+from app.evidence.schemas import LineItem
 
 
 class _ForProduct(Protocol):
@@ -62,6 +65,39 @@ class AdjustStockInput(Schema):
     @property
     def changes(self) -> dict[UUID, int]:
         return {item.product_id: item.change for item in self.items}
+
+
+async def describe_order(session: AsyncSession, order: CreateOrderInput) -> str:
+    products = await _products(session, order.changes)
+    return ", ".join(
+        f"{products[item.product_id].name} × {item.quantity} {products[item.product_id].unit}"
+        for item in order.items
+    )
+
+
+async def describe_adjustment(session: AsyncSession, adjustment: AdjustStockInput) -> str:
+    products = await _products(session, adjustment.changes)
+    return ", ".join(
+        f"{products[item.product_id].name} {item.change:+} {products[item.product_id].unit}"
+        for item in adjustment.items
+    )
+
+
+def propose_order(values: Sequence[object]) -> JsonObject:
+    return {
+        "items": [
+            {"product_id": line["item_id"], "quantity": line["quantity"]} for line in _lines(values)
+        ]
+    }
+
+
+def propose_adjustment(values: Sequence[object]) -> JsonObject:
+    """People say how many, but not reliably whether stock went up or down. A person says that."""
+    return {"items": [{"product_id": line["item_id"], "change": None} for line in _lines(values)]}
+
+
+def _lines(values: Sequence[object]) -> list[JsonObject]:
+    return [LineItem.model_validate(value).model_dump(mode="json") for value in values]
 
 
 async def preview_order(

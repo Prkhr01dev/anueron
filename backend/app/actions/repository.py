@@ -40,6 +40,11 @@ async def lock_proposal(session: AsyncSession, proposal_id: UUID) -> Proposal | 
     return await session.get(Proposal, proposal_id, with_for_update=True)
 
 
+async def lock_proposal_for(session: AsyncSession, call_id: UUID, action: str) -> Proposal | None:
+    statement = select(Proposal).where(Proposal.call_id == call_id, Proposal.action == action)
+    return await session.scalar(statement.with_for_update())
+
+
 async def call_of(session: AsyncSession, proposal: Proposal) -> Call:
     return await session.get_one(Call, proposal.call_id)
 

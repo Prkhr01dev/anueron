@@ -7,7 +7,7 @@ from fastapi import APIRouter, Cookie, Depends, Response, status
 from app.core.deps import SessionDep, SettingsDep
 from app.core.limits import ClientIp, LimitsDep
 from app.identity import accounts, service
-from app.identity.access import SESSION_COOKIE, Owner, SignedIn, public
+from app.identity.access import SESSION_COOKIE, Owner, SignedIn, Staff, public
 from app.identity.models import Invitation, User
 from app.identity.schemas import (
     Credentials,
@@ -65,7 +65,7 @@ async def log_out(
 
 
 @router.delete("/session/all", status_code=NO_CONTENT)
-async def log_out_everywhere(user: SignedIn, response: Response, session: SessionDep) -> None:
+async def log_out_everywhere(user: Staff, response: Response, session: SessionDep) -> None:
     await service.log_out_everywhere(session, user.id)
     _clear_cookie(response)
 
@@ -73,7 +73,7 @@ async def log_out_everywhere(user: SignedIn, response: Response, session: Sessio
 @router.put("/session/password", status_code=NO_CONTENT)
 async def change_password(
     change: PasswordChange,
-    user: SignedIn,
+    user: Staff,
     token: SessionToken,
     session: SessionDep,
     limits: LimitsDep,

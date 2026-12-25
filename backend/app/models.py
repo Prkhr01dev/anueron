@@ -11,6 +11,8 @@ from app.identity import models as identity
 from app.jobs import models as jobs
 from app.notifications import models as notifications
 from app.playbooks import models as playbooks
+from app.sarvam import models as sarvam
+from app.webhooks import models as webhooks
 
 __all__ = [
     "Base",
@@ -24,4 +26,6 @@ __all__ = [
     "jobs",
     "notifications",
     "playbooks",
+    "sarvam",
+    "webhooks",
 ]

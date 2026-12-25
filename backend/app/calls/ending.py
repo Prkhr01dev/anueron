@@ -1,4 +1,4 @@
-"""The only place that ends a browser call, so its state, cost and next job always agree."""
+"""The only place that ends a call, so its state, cost and next job always agree."""
 
 from datetime import UTC, datetime, timedelta
 from math import ceil
@@ -19,9 +19,13 @@ _AGENT_PAISE, _SPEECH_PAISE = 350, 100
 
 
 def cost_of(length: timedelta) -> int:
+    """Of a browser call, which cannot pass its limit."""
+    return _billed(min(length, CALL_LIMIT))
+
+
+def _billed(length: timedelta) -> int:
     """Both services bill by the minute, and a started minute counts."""
-    minutes = max(1, ceil(min(length, CALL_LIMIT) / timedelta(minutes=1)))
-    return minutes * (_AGENT_PAISE + _SPEECH_PAISE)
+    return max(1, ceil(length / timedelta(minutes=1))) * (_AGENT_PAISE + _SPEECH_PAISE)
 
 
 MAX_COST_PAISE = cost_of(CALL_LIMIT)
@@ -36,6 +40,12 @@ async def finish(session: AsyncSession, call_id: UUID, *, opened: bool) -> None:
             now = max(datetime.now(UTC), call.started_at)
             cost = cost_of(now - call.started_at) if opened else 0
             await _end(session, call, ended_at=now, cost_paise=cost)
+
+
+async def end_phone_call(session: AsyncSession, call: Call, *, ended_at: datetime) -> None:
+    """Joins the transaction. Sarvam alone limits how long a phone call lasts."""
+    length = ended_at - (call.started_at or ended_at)
+    await _end(session, call, ended_at=ended_at, cost_paise=_billed(length))
 
 
 async def settle_abandoned(session: AsyncSession, *, new_call_by: UUID | None = None) -> None:

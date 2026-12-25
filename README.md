@@ -171,10 +171,10 @@ The full rules are in [SECURITY.md](docs/SECURITY.md).
 |---|---|---|
 | Market research, requirements, architecture and security design | 24 Dec | ✅ Done |
 | Browser calls: a live conversation, then a saved recording and transcript | 25 Dec | 🟨 Server works in our own test calls; no app screen yet |
-| A call becomes an order proposal with playable evidence | 25 Dec | 🟨 In progress |
-| Approval, stock and WhatsApp confirmation | 26 Dec | 🟨 Approval and stock work through the API; WhatsApp in progress |
+| A call becomes an order proposal with playable evidence | 25 Dec | 🟨 Built and tested without the real models; no app screen yet |
+| Approval, stock and WhatsApp confirmation | 26 Dec | 🟨 Works through the API; WhatsApp shows a preview until an account is connected |
 | Restock and feedback playbooks, playbook builder | 27 Dec | ⬜ Planned |
-| Daily summary, consultant, evaluation and public demo | 28 Dec | ⬜ Planned |
+| Daily summary, consultant, evaluation and public demo | 28 Dec | 🟨 Daily summary works through the API; the rest is planned |
 | Demo video and submission | 29 Dec | ⬜ Planned |
 
 **Contributing now:** install [gitleaks](https://github.com/gitleaks/gitleaks), then run `make hooks`. Copy `.env.example` to `.env` for your own keys; Git ignores it. Setup steps, the live link and the demo video will be added as they become real.

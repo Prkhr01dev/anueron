@@ -150,7 +150,7 @@ A deletion request removes audio, transcript, answers, embeddings and contact, b
 
 ## 14. If something goes wrong
 
-1. **Stop:** set `CALLS_ENABLED=false`; take the demo offline if data is exposed.
+1. **Stop:** set `CALLS_ENABLED=false`; pause the inbound deployment in Sarvam, because it answers phone calls without us; take the demo offline if data is exposed.
 2. **Contain:** revoke keys and sessions.
 3. **Assess:** what data, whose, and for how long.
 4. **Tell** affected people promptly and honestly; check legal reporting duties.

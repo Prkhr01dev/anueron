@@ -189,7 +189,10 @@ def test_approval_creates_the_order_and_moves_stock_once(
     ]
     assert api.get(f"{ORDERS}/{order['id']}", headers=manager).json() == order
     movements = api.get(f"{PRODUCTS}/{desk.powder}/movements", headers=manager).json()["items"]
-    assert [movement["change"] for movement in movements] == [-4, STOCK]
+    assert [(movement["change"], movement["proposal_id"]) for movement in movements] == [
+        (-4, order["proposal_id"]),
+        (STOCK, None),
+    ]
     assert desk.available() == 6
     assert audit() == [("proposal.approved", {"version": 1})]
 

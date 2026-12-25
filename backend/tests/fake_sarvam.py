@@ -8,7 +8,7 @@ import json
 import socket
 import threading
 import wave
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from http import HTTPStatus
@@ -89,8 +89,16 @@ class FakeSarvam:
     recording: bytes = field(default_factory=stereo)
     words: dict[str, list[Json]] = field(default_factory=dict)
     """What each uploaded file says."""
+    interactions: list[Json] = field(default_factory=list)
+    """What the list of conversations holds."""
     job_state: str = "Completed"
     output_names: Sequence[str] = ("contact.wav", "agent.wav")
+    chat_answers: list[Json | str] = field(default_factory=list)
+    """What the chat model writes, one per request. The last is repeated."""
+    chat_ends: list[str] = field(default_factory=lambda: ["stop"])
+    """Why it stopped, one per request. The last is repeated."""
+    prism: float | Callable[[Json], float] = 0.95
+    """The probability of "yes", or how to work it out from a question's instructions."""
     requests: list[httpx.Request] = field(default_factory=list)
     connected_to: list[str] = field(default_factory=list)
     received: list[Json] = field(default_factory=list)
@@ -119,11 +127,20 @@ class FakeSarvam:
                 assert request.headers["X-API-Key"] == ACCOUNT.agents_key.get_secret_value()
                 if "/recordings/" in path:
                     return httpx.Response(200, content=self.recording)
+                if path.endswith("/interactions"):
+                    start, size = (int(request.url.params[key]) for key in ("offset", "limit"))
+                    return httpx.Response(
+                        200, json={"items": self.interactions[start : start + size]}
+                    )
                 reply = {"url": self.signed_url, "reference_id": "reference-sentinel"}
                 return httpx.Response(200, json=reply)
             case "api.sarvam.ai":
                 key = request.headers["api-subscription-key"]
                 assert key == ACCOUNT.speech_key.get_secret_value()
+                if path == "/v2/chat/completions":
+                    return httpx.Response(200, json=self._chat())
+                if path == "/v2/systemone":
+                    return httpx.Response(200, json=self._decide(request))
                 return httpx.Response(200, json=self._speech(request))
             case "storage.example":
                 assert "api-subscription-key" not in request.headers
@@ -131,6 +148,42 @@ class FakeSarvam:
                 text = " ".join(each["text"] for each in words)
                 return httpx.Response(200, json={"transcript": text, "words": words})
         raise AssertionError(f"unexpected host {request.url.host}")
+
+    def sent(self, part: str) -> list[Json]:
+        return [
+            json.loads(request.content) for request in self.requests if part in request.url.path
+        ]
+
+    def _chat(self) -> Json:
+        at = self.count("/chat/completions") - 1
+        answer = self.chat_answers[min(at, len(self.chat_answers) - 1)]
+        content = answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)
+        choice = {
+            "index": 0,
+            "message": {"role": "assistant", "content": content},
+            "finish_reason": self.chat_ends[min(at, len(self.chat_ends) - 1)],
+        }
+        return {
+            "id": "chat",
+            "created": 1,
+            "model": "sarvam-105b",
+            "object": "chat.completion",
+            "choices": [choice],
+            "usage": {"prompt_tokens": 1500, "completion_tokens": 400, "total_tokens": 1900},
+        }
+
+    def _decide(self, request: httpx.Request) -> Json:
+        answers = {
+            key: {
+                "type": "noul",
+                "noul": self.prism(question["instructions"])
+                if callable(self.prism)
+                else self.prism,
+            }
+            for key, question in json.loads(request.content)["questions"].items()
+        }
+        usage = {"input_tokens": 1500, "output_tokens": 0}
+        return {"model": "sarvam-prism", "answers": answers, "usage": usage}
 
     def _speech(self, request: httpx.Request) -> Json:
         body = json.loads(request.content or b"{}")

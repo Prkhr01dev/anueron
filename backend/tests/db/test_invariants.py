@@ -12,12 +12,14 @@ from app.calls.models import Call, CallSource, CallState, Direction, Utterance
 from app.commerce.models import Product, StockReason
 from app.core.db import Base
 from app.core.ids import new_id
-from app.evidence.models import FieldValue, ValueEvidence, ValueStatus
+from app.evidence.models import FieldValue, ReviewReason, ValueEvidence, ValueStatus
 from app.identity.models import Invitation
 from app.identity.models import Session as LoginSession
 from app.jobs.models import Job, JobStatus
+from app.notifications.models import Notification, NotificationStatus
 from app.playbooks.models import Playbook, PlaybookVersion
 from tests.db.world import (
+    LINE_HASH,
     NOW,
     OPENING_STOCK,
     TICKET_HASH,
@@ -116,11 +118,35 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ("ck_jobs_only_running_has_lease", lambda w: w.job(kind="other", leased_until=NOW)),
     ("ck_jobs_failed_has_error", lambda w: w.job(kind="other", status=JobStatus.FAILED)),
     ("ck_jobs_error_is_code", lambda w: w.job(kind="other", error="Caller said +91 00000")),
+    ("uq_phone_lines_phone_hash", lambda w: w.phone_line(phone_hash=LINE_HASH)),
+    ("ck_phone_lines_phone_hash_length", lambda w: w.phone_line(phone_hash=PLAINTEXT_PHONE)),
+    ("ck_phone_lines_phone_last4_digits", lambda w: w.phone_line(phone_last4="0000000000")),
+    ("fk_phone_lines_playbook_id", lambda w: w.phone_line(playbook_id=new_id())),
+    ("uq_webhook_events_event_key", lambda w: w.webhook_event()),
+    ("fk_webhook_events_call_id", lambda w: w.webhook_event(event_key="2", call_id=new_id())),
     ("uq_utterances_call_id_seq", lambda w: w.new_utterance(seq=0)),
     ("ck_utterances_seq_not_negative", lambda w: w.new_utterance(seq=-1)),
     ("ck_utterances_valid_time_range", lambda w: w.new_utterance(start_ms=901)),
     ("uq_field_values_call_id_field_key_item_index", lambda w: w.new_value(field_key="items")),
     ("ck_field_values_verified_has_evidence", lambda w: w.new_value(status=ValueStatus.VERIFIED)),
+    (
+        "ck_field_values_verified_was_checked",
+        lambda w: w.new_value(
+            status=ValueStatus.VERIFIED,
+            confirmed_by_utterance_id=w.utterance,
+            prism_score=None,
+        ),
+    ),
+    (
+        "ck_field_values_only_review_has_reason",
+        lambda w: w.new_value(
+            status=ValueStatus.REFUSED, value=None, review_reason=ReviewReason.UNCLEAR
+        ),
+    ),
+    ("ck_usage_events_cost_not_negative", lambda w: w.usage(cost_paise=-1)),
+    ("ck_usage_events_tokens_not_negative", lambda w: w.usage(input_tokens=-1)),
+    ("ck_usage_events_latency_not_negative", lambda w: w.usage(latency_ms=-1)),
+    ("uq_proposals_call_id_action", lambda w: w.proposal(action="create_order")),
     (
         "fk_field_values_id_confirmed_by_utterance_id",
         lambda w: w.new_value(
@@ -178,6 +204,18 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ("ck_products_available_not_negative", lambda w: w.movement(change=-OPENING_STOCK - 1)),
     ("fk_notifications_approval_id", lambda w: w.notification(approval_id=w.declined)),
     ("uq_notifications_approval_id_recipient_id_template", lambda w: w.notification()),
+    ("ck_notifications_notification_status", lambda w: w.message(status="read")),
+    ("ck_notifications_problem_has_reason", lambda w: w.message(status="failed")),
+    ("ck_notifications_problem_has_reason", lambda w: w.message(reason="no_consent")),
+    (
+        "ck_notifications_reason_is_code",
+        lambda w: w.message(status="failed", reason="Call +91 00000"),
+    ),
+    ("ck_notifications_sent_has_provider_id", lambda w: w.message(status="sent")),
+    (
+        "ck_notifications_unsent_has_no_provider_id",
+        lambda w: w.message(provider_message_id="wamid.1"),
+    ),
 ]
 
 
@@ -319,6 +357,42 @@ def test_approval_decision_cannot_be_written(db: Session, world: World) -> None:
     order = world.new_order(approval_id=world.declined, approval_decision=Decision.DECLINED)
     with pytest.raises(DBAPIError, match="approval_decision"):
         save(db, order)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (NotificationStatus.PREVIEW, NotificationStatus.QUEUED),
+        (NotificationStatus.PREVIEW, NotificationStatus.SENDING),
+        (NotificationStatus.UNKNOWN, NotificationStatus.QUEUED),
+        (NotificationStatus.UNKNOWN, NotificationStatus.SENDING),
+        (NotificationStatus.FAILED, NotificationStatus.QUEUED),
+        (NotificationStatus.SENT, NotificationStatus.SENDING),
+        (NotificationStatus.DELIVERED, NotificationStatus.SENT),
+    ],
+)
+def test_a_message_cannot_be_sent_again(
+    db: Session, world: World, before: NotificationStatus, after: NotificationStatus
+) -> None:
+    has_id = before in (NotificationStatus.SENT, NotificationStatus.DELIVERED)
+    failed = before in (NotificationStatus.FAILED, NotificationStatus.UNKNOWN)
+    changes = {
+        "status": before,
+        "provider_message_id": "wamid.1" if has_id else None,
+        "reason": "whatsapp_timeout" if failed else None,
+    }
+    message = save(db, world.message(**changes))
+
+    with pytest.raises(IntegrityError, match="message_leaves_once"):
+        db.execute(update(Notification).where(Notification.id == message.id).values(status=after))
+
+
+@pytest.mark.parametrize(
+    "change", [{"body": "Edited"}, {"parameters": ["Test", "99 packets"]}, {"template": "other"}]
+)
+def test_a_message_stays_as_approved(db: Session, world: World, change: dict[str, object]) -> None:
+    with pytest.raises(IntegrityError, match="message_is_as_approved"):
+        db.execute(update(Notification).values(**change))
 
 
 def test_available_follows_the_ledger(db: Session, world: World) -> None:
