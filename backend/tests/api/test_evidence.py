@@ -280,6 +280,8 @@ def test_the_model_sees_the_call_and_nothing_else(desk: Desk) -> None:
         (line("वॉशिंग पाउडर", 10, (9, "दस पैकेट")), "no_evidence", True),
         (line("वॉशिंग पाउडर", 10), "no_evidence", True),
         (line("वॉशिंग पाउडर", 10, (1, "दस पैकेट"), unit=None), "unit_unclear", True),
+        # The model took the unit for the product.
+        (line("पैकेट", 10, (1, "दस पैकेट"), unit=None), "unclear", False),
         (line("वॉशिंग पाउडर", 10, (1, "दस पैकेट"), unit="कार्टन"), "unit_unclear", True),
         (line("वॉशिंग पाउडर", None, (1, "दस पैकेट")), "unclear", True),
         (line(None, 10, (1, "दस पैकेट")), "unclear", False),
@@ -484,7 +486,7 @@ def test_costs_are_recorded_and_count_towards_the_cap(desk: Desk) -> None:
         400,
     )
     assert (prism.model, prism.cost_paise) == ("sarvam-prism", 1)
-    assert (chat.prompt_version, prism.prompt_version) == ("extract_values.v1", "check_value.v1")
+    assert (chat.prompt_version, prism.prompt_version) == ("extract_values.v2", "check_value.v1")
     assert {chat.call_id, prism.call_id} == {call}
     assert chat.latency_ms is not None
 

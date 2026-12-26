@@ -53,7 +53,7 @@ class EvidenceJobs:
     actions: ActionRegistry
     match_item: MatchItem
     threshold: float
-    extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v1"))
+    extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v2"))
     check_prompt: Prompt = field(default_factory=lambda: read_prompt("check_value.v1"))
 
     @property

@@ -30,7 +30,7 @@ By type:
 - `choice`: the one option that fits what the contact said, or null if none clearly does.
 - `date`: the day as YYYY-MM-DD, worked out from `called_on`. If the contact named no particular day, use null.
 - `line_items`: one item for each product the contact still wants at the end of the call.
-  - `name`: the product as it was said, copied exactly, without the quantity or its unit. Do not translate or complete it.
+  - `name`: the product as it was said, copied exactly, without the quantity or its unit. Do not translate or complete it. "पीस" or "packet" alone is a unit, not a name: use the product they mean, or null.
   - `quantity`: how many, as digits. "एक सौ बीस" is 120. A size such as "1 kg" belongs to the name, not to the quantity.
   - `unit`: the word that was said for what is counted, such as "पैकेट", copied exactly, or null if none was said.
   - `evidence`: the lines for this product only.
