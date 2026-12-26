@@ -109,10 +109,10 @@ jobs:
           (while sleep 0.1; do held | sed "s/^/$(date +%T.%N) /" ; done > held.txt) & watcher=$!
           failed=0
           for n in $(seq 1 250); do
-            if ! docker run -d --name p -p 80:80 -p 443:443 caddy:2-alpine > /dev/null 2> err; then
+            if ! docker run -d --name probe -p 80:80 -p 443:443 caddy:2-alpine > /dev/null 2> err; then
               failed=$((failed+1)); echo "start $n failed"; cat err; held
             fi
-            docker rm -f p > /dev/null
+            docker rm -f probe > /dev/null
           done
           kill $watcher
           echo "failed $failed of 250"
