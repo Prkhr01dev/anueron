@@ -13,12 +13,12 @@ Fill:
 - `goal`: one or two sentences for the agent. Say what it must find out and what it must not promise.
 - `languages`: `hi-IN`, `en-IN` or both. The first one is used for the opening. Hindi also covers Hinglish.
 - `opening`: one or two sentences in the first language that say why the call takes place. For Hindi, write Devanagari. Code already says that this is an AI and that the call is recorded, so do not repeat or deny it.
-- `hand_over_when`: one to five cases in which a person should take over. Always include that the caller asks for a person.
-- `questions`: one to eight questions, in the order to ask them. Ask only for what the goal needs.
+- `hand_over_when`: one to three cases in which the agent must stop, because handing over ends the call. Always include that the caller asks for a person. Another good case is a problem with an earlier order. Never list what this call is for, such as placing an order, giving an answer or asking for a callback, and never list that something needs approval: a person approves after the call.
+- `questions`: one to eight questions, in the order to ask them. Ask only for what the goal needs. A question for `line_items` asks for both the products and how many of each.
   - `key`: English, lower case with underscores. `ask`: the question as it is spoken, in the first language.
   - `type`: `line_items` for products with quantities, `number`, `choice`, `date` or `text`.
   - `options`: two or more for `choice`, otherwise empty. `lowest` and `highest`: the limits for `number`, otherwise 0.
-  - `then`: the action that takes its value from this question, or `nothing`. Its type must fit the action. Use each action once.
+  - `then`: the action that takes its value from this question, or `nothing`. Its type and its meaning must fit the action. An action for a callback takes only the day on which a person should call back, never the day on which goods are needed. So "By which day do you need it?" gets `nothing`, although it is a `date`. A rating is a `number` with `nothing`, and an action that keeps a comment takes it from a `text` question of its own. Without a request for callbacks in `owner_wrote`, no question gets that action. Use each action once.
 - `owner_must_approve`: true only if the owner said that they alone should approve.
 - `tell`: who gets a WhatsApp message after an approval: `owner`, `contact`, both or nobody.
 - `not_possible`: each thing the owner asked for that no action can do, in the owner's words. Otherwise empty.

@@ -33,6 +33,19 @@ export const chatsQuery = queryOptions({
   queryFn: ({ signal }) => api("get", "/api/v1/assistant/chats", { signal }),
 });
 
+export type Step = Schemas["Step"];
+
+/** Asked for again and again while a message waits for its answer. */
+export const progressQuery = queryOptions({
+  queryKey: [...ASSISTANT_KEY, "progress"],
+  queryFn: ({ signal }) => api("get", "/api/v1/assistant/progress", { signal }),
+  refetchInterval: 700,
+  retry: false,
+  staleTime: 0,
+  // The steps of the last message say nothing about the next one.
+  gcTime: 0,
+});
+
 /** The newest first. */
 export function readMessages(
   chat: string,

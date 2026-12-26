@@ -1,7 +1,7 @@
 """One turn, step by step: the model picks from a fixed list, code does what was picked, and a
 second request words an answer or drafts a playbook. No database session is open meanwhile."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from app.actions.registry import ActionRegistry
@@ -18,7 +18,7 @@ from app.assistant.context import KnownPlaybook, Turn, load_turn
 from app.assistant.figures import Fact, cites, fill, outline, problems_in
 from app.assistant.lookups import Reader, Result
 from app.assistant.plans import Outcome, Planner, Unclear, say, settle_playbook, upload_card
-from app.assistant.schemas import MAX_SUGGESTIONS, NewMessage, PlaybookDraftCard, UploadCard
+from app.assistant.schemas import MAX_SUGGESTIONS, NewMessage, PlaybookDraftCard, Step, UploadCard
 from app.assistant.wording import Tongue, tongue_of
 from app.core.config import Settings
 from app.core.db import JsonObject
@@ -32,6 +32,9 @@ from app.playbooks.service import get_playbook
 from app.playbooks.spec import PlaybookSpec
 from app.sarvam.chat import LanguageModels
 from app.sarvam.strict import Rejected, write_checked
+
+type OnStep = Callable[[Step], None]
+"""Told when each step begins, for the person who waits."""
 
 _LONGEST_SUGGESTION = 80
 _LONGEST_WISH = 200
@@ -57,7 +60,10 @@ class Pipeline:
     choose: Prompt = field(default_factory=lambda: read_prompt("assistant_choose.v2"))
     word: Prompt = field(default_factory=lambda: read_prompt("assistant_answer.v1"))
 
-    async def answer(self, user: CurrentUser, message: NewMessage) -> tuple[Turn, Outcome]:
+    async def answer(
+        self, user: CurrentUser, message: NewMessage, on_step: OnStep
+    ) -> tuple[Turn, Outcome]:
+        on_step(Step.UNDERSTAND)
         async with self.reading() as session:
             turn = await load_turn(session, self.settings, user, message)
         try:
@@ -65,7 +71,7 @@ class Pipeline:
         except Rejected:
             outcome = say(wording.NOT_UNDERSTOOD, tongue_of(turn.text))
         else:
-            outcome = await self._carry_out(turn, choice)
+            outcome = await self._carry_out(turn, choice, on_step)
         prompts = [self.choose.version, *outcome.prompts]
         return turn, _with_file(turn, replace(outcome, prompts=prompts))
 
@@ -81,7 +87,7 @@ class Pipeline:
         }
         return await write_checked(self.models, Choice, self.choose, data, check)
 
-    async def _carry_out(self, turn: Turn, choice: Choice) -> Outcome:
+    async def _carry_out(self, turn: Turn, choice: Choice, on_step: OnStep) -> Outcome:
         if choice.intent in OWNER_INTENTS and turn.user.role is not Role.OWNER:
             return say(wording.OWNER_ONLY, choice.language)
         match choice.intent:
@@ -92,16 +98,19 @@ class Pipeline:
                 line = _REFUSALS[choice.refusal]
                 return say(line, choice.language, suggest=_usable(choice.suggestions))
             case Intent.LOOK_UP:
-                return await self._look_up(turn, choice)
+                return await self._look_up(turn, choice, on_step)
             case Intent.DRAFT_PLAYBOOK | Intent.CHANGE_PLAYBOOK:
+                on_step(Step.DRAFT)
                 return await self._draft(turn, choice)
             case Intent.PLAN_CALLS if turn.file:
                 # The people in the file are not saved yet, so nobody can be chosen from it.
                 choice = choice.model_copy(update={"intent": Intent.UPLOAD})
+        on_step(Step.PREPARE)
         async with self.reading() as session:
             return await Planner(self.settings, self.actions).plan(session, turn, choice)
 
-    async def _look_up(self, turn: Turn, choice: Choice) -> Outcome:
+    async def _look_up(self, turn: Turn, choice: Choice, on_step: OnStep) -> Outcome:
+        on_step(Step.LOOK_UP)
         reader = Reader(self.reading, self.settings, self.actions)
         results = {
             f"r{number}": await reader.look_up(lookup, turn)
@@ -134,6 +143,7 @@ class Pipeline:
                 raise Rejected(problems)
             return answer
 
+        on_step(Step.WRITE)
         try:
             answer = await write_checked(self.models, Answer, self.word, data, check)
         except Rejected:

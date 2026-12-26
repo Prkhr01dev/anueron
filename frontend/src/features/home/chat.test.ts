@@ -8,7 +8,9 @@ import {
   currentDrafts,
   largeCard,
   NEW_CHAT,
+  pace,
   sendsMessage,
+  workSoFar,
   type Attached,
   type ChatEvent,
 } from "./chat.ts";
@@ -108,4 +110,19 @@ void test("only the newest draft of a playbook is current", () => {
       ["b", "2"],
     ],
   );
+});
+
+void test("the last step is under way, and a file is read before the server hears of it", () => {
+  assert.deepEqual(workSoFar([], false), { done: [], now: "understand" });
+  assert.deepEqual(workSoFar([], true), { done: [], now: "read_file" });
+  assert.deepEqual(workSoFar(["understand", "look_up"], true), {
+    done: ["read_file", "understand"],
+    now: "look_up",
+  });
+});
+
+void test("a short reply comes in word by word, and a long one takes no longer than a moment", () => {
+  assert.deepEqual(pace(0), { each: 0, total: 0 });
+  assert.deepEqual(pace(10), { each: 35, total: 350 });
+  assert.deepEqual(pace(400), { each: 3, total: 1200 });
 });

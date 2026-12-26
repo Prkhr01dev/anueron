@@ -199,6 +199,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/assistant/progress": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Progress
+     * @description What the assistant has begun for the person's message that has no answer yet.
+     */
+    get: operations["read_progress_api_v1_assistant_progress_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/assistant/chats": {
     parameters: {
       query?: never;
@@ -2963,6 +2983,11 @@ export interface components {
       /** In Stock */
       in_stock: boolean;
     };
+    /** Progress */
+    Progress: {
+      /** Steps */
+      steps: components["schemas"]["Step"][];
+    };
     /** ProposalDetail */
     ProposalDetail: {
       /**
@@ -3462,6 +3487,12 @@ export interface components {
       /** Base Url */
       base_url: string;
     };
+    /**
+     * Step
+     * @description A part of the work on one message, named when it begins.
+     * @enum {string}
+     */
+    Step: "understand" | "look_up" | "draft" | "prepare" | "write";
     /**
      * StockReason
      * @enum {string}
@@ -4198,6 +4229,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_progress_api_v1_assistant_progress_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Progress"];
         };
       };
     };

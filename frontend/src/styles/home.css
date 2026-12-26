@@ -84,6 +84,123 @@
   line-height: 1.6;
 }
 
+/* ---- While the assistant works, and as its reply comes in. */
+.thinking {
+  display: grid;
+  gap: 6px;
+  color: var(--soft);
+}
+
+.thinking-done,
+.thinking-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.thinking-done .icon {
+  color: var(--green);
+}
+
+.thinking-now > span:last-child:not(.wave-dots) {
+  color: var(--faint);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wave-dots {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 4px);
+  gap: 2px;
+}
+
+.wave-dots i {
+  height: 4px;
+  border-radius: 1px;
+  background: var(--plum);
+  opacity: 0.2;
+}
+
+@keyframes wave {
+  25% {
+    opacity: 1;
+  }
+
+  60% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wave-dots i {
+    animation: wave 1.4s linear infinite;
+  }
+
+  /* A diagonal: each dot waits for its row and its column. */
+  .wave-dots i:is(:nth-child(2), :nth-child(4)) {
+    animation-delay: 0.12s;
+  }
+
+  .wave-dots i:is(:nth-child(3), :nth-child(5), :nth-child(7)) {
+    animation-delay: 0.24s;
+  }
+
+  .wave-dots i:is(:nth-child(6), :nth-child(8)) {
+    animation-delay: 0.36s;
+  }
+
+  .wave-dots i:nth-child(9) {
+    animation-delay: 0.48s;
+  }
+
+  .shimmer {
+    background: linear-gradient(100deg, var(--soft) 40%, var(--voice) 50%, var(--soft) 60%) 100% 0 /
+      200% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 2s linear infinite;
+  }
+
+  .composer-box.working {
+    animation: breathe-edge 1.6s ease-in-out infinite alternate;
+  }
+
+  .arriving .word {
+    animation: arrive 0.3s var(--ease-out) backwards;
+    animation-delay: calc(var(--at) * var(--each));
+  }
+
+  .arriving > :not(.message-text, .visually-hidden) {
+    animation: arrive 0.3s var(--ease-out) var(--total) backwards;
+  }
+}
+
+@media (forced-colors: active) {
+  .shimmer {
+    color: CanvasText;
+  }
+}
+
+@keyframes breathe-edge {
+  to {
+    border-color: var(--voice);
+    box-shadow: 0 0 0 3px rgb(167 139 250 / 0.18);
+  }
+}
+
 .ideas {
   display: flex;
   flex-wrap: wrap;

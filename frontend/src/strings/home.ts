@@ -59,8 +59,16 @@ export const home = {
   chat: "Conversation with the assistant",
   you: "You said",
   assistant: "Assistant",
-  thinking: "Looking that up",
-  readingFile: "Reading the file",
+  /** Each step of the assistant's work, while it goes on and once it is over. */
+  work: {
+    read_file: { now: "Reading the file", done: "Read the file" },
+    understand: { now: "Understanding your message", done: "Understood your message" },
+    look_up: { now: "Looking in your records", done: "Looked in your records" },
+    draft: { now: "Writing the playbook draft", done: "Wrote the playbook draft" },
+    prepare: { now: "Preparing it for you to check", done: "Prepared it for you to check" },
+    write: { now: "Writing the answer", done: "Wrote the answer" },
+    seconds: (count: number) => `${count} s`,
+  },
   older: "Show earlier messages",
   suggestions: "Suggested answers",
   questions: "Questions you can ask",

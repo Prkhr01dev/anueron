@@ -39,6 +39,7 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("PATCH", "/api/v1/users/{user_id}"): {OWNER},
     ("GET", "/api/v1/assistant/messages"): STAFF,
     ("POST", "/api/v1/assistant/messages"): STAFF,
+    ("GET", "/api/v1/assistant/progress"): STAFF,
     ("GET", "/api/v1/assistant/chats"): STAFF,
     ("DELETE", "/api/v1/assistant/chats/{chat_id}"): STAFF,
     ("GET", "/api/v1/playbooks"): STAFF,

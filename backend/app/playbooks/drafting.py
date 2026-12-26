@@ -98,12 +98,26 @@ class Drafter:
             "current_playbook": _shown(request.current) if request.current else None,
         }
 
+        doubted = False
+
         def check(shape: DraftShape) -> Drafted:
-            return self._checked(shape, request)
+            nonlocal doubted
+            doubts = [] if doubted else self._doubts(shape)
+            doubted = True
+            try:
+                drafted = self._checked(shape, request)
+            except Rejected as rejected:
+                # Together, because there is only one more attempt.
+                raise Rejected([*rejected.problems, *doubts]) from None
+            if doubts:
+                raise Rejected(doubts)
+            return drafted
 
         return await write_checked(self.models, DraftShape, self.prompt, data, check)
 
     def _checked(self, shape: DraftShape, request: DraftRequest) -> Drafted:
+        if misfits := self._misfits(shape):
+            raise Rejected(misfits)
         raw = change_text(self._raw_spec(shape, request), request.restore)
         try:
             spec = PlaybookSpec.model_validate(raw)
@@ -113,6 +127,29 @@ class Drafter:
         except InvalidInput as error:
             raise Rejected([str(error)]) from None
         return Drafted(spec, shape.not_possible, shape.ask_the_owner)
+
+    def _doubts(self, shape: DraftShape) -> list[str]:
+        """A day can mean many things, and the type alone cannot tell a delivery from a callback.
+        The model often confuses them (measured on 26 Dec 2026), so it is asked once. Beside no
+        other action the day is what the call is about, so there is nothing to doubt."""
+        used = [asked for asked in shape.questions if asked.then != NO_ACTION]
+        return [
+            f"question {asked.key}: {asked.then} means: {action.purpose} If the answer to"
+            f' "{asked.ask}" is not for that, use {NO_ACTION}. If it is, keep it as it is.'
+            for asked in used
+            if len(used) > 1
+            and (action := self.actions.get(asked.then))
+            and action.accepts is asked.type is FieldType.DATE
+        ]
+
+    def _misfits(self, shape: DraftShape) -> list[str]:
+        """In the words of the shape: the model has never seen the playbook's own `actions`."""
+        return [
+            f"question {asked.key}: its type is {asked.type}, but {asked.then} takes its value from"
+            f" a question of type {action.accepts}. Ask such a question for it, or use {NO_ACTION}."
+            for asked in shape.questions
+            if (action := self.actions.get(asked.then)) and action.accepts is not asked.type
+        ]
 
     def _raw_spec(self, shape: DraftShape, request: DraftRequest) -> JsonObject:
         current = request.current

@@ -3,7 +3,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
-from app.assistant.schemas import AssistantExchange, AssistantReply, Chat, MessageQuery, NewMessage
+from app.assistant.schemas import (
+    AssistantExchange,
+    AssistantReply,
+    Chat,
+    MessageQuery,
+    NewMessage,
+    Progress,
+)
 from app.assistant.service import Assistant
 from app.core.limits import LimitsDep
 from app.core.paging import Page, Slice
@@ -34,6 +41,12 @@ async def send_message(
 ) -> AssistantReply:
     limits.assistant_by_user.hit(str(staff.id))
     return await assistant.send(staff, message)
+
+
+@router.get("/progress")
+async def read_progress(staff: Staff, assistant: AssistantDep) -> Progress:
+    """What the assistant has begun for the person's message that has no answer yet."""
+    return assistant.progress(staff)
 
 
 @router.get("/chats")

@@ -38,7 +38,7 @@ export function Composer({ chat, box, picker, isFirst, onSend, onFile }: Compose
       }}
     >
       <ErrorNotice error={error} />
-      <div className="composer-box">
+      <div className={sending === null ? "composer-box" : "composer-box working"}>
         {attached && <FileLine attached={attached} onChange={chat.attach} />}
         <textarea
           ref={box}

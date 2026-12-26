@@ -286,7 +286,7 @@ def test_the_spend_cap_stops_a_message_before_it_is_sent(
 def test_each_request_is_paid_for_under_its_prompt(say: Say, db: DbSession) -> None:
     say("draft", choice("draft_playbook"), draft())
     used = list(db.scalars(select(UsageEvent.prompt_version).order_by(UsageEvent.id)))
-    assert used == ["assistant_choose.v2", "draft_playbook.v1"]
+    assert used == ["assistant_choose.v2", "draft_playbook.v2"]
     assert db.scalars(select(AssistantMessage.prompt_version)).one() == " ".join(used)
 
 
@@ -385,3 +385,43 @@ def test_a_number_that_belongs_to_a_contact_stays_hidden_in_a_name(
 ) -> None:
     say(f"stop {ASHA_PHONE}", choice("stop_contacting", people=["[P1]"]))
     assert asked(sarvam)[0]["they_wrote"] == "stop [P1]"
+
+
+@pytest.mark.parametrize(
+    ("picked", "second", "steps"),
+    [
+        (HELLO, None, ["understand"]),
+        (
+            choice("look_up", lookups=[lookup("call_totals")]),
+            FIGURE,
+            ["understand", "look_up", "write"],
+        ),
+        (choice("draft_playbook"), draft(), ["understand", "draft"]),
+    ],
+)
+def test_the_page_can_see_which_step_is_under_way(
+    app: FastAPI,
+    api: TestClient,
+    owner: Headers,
+    sarvam: FakeSarvam,
+    db: DbSession,
+    say: Say,
+    picked: Json,
+    second: Json | None,
+    steps: list[str],
+) -> None:
+    row = db.scalars(select(User)).one()
+    user = CurrentUser(id=row.id, email=row.email, role=row.role, business_name="Test Traders")
+    seen: list[list[str]] = []
+    answers = iter([picked, second])
+
+    def answer(_: Json) -> Json:
+        seen.append(list(app.state.assistant.progress(user).steps))
+        return next(answers) or {}
+
+    sarvam.chat = answer
+    say("hello")
+    assert seen[0] == ["understand"]
+    assert seen[-1] == steps
+    # Nothing is under way once the reply is there.
+    assert api.get("/api/v1/assistant/progress", headers=owner).json() == {"steps": []}
