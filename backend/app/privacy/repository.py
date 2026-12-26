@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.models import Approval, Proposal, ProposalEdit
 from app.assistant.models import LONGEST_QUOTE, AssistantMessage
+from app.callers.models import SaidName
 from app.calls.conditions import OPEN, opt_out_unknown
 from app.calls.models import Call, RunPerson, Utterance
 from app.calls.who import number_ending
@@ -275,7 +276,9 @@ async def chats_about(
     session: AsyncSession, contact: Contact, calls: Collection[UUID]
 ) -> ColumnElement[bool]:
     """Chats that name this person, point at these calls, or repeat something said in them."""
-    repeats = [func.strpos(_written(), words) > 0 for words in await _own_words(session, calls)]
+    said = await session.scalars(select(SaidName.name).where(SaidName.call_id.in_(calls)))
+    words = {*said, *await _own_words(session, calls)}
+    repeats = [func.strpos(_written(), each) > 0 for each in words]
     return or_(_names(contact), _points_at(calls), *repeats)
 
 

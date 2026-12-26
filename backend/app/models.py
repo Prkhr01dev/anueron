@@ -3,6 +3,7 @@
 from app.actions import models as actions
 from app.assistant import models as assistant
 from app.audit import models as audit
+from app.callers import models as callers
 from app.calls import models as calls
 from app.commerce import models as commerce
 from app.contacts import models as contacts
@@ -23,6 +24,7 @@ __all__ = [
     "actions",
     "assistant",
     "audit",
+    "callers",
     "calls",
     "commerce",
     "contacts",

@@ -12,7 +12,7 @@ from app.calls import conditions
 from app.calls.models import Call, CallSource, CallState, Run, Utterance
 from app.calls.schemas import CallCriteria, CallExport, CallFilter
 from app.calls.selection import selected
-from app.calls.who import who
+from app.calls.who import said_name, who
 from app.contacts.models import Contact
 from app.core.db import JsonObject
 from app.core.paging import AnyRow, Slice, newest, paginate
@@ -152,7 +152,7 @@ def _matching(query: CallCriteria) -> Select[*tuple[Any, ...]]:
         Call.ended_at,
         Call.created_at,
     ).outerjoin(Contact, Contact.id == Call.contact_id)
-    statement = statement.where(*selected(query), *mentions(query.q, Contact.name))
+    statement = statement.where(*selected(query), *mentions(query.q, Contact.name, said_name))
     if query.state:
         statement = statement.where(Call.state == query.state)
     if query.is_test is not None:

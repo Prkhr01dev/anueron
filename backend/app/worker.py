@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from contextlib import suppress
 
 from app import models as _all_models  # noqa: F401 - foreign keys need every table loaded
+from app.callers.jobs import CallerJobs
 from app.calls import ending
 from app.calls.incoming_reconciler import reconcile_forever
 from app.calls.jobs import call_jobs
@@ -73,6 +74,7 @@ async def main() -> None:
     kinds = {
         **call_jobs(sessions, agents, speech, settings.data_dir),
         **OptOutJobs(sessions, models).kinds,
+        **CallerJobs(sessions, models).kinds,
         **evidence.kinds,
         **dialing.Dialer(sessions, agents, settings).kinds,
         **quote_jobs(sessions, models),

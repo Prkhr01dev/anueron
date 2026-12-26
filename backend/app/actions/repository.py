@@ -11,7 +11,7 @@ from app.actions.schemas import ProposalCriteria, ProposalFilter
 from app.calls.conditions import OPEN
 from app.calls.models import Call
 from app.calls.selection import between, day_of, selected
-from app.calls.who import who
+from app.calls.who import said_name, who
 from app.contacts.models import Contact
 from app.core.paging import AnyRow, Slice, paginate
 from app.core.search import mentions
@@ -61,7 +61,8 @@ async def days(
 def _chosen(registry: ActionRegistry, query: ProposalCriteria) -> list[ColumnElement[bool]]:
     conditions = selected(query)
     if query.q:
-        conditions.append(or_(*mentions(query.q, Contact.name), *_asking_for(registry, query.q)))
+        named = mentions(query.q, Contact.name, said_name)
+        conditions.append(or_(*named, *_asking_for(registry, query.q)))
     if query.status:
         conditions.append(Proposal.status == query.status)
     if query.is_open is not None:
