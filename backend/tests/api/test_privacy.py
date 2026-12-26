@@ -375,7 +375,8 @@ def _maybe_ringing(shop: Shop) -> None:
 
 def _transcribing(shop: Shop) -> None:
     job = Job(kind="transcribe", subject_id=shop.call, status=JobStatus.RUNNING)
-    job.leased_until = NOW + timedelta(minutes=5)
+    # Not from NOW: a slow run of all tests takes longer than this lease.
+    job.leased_until = datetime.now(UTC) + timedelta(minutes=5)
     save(shop.db, job)
 
 

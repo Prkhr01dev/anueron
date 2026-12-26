@@ -184,6 +184,7 @@ A deletion request removes audio, transcript, answers, embeddings, contact, and 
 - **P2. MUST** run dependency audits in CI. A known exploitable high-severity issue blocks release.
 - **P3. MUST** run containers as a non-root user, expose only ports 80 and 443, and use SSH keys only.
 - **P4. SHOULD** pin GitHub Actions to commit SHAs and give CI tokens read-only permissions.
+- **P6. MUST** mark every API answer `no-store`, and believe a visitor's address only from our own proxies. Someone in between could otherwise mix up people's data, or lock everyone out with a few wrong passwords.
 - **P5. MUST NOT** expose `/docs`, debug mode or stack traces in production.
 
 ## 13. Release check

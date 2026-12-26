@@ -12,10 +12,9 @@ from app.core.logging import log_event, log_failure, request_id
 
 MAX_BODY_BYTES = 1_000_000
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+CSP = "Content-Security-Policy"
 SECURITY_HEADERS = {
-    "Content-Security-Policy": (
-        "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-    ),
+    CSP: ("default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),
     "Referrer-Policy": "same-origin",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
@@ -26,9 +25,17 @@ class RequestGuard:
     """Applies to every request and WebSocket, including ones that fail before reaching a route."""
 
     def __init__(
-        self, app: ASGIApp, origin: str, body_limits: Mapping[str, int] | None = None
+        self,
+        app: ASGIApp,
+        origin: str,
+        websocket_origin: str,
+        body_limits: Mapping[str, int] | None = None,
     ) -> None:
         """`body_limits` is in bytes, for the few paths that take more than the usual body."""
+        self.headers = SECURITY_HEADERS
+        if websocket_origin != origin.replace("http", "ws", 1):
+            policy = f"{SECURITY_HEADERS[CSP]}; connect-src 'self' {websocket_origin}"
+            self.headers = {**SECURITY_HEADERS, CSP: policy}
         self.app = app
         self.origin = origin
         self.body_limits = body_limits or {}
@@ -61,7 +68,10 @@ class RequestGuard:
             if message["type"] == "http.response.start":
                 status = message["status"]
                 headers = MutableHeaders(scope=message)
-                headers.update({**SECURITY_HEADERS, "X-Request-ID": request_id.get()})
+                headers.update({**self.headers, "X-Request-ID": request_id.get()})
+                if scope["path"].startswith("/api/"):
+                    # One person's answer must never be kept for the next, here or on the way.
+                    headers.setdefault("Cache-Control", "no-store")
             await send(message)
 
         try:

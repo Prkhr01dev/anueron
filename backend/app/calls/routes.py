@@ -51,9 +51,10 @@ async def connect_url(
 ) -> ConnectUrl:
     ticket = await browser.issue_ticket(session, call_id, staff.id)
     response.headers.update(NO_STORE)
-    origin = settings.app_origin.replace("http", "ws", 1)
     path = request.app.url_path_for(relay_call.__name__)
-    return ConnectUrl(url=f"{origin}{path}?ticket={ticket}", reference_id=call_id)
+    return ConnectUrl(
+        url=f"{settings.websocket_origin}{path}?ticket={ticket}", reference_id=call_id
+    )
 
 
 @router.websocket("/browser-calls/ws")

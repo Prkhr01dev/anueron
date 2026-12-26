@@ -20,5 +20,29 @@
 	header -Server
 	header -Via
 	encode gzip
-	reverse_proxy api:8000
+
+	# Our own page on Amplify proves itself with a secret, and says who is visiting. Nobody else is
+	# believed: for them Caddy names the address it sees itself.
+	@front header X-Front-Secret {$FRONT_SECRET}
+	handle @front {
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-For {http.request.header.X-Visitor-Address}
+			header_up -X-Front-Secret
+			header_up -X-Visitor-Address
+		}
+	}
+	# With a clean address, pages opened here move there. Calls and other services still come here.
+	@page {
+		not path /api/*
+		expression `{env.PUBLIC_ORIGIN} != "" `
+	}
+	handle @page {
+		redir {$PUBLIC_ORIGIN}{uri} 302
+	}
+	handle {
+		reverse_proxy api:8000 {
+			header_up -X-Front-Secret
+			header_up -X-Visitor-Address
+		}
+	}
 }

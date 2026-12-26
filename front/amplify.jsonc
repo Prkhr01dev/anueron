@@ -1,0 +1,13 @@
+// The app's clean address on AWS Amplify: it passes requests on to our server (docs/DEPLOYMENT.md).
+{
+  "name": "anueron-app",
+  "deploy": {
+    "install": "true",
+    "build": "npx --yes @aws-amplifygen3/adapter-nodejs@1.0.1 build --entrypoint server.mjs",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}

@@ -11,7 +11,7 @@ trap 'rm -f .env.new' EXIT
 cp .env.example .env.new
 put() { sed -i "s|^$1=.*|$1=$2|" .env.new; }
 put SITE_HOST "$host"
-for name in POSTGRES_PASSWORD APP_DATABASE_PASSWORD VOICE_TOOL_TOKEN WHATSAPP_VERIFY_TOKEN; do
+for name in POSTGRES_PASSWORD APP_DATABASE_PASSWORD VOICE_TOOL_TOKEN WHATSAPP_VERIFY_TOKEN FRONT_SECRET; do
   put "$name" "$(openssl rand -hex 32)"
 done
 for name in PHONE_ENCRYPTION_KEY PHONE_HASH_KEY; do put "$name" "$(openssl rand -base64 32)"; done

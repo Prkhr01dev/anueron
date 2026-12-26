@@ -2,7 +2,7 @@
 
 How the live site runs, how to put it up the first time, and what to do when something breaks. Rules are in [SECURITY.md](SECURITY.md). Lightsail prices were read on **26 Dec 2026**, other prices and limits a day earlier, in US dollars, before tax.
 
-**Status: the server was created on 26 Dec 2026; the app is not live on it yet.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
+**Status: the app is live since 26 Dec 2026 at https://anueron-app.amplify.app, on the server described here. The live Sarvam keys are still missing, so chat and calls do not work there yet.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
 
 ## 1. The choice
 
@@ -28,6 +28,15 @@ How the live site runs, how to put it up the first time, and what to do when som
 | Session cookie | One address, works | See below | See below | One address, works |
 | HTTPS without a domain | DuckDNS and Let's Encrypt | Included | Included | Included |
 | Cost a month | $12, or $0 with credit | $0 for screens, **plus the same server** | Not checked for screens, **plus the same server** | Render: about $20 (API $7, worker $7, database $6, disk $0.25 per GB). Railway: $5, more if usage passes $5 |
+
+**What we do since 26 Dec: a clean address on Amplify, in front of the one server.** `front/` is a small Node program on Amplify's free plan. It passes each request on to the server and keeps nothing, so the visitor sees only `anueron-app.amplify.app`. The server is still needed for everything else. How the two problems below are solved:
+
+- **One address for cookies:** the browser talks to Amplify only. `PUBLIC_ORIGIN` in `.env` names that address, and the server sends pages opened at its own name there.
+- **Live calls:** Amplify refuses WebSockets, so the page opens a live call at the server itself (`CALL_ORIGIN`). A one-time ticket admits it, not a cookie, and the CSP names this one other address.
+- **Login limits:** Amazon's edge writes the visitor's address and overwrites a faked one. The program sends it on with `FRONT_SECRET`. Caddy believes an address only next to that secret, which is stored in `.env` and as an Amplify secret.
+- **No mixed-up answers:** the API marks its answers `no-store`, so the edge keeps none of them.
+
+To put a change of `front/` live: `cd front && aws amplifygen3 deploy --env production --profile anueron --region ap-south-1`. To change the secret, set it in both places, then deploy and run `dc up --detach`.
 
 **Vercel or Amplify for the screens only** still needs the $12 server, because the API, worker, database and audio must live somewhere. It saves nothing and adds two problems:
 
