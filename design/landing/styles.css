@@ -144,7 +144,7 @@ h1{font:400 clamp(3.1rem,8.6vw,6.5rem)/.98 var(--serif);letter-spacing:-.035em}
 footer{position:relative;overflow:clip;margin-top:clamp(5rem,10vw,8rem);background:radial-gradient(70% 420px at 50% 0,rgb(167 139 250/.34),rgb(167 139 250/.12) 50%,transparent),var(--night);color:#fff;padding-top:clamp(4.5rem,10vw,8rem)}
 .finale{text-align:center}
 .end{font:400 clamp(2.8rem,8vw,6rem)/1 var(--serif);letter-spacing:-.03em;margin-bottom:2rem;text-wrap:balance}
-.cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:2.5rem;margin-top:clamp(4rem,9vw,7rem);padding-top:2.5rem;border-top:1px solid rgb(255 255 255/.16)}
+.cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2.5rem;margin-top:clamp(4rem,9vw,7rem);padding-top:2.5rem;border-top:1px solid rgb(255 255 255/.16)}
 .cols .brand{min-height:0;margin-bottom:.8rem}.cols div p:last-child{max-width:22rem;color:#c9cde4}
 .cols h2{font:600 1rem/1.4 var(--sans)}
 .cols li a{display:inline-flex;align-items:center;min-height:44px;color:#c9cde4;text-decoration:none}
@@ -197,3 +197,17 @@ footer :focus-visible{outline-color:var(--violet)}
   .btn,.qty,.sound,.tabs button,.talk li,.chat li,.reveal{transform:none!important}
   .reveal{filter:none;transition-duration:.2s;transition-delay:0s}
 }
+
+/* Pages of text: about, privacy, terms, contact */
+.sky.short{background:linear-gradient(#c9bdfc 0,var(--sky) 220px,var(--page) 520px)}
+.text{max-width:44rem;padding-block:clamp(3rem,8vw,5.5rem) clamp(2rem,6vw,4rem)}
+.text h1{font:400 clamp(2.6rem,7vw,4.2rem)/1.05 var(--serif);letter-spacing:-.03em;text-wrap:balance}
+.text .lead{margin:1.25rem 0 1.5rem;max-width:none;text-align:left;font-size:1.25rem}
+.text h2{font:400 1.8rem/1.2 var(--serif);letter-spacing:-.015em;margin:3rem 0 .75rem}
+.text h3{font:600 1.0625rem/1.4 var(--sans);margin:1.75rem 0 .35rem}
+.text p+p{margin-top:1rem}
+.text a:not(.btn){color:var(--indigo);text-underline-offset:3px}
+.points{display:grid;gap:.75rem;margin-top:.75rem}
+.points li{padding-left:1.1rem;border-left:2px solid var(--violet)}
+footer.plain{margin-top:0;padding-top:1rem;padding-bottom:3rem}
+footer.plain .cols{margin-top:0;border-top:0}
