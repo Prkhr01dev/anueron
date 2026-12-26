@@ -18,7 +18,10 @@ from app.assistant.context import Turn
 from app.assistant.figures import Fact
 from app.assistant.models import LONGEST_QUOTE
 from app.assistant.phones import TOKEN, PhoneBook
+from app.calls.repository import call as find_call
+from app.calls.schemas import CallFilter, CallSummary
 from app.calls.selection import CallSelection
+from app.calls.service import list_calls
 from app.commerce.catalogue import find_products, list_products
 from app.commerce.orders import list_orders
 from app.commerce.schemas import OrderDetail, OrderFilter, ProductFilter
@@ -28,8 +31,12 @@ from app.contacts.service import find_by_phone, list_contacts
 from app.core.config import Settings
 from app.core.deps import SessionFactory
 from app.core.fields import FieldType
+from app.core.schemas import IST
 from app.core.text import JOINERS
 from app.evidence.models import ValueStatus
+from app.evidence.repository import captured_values
+from app.evidence.schemas import CheckedValue, LineItem
+from app.playbooks.spec import PlaybookField, PlaybookSpec
 from app.results.metrics import load_catalogue
 from app.results.repository import snapshot
 from app.results.schemas import CallCounts, Finding, ResultFilter
@@ -65,6 +72,7 @@ class Reader:
     async def look_up(self, lookup: Lookup, turn: Turn) -> Result:
         tools: Mapping[Tool, Callable[[AsyncSession, Lookup, Turn], Awaitable[Result]]] = {
             Tool.CALL_TOTALS: _call_totals,
+            Tool.RECENT_CALLS: _recent_calls,
             Tool.OPEN_APPROVALS: self._open_approvals,
             Tool.RECENT_ORDERS: _recent_orders,
             Tool.PRODUCT_STOCK: _product_stock,
@@ -133,6 +141,23 @@ async def _call_totals(session: AsyncSession, lookup: Lookup, turn: Turn) -> Res
         name: sum(getattr(counts, name) for counts in counted) for name in CallCounts.model_fields
     }
     facts = {name: Fact(labels[name], str(total), total) for name, total in totals.items()}
+    return Result(f"{RESPONDENTS}. Calls{_scope(lookup, turn)}", facts)
+
+
+async def _recent_calls(session: AsyncSession, lookup: Lookup, turn: Turn) -> Result:
+    """Who was on the phone, and what was noted from it."""
+    calls: list[CallSummary] = []
+    for day in _days(lookup, turn.today):
+        query = CallFilter(
+            date=day, playbook=_playbook_id(lookup, turn), q=_search(lookup), limit=_LINES + 1
+        )
+        page = await list_calls(session, query)
+        calls += [CallSummary.model_validate(row, from_attributes=True) for row in page.items]
+        if len(calls) > _LINES:
+            break
+    lines = [await _call_line(session, call) for call in calls[:_LINES]]
+    lines += ["…"] * (len(calls) > _LINES)
+    facts = {"list": _listed("Newest", lines, _LINES + 1)} if lines else {}
     return Result(f"{RESPONDENTS}. Calls{_scope(lookup, turn)}", facts)
 
 
@@ -241,6 +266,33 @@ def _finding(finding: Finding) -> Fact:
         shown = size
         seen["note"] = "Nobody gave a clear answer."
     return Fact(finding.question, shown, seen)
+
+
+async def _call_line(session: AsyncSession, call: CallSummary) -> str:
+    saved = await find_call(session, call.id)
+    fields = PlaybookSpec.model_validate(saved.playbook_spec).fields if saved else []
+    asked = {field.key: field for field in fields}
+    noted = [
+        _noted(asked[value.field_key], value)
+        for value in await captured_values(session, call.id)
+        if value.value is not None and value.field_key in asked
+    ]
+    said = "; ".join(noted) or f"{call.state.replace('_', ' ')}, nothing noted"
+    at = (call.started_at or call.created_at).astimezone(IST)
+    return f"{call.contact_name}, {at.day} {at:%b, %H:%M}: {said}"
+
+
+def _noted(field: PlaybookField, value: CheckedValue) -> str:
+    if field.type is FieldType.LINE_ITEMS:
+        item = LineItem.model_validate(value.value)
+        amount = "" if item.quantity is None else f" × {item.quantity:g} {item.unit or ''}".rstrip()
+        text = f"{item.item or item.name or 'something unclear'}{amount}"
+    elif field.type is FieldType.TEXT:
+        # Without the words: a line cuts them, and then the privacy deletion could not find them.
+        text = f"{field.ask} (answered, hear it in the call)"
+    else:
+        text = f"{field.ask} {value.value}"
+    return text if value.status is ValueStatus.VERIFIED else f"{text} (to check)"
 
 
 def _request_line(request: ProposalSummary) -> str:

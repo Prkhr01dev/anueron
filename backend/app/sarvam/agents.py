@@ -110,7 +110,7 @@ class VoiceAgents:
         self._account = account
         self._connect = connect
         key = account.agents_key.get_secret_value()
-        self._http = http_client(transport, **{"X-API-Key": key})
+        self._http = http_client(transport, {"X-API-Key": key})
 
     async def aclose(self) -> None:
         await self._http.aclose()

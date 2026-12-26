@@ -14,7 +14,7 @@ interface ReplyProps {
   children: ReactNode;
 }
 
-/** A new reply comes in word by word, in a second or so. Its text is whole from the start. */
+/** A new reply comes in word by word, in half a second. Its text is whole from the start. */
 export function Reply({ exchange, part, children }: ReplyProps) {
   const { reply, created_at } = exchange;
   const [isNew] = useState(() => Date.now() - Date.parse(created_at) < NEW_FOR);

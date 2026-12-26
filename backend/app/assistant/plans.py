@@ -54,6 +54,7 @@ _FILTERS = {
     ExportKind.RESULTS: {"date", "playbook"},
 }
 
+CALLS_CARD = OpenCard(title="Open Calls", screen=Screen.CALLS, filters=Filters())
 _APPROVALS = OpenCard(title="Open Approvals", screen=Screen.APPROVALS, filters=Filters())
 
 

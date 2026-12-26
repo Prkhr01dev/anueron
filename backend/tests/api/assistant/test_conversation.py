@@ -286,7 +286,7 @@ def test_the_spend_cap_stops_a_message_before_it_is_sent(
 def test_each_request_is_paid_for_under_its_prompt(say: Say, db: DbSession) -> None:
     say("draft", choice("draft_playbook"), draft())
     used = list(db.scalars(select(UsageEvent.prompt_version).order_by(UsageEvent.id)))
-    assert used == ["assistant_choose.v3", "draft_playbook.v3"]
+    assert used == ["assistant_choose.v4", "draft_playbook.v3"]
     assert db.scalars(select(AssistantMessage.prompt_version)).one() == " ".join(used)
 
 

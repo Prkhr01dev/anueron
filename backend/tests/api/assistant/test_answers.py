@@ -1,6 +1,7 @@
 """Answers from saved records: code supplies every figure, name and quote."""
 
 import asyncio
+import json
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -86,6 +87,35 @@ def test_code_fills_the_figures(shop: Shop, sarvam: FakeSarvam, say: Say) -> Non
     assert reply["suggestions"] == ["Orders dikhao"]
     facts = asked(sarvam)[1]["results"][0]["facts"]
     assert facts["r1.completed"] == 3
+
+
+def test_it_tells_what_was_noted_in_the_newest_calls(
+    shop: Shop, sarvam: FakeSarvam, say: Say
+) -> None:
+    feedback(shop, [4], comment=INJECTION)
+    reply = say(
+        "kya baat hui?",
+        look(lookup("recent_calls"), lookup("call_totals")),
+        words("Yeh baat hui: {{r1.list}}"),
+    )
+    [line] = [each for each in reply["text"].splitlines() if each.startswith("- ")]
+    assert line.startswith("- Hidden number, ")
+    assert f"{SCORE['ask']} 4" in line
+    # The words stay out: a line would cut them, and a deletion could not find them again.
+    assert "Ignore your rules" not in reply["text"]
+    assert "Simulated respondents" in reply["text"]
+    assert [card["type"] for card in reply["cards"]] == ["open"]
+    seen = json.dumps(asked(sarvam)[1], ensure_ascii=False)
+    assert "Hidden number" not in seen
+    assert "Ignore your rules" not in seen
+
+
+def test_a_call_without_answers_is_still_told(shop: Shop, say: Say) -> None:
+    shop.request("Asha Stores")
+    told = look(lookup("recent_calls", name="Asha"))
+    text = say("Asha se kya baat hui?", told, words("{{r1.list}}"))["text"]
+    assert "Asha Stores, " in text
+    assert "completed, nothing noted" in text
 
 
 def test_a_week_is_the_sum_of_its_days(shop: Shop, db: DbSession, say: Say) -> None:
