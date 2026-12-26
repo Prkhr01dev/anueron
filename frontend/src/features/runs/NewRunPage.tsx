@@ -13,7 +13,7 @@ import { playbooksQuery } from "../playbooks/queries.ts";
 import { audienceOf, type Filter, type Way } from "./audience.ts";
 import { AudiencePicker } from "./AudiencePicker.tsx";
 import { CallPlan } from "./CallPlan.tsx";
-import { clearHandOver, peopleHandedOver } from "./handOver.ts";
+import { clearHandOver, messageHandedOver, peopleHandedOver } from "./handOver.ts";
 
 const { runs } = strings;
 const { plan } = runs;
@@ -57,7 +57,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
   const [chosen, setChosen] = useState(peopleHandedOver);
   const [way, setWay] = useState<Way>("chosen");
   const [filter, setFilter] = useState<Filter>({ q: "", kind: null });
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(() => messageHandedOver(playbooks[0]?.spec?.languages[0]));
   useEffect(clearHandOver, []);
   const playbook = playbooks.find(({ id }) => id === playbookId) ?? playbooks[0];
   if (!playbook) return null;

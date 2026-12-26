@@ -67,7 +67,13 @@ class StockMovement(Entity, Base):
             postgresql_where=text("imported_by IS NOT NULL"),
         ),
         CheckConstraint("change <> 0", name="change_not_zero"),
-        CheckConstraint("num_nonnulls(approval_id, imported_by) = 1", name="one_authority"),
+        CheckConstraint(
+            "num_nonnulls(approval_id, imported_by, entered_by) = 1", name="one_authority"
+        ),
+        CheckConstraint(
+            "entered_by IS NULL OR (reason = 'adjustment' AND change > 0)",
+            name="entered_is_arrival",
+        ),
         CheckConstraint(
             "(reason = 'opening_stock') = (imported_by IS NOT NULL)", name="import_is_opening_stock"
         ),
@@ -83,3 +89,5 @@ class StockMovement(Entity, Base):
     approval_id: Mapped[UUID | None]
     approval_decision: Mapped[str] = approved_decision()
     imported_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
+    # Stock that arrived, typed in by a person. No call has a part in it.
+    entered_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)

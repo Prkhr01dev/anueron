@@ -12,6 +12,7 @@ from app.core.search import SearchRequest
 from app.core.text import OneLine
 from app.notifications.models import NotificationStatus
 from app.notifications.schemas import NotificationDetail
+from app.runs.schemas import PlannedPerson
 
 MAX_QUANTITY = 1_000_000
 
@@ -55,12 +56,30 @@ class ProductDetail(Schema):
     available: int
 
 
+class StockArrival(Schema):
+    added: Annotated[int, Field(ge=1, le=MAX_QUANTITY)]
+    seen_available: Annotated[int, Field(ge=0)]
+    """The stock the person was looking at. If it changed since, or on a second click, it stops."""
+
+
+class WaitingRequest(Schema):
+    """An order for a product that nobody has decided yet."""
+
+    proposal_id: UUID
+    quantity: int | None
+    contact: PlannedPerson | None
+    """Null for a test call without a contact."""
+    can_call: bool
+    """They agreed to calls from an AI and did not ask us to stop."""
+    created_at: UtcDatetime
+
+
 class MovementDetail(Schema):
     id: UUID
     change: int
     reason: StockReason
     proposal_id: UUID | None
-    """The approved request behind it. Absent for opening stock."""
+    """The approved request behind it. Absent for opening stock and for stock added by hand."""
     created_at: UtcDatetime
 
 

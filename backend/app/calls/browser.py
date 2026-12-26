@@ -16,6 +16,7 @@ from app.calls.ending import MAX_COST_PAISE, TICKET_LIFE, settle_abandoned
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.calls.schemas import NewBrowserCall
 from app.calls.spending import Cap, cap_in_the_way
+from app.commerce.briefing import stock_note
 from app.core.config import Settings
 from app.core.deps import SessionFactoryDep, SettingsDep
 from app.core.errors import Conflict, Unauthenticated, found
@@ -102,6 +103,7 @@ class LiveCall:
     business_id: UUID
     spec: PlaybookSpec
     message: str | None = None
+    stock: str = ""
 
 
 @access_rule
@@ -123,7 +125,9 @@ async def ticket_holder(
             begun = await repository.begin_call(
                 session, digest(ticket), created_after=now - TICKET_LIFE, now=now
             )
-        if begun is None:
-            raise refusal
-        call_id, spec, message = begun
-        yield LiveCall(call_id, business_id, PlaybookSpec.model_validate(spec), message)
+            if begun is None:
+                raise refusal
+            call_id, saved, message = begun
+            spec = PlaybookSpec.model_validate(saved)
+            stock = await stock_note(session, spec)
+        yield LiveCall(call_id, business_id, spec, message, stock)

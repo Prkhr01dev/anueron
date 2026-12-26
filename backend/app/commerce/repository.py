@@ -13,13 +13,24 @@ from app.actions.models import Approval, Proposal, ProposalStatus
 from app.calls.models import Call
 from app.calls.selection import CallSelection, between, on_day, selected
 from app.commerce.models import Order, OrderLine, Product, StockMovement
-from app.commerce.schemas import OrderDetail, OrderFilter, OrderLineDetail, ProductFilter
+from app.commerce.schemas import (
+    OrderDetail,
+    OrderFilter,
+    OrderLineDetail,
+    ProductFilter,
+    WaitingRequest,
+)
 from app.contacts.models import Contact
+from app.contacts.repository import may_be_called
 from app.core.paging import AnyRow, PageRequest, Slice, paginate
 from app.core.search import mentions
 from app.core.tenancy import lock_for_business
 from app.notifications.models import Notification
 from app.notifications.repository import by_proposal
+from app.runs.schemas import PlannedPerson
+
+# A run takes no more people than this.
+MOST_WAITING = 500
 
 
 async def lock_catalogue(session: AsyncSession) -> None:
@@ -80,6 +91,56 @@ async def movements(session: AsyncSession, product_id: UUID, page: PageRequest) 
         .where(StockMovement.product_id == product_id)
     )
     return await paginate(session, statement, StockMovement.id, page)
+
+
+async def waiting(session: AsyncSession, product_id: UUID) -> list[WaitingRequest]:
+    """The oldest first: they have waited longest."""
+    statement = (
+        select(
+            Proposal.id,
+            Proposal.payload,
+            Proposal.created_at,
+            Contact.id.label("contact_id"),
+            Contact.name,
+            Contact.kind,
+            Contact.phone_last4,
+            may_be_called.label("can_call"),
+        )
+        .join(Call, Call.id == Proposal.call_id)
+        .outerjoin(Contact, Contact.id == Call.contact_id)
+        .where(
+            Proposal.action == "create_order",
+            Proposal.status.in_((ProposalStatus.READY, ProposalStatus.NEEDS_REVIEW)),
+            Proposal.payload.contains({"items": [{"product_id": str(product_id)}]}),
+        )
+        .order_by(Proposal.id)
+        .limit(MOST_WAITING)
+    )
+    return [
+        WaitingRequest(
+            proposal_id=row.id,
+            quantity=_asked(row.payload, product_id),
+            contact=PlannedPerson(
+                id=row.contact_id, name=row.name, kind=row.kind, phone_last4=row.phone_last4
+            )
+            if row.contact_id
+            else None,
+            can_call=bool(row.contact_id and row.can_call),
+            created_at=row.created_at,
+        )
+        for row in await session.execute(statement)
+    ]
+
+
+def _asked(payload: dict[str, Any], product_id: UUID) -> int | None:
+    """Null when a person must still fill it in."""
+    amounts = [
+        item.get("quantity")
+        for item in payload["items"]
+        if item.get("product_id") == str(product_id)
+    ]
+    whole = [amount for amount in amounts if isinstance(amount, int)]
+    return sum(whole) if len(whole) == len(amounts) else None
 
 
 async def products_by_id(

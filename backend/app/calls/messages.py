@@ -132,14 +132,16 @@ def from_sarvam(data: str | bytes) -> FromSarvam | None:
         return None
 
 
-def start_message(spec: PlaybookSpec, business_id: UUID, message: str | None = None) -> str:
+def start_message(
+    spec: PlaybookSpec, business_id: UUID, message: str | None = None, stock: str = ""
+) -> str:
     """Written here and never by the browser, so nobody can remove the AI notice (SECURITY C4)."""
     return _client_message(
         "client.action.interaction_start",
         initial_bot_message=spoken_opening(spec, message),
         initial_language_name=spec.languages[0].spoken_name,
         # For the product lookup tool, which must send it back. The model has no use for it.
-        agent_variables={"business": str(business_id), **agent_variables(spec)},
+        agent_variables={"business": str(business_id), **agent_variables(spec, stock)},
     )
 
 
@@ -152,10 +154,14 @@ def _client_message(type_: str, **fields: object) -> str:
     return json.dumps(message, ensure_ascii=False)
 
 
-def agent_variables(spec: PlaybookSpec) -> dict[str, str]:
-    """The names used in `prompts/voice_agent.v2.md`."""
+def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
+    """The names used in `prompts/voice_agent.v2.md`.
+
+    `stock` is part of the goal, so an agent whose instructions are older gets it too.
+    """
+    goal = f"You speak for {spec.business_name}. {spec.goal}"
     return {
-        "goal": f"You speak for {spec.business_name}. {spec.goal}",
+        "goal": f"{goal}\n\n{stock}" if stock else goal,
         "questions": "\n".join(_questions(spec)),
         "hand_over_when": "\n".join(f"- {rule}" for rule in spec.hand_over_when),
         "languages": ", ".join(language.spoken_name for language in spec.languages),

@@ -60,6 +60,8 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("POST", "/api/v1/products/import/rows"): {OWNER},
     ("POST", "/api/v1/files/read"): {OWNER},
     ("GET", "/api/v1/products/{product_id}/movements"): STAFF,
+    ("GET", "/api/v1/products/{product_id}/waiting"): STAFF,
+    ("POST", "/api/v1/products/{product_id}/stock"): STAFF,
     ("GET", "/api/v1/proposals"): STAFF,
     ("GET", "/api/v1/proposals/open"): STAFF,
     ("GET", "/api/v1/proposals/days"): STAFF,

@@ -961,6 +961,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{product_id}/stock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add Stock */
+    post: operations["add_stock_api_v1_products__product_id__stock_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{product_id}/waiting": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Waiting */
+    get: operations["list_waiting_api_v1_products__product_id__waiting_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders": {
     parameters: {
       query?: never;
@@ -3493,6 +3527,13 @@ export interface components {
      * @enum {string}
      */
     Step: "understand" | "look_up" | "draft" | "prepare" | "write";
+    /** StockArrival */
+    StockArrival: {
+      /** Added */
+      added: number;
+      /** Seen Available */
+      seen_available: number;
+    };
     /**
      * StockReason
      * @enum {string}
@@ -3748,6 +3789,27 @@ export interface components {
       /** Action */
       action: string;
       status: components["schemas"]["ProposalStatus"];
+    };
+    /**
+     * WaitingRequest
+     * @description An order for a product that nobody has decided yet.
+     */
+    WaitingRequest: {
+      /**
+       * Proposal Id
+       * Format: uuid
+       */
+      proposal_id: string;
+      /** Quantity */
+      quantity: number | null;
+      contact: components["schemas"]["PlannedPerson"] | null;
+      /** Can Call */
+      can_call: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
     };
     /** WaitingRequests */
     WaitingRequests: {
@@ -5804,6 +5866,72 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Page_MovementDetail_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  add_stock_api_v1_products__product_id__stock_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        product_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StockArrival"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_waiting_api_v1_products__product_id__waiting_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        product_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WaitingRequest"][];
         };
       };
       /** @description Validation Error */

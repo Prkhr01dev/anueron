@@ -141,10 +141,11 @@ export function ProductsPage() {
         rowName={({ name }) => name}
         onOpen={setShown}
         menu={(product) => [
+          { label: products.arrival.title, icon: "products", onSelect: () => setShown(product) },
           { label: products.history, icon: "history", onSelect: () => setShown(product) },
         ]}
       />
-      {shown && <StockHistory product={shown} onClose={() => setShown(null)} />}
+      {shown && <StockHistory product={shown} onChange={setShown} onClose={() => setShown(null)} />}
     </Page>
   );
 }

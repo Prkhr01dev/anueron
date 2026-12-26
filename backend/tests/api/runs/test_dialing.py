@@ -13,11 +13,12 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.calls.models import Call, CallState, NotCalled
 from app.contacts.models import Consent, Contact
-from app.core.config import Settings
+from app.core.config import REPO_ROOT, Settings
 from app.core.deps import SessionFactory
 from app.core.phone import open_phone
 from app.jobs.models import Job, JobStatus
 from app.playbooks.disclosure import spoken_opening
+from app.playbooks.files import read_playbooks
 from app.playbooks.spec import PlaybookSpec
 from app.worker import settle
 from tests.api.conftest import Headers
@@ -33,6 +34,7 @@ from tests.api.runs.steps import (
     counts,
     saved_calls,
 )
+from tests.db.world import product, save
 from tests.fake_sarvam import ACCOUNT, FakeSarvam
 
 DIAL = "/outbounds"
@@ -84,6 +86,28 @@ def test_the_message_is_only_spoken_and_only_after_the_notice(
     assert message not in json.dumps(app["agent_variables"], ensure_ascii=False)
     # Spoken if Sarvam should ignore the words above.
     assert app["agent_variables"]["opening"] == spoken_opening(spec)
+
+
+def test_a_call_about_products_starts_with_what_is_not_in_stock(
+    api: TestClient,
+    owner: Headers,
+    add_person: AddPerson,
+    work: Work,
+    sarvam: FakeSarvam,
+    db: DbSession,
+) -> None:
+    spec = read_playbooks(REPO_ROOT / "playbooks")["restock-calls.yaml"]
+    body = spec.model_dump(mode="json", by_alias=True)
+    created = api.post("/api/v1/playbooks", json=body, headers=owner).json()
+    path = f"/api/v1/playbooks/{created['id']}/publish"
+    assert api.post(path, json={"version": 1, "revision": 1}, headers=owner).status_code == 200
+    save(db, product(name="Wool shawl", unit="piece"))
+    db.commit()
+    add_person()
+    Runs(api, owner, body | {"id": created["id"]}).launch()
+    work()
+    goal = sarvam.sent(DIAL)[0]["app_config"]["agent_variables"]["goal"]
+    assert "Not in stock now: Wool shawl (piece)\n" in goal
 
 
 def test_the_call_is_saved_before_the_request_leaves(

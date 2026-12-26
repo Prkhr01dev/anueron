@@ -11,6 +11,7 @@ from app.calls.ending import end_phone_call
 from app.calls.incoming_schemas import Briefing, StartOfCall
 from app.calls.messages import agent_variables
 from app.calls.models import CallSource, CallState, Direction
+from app.commerce.briefing import stock_note
 from app.core.config import Settings
 from app.core.errors import found
 from app.core.ids import new_id
@@ -47,9 +48,11 @@ async def brief_agent(session: AsyncSession, settings: Settings, call: StartOfCa
         async with session.begin():
             is_allowed = await may_reach_people(session)
             version = await _answering(session, settings, dialled, datetime.now(UTC))
-    spec = PlaybookSpec.model_validate(found(version if is_allowed else None, NO_PLAYBOOK).spec)
+            version = found(version if is_allowed else None, NO_PLAYBOOK)
+            spec = PlaybookSpec.model_validate(version.spec)
+            stock = await stock_note(session, spec)
     return Briefing(
-        opening=spoken_opening(spec), business=str(business_id), **agent_variables(spec)
+        opening=spoken_opening(spec), business=str(business_id), **agent_variables(spec, stock)
     )
 
 
