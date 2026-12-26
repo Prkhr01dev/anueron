@@ -313,6 +313,39 @@ Replace `HOST` with your name. Every address starts with `https://HOST/api/v1`.
 
 After changing the agent, **commit a new version in Sarvam**, set `SARVAM_AGENT_VERSION` to it and run `dc up --detach`. If the address ever changes, repeat this section and set `SITE_HOST`.
 
+### How the agent talks and sounds
+
+The opening line is ours and changes with a deployment. **The instructions and the voice live only in Sarvam's agent.** Its API accepts a first message, a starting language, a starting state and variables for a call, and nothing about the voice ([OpenAPI](https://docs.sarvam.ai/openapi/voice-agents.json), `OutboundAppOverrides`; [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)). So a new `backend/prompts/voice_agent.v2.md` has no effect until these steps are done:
+
+1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v2.md`. Its four `{{names}}` must become the variables `goal`, `questions`, `hand_over_when` and `languages`; type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
+2. **Settings, Speaking:** the values below. Play each voice with your own opening line before you choose. **We have not heard them.**
+3. **Settings:** the other values below.
+4. **Commit agent** in the version menu, and note the new number.
+5. Set `SARVAM_AGENT_VERSION` to it, locally and on the server, and restart the API **and** the worker.
+6. Make one browser call. Check that the notice is spoken, that you can interrupt, and that "no" ends the call.
+
+| Setting ([voice](https://docs.sarvam.ai/voice-agents/build/voice-language), [conversation](https://docs.sarvam.ai/voice-agents/build/conversation-settings)) | Start with | Why |
+|---|---|---|
+| Model | Bulbul V4 | Sarvam ended V3 for voice agents on 30 Nov 2026 |
+| Voice | Shubh, Hindi customer care (`shubh_hi_customer` in the API) | Sarvam's first male pick for Hindi sales calls. The model sometimes speaks of itself as a man, so a male voice fits |
+| Second choice | Aparna, Hindi customer care (`aparna_hi_customer`) | Sarvam's first pick for Hindi customer care. Listen for "सकता हूँ" |
+| Speaking speed, pitch, volume | 1.0, 0, 1.0 | Sarvam's own start for conversation. Change one at a time |
+| Let callers interrupt | On | Otherwise it talks over people |
+| Sound sensitivity | Medium, then High if it does not notice an interruption | High also reacts to noise |
+| Eagerness to respond | Normal, then Patient if it cuts people off | |
+| Detect when the caller stops talking | On | Fewer early answers |
+| Switch language during call | On, with Hindi and English allowed | |
+| Output numbers in Indic | On | "paanch sau", not "five hundred" |
+| Model temperature | 0.3 | The default, and what we measured with |
+| Background sound | No sound | |
+| Nudge quiet callers | After 8 s: "हेलो, आवाज़ आ रही है?" and after 8 more: "लगता है आवाज़ नहीं आ रही। बाद में बात करते हैं, नमस्ते!" | |
+| Hang up after unanswered nudges | On | |
+| Max call length | 5 minutes | Our highest cost assumes it |
+
+The names in Sarvam's agent settings may differ from the API's. Do not use voice cloning (SECURITY C8).
+
+**Names that are said wrongly:** write the business name in the playbook as it sounds, in Hindi letters, as Sarvam advises. For other words, upload a pronunciation dictionary under Speaking, such as `{"pronunciations": {"Hindi": {"Roshni Fabrics": "रोशनी फ़ैब्रिक्स"}}}`. It belongs to the agent, so all businesses share it, and it cannot be sent with a call.
+
 ## 8. Kill switch
 
 | To stop | Do | Effect |
