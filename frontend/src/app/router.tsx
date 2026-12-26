@@ -23,14 +23,21 @@ export function usePath(): string {
 /** A choice kept in the address, so Back and a shared link both restore it. "" when absent. */
 export function useSearchParam(name: string): [string, (value: string) => void] {
   const search = useSyncExternalStore(appHistory.subscribe, () => appHistory.shown().search);
-  function change(value: string): void {
-    const params = new URLSearchParams(location.search);
+  return [
+    new URLSearchParams(search).get(name) ?? "",
+    (value) => changeSearchParams({ [name]: value }),
+  ];
+}
+
+/** Several choices at once. "" takes one out of the address. */
+export function changeSearchParams(values: Record<string, string>): void {
+  const params = new URLSearchParams(location.search);
+  for (const [name, value] of Object.entries(values)) {
     if (value) params.set(name, value);
     else params.delete(name);
-    const query = params.toString();
-    navigate(location.pathname + (query && `?${query}`), { replace: true });
   }
-  return [new URLSearchParams(search).get(name) ?? "", change];
+  const query = params.toString();
+  navigate(location.pathname + (query && `?${query}`), { replace: true });
 }
 
 interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {

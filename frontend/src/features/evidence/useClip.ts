@@ -3,9 +3,9 @@ import { ApiError } from "../../api/errors.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { usePlayback } from "../../components/usePlayback.ts";
 import { strings } from "../../strings/index.ts";
+import { CLIP } from "./usePeaks.ts";
 
 const { evidence } = strings;
-const CLIP = "/api/v1/values/{value_id}/clip";
 
 /** Plays only the seconds in which this value was said. Nothing is loaded before that. */
 export function useClip(valueId: string) {

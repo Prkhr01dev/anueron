@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.models import Proposal
@@ -12,8 +13,9 @@ from app.core.schemas import Schema
 
 
 class Effect(Schema):
-    """One quantity that approval would change."""
+    """One quantity that approval would change, in the order of the request's own lines."""
 
+    item_id: UUID
     label: str
     unit: str
     before: int
@@ -28,6 +30,8 @@ class Preview(Schema):
 @dataclass(frozen=True)
 class ActionDefinition[Input: Schema]:
     key: str
+    purpose: str
+    """What approving it does, in one line, for the model that drafts playbooks."""
     accepts: FieldType
     emits: str
     """The event raised once a person approves the action."""
@@ -44,6 +48,8 @@ class ActionDefinition[Input: Schema]:
     preview: Callable[[AsyncSession, Proposal, Input], Awaitable[Preview]] | None = None
     execute: Callable[[AsyncSession, UUID, Input], Awaitable[None]] | None = None
     """Runs inside the approval's transaction. None when the approval is itself the result."""
+    mentions: Callable[[str], ColumnElement[bool]] | None = None
+    """Which of its requests a search for this text finds, apart from the contact's name."""
 
 
 class ActionRegistry:

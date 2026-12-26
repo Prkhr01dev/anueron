@@ -1,30 +1,18 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client.ts";
-import { CsvImport } from "../../components/CsvImport.tsx";
+import { FileImport } from "../../components/FileImport.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Section } from "../../components/Section.tsx";
 import { strings } from "../../strings/index.ts";
-import { CONTACTS_KEY } from "./queries.ts";
 
 const { contacts } = strings;
 
 export function ImportContactsPage() {
-  const client = useQueryClient();
   return (
     <Page
       title={contacts.import}
       intro={contacts.importIntro}
       back={{ href: "/contacts", label: contacts.title }}
     >
-      <CsvImport
-        hint={contacts.importHint}
-        rules={contacts.importRules}
-        done={{ href: "/contacts", label: contacts.viewAll }}
-        send={(body, dry_run) =>
-          api("post", "/api/v1/contacts/import", { query: { dry_run }, body })
-        }
-        onImported={() => client.invalidateQueries({ queryKey: CONTACTS_KEY })}
-      />
+      <FileImport kind="contacts" />
       <Section title={contacts.consentTitle}>
         <ul className="bullets">
           {contacts.consentRules.map((rule) => (

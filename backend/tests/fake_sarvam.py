@@ -91,14 +91,23 @@ class FakeSarvam:
     """What each uploaded file says."""
     interactions: list[Json] = field(default_factory=list)
     """What the list of conversations holds."""
+    attempts: list[Json] = field(default_factory=list)
+    """What the list of diallings holds."""
+    before_answer: Callable[[Json], None] = lambda _: None
+    """Runs while a request to ring someone is under way. It may raise what the network would."""
+    dial_reply: Json = field(default_factory=lambda: {"attempt_id": "attempt-1"})
     job_state: str = "Completed"
     output_names: Sequence[str] = ("contact.wav", "agent.wav")
     chat_answers: list[Json | str] = field(default_factory=list)
     """What the chat model writes, one per request. The last is repeated."""
+    chat: Callable[[Json], Json | str] | None = None
+    """Works out the answer from the request instead, for whole conversations."""
     chat_ends: list[str] = field(default_factory=lambda: ["stop"])
     """Why it stopped, one per request. The last is repeated."""
     prism: float | Callable[[Json], float] = 0.95
     """The probability of "yes", or how to work it out from a question's instructions."""
+    vector: Callable[[str], list[float]] = lambda _: [1.0] + [0.0] * 767
+    """The embedding of a text."""
     requests: list[httpx.Request] = field(default_factory=list)
     connected_to: list[str] = field(default_factory=list)
     received: list[Json] = field(default_factory=list)
@@ -125,23 +134,16 @@ class FakeSarvam:
         match request.url.host:
             case "apps.sarvam.ai":
                 assert request.headers["X-API-Key"] == ACCOUNT.agents_key.get_secret_value()
-                if "/recordings/" in path:
-                    return httpx.Response(200, content=self.recording)
-                if path.endswith("/interactions"):
-                    start, size = (int(request.url.params[key]) for key in ("offset", "limit"))
-                    return httpx.Response(
-                        200, json={"items": self.interactions[start : start + size]}
-                    )
-                reply = {"url": self.signed_url, "reference_id": "reference-sentinel"}
-                return httpx.Response(200, json=reply)
+                return self._voice_agents(request)
             case "api.sarvam.ai":
                 key = request.headers["api-subscription-key"]
                 assert key == ACCOUNT.speech_key.get_secret_value()
-                if path == "/v2/chat/completions":
-                    return httpx.Response(200, json=self._chat())
-                if path == "/v2/systemone":
-                    return httpx.Response(200, json=self._decide(request))
-                return httpx.Response(200, json=self._speech(request))
+                answers = {
+                    "/v2/chat/completions": self._chat,
+                    "/v2/systemone": self._decide,
+                    "/v2/embeddings": self._embed,
+                }
+                return httpx.Response(200, json=answers.get(path, self._speech)(request))
             case "storage.example":
                 assert "api-subscription-key" not in request.headers
                 words = self.words.get(path.strip("/"), [])
@@ -149,14 +151,31 @@ class FakeSarvam:
                 return httpx.Response(200, json={"transcript": text, "words": words})
         raise AssertionError(f"unexpected host {request.url.host}")
 
+    def _voice_agents(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if "/recordings/" in path:
+            return httpx.Response(200, content=self.recording)
+        if path.endswith("/outbounds"):
+            self.before_answer(json.loads(request.content))
+            return httpx.Response(200, json=self.dial_reply)
+        if path.endswith(("/interactions", "/attempts")):
+            listed = self.attempts if path.endswith("/attempts") else self.interactions
+            start, size = (int(request.url.params[key]) for key in ("offset", "limit"))
+            return httpx.Response(200, json={"items": listed[start : start + size]})
+        reply = {"url": self.signed_url, "reference_id": "reference-sentinel"}
+        return httpx.Response(200, json=reply)
+
     def sent(self, part: str) -> list[Json]:
         return [
             json.loads(request.content) for request in self.requests if part in request.url.path
         ]
 
-    def _chat(self) -> Json:
+    def _chat(self, request: httpx.Request) -> Json:
         at = self.count("/chat/completions") - 1
-        answer = self.chat_answers[min(at, len(self.chat_answers) - 1)]
+        if self.chat:
+            answer = self.chat(json.loads(request.content))
+        else:
+            answer = self.chat_answers[min(at, len(self.chat_answers) - 1)]
         content = answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)
         choice = {
             "index": 0,
@@ -184,6 +203,16 @@ class FakeSarvam:
         }
         usage = {"input_tokens": 1500, "output_tokens": 0}
         return {"model": "sarvam-prism", "answers": answers, "usage": usage}
+
+    def _embed(self, request: httpx.Request) -> Json:
+        texts = json.loads(request.content)["input"]
+        data = [
+            {"object": "embedding", "index": index, "embedding": self.vector(text)}
+            for index, text in enumerate(texts)
+        ]
+        # Out of order on purpose: only `index` says which text a vector belongs to.
+        usage = {"prompt_tokens": 100, "total_tokens": 100, "completion_tokens": 0}
+        return {"object": "list", "model": "embeddinggemma-2", "data": data[::-1], "usage": usage}
 
     def _speech(self, request: httpx.Request) -> Json:
         body = json.loads(request.content or b"{}")

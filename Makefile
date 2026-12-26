@@ -1,4 +1,4 @@
-.PHONY: hooks secrets dev web worker migrate check
+.PHONY: hooks secrets dev web worker migrate check eval
 
 # Tests create and drop their own databases on this server.
 export TEST_DATABASE_URL ?= postgresql+psycopg://anueron@127.0.0.1:5433/anueron
@@ -22,6 +22,9 @@ worker: ## Run background jobs
 migrate: ## Start the database and apply migrations
 	docker compose up --detach --wait db
 	cd backend && uv run --locked alembic upgrade head
+
+eval: ## Measure the saved calls against their persona cards
+	cd backend && uv run --locked python -m app.evaluation
 
 check: secrets ## Format, lint, types, tests, secret scan
 	cd backend && uv run --locked ruff format --check .

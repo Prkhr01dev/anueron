@@ -1,17 +1,33 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, Entity, enum_type
+from app.core.ids import new_id
 from app.core.roles import Role
+
+
+class Business(Base):
+    """Owns every other row. Its policy compares its own ID, so nobody sees another's name."""
+
+    __tablename__ = "businesses"
+    __table_args__ = (CheckConstraint("btrim(name) <> ''", name="name_not_blank"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    name: Mapped[str]
+    # Only the operator's role can set it. Triggers need it before a phone line answers, a phone
+    # is dialled or a message leaves.
+    may_reach_people: Mapped[bool] = mapped_column(server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class User(Entity, Base):
     __tablename__ = "users"
     __table_args__ = (CheckConstraint("email = lower(email)", name="email_lower_case"),)
 
+    # Unique across businesses: signing in has nothing else to tell people apart.
     email: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str]
     role: Mapped[Role] = mapped_column(enum_type(Role))
@@ -33,6 +49,7 @@ class Invitation(Entity, Base):
     __table_args__ = (
         Index(
             "uq_invitations_one_open",
+            "business_id",
             "email",
             unique=True,
             postgresql_where=text("accepted_at IS NULL AND revoked_at IS NULL"),

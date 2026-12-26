@@ -3,6 +3,8 @@ import { strings } from "../strings/index.ts";
 /** Codes the server sends are listed in `backend/app/core/errors.py`. These two are ours. */
 export const NO_ANSWER = "no_answer";
 export const UNREADABLE = "unreadable";
+/** The server's own word that a service it needs cannot help, and that nothing was saved. */
+const UNAVAILABLE = "unavailable";
 
 export class ApiError extends Error {
   readonly code: string;
@@ -24,13 +26,14 @@ export function noAnswer(isChange: boolean): ApiError {
   return new ApiError(NO_ANSWER, 0, isChange ? changeUnknown : noAnswer);
 }
 
-/** Only a refusal (4xx) says for certain that a change was not made. */
+/** Only a refusal (4xx), or our own server saying so, means for certain that nothing was saved. */
 export function errorFrom(status: number, body: unknown, isChange: boolean): ApiError {
   const { changeUnknown, unreadable } = strings.errors;
   const mayBeSaved = isChange && !(status >= 400 && status < 500);
   if (isErrorBody(body)) {
     const { code, message, request_id } = body.error;
-    return new ApiError(code, status, mayBeSaved ? changeUnknown : message, request_id);
+    const isUnknown = mayBeSaved && code !== UNAVAILABLE;
+    return new ApiError(code, status, isUnknown ? changeUnknown : message, request_id);
   }
   return new ApiError(UNREADABLE, status, mayBeSaved ? changeUnknown : unreadable);
 }

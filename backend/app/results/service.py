@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls.schemas import FailedJob
 from app.calls.selection import CallOutcome, CallSelection
 from app.core.errors import found
-from app.core.paging import AnyRow
+from app.core.paging import AnyRow, Slice
 from app.core.roles import Role
 from app.core.schemas import IST
 from app.evidence.models import FieldValue
@@ -38,6 +38,7 @@ from app.results.schemas import (
     ChoiceCount,
     DailySummary,
     Finding,
+    ResultExport,
     ResultFilter,
     ResultsPage,
     ResultValue,
@@ -50,6 +51,7 @@ from app.results.schemas import (
     WaitingProposal,
     WaitingValue,
 )
+from app.themes.service import themes_on
 
 # True of every call so far (PRD 9). Calls with real customers would first need a column that
 # tells the two apart.
@@ -60,14 +62,25 @@ _SHOWN_ANSWERS = 5
 async def list_results(session: AsyncSession, query: ResultFilter, role: Role) -> ResultsPage:
     async with repository.snapshot(session):
         page = await repository.results(session, query, role)
-        values = await repository.values_of(session, [call.id for call in page.items])
-        quotes = await repository.quotes_for(session, [value.id for value in values])
+        return await _with_values(session, page, role)
+
+
+async def results_to_export(session: AsyncSession, query: ResultExport, role: Role) -> ResultsPage:
+    async with repository.snapshot(session):
+        page = await repository.results_to_export(session, query, role)
+        # A file can go anywhere, so phone numbers are hidden in it for everyone.
+        return await _with_values(session, page, Role.DEMO)
+
+
+async def _with_values(session: AsyncSession, page: Slice[AnyRow], shown_as: Role) -> ResultsPage:
+    values = await repository.values_of(session, [call.id for call in page.items])
+    quotes = await repository.quotes_for(session, [value.id for value in values])
     by_field = defaultdict(list)
     for value in values:
         by_field[value.call_id, value.field_key].append(value)
     return ResultsPage(
         respondents=RESPONDENTS,
-        items=[_call_result(call, by_field, quotes, role) for call in page.items],
+        items=[_call_result(call, by_field, quotes, shown_as) for call in page.items],
         next_before=page.next_before,
     )
 
@@ -80,7 +93,7 @@ async def daily_summary(session: AsyncSession, query: SummaryQuery, role: Role) 
         if query.playbook:
             found(await find_playbook(session, query.playbook), "Playbook")
         catalogue = await load_catalogue(session)
-        calls = await _call_counts(session, catalogue, selection, role)
+        calls = await call_counts(session, catalogue, selection, role)
         waiting = await _waiting(session, selection, role)
         failed = sum(call.outcome is CallOutcome.PROCESSING for call in waiting.calls)
         finished = (
@@ -94,7 +107,8 @@ async def daily_summary(session: AsyncSession, query: SummaryQuery, role: Role) 
             status=SummaryStatus.FINAL if finished else SummaryStatus.SO_FAR,
             updated_at=await repository.last_change(session, selection, role),
             calls=calls,
-            findings=await _findings(session, catalogue, selection, role),
+            findings=await findings(session, catalogue, selection, role),
+            themes=await themes_on(session, day, query.playbook, role),
             waiting=waiting,
         )
 
@@ -132,7 +146,7 @@ def _call_result(
     )
 
 
-async def _call_counts(
+async def call_counts(
     session: AsyncSession, catalogue: Catalogue, selection: CallSelection, role: Role
 ) -> CallCounts:
     by_outcome = MetricQuery(CALLS, group=Group.OUTCOME, filters=selection)
@@ -146,10 +160,10 @@ async def _call_counts(
     )
 
 
-async def _findings(
+async def findings(
     session: AsyncSession, catalogue: Catalogue, selection: CallSelection, role: Role
 ) -> list[Finding]:
-    """One for each question that was answered, or not answered clearly, on that day."""
+    """One for each question that was answered, or not answered clearly, in these calls."""
     measured = []
     for name, question in catalogue.items():
         if selection.playbook in (None, question.playbook_id):

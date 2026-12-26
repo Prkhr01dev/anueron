@@ -31,6 +31,7 @@ from tests.api.browser_calls.steps import (
     until_closed,
 )
 from tests.api.conftest import Audit, Headers
+from tests.conftest import BUSINESS_ID
 from tests.fake_sarvam import (
     CONNECTED,
     ENDED,
@@ -117,6 +118,7 @@ def test_sarvam_hears_our_opening_and_only_allowed_messages(
     assert first["initial_bot_message"] == spoken_opening(PlaybookSpec.model_validate(spec))
     assert first["initial_language_name"] == "English"
     assert first["agent_variables"]["goal"].endswith(spec["goal"])
+    assert first["agent_variables"]["business"] == str(BUSINESS_ID)
     assert [each["type"] for each in others] == [each["type"] for each in (AUDIO, PONG, END)]
     [address] = sarvam.connected_to
     assert address.startswith(f"{SIGNED_URL}&user_identifier={talked.call_id}")

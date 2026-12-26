@@ -5,21 +5,23 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, exists, func, select, union_all
+from sqlalchemy import Select, func, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
-from app.actions.models import Approval, Proposal, ProposalEdit, ProposalStatus
+from app.actions.models import Approval, Proposal, ProposalEdit
+from app.calls.conditions import OPEN, value_waits
 from app.calls.models import Call, Utterance
 from app.calls.selection import CallOutcome, CallSelection, exclusive_outcome, selected, visible_to
-from app.core.paging import AnyRow, Slice, paginate
+from app.core.paging import AnyRow, Slice, newest, paginate
 from app.core.roles import Role
-from app.evidence.models import FieldValue, ValueEvidence, ValueStatus
+from app.core.spreadsheets import MAX_EXPORTED, chosen
+from app.evidence.models import FieldValue, ValueEvidence
 from app.evidence.schemas import Quote
 from app.jobs.models import Job
 from app.notifications.models import Notification, NotificationStatus
 from app.playbooks.models import PlaybookVersion
-from app.results.schemas import ResultFilter
+from app.results.schemas import ResultExport, ResultFilter
 
 
 @asynccontextmanager
@@ -31,8 +33,19 @@ async def snapshot(session: AsyncSession) -> AsyncIterator[None]:
 
 
 async def results(session: AsyncSession, query: ResultFilter, role: Role) -> Slice[AnyRow]:
-    """Calls that were attempted. The others have no result."""
-    statement = (
+    return await paginate(session, _attempted(query, role), Call.id, query)
+
+
+async def results_to_export(
+    session: AsyncSession, query: ResultExport, role: Role
+) -> Slice[AnyRow]:
+    statement = chosen(_attempted(query, role), Call.id, query)
+    return await newest(session, statement, Call.id, MAX_EXPORTED)
+
+
+def _attempted(query: CallSelection, role: Role) -> Select[*tuple[Any, ...]]:
+    """The other calls have no result."""
+    return (
         select(
             Call.id,
             PlaybookVersion.playbook_id,
@@ -48,7 +61,6 @@ async def results(session: AsyncSession, query: ResultFilter, role: Role) -> Sli
             *visible_to(role),
         )
     )
-    return await paginate(session, statement, Call.id, query)
 
 
 async def values_of(session: AsyncSession, call_ids: Collection[UUID]) -> Sequence[FieldValue]:
@@ -93,7 +105,7 @@ async def undecided_proposals(
         .join(Call, Call.id == Proposal.call_id)
         .where(
             Call.id.in_(calls_in(selection, role)),
-            Proposal.status.in_([ProposalStatus.NEEDS_REVIEW, ProposalStatus.READY]),
+            Proposal.status.in_(OPEN),
         )
     )
     return await _newest_first(session, statement, Proposal.id)
@@ -102,18 +114,12 @@ async def undecided_proposals(
 async def unclear_values(
     session: AsyncSession, selection: CallSelection, role: Role
 ) -> Sequence[AnyRow]:
-    rule = func.jsonb_build_object("use", Proposal.action, "from", FieldValue.field_key)
-    in_a_proposal = exists().where(
-        Proposal.call_id == Call.id,
-        Call.playbook_spec["actions"].contains(func.jsonb_build_array(rule)),
-    )
     statement = (
         select(FieldValue.id, FieldValue.call_id, Call.started_at, FieldValue.field_key)
         .join(Call, Call.id == FieldValue.call_id)
         .where(
             Call.id.in_(calls_in(selection, role)),
-            FieldValue.status == ValueStatus.NEEDS_REVIEW,
-            ~in_a_proposal,
+            value_waits(),
         )
     )
     return await _newest_first(session, statement, FieldValue.id)

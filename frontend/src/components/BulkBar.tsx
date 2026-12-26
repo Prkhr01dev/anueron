@@ -1,5 +1,6 @@
 import { moveFocus } from "../app/announce.ts";
 import { strings } from "../strings/index.ts";
+import { Button } from "./Button.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 
 interface BulkAction {
@@ -18,33 +19,34 @@ interface BulkBarProps {
   listId: string;
 }
 
-/** What can be done with the selected rows. Off the screen while nothing is selected. */
+/** What can be done with the selected rows, at the foot of their list. */
 export function BulkBar({ count, actions, onClear, listId }: BulkBarProps) {
   return (
-    <div
-      className={count > 0 ? "bulk open" : "bulk"}
-      role="group"
-      aria-label={strings.table.selection}
-      inert={count === 0}
-    >
-      <b role="status">{strings.table.selected(count)}</b>
-      <button
-        type="button"
-        className="bulk-clear"
-        onClick={() => {
-          onClear();
-          moveFocus(listId);
-        }}
-      >
-        <Icon name="close" />
-        <span className="visually-hidden">{strings.table.clearSelection}</span>
-      </button>
-      {actions.map(({ label, icon, look, onSelect }) => (
-        <button key={label} type="button" className={look} onClick={onSelect}>
-          {icon && <Icon name={icon} />}
-          {label}
-        </button>
-      ))}
-    </div>
+    <>
+      <p className="visually-hidden" role="status">
+        {count > 0 && strings.table.selected(count)}
+      </p>
+      {count > 0 && (
+        <div className="bulk" role="group" aria-label={strings.table.selection}>
+          <b>{strings.table.selected(count)}</b>
+          {actions.map(({ label, icon, look, onSelect }) => (
+            <Button key={label} look={look ? "dark" : "quiet"} onClick={onSelect}>
+              {icon && <Icon name={icon} />}
+              {label}
+            </Button>
+          ))}
+          <Button
+            isIcon
+            aria-label={strings.table.clearSelection}
+            onClick={() => {
+              onClear();
+              moveFocus(listId);
+            }}
+          >
+            <Icon name="close" />
+          </Button>
+        </div>
+      )}
+    </>
   );
 }

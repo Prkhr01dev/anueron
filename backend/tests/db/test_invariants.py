@@ -8,7 +8,18 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.actions.models import Decision, Proposal, ProposalStatus
-from app.calls.models import Call, CallSource, CallState, Direction, Utterance
+from app.assistant.models import AssistantMessage
+from app.calls.models import (
+    OPEN_STATES,
+    Call,
+    CallSource,
+    CallState,
+    Direction,
+    NotCalled,
+    Run,
+    RunPerson,
+    Utterance,
+)
 from app.commerce.models import Product, StockReason
 from app.core.db import Base
 from app.core.ids import new_id
@@ -27,6 +38,7 @@ from tests.db.world import (
     build_world,
     contact,
     invitation,
+    new_run,
     product,
     save,
     suppression,
@@ -57,6 +69,21 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ("ck_users_email_lower_case", lambda w: user(email="Owner@example.test")),
     ("ck_users_role", lambda w: user(role="admin")),
     (
+        "ck_assistant_messages_phones_are_sealed",
+        lambda w: AssistantMessage(
+            user_id=w.owner,
+            chat_id=w.owner,
+            text="Call [P1]",
+            reply="",
+            outline="",
+            cards=[],
+            suggestions=[],
+            phones_encrypted=[b"sealed"],
+            phones_hash=[],
+            prompt_version="v1",
+        ),
+    ),
+    (
         "fk_sessions_user_id",
         lambda w: LoginSession(token_hash=b"x", user_id=new_id(), expires_at=NOW),
     ),
@@ -65,7 +92,7 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ("ck_invitations_role_is_staff", lambda w: invitation(email="new@example.test", role="demo")),
     ("ck_invitations_token_hash_length", lambda w: invitation(token_hash=b"token")),
     ("ck_invitations_one_outcome", lambda w: invitation(accepted_at=NOW, revoked_at=NOW)),
-    ("uq_playbooks_key", lambda w: Playbook(key="test", name="Again")),
+    ("uq_playbooks_business_id_key", lambda w: Playbook(key="test", name="Again")),
     ("uq_playbook_versions_one_draft", lambda w: w.version()),
     (
         "uq_playbook_versions_playbook_id_version",
@@ -82,7 +109,7 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ("uq_consents_one_active", lambda w: w.consent()),
     ("ck_consents_withdrawn_after_granted", lambda w: w.consent(withdrawn_at=EARLIER)),
     ('"playbook_spec" of relation "calls"', lambda w: w.new_call(playbook_spec=None)),
-    ("ck_calls_run_is_outbound", lambda w: w.new_call(run_id=w.run)),
+    ("ck_calls_run_is_outbound", lambda w: w.run_call(direction=Direction.INBOUND)),
     (
         "ck_calls_outbound_phone_has_run_and_contact",
         lambda w: w.new_call(
@@ -91,13 +118,15 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ),
     (
         "fk_calls_run_id_playbook_version_id",
-        lambda w: w.new_call(
-            direction=Direction.OUTBOUND,
-            run_id=w.run,
-            contact_id=w.contact,
-            playbook_version_id=w.draft,
-        ),
+        lambda w: w.run_call(playbook_version_id=w.draft),
     ),
+    ("ck_calls_run_call_has_person_and_attempt", lambda w: w.run_call(attempt=None)),
+    ("ck_calls_run_call_has_person_and_attempt", lambda w: w.new_call(attempt=1)),
+    ("ck_calls_attempt_limit", lambda w: w.run_call(attempt=3)),
+    ("ck_calls_only_cancelled_is_refused", lambda w: w.run_call(refusal=NotCalled.STOPPED)),
+    ("uq_run_people_run_id_contact_id", lambda w: RunPerson(run_id=w.run, contact_id=w.contact)),
+    ("ck_runs_message_length", lambda w: new_run(w.published, w.owner, message="x" * 301)),
+    ("ck_runs_stopped_at_and_by_together", lambda w: new_run(w.published, w.owner, stopped_at=NOW)),
     ("ck_calls_cost_not_negative", lambda w: w.new_call(cost_paise=-1)),
     ("ck_calls_ended_after_started", lambda w: w.new_call(ended_at=EARLIER)),
     ("ck_calls_nonce_hash_length", lambda w: w.new_call(nonce_hash=b"plain")),
@@ -173,7 +202,7 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
         "ck_approvals_declined_has_reason",
         lambda w: w.approval(decision=Decision.DECLINED, final_payload=None, reason="  "),
     ),
-    ("uq_products_name", lambda w: product(name="Taken")),
+    ("uq_products_business_id_name", lambda w: product(name="Taken")),
     ("available_starts_at_zero", lambda w: product(available=5)),
     ('"approval_id" of relation "orders"', lambda w: w.new_order(approval_id=None)),
     ("uq_orders_approval_id", lambda w: w.new_order(approval_id=w.approved)),
@@ -262,11 +291,12 @@ def test_verified_value_keeps_its_evidence(db: Session, world: World) -> None:
 
 
 def test_reextraction_can_replace_values_but_not_cited_words(db: Session, world: World) -> None:
-    save(db, world.evidence())
+    value = save(db, world.new_value(field_key="another")).id
+    save(db, world.evidence(field_value_id=value))
     with pytest.raises(IntegrityError, match="fk_value_evidence_utterance_id"), db.begin_nested():
         db.execute(delete(Utterance).where(Utterance.id == world.utterance))
 
-    db.execute(delete(FieldValue).where(FieldValue.id == world.value))
+    db.execute(delete(FieldValue).where(FieldValue.id == value))
 
     assert db.scalar(select(ValueEvidence)) is None
 
@@ -308,6 +338,43 @@ def test_simultaneous_browser_calls_start_only_one(sync_engine: Engine) -> None:
 
     with ThreadPoolExecutor() as pool:
         assert sorted(pool.map(start_call, range(2))) == [False, True]
+
+
+@pytest.mark.parametrize("state", OPEN_STATES)
+def test_nobody_has_two_open_calls_from_runs(db: Session, world: World, state: CallState) -> None:
+    second = save(db, new_run(world.published, world.owner)).id
+    save(db, RunPerson(run_id=second, contact_id=world.contact))
+    save(db, world.run_call(state=CallState.QUEUED))
+
+    with pytest.raises(IntegrityError, match="uq_calls_one_open_per_person"):
+        save(db, world.run_call(run_id=second, state=state))
+
+
+def test_a_run_calls_only_the_people_it_was_launched_for(db: Session, world: World) -> None:
+    stranger = save(db, contact()).id
+
+    with pytest.raises(IntegrityError, match="fk_calls_run_id_contact_id"):
+        save(db, world.run_call(contact_id=stranger))
+
+
+def test_a_run_makes_each_attempt_once(db: Session, world: World) -> None:
+    save(db, world.run_call(state=CallState.CANCELLED))
+    save(db, world.run_call())
+    save(db, world.run_call(attempt=2))
+
+    with pytest.raises(IntegrityError, match="uq_calls_attempt"):
+        save(db, world.run_call(attempt=2))
+
+
+def test_a_launched_run_changes_only_by_being_stopped(db: Session, world: World) -> None:
+    run = update(Run).where(Run.id == world.run)
+    for change in ({"message": "Something else"}, {"source": CallSource.BROWSER}):
+        with pytest.raises(IntegrityError, match="launched_run_is_fixed"), db.begin_nested():
+            db.execute(run.values(change))
+    db.execute(run.values(stopped_at=NOW, stopped_by=world.owner))
+
+    with pytest.raises(IntegrityError, match="launched_run_is_fixed"):
+        db.execute(run.values(stopped_at=None, stopped_by=None))
 
 
 def test_job_moves_through_its_life(db: Session, world: World) -> None:

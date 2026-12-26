@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Schemas } from "../../api/client.ts";
+import { useSearchParam } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { Facts } from "../../components/Facts.tsx";
@@ -22,12 +23,13 @@ interface SetupProps {
 
 export function TestCallSetup({ error, onStart }: SetupProps) {
   const query = useQuery(playbooksQuery);
-  const [chosen, setChosen] = useState("");
+  // In the address, so that a link can choose it.
+  const [linked, setChosen] = useSearchParam("playbook");
   return (
     <Section title={test.choose} headingId={SETUP_ID}>
       <QueryView query={query}>
         {(playbooks) => {
-          const id = chosen || playbooks[0]?.id;
+          const id = (playbooks.find(({ id }) => id === linked) ?? playbooks[0])?.id;
           if (!id) return <EmptyState text={test.noPlaybooks} />;
           return (
             <>

@@ -1,4 +1,5 @@
 import type { Schemas } from "../api/client.ts";
+import { hourOfDay } from "../format.ts";
 
 const states: Record<Schemas["CallState"], string> = {
   queued: "Waiting to connect",
@@ -52,6 +53,8 @@ const ends = {
 const jobs: Record<string, string> = {
   fetch_recording: "The recording could not be fetched",
   transcribe: "The transcript could not be written",
+  find_opt_out:
+    "Nobody could check whether they asked not to be called again, so their phone is not dialled",
   extract: "The details could not be taken from the transcript",
   verify: "The details could not be checked",
 };
@@ -73,6 +76,8 @@ const jobErrors: Record<string, string> = {
   model_bad_answer: "the AI model's answer could not be used",
   sarvam_bad_reply: "the voice service sent an answer we cannot read",
   spend_cap: "the spending limit was reached",
+  daily_spend_cap: "today's spending limit for this service was reached",
+  business_spend_cap: "your business has reached its spending limit",
   sarvam_timeout: "the voice service did not answer in time",
   sarvam_unreachable: "the voice service could not be reached",
   sarvam_402: "the credits have run out",
@@ -82,7 +87,36 @@ const jobErrors: Record<string, string> = {
 
 export const calls = {
   title: "Calls",
-  intro: "Every call, and what came of it.",
+  optOut: {
+    asked: "The contact asked not to be called again.",
+    unsure: "The contact may have asked not to be called again. Listen to these words.",
+    effects: {
+      stopped: "Calls and messages to this number are stopped.",
+      test_call: "This was a test call, so no number was stopped.",
+      number_unknown: "The number was hidden, so it could not be stopped.",
+    } satisfies Record<Schemas["OptOutEffect"], string>,
+  },
+  headline: {
+    unfinished: "The call is still being worked on.",
+    states: {
+      queued: "Waiting to connect.",
+      cancelled: "The call was cancelled.",
+      dialing: "Dialling now.",
+      dial_unknown: "Nobody knows whether the phone rang.",
+      in_progress: "On the call now.",
+      processing: "The call is being processed.",
+      completed: "The call led to no request.",
+      ended_early: "The call ended early and led to no request.",
+      not_reached: "They could not be reached.",
+    } satisfies Record<Schemas["CallState"], string>,
+    decisions: {
+      needs_review: "Waiting for a decision.",
+      ready: "Waiting for a decision.",
+      approved: "Approved.",
+      declined: "Declined.",
+    } satisfies Record<Schemas["ProposalStatus"], string>,
+    andMore: (count: number) => ` and ${count} more`,
+  },
   allCalls: "All calls",
   search: "Search by contact",
   contact: "Contact",
@@ -98,6 +132,33 @@ export const calls = {
   sources,
   empty: "No calls yet.",
   emptyFiltered: "No calls match these filters.",
+  /** Filters that only a number on the dashboard sets. */
+  linked: {
+    step: "Got as far as",
+    steps: {
+      completed: "Completed",
+      request: "A request",
+      approved: "An approved request",
+      order: "An order",
+    } satisfies Record<Schemas["CallStep"], string>,
+    need: "Needs",
+    needs: {
+      value_check: "A check of an unclear answer",
+      reading: "Somebody to listen, it could not be read",
+    } satisfies Record<Schemas["CallNeed"], string>,
+    value: "Has an answer that is",
+    values: {
+      verified: "Confirmed",
+      needs_review: "To be checked",
+      not_stated: "Not said",
+      refused: "Refused",
+    } satisfies Record<Schemas["ValueStatus"], string>,
+    recording: "Recording",
+    recorded: "Saved",
+    weekday: "Weekday",
+    hour: "Hour",
+    between: hourOfDay,
+  },
   outcomeFilter: "Result",
   outcomes,
   dayFilter: "Day",

@@ -15,9 +15,10 @@ export function mayDecide(role: Role, { approver }: Pick<Checked, "approver">): 
   return role === "owner" || approver === "manager";
 }
 
-/** Whether it can be picked to be decided together with others. */
+/** Whether it can be picked. What still needs review is then left out, with the reason. */
 export function canSelect(role: Role, proposal: Pick<Checked, "approver" | "status">): boolean {
-  return proposal.status === "ready" && mayDecide(role, proposal);
+  const { status } = proposal;
+  return (status === "ready" || status === "needs_review") && mayDecide(role, proposal);
 }
 
 export function warningsOf({ warnings, preview }: Pick<Checked, "warnings" | "preview">): string[] {
@@ -31,6 +32,21 @@ export function reasonToLeaveOut(proposal: Checked, decision: Decision, role: Ro
   if (!mayDecide(role, proposal)) return approvals.ownerOnly;
   // A person has to look at these one by one. Declining changes nothing, so it needs no care.
   return decision === "approved" ? (warningsOf(proposal)[0] ?? null) : null;
+}
+
+/**
+ * What approving all of them would leave. The server previews each one alone, from the same stock,
+ * so their changes add up.
+ */
+export function totalsOf(proposals: readonly Pick<Checked, "preview">[]): Schemas["Effect"][] {
+  const totals = new Map<string, Schemas["Effect"]>();
+  for (const effect of proposals.flatMap(({ preview }) => preview?.effects ?? [])) {
+    const key = effect.item_id;
+    const total = totals.get(key);
+    const change = effect.after - effect.before;
+    totals.set(key, total ? { ...total, after: total.after + change } : effect);
+  }
+  return [...totals.values()];
 }
 
 export interface Outcome {

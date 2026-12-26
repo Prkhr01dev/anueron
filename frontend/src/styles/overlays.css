@@ -10,11 +10,11 @@
 }
 
 .dialog {
-  width: min(560px, 100% - 2rem);
+  width: min(520px, 100% - 24px);
   max-width: none;
   max-height: min(86dvh, 760px);
   margin: auto;
-  border-radius: 20px;
+  border-radius: var(--r-box);
   box-shadow: var(--shadow-raised);
   transition:
     opacity 0.2s var(--ease-out),
@@ -31,14 +31,14 @@
 }
 
 :is(.dialog, .drawer)::backdrop {
-  background: rgb(31 33 48 / 0.38);
+  background: var(--veil);
   transition: opacity 0.22s var(--ease-out);
 }
 
 @starting-style {
   .dialog[open] {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 
   .drawer[open] {
@@ -58,17 +58,17 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.3rem 1rem 0.8rem 1.5rem;
+  padding: 14px 12px 8px 20px;
   background: var(--paper);
 }
 
 .dialog-head h2 {
   min-width: 0;
-  padding-top: 0.2rem;
+  padding-top: 3px;
 }
 
 .dialog-body {
-  padding: 0.2rem 1.5rem 1.3rem;
+  padding: 2px 20px 16px;
 }
 
 /* The buttons that end a dialog stay in sight. */
@@ -79,8 +79,8 @@
   justify-self: stretch;
   justify-content: flex-end;
   max-width: none;
-  margin: 0.3rem -1.5rem -1.3rem;
-  padding: 0.9rem 1.5rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  margin: 0 -20px -16px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
   background: var(--paper);
   border-top: 1px solid var(--line);
 }
@@ -96,11 +96,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-box);
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow-raised);
-  font-size: 1rem;
+  font-size: 0.875rem;
   text-align: left;
   opacity: 0;
   transform: scale(0.95);
@@ -129,11 +129,9 @@
   align-items: center;
   gap: 0.7rem;
   width: 100%;
-  min-height: var(--touch);
-  padding: 0.4rem 0.7rem;
-  border: 0;
-  border-radius: 9px;
-  background: none;
+  min-height: var(--control);
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--r);
   font-weight: 500;
   text-align: left;
   text-decoration: none;
@@ -143,7 +141,7 @@
 .menu [role="menuitem"]:focus-visible {
   outline: 2px solid var(--indigo);
   outline-offset: -2px;
-  background: var(--tint);
+  background: var(--selected);
 }
 
 .menu [aria-disabled] {
@@ -167,69 +165,50 @@
   color: var(--rose);
 }
 
+/* At the foot of its list, and at the foot of the window while the list goes on below. */
 .bulk {
-  position: fixed;
-  bottom: 1.25rem;
-  /* The middle of the page, beside the navigation. */
-  left: calc(50% + 116px);
-  z-index: 20;
+  position: sticky;
+  bottom: var(--phone-bar);
+  z-index: 11;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
-  max-width: calc(100vw - 260px);
-  padding: 0.4rem 0.5rem 0.4rem 1.1rem;
-  border-radius: 99px;
+  gap: 6px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--r-box);
   background: var(--night);
   color: #fff;
-  box-shadow: 0 14px 40px rgb(31 33 48 / 0.32);
-  opacity: 0;
-  transform: translate(-50%, calc(100% + 2rem));
   transition:
-    transform 0.22s var(--ease-out),
-    opacity 0.16s ease;
+    opacity 0.2s ease,
+    transform 0.24s var(--ease-out);
 }
 
-.bulk.open {
-  opacity: 1;
-  transform: translate(-50%, 0);
+@starting-style {
+  .bulk {
+    opacity: 0;
+    transform: translateY(100%);
+  }
 }
 
 .bulk b {
-  margin-right: 0.5rem;
+  flex: 1;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.bulk button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-width: var(--touch);
-  min-height: var(--touch);
-  padding: 0.4rem 0.9rem;
-  border: 0;
-  border-radius: 99px;
+.bulk .button {
+  border-color: transparent;
   background: none;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
+  color: #fff;
 }
 
-.bulk button:focus-visible {
-  border-radius: 99px;
-  outline-color: #bfcbfb;
-}
-
-.bulk .main {
-  background: var(--paper);
+.bulk .button.dark {
+  background: #fff;
   color: var(--ink);
 }
 
-/* Last on wide screens, beside the count on phones. */
-.bulk .bulk-clear {
-  order: 1;
-  padding: 0;
+.bulk :focus-visible {
+  outline-color: #fff;
 }
 
 .toast {
@@ -239,32 +218,23 @@
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 10px;
   max-width: min(420px, 100vw - 2rem);
-  min-height: 52px;
-  padding: 0.55rem 1.1rem 0.55rem 1rem;
-  border-radius: 14px;
+  padding: 10px 14px;
+  border-radius: var(--r-box);
   background: var(--paper);
   box-shadow: var(--shadow-raised);
   overflow-wrap: anywhere;
   pointer-events: none;
   animation:
-    toast-in 0.3s var(--ease-out),
+    toast-in 0.4s ease,
     toast-out 0.3s 4.7s ease forwards;
-}
-
-body:has(.bulk.open) .toast {
-  bottom: 5.5rem;
-}
-
-.toast .icon {
-  color: var(--indigo);
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(60%);
+    transform: translateY(100%);
   }
 }
 
@@ -276,17 +246,15 @@ body:has(.bulk.open) .toast {
 
 @media (hover: hover) and (pointer: fine) {
   .menu [role="menuitem"]:not([aria-disabled]):hover {
-    background: var(--tint);
+    background: var(--selected);
   }
 
-  .bulk button:not(.main):hover {
-    background: rgb(255 255 255 / 0.12);
+  .bulk .button:not([aria-disabled]):hover {
+    background: var(--night-2);
   }
-}
 
-@media (max-width: 1080px) and (min-width: 761px) {
-  .bulk {
-    left: calc(50% + 100px);
+  .bulk .button.dark:not([aria-disabled]):hover {
+    background: #ececf4;
   }
 }
 
@@ -297,7 +265,7 @@ body:has(.bulk.open) .toast {
     height: fit-content;
     max-height: 90dvh;
     margin: auto 0 0;
-    border-radius: 22px 22px 0 0;
+    border-radius: 16px 16px 0 0;
     transition: transform 0.32s var(--ease-sheet);
   }
 
@@ -319,7 +287,7 @@ body:has(.bulk.open) .toast {
     max-width: none;
     margin: 0;
     padding: 0.5rem;
-    border-radius: 20px;
+    border-radius: 16px;
     opacity: 1;
     transform: translateY(105%);
     transition:
@@ -329,7 +297,7 @@ body:has(.bulk.open) .toast {
   }
 
   .menu::backdrop {
-    background: rgb(31 33 48 / 0.38);
+    background: var(--veil);
   }
 
   .menu [role="menuitem"] {
@@ -344,32 +312,8 @@ body:has(.bulk.open) .toast {
   }
 
   .bulk {
-    right: 0.6rem;
-    bottom: calc(var(--phone-bar) + 0.6rem);
-    left: 0.6rem;
-    flex-wrap: wrap;
-    max-width: none;
-    padding: 0.5rem;
-    border-radius: 20px;
-    transform: translateY(calc(100% + 6rem));
-  }
-
-  .bulk.open {
-    transform: none;
-  }
-
-  .bulk b {
-    flex: 1 1 calc(100% - 4rem);
-    margin: 0;
-    padding-left: 0.6rem;
-  }
-
-  .bulk .bulk-clear {
-    order: 0;
-  }
-
-  .bulk button:not(.bulk-clear) {
-    flex: 1;
+    margin-inline: calc(-1 * var(--pad));
+    border-radius: 0;
   }
 
   .toast {
@@ -379,8 +323,9 @@ body:has(.bulk.open) .toast {
     max-width: none;
   }
 
-  body:has(.bulk.open) .toast {
-    bottom: calc(var(--phone-bar) + 8rem);
+  /* Above the buttons that sit on the bar. */
+  body:has(.bulk, .decide) .toast {
+    bottom: calc(var(--phone-bar) + 5rem);
   }
 }
 
@@ -402,8 +347,13 @@ body:has(.bulk.open) .toast {
 
   @starting-style {
     :is(.dialog, .drawer)[open],
-    .menu:popover-open {
+    .menu:popover-open,
+    .bulk {
       opacity: 0;
+    }
+
+    .bulk {
+      transform: none;
     }
   }
 

@@ -1,0 +1,22 @@
+# Nothing enters the build unless it is named here, so a new secret file cannot slip in.
+*
+!backend/app
+!backend/migrations
+!backend/prompts
+!backend/alembic.ini
+!backend/pyproject.toml
+!backend/uv.lock
+!frontend/public
+!frontend/src
+!frontend/stubs
+!frontend/.npmrc
+!frontend/index.html
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!playbooks
+!deploy/Caddyfile
+**/.env*
+**/__pycache__
+**/.DS_Store

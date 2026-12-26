@@ -140,6 +140,56 @@ def test_an_unreadable_file_is_refused_with_a_reason(
     assert reason in response.json()["error"]["message"]
 
 
+def send_rows(
+    api: TestClient, owner: Headers, url: str, *rows: dict[str, str], dry_run: bool = False
+) -> Response:
+    sent = [{"row": number, "values": values} for number, values in enumerate(rows, start=2)]
+    response: Response = api.post(
+        f"{url}/import/rows", params={"dry_run": dry_run}, headers=owner, json={"rows": sent}
+    )
+    return response
+
+
+@pytest.mark.parametrize(
+    ("url", "good", "bad"),
+    [
+        (CONTACTS, CONTACT | CONSENT, {"phone": "12345"}),
+        (CONTACTS, CONTACT | CONSENT, {"consent_date": "", "name": "=1+1"}),
+        (PRODUCTS, SOAP, {"stock": "-1"}),
+    ],
+)
+def test_rows_follow_the_same_rules_as_a_file(
+    api: TestClient, owner: Headers, url: str, good: dict[str, str], bad: dict[str, str]
+) -> None:
+    rows = (good, good, good | bad)
+    from_file = upload(api, owner, url, sheet(*rows), dry_run=True).json()
+    trial = send_rows(api, owner, url, *rows, dry_run=True).json()
+    assert trial == from_file
+    assert (trial["valid_rows"], len(trial["errors"])) == (1, 2)
+    assert api.get(url, headers=owner).json()["items"] == []
+    assert send_rows(api, owner, url, *rows).json() == trial | {"dry_run": False}
+    assert len(api.get(url, headers=owner).json()["items"]) == 1
+
+
+def test_an_unknown_field_or_too_many_rows_are_refused(api: TestClient, owner: Headers) -> None:
+    [error] = send_rows(api, owner, CONTACTS, CONTACT | {"salary": "1"}).json()["errors"]
+    assert error["reason"] == "request: contains an unknown field"
+    assert send_rows(api, owner, CONTACTS).status_code == 422
+    assert send_rows(api, owner, CONTACTS, *[CONTACT] * 501).status_code == 422
+
+
+def test_hindi_words_are_understood_but_consent_still_needs_proof(
+    api: TestClient, owner: Headers
+) -> None:
+    hindi = {"kind": "दुकान", "phone": PHONE, "language": "हिंदी", "consent_calling": "हाँ"}
+    [error] = send_rows(api, owner, CONTACTS, hindi).json()["errors"]
+    assert "consent needs both" in error["reason"]
+    proof = {"consent_date": "2026-12-01", "consent_method": "फ़ॉर्म"}
+    assert send_rows(api, owner, CONTACTS, hindi | proof).json()["errors"] == []
+    [saved] = api.get(CONTACTS, headers=owner).json()["items"]
+    assert (saved["kind"], saved["language"], saved["consents"]) == ("shop", "hi-IN", ["ai_call"])
+
+
 def test_only_csv_is_accepted(api: TestClient, owner: Headers) -> None:
     assert api.post(f"{CONTACTS}/import", headers=owner, json={}).status_code == 415
 

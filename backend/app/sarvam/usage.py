@@ -7,7 +7,8 @@ from uuid import UUID
 
 from sqlalchemy import update
 
-from app.calls.repository import lock_spending, spent_paise
+from app.calls.spending import cap_in_the_way
+from app.core.config import SpendCaps
 from app.core.deps import SessionFactory
 from app.core.external import OutOfCredits
 from app.core.ids import new_id
@@ -21,10 +22,14 @@ class Price:
 
     input: float
     output: float
+    cached: float | None = None
+    """For input that repeats the start of an earlier request, such as our instructions."""
 
-    def paise(self, input_tokens: int, output_tokens: int) -> int:
+    def paise(self, input_tokens: int, output_tokens: int, *, cached: int = 0) -> int:
         """Rounded up, so many small requests are never counted as free."""
-        return ceil((input_tokens * self.input + output_tokens * self.output) / 10_000)
+        known = self.input if self.cached is None else self.cached
+        read = (input_tokens - cached) * self.input + cached * known
+        return ceil((read + output_tokens * self.output) / 10_000)
 
 
 @dataclass(frozen=True)
@@ -42,9 +47,9 @@ class Reservation:
 
 
 class Spending:
-    def __init__(self, sessions: SessionFactory, cap_paise: int) -> None:
+    def __init__(self, sessions: SessionFactory, caps: SpendCaps) -> None:
         self._sessions = sessions
-        self._cap_paise = cap_paise
+        self._caps = caps
 
     async def reserve(self, model: str, purpose: Purpose, worst_paise: int) -> Reservation:
         """Saved before the request. If we crash after it, the worst case stays counted."""
@@ -56,9 +61,8 @@ class Spending:
             cost_paise=worst_paise,
         )
         async with self._sessions() as session, session.begin():
-            await lock_spending(session)
-            if await spent_paise(session) + worst_paise > self._cap_paise:
-                raise OutOfCredits("spend_cap")
+            if cap := await cap_in_the_way(session, self._caps, worst_paise):
+                raise OutOfCredits(cap)
             session.add(event)
         return Reservation(event.id, monotonic())
 

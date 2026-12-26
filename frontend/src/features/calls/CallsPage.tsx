@@ -4,20 +4,30 @@ import { api, type Schemas } from "../../api/client.ts";
 import { usePages } from "../../api/usePages.ts";
 import { href } from "../../app/match.ts";
 import { Link, useSearchParam } from "../../app/router.tsx";
+import { BulkBar } from "../../components/BulkBar.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
+import { DownloadButton } from "../../components/DownloadButton.tsx";
+import { ErrorNotice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
+import { PickButton } from "../../components/PickButton.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
 import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
-import { formatDayTime } from "../../format.ts";
+import { useDownload } from "../../components/useDownload.ts";
+import { useLinkedDays } from "../../components/useLinkedDays.ts";
+import { useSelection } from "../../components/useSelection.ts";
+import { formatTime, todayInIndia } from "../../format.ts";
 import { dayFrom } from "../../json.ts";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
+import { dayName } from "../approvals/days.ts";
 import { playbooksQuery } from "../playbooks/queries.ts";
 import { lengthOf } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { callerOf, CALLS_KEY } from "./queries.ts";
+import { useLinkedCalls } from "./useLinkedCalls.ts";
 
 const { calls, playbooks } = strings;
+const LIST_ID = "calls";
 
 type Call = Schemas["CallSummary"];
 
@@ -26,7 +36,7 @@ const COLUMNS: Column<Call>[] = [
   {
     key: "time",
     header: calls.time,
-    cell: ({ started_at, created_at }) => formatDayTime(started_at ?? created_at),
+    cell: (call) => <span className="no-wrap">{formatTime(timeOf(call))}</span>,
     phone: "detail",
   },
   {
@@ -54,6 +64,14 @@ const COLUMNS: Column<Call>[] = [
   },
 ];
 
+function timeOf({ started_at, created_at }: Call): string {
+  return started_at ?? created_at;
+}
+
+function dayOf(call: Call): string {
+  return dayName(todayInIndia(new Date(timeOf(call))));
+}
+
 export function CallsPage() {
   // Not in the address: a search can hold a person's name.
   const [q, setSearch] = useState("");
@@ -62,6 +80,8 @@ export function CallsPage() {
   const [outcomeParam, setOutcome] = useSearchParam("outcome");
   const [dateParam, setDate] = useSearchParam("date");
   const [playbook, setPlaybook] = useSearchParam("playbook");
+  const linked = useLinkedDays();
+  const asked = useLinkedCalls();
   const { data: known = [] } = useQuery(playbooksQuery);
   const filters = {
     q: q || null,
@@ -69,6 +89,8 @@ export function CallsPage() {
     state: knownKey(calls.states, stateParam),
     outcome: knownKey(calls.outcomes, outcomeParam),
     date: dayFrom(dateParam),
+    ...linked.days,
+    ...asked.filters,
     playbook: playbook || null,
   };
   const isFiltered = Object.values(filters).some((value) => value !== null);
@@ -77,18 +99,14 @@ export function CallsPage() {
     load: (cursor, signal) =>
       api("get", "/api/v1/calls", { query: { ...cursor, ...filters }, signal }),
   });
+  const selection = useSelection(query.data);
+  const excel = useDownload("/api/v1/calls/export.xlsx");
   return (
     <Page
       title={calls.title}
-      intro={calls.intro}
-      aside={
-        <Link className="button dark" href="/calls/new">
-          {calls.startTest}
-        </Link>
-      }
-    >
-      <div className="list-controls">
+      views={
         <Segmented
+          look="views"
           label={calls.direction}
           options={[
             { value: "", label: calls.allCalls },
@@ -98,47 +116,70 @@ export function CallsPage() {
           value={filters.direction ?? ""}
           onChange={setDirection}
         />
-        <Toolbar
-          search={{ label: calls.search, value: q, onChange: setSearch }}
-          filters={[
-            {
-              key: "date",
-              type: "date",
-              label: calls.dayFilter,
-              value: filters.date ?? "",
-              onChange: setDate,
-            },
-            {
-              key: "playbook",
-              label: playbooks.filter,
-              value: playbook,
-              options: known.map(({ id, name }) => ({ value: id, label: name })),
-              onChange: setPlaybook,
-            },
-            {
-              key: "outcome",
-              label: calls.outcomeFilter,
-              value: filters.outcome ?? "",
-              options: optionsFrom(calls.outcomes),
-              onChange: setOutcome,
-            },
-            {
-              key: "state",
-              label: calls.stateFilter,
-              value: filters.state ?? "",
-              options: optionsFrom(calls.states),
-              onChange: setState,
-            },
-          ]}
+      }
+      aside={
+        <Link className="button dark" href="/calls/new">
+          {calls.startTest}
+        </Link>
+      }
+    >
+      <Toolbar
+        search={{ label: calls.search, value: q, onChange: setSearch }}
+        filters={[
+          ...linked.filters,
+          ...asked.pills,
+          {
+            key: "date",
+            type: "date",
+            label: calls.dayFilter,
+            value: filters.date ?? "",
+            onChange: setDate,
+          },
+          {
+            key: "playbook",
+            label: playbooks.filter,
+            value: playbook,
+            options: known.map(({ id, name }) => ({ value: id, label: name })),
+            onChange: setPlaybook,
+          },
+          {
+            key: "outcome",
+            label: calls.outcomeFilter,
+            value: filters.outcome ?? "",
+            options: optionsFrom(calls.outcomes),
+            onChange: setOutcome,
+          },
+          {
+            key: "state",
+            label: calls.stateFilter,
+            value: filters.state ?? "",
+            options: optionsFrom(calls.states),
+            onChange: setState,
+          },
+        ]}
+      >
+        <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filters)} />
+        <PickButton {...selection.picking} />
+      </Toolbar>
+      <ErrorNotice error={excel.error} />
+      <div id={LIST_ID} tabIndex={-1}>
+        <DataTable
+          label={calls.title}
+          columns={COLUMNS}
+          query={query}
+          groupOf={dayOf}
+          empty={isFiltered ? calls.emptyFiltered : calls.empty}
+          rowName={callerOf}
+          rowHref={({ id }) => href("/calls/:id", { id })}
+          selection={selection.table}
+          menu={(call) => [excel.actionFor([call])]}
         />
       </div>
-      <DataTable
-        label={calls.title}
-        columns={COLUMNS}
-        query={query}
-        empty={isFiltered ? calls.emptyFiltered : calls.empty}
-        rowName={callerOf}
-        rowHref={({ id }) => href("/calls/:id", { id })}
+      <BulkBar
+        count={selection.chosen.length}
+        listId={LIST_ID}
+        onClear={selection.clear}
+        actions={[{ ...excel.actionFor(selection.chosen), look: "main" }]}
       />
     </Page>
   );

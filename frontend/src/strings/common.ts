@@ -16,6 +16,28 @@ export const day = {
   choose: "Choose a day",
 };
 
+export const calendar = {
+  title: "Choose the days",
+  previous: "Previous month",
+  next: "Next month",
+  pickFirst: "Choose the first day.",
+  pickLast: (first: string) => `First day: ${first}. Now choose the last day.`,
+  chosen: (days: string, count: number) => `${days}, ${count === 1 ? "1 day" : `${count} days`}`,
+  limit: (count: number) => `At most ${count} days`,
+  show: "Show",
+  isFirst: "first day",
+  isLast: "last day",
+};
+
+export const charts = {
+  showTable: "Show as table",
+  keys: "Use the left and right arrow keys to go from bar to bar, and Enter to open its calls.",
+  day: (date: string, numbers: string) => `${date}: ${numbers}`,
+  dayColumn: "Day",
+  weekFrom: (day: string) => `Week from ${day}`,
+  tapAgain: "Tap again to open its calls.",
+};
+
 export const errors = {
   noAnswer: "The server did not answer. Check your connection and try again.",
   changeUnknown:
@@ -28,6 +50,8 @@ export const errors = {
 export const shell = {
   skip: "Skip to content",
   sections: "Sections",
+  groups: { work: "Work", records: "Records", setUp: "Set up" },
+  menu: "Wide menu",
   more: "More",
   waiting: "waiting",
   // The label PRD section 9 asks for wherever results appear.
@@ -54,29 +78,4 @@ export const json = {
 
 export const references = {
   product: "Product",
-};
-
-function rows(count: number): string {
-  return count === 1 ? "1 row" : `${count} rows`;
-}
-
-export const csv = {
-  steps: ["Choose a file", "Check rows", "Finish"],
-  drop: "Drop a CSV file here",
-  choose: "Choose a file",
-  replace: "Replace file",
-  notCsv: "That is not a CSV file. In Excel or Sheets, save it as CSV and choose it again.",
-  checking: "Checking the file",
-  check: "Check the file",
-  import: (count: number) => `Import ${rows(count)}`,
-  ready: "Ready",
-  needsFix: "Need a fix",
-  nothingSaved: "Nothing is saved yet.",
-  done: (count: number) => `${rows(count)} imported.`,
-  skipped: (count: number) => `${rows(count)} left out.`,
-  problems: "Rows that need a fix",
-  row: "Row",
-  problem: "What to fix",
-  fixNote: "Fix these in your file and choose it again, or import the rest without them.",
-  startAgain: "Import another file",
 };

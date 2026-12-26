@@ -6,7 +6,9 @@ import { Tag, type Tone } from "../../components/Tag.tsx";
 import { humanise } from "../../format.ts";
 import { isJsonObject, type Json } from "../../json.ts";
 import { strings } from "../../strings/index.ts";
-import { ClipButton, ClipPlayer, linkTo } from "./Clip.tsx";
+import { ClipButton } from "./ClipButton.tsx";
+import { linkTo } from "./links.ts";
+import { VoiceStrip } from "./VoiceStrip.tsx";
 
 const { evidence } = strings;
 
@@ -19,7 +21,7 @@ interface CapturedProps {
 
 const TONES: Record<Schemas["ValueStatus"], Tone> = {
   verified: "good",
-  needs_review: "danger",
+  needs_review: "attention",
   not_stated: "neutral",
   refused: "attention",
 };
@@ -66,7 +68,7 @@ export function Evidence({ callId, values }: CapturedProps) {
             <StatusTag status={captured.status} />
           </div>
           {captured.quotes.length > 0 && (
-            <ClipPlayer
+            <VoiceStrip
               valueId={captured.id}
               name={nameOf(captured)}
               callId={callId}
@@ -88,8 +90,14 @@ function Answer({ captured: { field_key, review_reason, value } }: { captured: V
   );
 }
 
-function StatusTag({ status }: { status: Value["status"] }) {
-  return <Tag tone={TONES[status]} text={evidence.statuses[status]} />;
+export function StatusTag({ status }: { status: Value["status"] }) {
+  return (
+    <Tag
+      tone={TONES[status]}
+      text={evidence.statuses[status]}
+      {...(status === "refused" && { icon: "refused" })}
+    />
+  );
 }
 
 function nameOf({ field_key, item_index }: Value): string {

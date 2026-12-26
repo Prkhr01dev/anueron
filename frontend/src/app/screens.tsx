@@ -6,6 +6,9 @@ import { CallsPage } from "../features/calls/CallsPage.tsx";
 import { TestCallPage } from "../features/calls/TestCallPage.tsx";
 import { ContactsPage } from "../features/contacts/ContactsPage.tsx";
 import { ImportContactsPage } from "../features/contacts/ImportContactsPage.tsx";
+import { DashboardPage } from "../features/dashboard/DashboardPage.tsx";
+import { TodayRedirect } from "../features/dashboard/TodayRedirect.tsx";
+import { HomePage } from "../features/home/HomePage.tsx";
 import { OrderPage } from "../features/orders/OrderPage.tsx";
 import { OrdersPage } from "../features/orders/OrdersPage.tsx";
 import { EditPlaybookPage } from "../features/playbooks/EditPlaybookPage.tsx";
@@ -13,9 +16,11 @@ import { PlaybookPage } from "../features/playbooks/PlaybookPage.tsx";
 import { PlaybooksPage } from "../features/playbooks/PlaybooksPage.tsx";
 import { ImportProductsPage } from "../features/products/ImportProductsPage.tsx";
 import { ProductsPage } from "../features/products/ProductsPage.tsx";
+import { NewRunPage } from "../features/runs/NewRunPage.tsx";
+import { RunPage } from "../features/runs/RunPage.tsx";
+import { RunsPage } from "../features/runs/RunsPage.tsx";
 import { AccountPage } from "../features/team/AccountPage.tsx";
 import { TeamPage } from "../features/team/TeamPage.tsx";
-import { TodayPage } from "../features/today/TodayPage.tsx";
 import { match, type Params } from "./match.ts";
 import { MorePage } from "./MorePage.tsx";
 import { EVERYONE, OWNER, STAFF } from "./roles.ts";
@@ -42,12 +47,17 @@ function screen<Pattern extends string>(
 
 /** The first match wins, so `/calls/new` comes before `/calls/:id`. */
 export const SCREENS: readonly Screen[] = [
-  screen("/today", STAFF, () => <TodayPage />),
+  screen("/home", STAFF, () => <HomePage />),
+  screen("/dashboard", STAFF, () => <DashboardPage />),
+  screen("/today", STAFF, () => <TodayRedirect />),
   screen("/approvals", STAFF, () => <ApprovalsPage />),
   screen("/approvals/:id", STAFF, ({ id }) => <ApprovalsPage id={id} />),
   screen("/calls", STAFF, () => <CallsPage />),
   screen("/calls/new", STAFF, () => <TestCallPage />),
   screen("/calls/:id", STAFF, ({ id }) => <CallPage key={id} id={id} />),
+  screen("/runs", STAFF, () => <RunsPage />),
+  screen("/runs/new", OWNER, () => <NewRunPage />),
+  screen("/runs/:id", STAFF, ({ id }) => <RunPage key={id} id={id} />),
   screen("/orders", STAFF, () => <OrdersPage />),
   screen("/orders/:id", STAFF, ({ id }) => <OrderPage key={id} id={id} />),
   screen("/products", STAFF, () => <ProductsPage />),

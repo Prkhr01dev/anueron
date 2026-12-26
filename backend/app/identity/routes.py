@@ -5,15 +5,18 @@ from uuid import UUID
 from fastapi import APIRouter, Cookie, Depends, Response, status
 
 from app.core.deps import SessionDep, SettingsDep
+from app.core.errors import Forbidden
 from app.core.limits import ClientIp, LimitsDep
-from app.identity import accounts, service
+from app.identity import accounts, businesses, service
 from app.identity.access import SESSION_COOKIE, Owner, SignedIn, Staff, public
 from app.identity.models import Invitation, User
 from app.identity.schemas import (
+    BusinessSignUp,
     Credentials,
     CurrentUser,
     InvitationDetail,
     IssuedInvitation,
+    NewBusiness,
     NewInvitation,
     PasswordChange,
     SignUp,
@@ -49,6 +52,32 @@ async def log_in(
 )
 async def sign_up(request: SignUp, response: Response, session: SessionDep) -> None:
     _set_cookie(response, await accounts.sign_up(session, request))
+
+
+@router.get("/sign-up/business", dependencies=[Depends(public)])
+async def business_sign_up(settings: SettingsDep) -> BusinessSignUp:
+    return BusinessSignUp(is_open=settings.sign_up_enabled)
+
+
+@router.post(
+    "/sign-up/business",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(public), Depends(limit_sign_ups)],
+)
+async def sign_up_business(
+    request: NewBusiness,
+    response: Response,
+    session: SessionDep,
+    settings: SettingsDep,
+    ip: ClientIp,
+    limits: LimitsDep,
+) -> CurrentUser:
+    if not settings.sign_up_enabled:
+        raise Forbidden("Sign-up is closed. Ask for an invitation.")
+    limits.new_business_by_ip.hit(ip)
+    token, user = await businesses.sign_up(session, request)
+    _set_cookie(response, token)
+    return user
 
 
 @router.get("/session")

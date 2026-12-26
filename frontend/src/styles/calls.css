@@ -28,14 +28,14 @@
 
 .speech {
   display: grid;
-  padding: 0.65rem 0.95rem;
-  border-radius: 16px 16px 4px;
-  background: var(--tint);
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--r-box) var(--r-box) 4px;
+  background: var(--selected);
   overflow-wrap: anywhere;
 }
 
 .speech.agent {
-  border-radius: 16px 16px 16px 4px;
+  border-radius: var(--r-box) var(--r-box) var(--r-box) 4px;
   background: var(--wash);
 }
 
@@ -49,7 +49,7 @@
   justify-content: space-between;
   gap: 1rem;
   color: var(--soft);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 .speech-time {
@@ -66,12 +66,8 @@
 .speech-button {
   display: block;
   width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 16px;
-  background: none;
+  border-radius: var(--r-box);
   text-align: start;
-  cursor: pointer;
 }
 
 .captions {
@@ -92,13 +88,14 @@
 .call-mark {
   width: 180px;
   fill: none;
-  stroke: #c6caf0;
+  stroke: var(--edge);
   stroke-width: 6;
   stroke-linecap: round;
 }
 
+/* Somebody can speak now. */
 .call-mark.on {
-  stroke: var(--indigo);
+  stroke: var(--voice);
 }
 
 .call-phase {
@@ -115,11 +112,7 @@
   justify-items: center;
   gap: 0.5rem;
   min-width: 5rem;
-  padding: 0;
-  border: 0;
-  background: none;
   font-weight: 600;
-  cursor: pointer;
 }
 
 .call-buttons .icon {
@@ -127,7 +120,7 @@
   height: 54px;
   padding: 15px;
   border: 1px solid var(--edge);
-  border-radius: 50%;
+  border-radius: var(--r-box);
   background: var(--paper);
   transition: transform 0.16s var(--ease-out);
 }

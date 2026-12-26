@@ -19,7 +19,8 @@ export function Account() {
   });
   const name = (
     <>
-      <strong>{user.email}</strong>
+      <strong>{user.business_name}</strong>
+      <span className="muted small">{user.email}</span>
       <span className="muted small">{strings.session.roles[user.role]}</span>
     </>
   );

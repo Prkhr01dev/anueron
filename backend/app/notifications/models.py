@@ -1,7 +1,7 @@
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,6 +17,9 @@ class NotificationStatus(StrEnum):
     DELIVERED = "delivered"
     FAILED = "failed"
     UNKNOWN = "unknown"  # nobody knows if it went out; a person checks, nothing resends
+
+
+PROBLEMS = (NotificationStatus.FAILED, NotificationStatus.UNKNOWN)
 
 
 class Notification(Entity, Base):
@@ -39,6 +42,11 @@ class Notification(Entity, Base):
             "status NOT IN ('queued', 'preview', 'sending', 'unknown') "
             "OR provider_message_id IS NULL",
             name="unsent_has_no_provider_id",
+        ),
+        Index(
+            "ix_notifications_problems",
+            "approval_id",
+            postgresql_where=text("status IN ('failed', 'unknown')"),
         ),
     )
 

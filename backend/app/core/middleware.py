@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from http import HTTPStatus
 from uuid import uuid4
 
@@ -12,7 +13,9 @@ from app.core.logging import log_event, log_failure, request_id
 MAX_BODY_BYTES = 1_000_000
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 SECURITY_HEADERS = {
-    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+    "Content-Security-Policy": (
+        "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
     "Referrer-Policy": "same-origin",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
@@ -22,9 +25,13 @@ SECURITY_HEADERS = {
 class RequestGuard:
     """Applies to every request and WebSocket, including ones that fail before reaching a route."""
 
-    def __init__(self, app: ASGIApp, origin: str) -> None:
+    def __init__(
+        self, app: ASGIApp, origin: str, body_limits: Mapping[str, int] | None = None
+    ) -> None:
+        """`body_limits` is in bytes, for the few paths that take more than the usual body."""
         self.app = app
         self.origin = origin
+        self.body_limits = body_limits or {}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -61,7 +68,8 @@ class RequestGuard:
             if self._is_forged(scope):
                 await _another_site()(scope, receive, guarded_send)
             else:
-                await self.app(scope, _capped(receive), guarded_send)
+                limit = self.body_limits.get(scope["path"], MAX_BODY_BYTES)
+                await self.app(scope, _capped(receive, limit), guarded_send)
         except Exception as error:  # noqa: BLE001 - last resort: log it safely, answer 500
             log_failure("http.failed", error)
             if status:
@@ -89,7 +97,7 @@ def _another_site() -> Response:
     return error_response(Forbidden.status, Forbidden.code, message)
 
 
-def _capped(receive: Receive) -> Receive:
+def _capped(receive: Receive, limit: int) -> Receive:
     """FastAPI's `max_body_size` also counts chunks, but answers in plain text, not our shape."""
     received = 0
 
@@ -97,7 +105,7 @@ def _capped(receive: Receive) -> Receive:
         nonlocal received
         message = await receive()
         received += len(message.get("body", b""))
-        if received > MAX_BODY_BYTES:
+        if received > limit:
             raise HTTPException(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         return message
 

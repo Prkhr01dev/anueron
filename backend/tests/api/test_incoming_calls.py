@@ -42,6 +42,7 @@ from app.sarvam.speech import SpeechToText
 from app.webhooks.models import WebhookEvent
 from app.webhooks.signature import signature
 from tests.api.conftest import VOICE_TOKEN, Audit, Headers
+from tests.conftest import BUSINESS_ID
 from tests.db.world import contact, new_call, save, user
 from tests.fake_sarvam import ACCOUNT, INTERACTION, FakeSarvam, stereo, word
 
@@ -149,7 +150,11 @@ def test_the_agent_opens_a_phone_call_as_it_opens_a_browser_call(
     response = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER})
     spec = spoken(playbook)
     assert response.status_code == 200
-    assert response.json() == {"opening": spoken_opening(spec), **agent_variables(spec)}
+    assert response.json() == {
+        "opening": spoken_opening(spec),
+        "business": str(BUSINESS_ID),
+        **agent_variables(spec),
+    }
     # Reading the instructions writes nothing (SECURITY A6).
     assert count(db, Call) == count(db, Contact) == 0
 

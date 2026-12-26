@@ -1,30 +1,44 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { Link, navigate } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Form } from "../../components/Form.tsx";
+import { QueryView } from "../../components/QueryView.tsx";
 import { strings } from "../../strings/index.ts";
+import { BusinessSignUpPage } from "./BusinessSignUpPage.tsx";
 import { EntryPage } from "./EntryPage.tsx";
 import { takeInvitation } from "./invitation.ts";
-import { PasswordField } from "./PasswordField.tsx";
-import { useReloadSession } from "./session.ts";
+import { NewPasswordField } from "./NewPasswordField.tsx";
+import { businessSignUpQuery, useReloadSession } from "./session.ts";
 
 export function SignUpPage({ invitation }: { invitation: string | null }) {
   const token = useInvitation(invitation);
-  if (!token) {
-    return (
-      <EntryPage title={strings.session.signUp} intro={strings.session.noInvitation}>
-        <Link className="text-link" href="/">
-          {strings.session.toSignIn}
-        </Link>
-      </EntryPage>
-    );
-  }
+  if (!token) return <WithoutInvitation />;
   return (
     <EntryPage title={strings.session.signUp} intro={strings.session.signUpIntro}>
       <PasswordForm token={token} />
     </EntryPage>
+  );
+}
+
+function WithoutInvitation() {
+  const signUp = useQuery(businessSignUpQuery);
+  return (
+    <QueryView query={signUp}>
+      {({ is_open }) =>
+        is_open ? (
+          <BusinessSignUpPage />
+        ) : (
+          <EntryPage title={strings.session.signUp} intro={strings.session.noInvitation}>
+            <Link className="text-link" href="/">
+              {strings.session.toSignIn}
+            </Link>
+          </EntryPage>
+        )
+      }
+    </QueryView>
   );
 }
 
@@ -40,12 +54,8 @@ function PasswordForm({ token }: { token: string }) {
   });
   return (
     <Form error={signUp.error} onSubmit={() => signUp.submit()}>
-      <PasswordField
+      <NewPasswordField
         label={strings.session.newPassword}
-        hint={strings.session.passwordRules}
-        autoComplete="new-password"
-        minLength={12}
-        maxLength={128}
         value={password}
         onChange={setPassword}
       />

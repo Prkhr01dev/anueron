@@ -5,15 +5,17 @@ import { Icon } from "./Icon.tsx";
 interface FileDropProps {
   /** Which columns the file needs, in words. */
   hint: string;
+  /** Smaller, for a card inside another page. */
+  compact?: boolean;
   onFile: (file: File) => void;
 }
 
-/** Drop a CSV file, or press the button and choose one. */
-export function FileDrop({ hint, onFile }: FileDropProps) {
+/** Drop a file, or press the button and choose one. */
+export function FileDrop({ hint, compact = false, onFile }: FileDropProps) {
   const [isOver, setIsOver] = useState(false);
   return (
     <div
-      className={isOver ? "drop over" : "drop"}
+      className={`drop ${compact ? "compact" : ""} ${isOver ? "over" : ""}`}
       onDragOver={(event) => {
         event.preventDefault();
         setIsOver(true);
@@ -27,9 +29,9 @@ export function FileDrop({ hint, onFile }: FileDropProps) {
       }}
     >
       <Icon name="upload" />
-      <h2>{strings.csv.drop}</h2>
+      <p className="drop-title">{strings.files.drop}</p>
       <p className="muted small">{hint}</p>
-      <FileButton label={strings.csv.choose} look="dark" onFile={onFile} />
+      <FileButton label={strings.files.choose} look="dark" onFile={onFile} />
     </div>
   );
 }
@@ -47,7 +49,7 @@ export function FileButton({ label, look, onFile }: FileButtonProps) {
       <input
         type="file"
         className="visually-hidden"
-        accept=".csv,text/csv"
+        accept=".xlsx,.csv,.pdf"
         onChange={({ currentTarget }) => {
           const file = currentTarget.files?.[0];
           // So that choosing the same file again, once it is fixed, still counts as a change.

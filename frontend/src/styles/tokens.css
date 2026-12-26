@@ -20,44 +20,83 @@
 :root {
   --ink: #131313;
   --soft: #4a4d63;
-  --line: #e1e4f3;
-  /* Round buttons and other edges that only decorate. */
-  --edge: #c5c9de;
+  --faint: #63667d;
+  --line: #e4e5ee;
+  --edge: #cdcfdd;
   /* The edge of a field is what shows where to type, so it is darker. */
   --control-line: #8a8ea8;
   --paper: #fff;
-  --page: #fbfbff;
-  --wash: #f5f6fd;
-  --selected: #f1f2ff;
+  --frame: #f5f5f8;
+  --wash: #f7f7fb;
+  --selected: #eeeffc;
   --indigo: #2b2bb8;
-  --tint: #e6e9ff;
-  --pale: var(--wash);
-  --plum: #5b3fb0;
-  --plum-tint: #ede7ff;
-  --rose: #9a2350;
-  --rose-tint: #fce4ec;
-  --green: #1e6b43;
-  --green-tint: #e3f1d8;
-  --neutral-tint: #eceef7;
+  /* The voice strip, and the few small things that use the same ink. */
   --night: #1f2130;
+  --night-2: #2f3248;
+  --night-soft: #b9bdd8;
+  /* Only for what somebody said. */
+  --voice: #a78bfa;
+  /* Only for finished states. */
+  --green: #1e6b43;
+  /* Needs a person. */
+  --plum: #5b3fb0;
+  --plum-tint: #f3effd;
+  --plum-ink: #42297f;
+  --rose: #9a2350;
+  --rose-tint: #fdf0f5;
+  --rose-ink: #7f1b41;
+
+  /* What became of a call, in charts. Checked for colour blindness against white. */
+  --data-completed: #3d3fbd;
+  --data-early: #4f9fe0;
+  --data-missed: #c86b98;
+  --data-rest: #e8e9f2;
 
   --serif: Newsreader, Deva, Georgia, serif;
   --sans: Figtree, Deva, system-ui, sans-serif;
 
-  --radius: 16px;
-  --touch: 44px;
+  /* 8 for what is pressed or typed in, 12 for what holds other things. */
+  --r: 8px;
+  --r-box: 12px;
+  /* The height of buttons and fields. */
+  --control: 34px;
+  --small-control: 28px;
+  --pad: 28px;
+  --bar: 52px;
   /* What the bar at the bottom of a phone covers. */
   --phone-bar: 0px;
-  --shadow:
-    0 0 0 1px rgb(43 43 184 / 0.08), 0 1px 2px rgb(43 43 184 / 0.05),
-    0 10px 34px rgb(43 43 184 / 0.08);
-  --shadow-raised: 0 0 0 1px rgb(43 43 184 / 0.1), 0 14px 44px rgb(31 33 48 / 0.2);
+  /* Only for things above the page. */
+  --shadow-raised:
+    0 0 0 1px rgb(19 19 30 / 0.08), 0 2px 6px rgb(19 19 30 / 0.05), 0 16px 48px rgb(19 19 30 / 0.16);
+  --veil: rgb(19 19 30 / 0.32);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Names that home.css, dashboard.css and charts.css still use. */
+  --page: var(--paper);
+  --tint: var(--selected);
+  --pale: var(--wash);
+  --neutral-tint: var(--data-rest);
+  --green-tint: #e3f1d8;
+  --radius: var(--r-box);
+  --touch: var(--control);
+  --shadow: 0 0 0 1px var(--line);
+  --chart-completed: var(--data-completed);
+  --chart-ended-early: var(--data-early);
+  --chart-not-reached: var(--data-missed);
+  --chart-processing: var(--control-line);
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  :root {
+    --control: 44px;
+    --small-control: 44px;
+  }
 }
 
 @media (max-width: 760px) {
   :root {
-    --phone-bar: calc(62px + env(safe-area-inset-bottom, 0px));
+    --pad: 16px;
+    --phone-bar: calc(58px + env(safe-area-inset-bottom, 0px));
   }
 }

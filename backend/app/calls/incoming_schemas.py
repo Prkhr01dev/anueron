@@ -22,6 +22,8 @@ class Briefing(Schema):
     questions: str
     hand_over_when: str
     languages: str
+    # Not for the model: the product lookup tool sends it back, to say whose products it means.
+    business: str
 
 
 class LineAssignment(Schema):

@@ -16,7 +16,6 @@ const roleText: Record<StaffRole, string> = {
 
 export const team = {
   title: "Team",
-  intro: "Who can sign in, and what they can do.",
   users: "People",
   you: "You",
   deactivated: "Deactivated",

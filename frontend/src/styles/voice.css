@@ -1,0 +1,134 @@
+/* The one dark surface of the product. It always means that a person said this. */
+.strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 16px;
+  padding: 16px 18px 14px 16px;
+  border-radius: var(--r-box);
+  background: var(--night);
+  color: #fff;
+}
+
+.strip .play {
+  background: #fff;
+  color: var(--night);
+}
+
+.strip :focus-visible {
+  outline-color: #fff;
+}
+
+.strip-main {
+  min-width: 0;
+}
+
+.strip blockquote p {
+  font-size: 1.375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.strip blockquote > span {
+  color: var(--night-soft);
+  font-size: 0.75rem;
+}
+
+.strip .earlier p {
+  color: var(--night-soft);
+  font-size: 1rem;
+}
+
+/* Under a value, where it stands in the words. */
+mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--voice);
+  text-decoration-thickness: 2.5px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 6px;
+}
+
+.strip-wave {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.wave {
+  display: block;
+  flex: none;
+}
+
+.wave rect {
+  fill: #6b6f96;
+}
+
+.wave .heard {
+  fill: var(--voice);
+}
+
+.strip-time {
+  margin-left: auto;
+  color: var(--night-soft);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.strip-time b {
+  color: #fff;
+  font-weight: 600;
+}
+
+.call-line {
+  display: block;
+  height: 22px;
+  margin-top: 4px;
+}
+
+.call-line .agent {
+  fill: #565a7c;
+}
+
+.call-line .contact {
+  fill: #8f83c9;
+}
+
+.call-line .clip {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.25;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.strip-time:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 760px) {
+  .strip {
+    gap: 0 12px;
+    padding: 14px;
+  }
+
+  .strip blockquote p {
+    font-size: 1.1875rem;
+  }
+}
+
+/* The agent's first words, in the same dark voice. */
+.opening-words {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: var(--r-box);
+  background: var(--night);
+  color: #fff;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}

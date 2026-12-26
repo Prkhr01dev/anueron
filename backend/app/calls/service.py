@@ -10,6 +10,7 @@ from app.core.errors import found
 from app.core.paging import AnyRow, Slice
 from app.evidence.repository import captured_values
 from app.jobs.queue import failed_job
+from app.opt_outs.service import opt_out_of
 
 
 async def list_calls(session: AsyncSession, query: CallFilter) -> Slice[AnyRow]:
@@ -42,6 +43,7 @@ async def get_call(session: AsyncSession, call_id: UUID) -> CallDetail:
             for item in await repository.proposals(session, call_id)
         ],
         failed_job=FailedJob(kind=job.kind, error=job.error) if job and job.error else None,
+        opt_out=await opt_out_of(session, call),
     )
 
 

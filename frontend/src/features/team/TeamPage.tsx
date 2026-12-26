@@ -1,19 +1,27 @@
+import { useState } from "react";
+import { Button } from "../../components/Button.tsx";
 import { Page } from "../../components/Page.tsx";
 import { strings } from "../../strings/index.ts";
 import { Invitations } from "./Invitations.tsx";
-import { InviteForm } from "./InviteForm.tsx";
+import { InviteDialog } from "./InviteDialog.tsx";
 import { Users } from "./Users.tsx";
 
 export function TeamPage() {
+  const [isInviting, setIsInviting] = useState(false);
   return (
-    <Page title={strings.team.title} intro={strings.team.intro}>
-      <div className="two-columns">
-        <div className="column">
-          <Users />
-          <Invitations />
-        </div>
-        <InviteForm />
+    <Page
+      title={strings.team.title}
+      aside={
+        <Button look="dark" aria-haspopup="dialog" onClick={() => setIsInviting(true)}>
+          {strings.team.invite}
+        </Button>
+      }
+    >
+      <div className="column narrow">
+        <Users />
+        <Invitations />
       </div>
+      {isInviting && <InviteDialog onClose={() => setIsInviting(false)} />}
     </Page>
   );
 }

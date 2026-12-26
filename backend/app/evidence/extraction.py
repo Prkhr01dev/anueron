@@ -43,12 +43,14 @@ class _Outcome(StrEnum):
     REFUSED = "refused"
 
 
-class _Cited(Schema):
+class Cited(Schema):
+    """A line of the transcript that the model points at."""
+
     id: Annotated[str, StringConstraints(pattern=r"^u\d{1,6}$")]
     quote: _Text
 
 
-_Evidence = Annotated[list[_Cited], Field(max_length=20)]
+_Evidence = Annotated[list[Cited], Field(max_length=20)]
 
 
 class _Line(Schema):
@@ -58,17 +60,22 @@ class _Line(Schema):
     unit: _Name | None
 
 
-class _Answer(Schema):
-    status: _Outcome
+# The order counts. A model writes from the top, so it must find the words before it judges them:
+# with `status` first it called clear orders refused (measured on 26 Dec 2026).
+class _Single(Schema):
     evidence: _Evidence
-
-
-class _Single(_Answer):
     value: object | None
+    status: _Outcome
 
 
-class _Lines(_Answer):
+class _Lines(Schema):
     items: Annotated[list[_Line], Field(max_length=MAX_LINES)]
+    # Used only without items. Before them, the model did not copy the same words twice.
+    evidence: _Evidence
+    status: _Outcome
+
+
+_Answer = _Single | _Lines
 
 
 @dataclass(frozen=True)
@@ -105,7 +112,7 @@ def answer_shape(spec: PlaybookSpec) -> type[BaseModel]:
     return create_model("Answers", __base__=Schema, **entries)
 
 
-def _answer_type(asked: PlaybookField) -> type[_Answer]:
+def _answer_type(asked: PlaybookField) -> type[_Single] | type[_Lines]:
     value: Any
     match asked:
         case LineItemsField():
@@ -144,7 +151,7 @@ def nothing_stated(spec: PlaybookSpec) -> list[Draft]:
 
 
 def read_answers(spec: PlaybookSpec, answers: BaseModel, lines: Sequence[Utterance]) -> list[Draft]:
-    ids = {_label(line): line.id for line in lines}
+    ids = line_ids(lines)
     return [
         draft
         for index, asked in enumerate(spec.fields)
@@ -163,6 +170,11 @@ async def match_items(
     ]
 
 
+def line_ids(lines: Sequence[Utterance]) -> dict[str, UUID]:
+    """Each line under the short name that `call_data` gave it."""
+    return {_label(line): line.id for line in lines}
+
+
 def _label(line: Utterance) -> str:
     return f"u{line.seq}"
 
@@ -171,7 +183,7 @@ def _drafts(asked: PlaybookField, answer: _Answer, ids: Mapping[str, UUID]) -> l
     if answer.status is _Outcome.NOT_STATED:
         return [Draft(asked.key, ValueStatus.NOT_STATED)]
     if answer.status is _Outcome.REFUSED:
-        quotes, _ = _quotes(answer.evidence, ids)
+        quotes, _ = quotes_in(answer.evidence, ids)
         return [Draft(asked.key, ValueStatus.REFUSED, quotes=quotes)]
     if isinstance(answer, _Lines):
         said = answer.items or [
@@ -200,13 +212,13 @@ def _drafts(asked: PlaybookField, answer: _Answer, ids: Mapping[str, UUID]) -> l
 def _draft(
     key: str,
     value: object | None,
-    evidence: Sequence[_Cited],
+    evidence: Sequence[Cited],
     ids: Mapping[str, UUID],
     *,
     clear: bool,
     index: int = 0,
 ) -> Draft:
-    quotes, all_real = _quotes(evidence, ids)
+    quotes, all_real = quotes_in(evidence, ids)
     problem = None
     if not clear:
         problem = ReviewReason.UNCLEAR
@@ -215,7 +227,7 @@ def _draft(
     return Draft(key, ValueStatus.NEEDS_REVIEW, index, value, problem, quotes)
 
 
-def _quotes(evidence: Sequence[_Cited], ids: Mapping[str, UUID]) -> tuple[dict[UUID, str], bool]:
+def quotes_in(evidence: Sequence[Cited], ids: Mapping[str, UUID]) -> tuple[dict[UUID, str], bool]:
     """Two quotes from one line are kept as two lines of text."""
     quotes: dict[UUID, str] = {}
     for cited in evidence:

@@ -14,7 +14,8 @@ const statuses: Record<Status, string> = {
 
 /** What the status alone does not say. */
 const explanations: Partial<Record<Status, string>> = {
-  preview: "WhatsApp is not connected, so nobody received this. It is what would have been sent.",
+  preview:
+    "WhatsApp is not connected for your business, so nobody received this. It is what would have been sent.",
   sent: "WhatsApp accepted it. Delivery is not confirmed yet.",
   unknown:
     "This may or may not have been sent. It will not be sent again. Someone should check with this person.",
@@ -24,6 +25,7 @@ const explanations: Partial<Record<Status, string>> = {
 const reasons: Record<string, string> = {
   suppressed: "Contact with this person was stopped.",
   no_consent: "This person has not agreed to WhatsApp messages.",
+  not_allowed: "Messages are not switched on for your business.",
   messages_off: "WhatsApp was disconnected before this could be sent.",
   worker_stopped: "Sending was interrupted.",
   whatsapp_timeout: "WhatsApp did not answer in time.",

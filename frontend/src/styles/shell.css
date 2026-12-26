@@ -1,10 +1,17 @@
 .shell {
+  --side: 212px;
+
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: var(--side) minmax(0, 1fr);
   min-height: 100dvh;
 }
 
-.workspace {
+.shell.slim {
+  --side: 53px;
+}
+
+.workspace,
+main {
   min-width: 0;
 }
 
@@ -15,83 +22,87 @@
   flex-direction: column;
   height: 100dvh;
   overflow-y: auto;
-  padding: 1.25rem 0.75rem 0.9rem;
-  background: var(--paper);
+  overscroll-behavior: contain;
+  padding: 0 10px 8px;
+  background: var(--frame);
   border-right: 1px solid var(--line);
 }
 
-.sidebar nav {
-  display: grid;
+.sidebar-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--bar);
+  padding-left: 8px;
+}
+
+.sidebar-top .button {
+  width: 28px;
+  min-height: 28px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  min-height: var(--touch);
-  font: 400 1.5rem/1 var(--serif);
+  gap: 8px;
+  min-height: 36px;
+  font: 400 1.25rem/1 var(--serif);
+  letter-spacing: -0.015em;
   text-decoration: none;
 }
 
-.sidebar .brand {
-  margin-bottom: 0.75rem;
-  padding-inline: 0.7rem;
-}
-
 .brand svg {
-  width: 28px;
+  width: 22px;
   fill: none;
-  stroke: var(--indigo);
+  stroke: var(--ink);
   stroke-width: 2.6;
   stroke-linecap: round;
+}
+
+.navigation-group h2 {
+  padding: 12px 9px 4px;
+  color: var(--faint);
+  font: 500 0.75rem/1.4 var(--sans);
+  letter-spacing: 0;
 }
 
 .nav-link {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: var(--touch);
-  padding: 0.4rem 0.75rem;
-  border-radius: 12px;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: var(--r);
   color: var(--soft);
   font-weight: 500;
   text-decoration: none;
 }
 
 .nav-link[aria-current] {
-  background: var(--tint);
+  background: #e6e7f0;
   color: var(--ink);
   font-weight: 600;
 }
 
 /* How many things wait behind a link. */
 .count {
-  min-width: 1.6rem;
   margin-left: auto;
-  padding: 0.05rem 0.45rem;
-  border-radius: 99px;
-  background: var(--plum-tint);
-  color: var(--plum);
+  color: var(--ink);
   font-size: 0.8125rem;
   font-weight: 600;
-  text-align: center;
-}
-
-.nav-link[aria-current] .count {
-  background: var(--paper);
 }
 
 .account {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.25rem;
+  gap: 4px;
 }
 
 .sidebar .account {
   margin-top: auto;
-  padding-top: 0.8rem;
-  border-top: 1px solid var(--line);
+  padding-top: 10px;
 }
 
 .account .notice {
@@ -100,56 +111,114 @@
 
 .account-name {
   display: grid;
-  padding: 0.5rem 0.75rem;
-  border-radius: 12px;
-  line-height: 1.3;
+  padding: 4px 9px;
+  border-radius: var(--r);
+  line-height: 1.35;
   text-decoration: none;
 }
 
-.account-name strong {
+.account-name > * {
   overflow: hidden;
-  font-weight: 600;
   text-overflow: ellipsis;
 }
 
-.simulated {
-  padding: 0.5rem 2rem;
-  background: var(--plum-tint);
-  color: #4b3396;
-  font-size: 0.875rem;
-  font-weight: 500;
+.sidebar .account-name > * {
+  white-space: nowrap;
 }
 
-main {
-  position: relative;
+/* Only icons. Their names stay for screen readers, and show under the pointer. */
+@media (min-width: 761px) {
+  .slim .sidebar-top {
+    flex-direction: column;
+    justify-content: flex-start;
+    height: auto;
+    padding: 9px 0 0;
+    gap: 4px;
+  }
+
+  .slim :is(.brand-name, .nav-label, .navigation-group h2) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .slim .navigation-group ul {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .slim .nav-link {
+    position: relative;
+    padding: 0 7px;
+  }
+
+  .slim .count {
+    position: absolute;
+    top: -2px;
+    right: -5px;
+    font-size: 0.6875rem;
+  }
+
+  .slim .account {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .slim .account-name {
+    display: none;
+  }
+}
+
+/* The name of the screen, then its views, then its actions and filters. */
+.screen-bar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: var(--bar);
+  padding: 0 var(--pad);
+  /* Filters that need a second row must not push the title against the edge. */
+  row-gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.screen-bar h1 {
+  padding-block: 8px;
+  font: 600 0.9375rem/1.4 var(--sans);
+  letter-spacing: 0;
+}
+
+.screen-bar .page-aside {
+  padding-block: 4px;
+}
+
+.bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
   min-width: 0;
+  margin-left: auto;
 }
 
-/* The soft light behind the heading. */
-main::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 210px;
-  background: radial-gradient(
-    60% 100% at 25% 0,
-    rgb(167 139 250 / 0.2),
-    rgb(167 139 250 / 0.07) 55%,
-    transparent
-  );
-  pointer-events: none;
-}
-
-main > * {
-  position: relative;
+.simulated {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 main > .page {
-  max-width: calc(1160px + 4rem);
-  padding: 2rem 2rem 7rem;
+  max-width: 1280px;
+  padding: 20px var(--pad) 56px;
 }
 
-.phone-header,
 .bottom-bar {
   display: none;
 }
@@ -159,42 +228,14 @@ main > .page {
   top: -5rem;
   left: 1rem;
   z-index: 50;
-  padding: 0.7rem 1rem;
-  border-radius: 8px;
-  background: var(--paper);
+  padding: 0.6rem 1rem;
+  border-radius: var(--r);
+  background: var(--night);
+  color: #fff;
 }
 
 .skip:focus {
-  top: 1rem;
-}
-
-/* Signed out. */
-.entry {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1.4rem;
-  min-height: 100dvh;
-  padding: 2rem 1rem;
-  background: radial-gradient(90% 60% at 50% 0, #a78bfa, #bfcbfb 55%, var(--page));
-}
-
-.entry main {
-  width: min(420px, 100%);
-}
-
-.entry main::before {
-  content: none;
-}
-
-.entry main > .page {
-  gap: 1.4rem;
-  padding: 0;
-}
-
-.entry .page-title {
-  justify-content: center;
-  text-align: center;
+  top: 0.75rem;
 }
 
 .password {
@@ -210,26 +251,11 @@ main > .page {
   inset: 0 0 0 auto;
   min-width: 4rem;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r);
   background: none;
   color: var(--soft);
   font-weight: 600;
   cursor: pointer;
-}
-
-.entry form .button {
-  width: 100%;
-}
-
-@media (max-width: 1080px) and (min-width: 761px) {
-  .shell {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
-
-  main > .page,
-  .simulated {
-    padding-inline: 1.25rem;
-  }
 }
 
 @media (max-width: 760px) {
@@ -241,28 +267,22 @@ main > .page {
     display: none;
   }
 
-  .phone-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: calc(0.35rem + env(safe-area-inset-top, 0px)) 1rem 0.35rem;
-    background: var(--paper);
+  .screen-bar {
+    min-height: 50px;
+    padding-top: env(safe-area-inset-top, 0px);
   }
 
-  .phone-header .button {
-    font-size: 0.875rem;
-  }
-
-  .phone-header .brand {
-    font-size: 1.35rem;
-  }
-
-  .simulated {
-    padding: 0.4rem 1rem;
+  .screen-bar h1 {
+    padding-block: 12px;
+    font-size: 1.0625rem;
   }
 
   .shell main > .page {
-    padding: 1.25rem 1rem calc(var(--phone-bar) + 3rem);
+    padding: 16px var(--pad) calc(var(--phone-bar) + 3rem);
+  }
+
+  .nav-link {
+    min-height: var(--control);
   }
 
   .bottom-bar {
@@ -282,32 +302,65 @@ main > .page {
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    min-height: 61px;
+    width: 100%;
+    min-height: 57px;
     padding: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
+    border-radius: 0;
+    color: var(--faint);
+    font-size: 0.6875rem;
+  }
+
+  .bottom-bar .icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .bottom-bar .nav-link:focus-visible {
+    outline-offset: -3px;
   }
 
   .bottom-bar .nav-link[aria-current] {
     background: none;
-    color: var(--indigo);
+    color: var(--ink);
+  }
+
+  .bottom-bar .nav-link[aria-current]::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    width: 28px;
+    height: 2px;
+    background: var(--ink);
   }
 
   .bottom-bar .count {
     position: absolute;
     top: 5px;
-    left: calc(50% + 6px);
-    min-width: 1.15rem;
-    padding: 0 0.3rem;
-    background: var(--indigo);
-    color: #fff;
+    left: calc(50% + 10px);
     font-size: 0.6875rem;
+    font-weight: 700;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .nav-link:not([aria-current]):hover,
   a.account-name:hover {
-    background: var(--wash);
+    background: #ececf2;
+    color: var(--ink);
+  }
+}
+
+/* A page that divides the room itself has its own scrolling. */
+@media (min-width: 761px) {
+  main:has(> .full-page > .triage) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .full-page:has(> .triage) {
+    flex: 1;
+    min-height: 0;
   }
 }

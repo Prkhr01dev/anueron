@@ -46,7 +46,16 @@ async def paginate(
     """`statement` selects named columns, one of them `id`."""
     if page.before:
         statement = statement.where(id_column < page.before)
-    statement = statement.order_by(id_column.desc()).limit(page.limit + 1)
+    return await newest(session, statement, id_column, page.limit)
+
+
+async def newest(
+    session: AsyncSession,
+    statement: Select[*tuple[Any, ...]],
+    id_column: InstrumentedAttribute[UUID],
+    limit: int,
+) -> Slice[AnyRow]:
+    statement = statement.order_by(id_column.desc()).limit(limit + 1)
     rows = (await session.execute(statement)).all()
-    items = rows[: page.limit]
-    return Slice(items, items[-1].id if len(rows) > page.limit else None)
+    items = rows[:limit]
+    return Slice(items, items[-1].id if len(rows) > limit else None)

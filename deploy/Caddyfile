@@ -1,0 +1,24 @@
+{
+	admin off
+	servers {
+		# No HTTP/3: only TCP ports 80 and 443 are open.
+		protocols h1 h2
+	}
+	# Caddy logs a failed request's address, which can hold a call ticket (SECURITY D3, S4).
+	log {
+		format filter {
+			wrap json
+			fields {
+				request delete
+			}
+		}
+	}
+}
+
+{$SITE_HOST} {
+	# Security headers come from the app, so there is one place to change them.
+	header -Server
+	header -Via
+	encode gzip
+	reverse_proxy api:8000
+}

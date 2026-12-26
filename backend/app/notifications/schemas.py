@@ -15,3 +15,17 @@ class NotificationDetail(Schema):
     """Our code for why it failed or is unknown."""
     text: str
     created_at: UtcDatetime
+
+
+class PlannedMessage(Schema):
+    """What an approval would do now, if nothing changes until then."""
+
+    recipient: Recipient
+    recipient_name: str | None
+    template: str
+    status: NotificationStatus
+    """`queued` when it would go out, `preview` when it would only be shown here."""
+    reason: str | None
+    """Why it would then fail, such as `no_consent`, in the codes of a failed message."""
+    text: str | None
+    """Absent while the request is incomplete."""

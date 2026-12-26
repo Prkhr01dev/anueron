@@ -3,7 +3,8 @@ import type { ComponentProps } from "react";
 interface ButtonProps extends ComponentProps<"button"> {
   /** One dark button at most in each group: the main action. "danger" confirms a loss. */
   look?: "dark" | "quiet" | "danger" | "bare";
-  /** Round, with only an icon inside. Give it an `aria-label`. */
+  size?: "small";
+  /** Only an icon inside. Give it an `aria-label`. */
   isIcon?: boolean;
   /** Waiting for an answer. The button keeps its focus but does nothing. */
   isBusy?: boolean;
@@ -11,15 +12,17 @@ interface ButtonProps extends ComponentProps<"button"> {
 
 export function Button({
   look = "quiet",
+  size,
   isIcon = false,
   isBusy = false,
   type = "button",
   onClick,
   ...props
 }: ButtonProps) {
+  const names = ["button", look, size && "small-button", isIcon && "icon-only"];
   return (
     <button
-      className={isIcon ? `button ${look} icon-only` : `button ${look}`}
+      className={names.filter(Boolean).join(" ")}
       type={type}
       aria-disabled={isBusy || undefined}
       onClick={(event) => {

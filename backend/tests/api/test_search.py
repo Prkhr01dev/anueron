@@ -126,11 +126,40 @@ def test_open_proposals_are_listed_and_counted(
     assert names("proposals", "contact_name", is_open=True) == ["Gupta General", "Verma Mart"]
     assert names("proposals", "contact_name", is_open=False) == ["Asha Stores", "शर्मा किराना"]
     assert names("proposals", "contact_name", q="verma") == ["Verma Mart"]
-    assert api.get("/api/v1/proposals/open", headers=manager).json() == {"count": 2}
+    counts = api.get("/api/v1/proposals/open", headers=manager).json()
+    assert (counts["count"], counts["ready"], counts["needs_review"]) == (2, 1, 1)
     [shown] = api.get("/api/v1/proposals", headers=manager, params={"q": "verma"}).json()["items"]
     assert shown["summary"] is None, "an order without items cannot be described"
     assert shown["approver"] == "owner"
     assert shown["call_started_at"] == "2026-12-25T05:30:00Z"
+
+
+def test_orders_are_found_by_another_name_of_a_product(names: Names) -> None:
+    assert names("orders", "contact_name", q="सर्फ") == ["Asha Stores"]
+
+
+def test_requests_are_found_by_what_they_ask_for(names: Names, db: DbSession) -> None:
+    version = db.scalars(select(Call.playbook_version_id)).first()
+    surf = db.scalars(select(Product.id).where(Product.name.startswith("Washing"))).one()
+    assert version
+    for name, action, payload in (
+        ("Order", "create_order", {"items": [{"product_id": str(surf), "quantity": 1}]}),
+        ("Two lines", "adjust_stock", {"items": [{"product_id": None}, {"product_id": str(surf)}]}),
+        ("Comment", "log_feedback", {"comment": "100% surf, but smells"}),
+        ("Odd", "create_order", {"items": "surf"}),
+        ("Date", "request_callback", {"callback_on": "2026-12-28"}),
+    ):
+        shop = save(db, contact(name=name)).id
+        call = save(db, new_call(version, contact_id=shop, playbook_spec=SPEC)).id
+        ready = new_proposal(
+            call, ProposalStatus.READY, action=action, original_payload=payload, payload=payload
+        )
+        save(db, ready)
+    db.commit()
+    assert names("proposals", "contact_name", q="SURF") == ["Comment", "Order", "Two lines"]
+    assert names("proposals", "contact_name", q="washing") == ["Order", "Two lines"]
+    assert names("proposals", "contact_name", q="0% s") == ["Comment"]
+    assert names("proposals", "contact_name", q="odd") == ["Odd"]
 
 
 def test_a_search_finds_what_is_not_on_the_first_page(names: Names) -> None:

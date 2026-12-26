@@ -11,13 +11,13 @@ type Proposal = Schemas["ProposalDetail"];
 interface ProposalChange {
   id: string;
   send: () => Promise<Proposal>;
-  onClose: () => void;
+  onSaved: (saved: Proposal) => void;
   /** Starts again from the version that is current now. */
   onReload: (current: Proposal) => void;
 }
 
 /** Editing, approving and declining: each sends the version that was on the screen. */
-export function useProposalChange({ id, send, onClose, onReload }: ProposalChange) {
+export function useProposalChange({ id, send, onSaved, onReload }: ProposalChange) {
   const client = useQueryClient();
   const query = proposalQuery(id);
   const { queryKey } = query;
@@ -29,13 +29,13 @@ export function useProposalChange({ id, send, onClose, onReload }: ProposalChang
       client.setQueryData(queryKey, saved);
       // An approval can change any other list too.
       void client.invalidateQueries();
-      onClose();
-      announceDecision(saved);
+      onSaved(saved);
     },
     onError: async () => {
       await client.refetchQueries({ queryKey });
-      // It may be decided after all. Then the page shows that instead of this dialog.
-      announceDecision(client.getQueryData(queryKey));
+      // It may be decided after all. Then the page shows that instead of the question.
+      const decision = client.getQueryData(queryKey)?.decision?.decision;
+      if (decision) announce(strings.approvals.statuses[decision], DECISION_ID);
     },
   });
   const loadCurrent = useSubmit({
@@ -43,9 +43,4 @@ export function useProposalChange({ id, send, onClose, onReload }: ProposalChang
     onSuccess: onReload,
   });
   return { ...change, isStale: isApiError(change.error, "stale_version"), loadCurrent };
-}
-
-function announceDecision(proposal: Proposal | undefined): void {
-  const decision = proposal?.decision?.decision;
-  if (decision) announce(strings.approvals.decided[decision], DECISION_ID);
 }

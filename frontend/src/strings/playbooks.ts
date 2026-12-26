@@ -43,8 +43,8 @@ export const playbooks = {
   hasDraft: "Draft",
   open: "Open",
   openDraft: "Open the draft",
-  mayPropose: (actions: string) => `May propose: ${actions}.`,
-  collectsOnly: "Only collects answers.",
+  mayPropose: (actions: string) => `May propose: ${actions}`,
+  collectsOnly: "Only collects answers",
   versionsNote: "Published versions never change. Editing creates a new version.",
 
   version: "Version",

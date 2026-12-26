@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Exchange } from "./assistant.ts";
+import {
+  canSend,
+  cardId,
+  chatReducer,
+  currentDrafts,
+  largeCard,
+  NEW_CHAT,
+  sendsMessage,
+  type Attached,
+  type ChatEvent,
+} from "./chat.ts";
+
+const after = (...events: ChatEvent[]) => events.reduce(chatReducer, NEW_CHAT);
+const sent = (text: string, isFromBox = true, attached: Attached | null = null): ChatEvent => ({
+  type: "sent",
+  message: { text, attached },
+  isFromBox,
+});
+const shops: Attached = { file: new File(["a"], "shops.csv"), kind: "contacts" };
+
+void test("sending empties the box, and an answer leaves it empty", () => {
+  const waiting = after(
+    { type: "typed", text: "Hello" },
+    { type: "attached", attached: shops },
+    sent("Hello", true, shops),
+  );
+  assert.deepEqual(waiting, {
+    ...NEW_CHAT,
+    sending: { text: "Hello", attached: shops },
+  });
+  assert.deepEqual(chatReducer(waiting, { type: "answered" }), NEW_CHAT);
+});
+
+void test("a failure gives the text and the file back, before what was typed since", () => {
+  const error = new Error("offline");
+  const failed = after(
+    sent("One", true, shops),
+    { type: "typed", text: "Two" },
+    { type: "failed", error },
+  );
+  assert.deepEqual(failed, { draft: "One\nTwo", attached: shops, sending: null, error });
+  assert.equal(chatReducer(failed, sent("One\nTwo")).error, null);
+});
+
+void test("a file chosen since is not replaced by the one that failed", () => {
+  const newer: Attached = { file: new File(["b"], "newer.csv"), kind: null };
+  const events: ChatEvent[] = [sent("", true, shops), { type: "attached", attached: newer }];
+  assert.equal(after(...events, { type: "failed", error: new Error("") }).attached, newer);
+});
+
+void test("a ready question keeps what is in the box", () => {
+  const chat = after(
+    { type: "typed", text: "Draft" },
+    { type: "attached", attached: shops },
+    sent("Yes", false),
+  );
+  assert.equal(chat.draft, "Draft");
+  assert.equal(chat.attached, shops);
+});
+
+void test("one message at a time", () => {
+  assert.equal(after(sent("One"), sent("Two")).sending?.text, "One");
+});
+
+void test("a file needs no words, but somebody must say what is in it", () => {
+  assert.equal(canSend({ draft: " ", attached: null }), false);
+  assert.equal(canSend({ draft: "Hello", attached: null }), true);
+  assert.equal(canSend({ draft: "", attached: shops }), true);
+  assert.equal(canSend({ draft: "Hello", attached: { ...shops, kind: null } }), false);
+});
+
+void test("the first unfinished card of the newest reply is the large one", () => {
+  const exchange = (id: string, ...types: string[]) =>
+    ({ id, reply: { id, cards: types.map((type) => ({ type })) } }) as unknown as Exchange;
+  const older = exchange("1", "upload");
+  const newer = exchange("2", "open", "upload", "call_plan");
+  const all = [older, newer, exchange("3"), exchange("4", "open")];
+  assert.equal(largeCard(all, new Set()), cardId(newer, 1));
+  assert.equal(largeCard(all, new Set([cardId(newer, 1)])), cardId(newer, 2));
+  // An older card does not open by itself because a newer one is finished.
+  assert.equal(largeCard(all, new Set([cardId(newer, 1), cardId(newer, 2)])), null);
+  assert.equal(largeCard([], new Set()), null);
+});
+
+void test("Enter sends, unless it makes a line or accepts a word", () => {
+  const enter = { key: "Enter", shiftKey: false, isComposing: false, keyCode: 13 };
+  assert.ok(sendsMessage(enter));
+  assert.ok(!sendsMessage({ ...enter, shiftKey: true }));
+  assert.ok(!sendsMessage({ ...enter, isComposing: true }));
+  assert.ok(!sendsMessage({ ...enter, keyCode: 229 }));
+  assert.ok(!sendsMessage({ ...enter, key: "a" }));
+});
+
+void test("only the newest draft of a playbook is current", () => {
+  const draft = (id: string, key: string) =>
+    ({
+      id,
+      reply: { id, cards: [{ type: "playbook_draft", spec: { key } }, { type: "open" }] },
+    }) as unknown as Exchange;
+  const newest = currentDrafts([draft("1", "a"), draft("2", "b"), draft("3", "a")]);
+  assert.deepEqual(
+    [...newest],
+    [
+      ["a", "3"],
+      ["b", "2"],
+    ],
+  );
+});

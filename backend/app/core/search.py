@@ -8,13 +8,18 @@ from sqlalchemy import ColumnElement, or_
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.paging import PageRequest
+from app.core.schemas import Schema
 from app.core.text import OneLine
 
 SearchText = Annotated[OneLine, StringConstraints(max_length=100)]
 
 
-class SearchRequest(PageRequest):
+class SearchFilter(Schema):
     q: SearchText | None = None
+
+
+class SearchRequest(SearchFilter, PageRequest):
+    pass
 
 
 def mentions(

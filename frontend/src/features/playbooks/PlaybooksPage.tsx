@@ -59,12 +59,7 @@ function PlaybookRow({ playbook }: { playbook: Schemas["PlaybookSummary"] }) {
           )}
           {has_draft && <Tag tone="attention" text={playbooks.hasDraft} />}
         </div>
-        {spec && (
-          <>
-            <p className="playbook-goal">{spec.goal}</p>
-            <p className="muted small">{summaryOf(spec)}</p>
-          </>
-        )}
+        {spec && <p className="muted small">{summaryOf(spec)}</p>}
       </div>
       <div className="setting-side">
         <Link className="button quiet wide-only" href={view}>
@@ -90,7 +85,7 @@ function PlaybookRow({ playbook }: { playbook: Schemas["PlaybookSummary"] }) {
   );
 }
 
-/** "We call people. Hindi, English. May propose: create order." */
+/** "We call people · English · May propose: create order" */
 function summaryOf({ direction, languages, actions = [] }: Spec): string {
   return [
     playbooks.directions[direction],
@@ -98,5 +93,5 @@ function summaryOf({ direction, languages, actions = [] }: Spec): string {
     actions.length > 0
       ? playbooks.mayPropose(actions.map(({ use }) => humanise(use).toLowerCase()).join(", "))
       : playbooks.collectsOnly,
-  ].join(". ");
+  ].join(" · ");
 }

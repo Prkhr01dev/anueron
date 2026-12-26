@@ -12,10 +12,26 @@ export const session = {
   signUp: "Create account",
   signUpIntro: "Choose a password to accept your invitation.",
   newPassword: "New password",
-  passwordRules:
-    "At least 12 characters, with 5 different ones. Do not use your email or the product name.",
+  passwordRules: {
+    length: "At least 12 characters",
+    variety: "At least 5 different characters",
+    product: "Does not contain “Anueron”",
+    email: "Does not contain the name in your email",
+  },
+  ruleKept: "(done)",
   noInvitation:
     "This page needs an invitation link. Open the link you were sent again, or ask the owner for a new one.",
   toSignIn: "Go to sign in",
+  newHere: "New here?",
+  business: {
+    title: "Create your business account",
+    intro: "You will be the owner. You can invite your team later.",
+    name: "Business name",
+    nameHint: "Your team sees it here. What callers hear is set in each playbook.",
+    emailHint: "You sign in with it. We do not send you a message to confirm it.",
+    create: "Create account",
+    creating: "Creating your account",
+    haveAccount: "Already have an account?",
+  },
   roles: { owner: "Owner", manager: "Manager", demo: "Demo visitor" },
 };

@@ -7,9 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import record
 from app.core.errors import InvalidInput, Unauthenticated
+from app.core.ids import new_id
+from app.core.tenancy import acting_for, business_with
 from app.identity import repository
 from app.identity.credentials import digest, hash_new_password, new_token, password_matches
-from app.identity.models import Session, User
+from app.identity.models import Business, Session, User
 from app.identity.schemas import Credentials, CurrentUser, PasswordChange
 
 SESSION_LIFETIME = timedelta(hours=12)
@@ -17,15 +19,18 @@ SESSION_LIFETIME = timedelta(hours=12)
 
 async def log_in(session: AsyncSession, credentials: Credentials) -> str:
     refusal = Unauthenticated("Email or password is incorrect.")
-    async with session.begin():
-        user = await repository.active_user_by_email(session, credentials.email)
-    checked_hash = user.password_hash if user else None
-    if not await password_matches(checked_hash, credentials.password) or user is None:
-        raise refusal
-    async with session.begin():
-        if not await _unchanged_since(session, user.id, checked_hash):
+    business_id = await business_with(session, User.email, credentials.email)
+    # An unknown email goes the same way as a known one, so it also takes as long.
+    with acting_for(business_id or new_id()):
+        async with session.begin():
+            user = await repository.active_user_by_email(session, credentials.email)
+        checked_hash = user.password_hash if user else None
+        if not await password_matches(checked_hash, credentials.password) or user is None:
             raise refusal
-        return open_session(session, user.id)
+        async with session.begin():
+            if not await _unchanged_since(session, user.id, checked_hash):
+                raise refusal
+            return open_session(session, user.id)
 
 
 def open_session(session: AsyncSession, user_id: UUID) -> str:
@@ -46,8 +51,14 @@ async def log_out_everywhere(session: AsyncSession, user_id: UUID) -> None:
         record(session, user_id, "user.signed_out_everywhere", user_id)
 
 
-async def user_for_token(session: AsyncSession, token: str) -> User | None:
-    return await repository.user_by_token(session, digest(token))
+async def user_for_token(session: AsyncSession, token: str) -> tuple[User, Business] | None:
+    business_id = await business_with(session, Session.token_hash, digest(token))
+    if business_id is None:
+        return None
+    with acting_for(business_id):
+        async with session.begin():
+            user = await repository.user_by_token(session, digest(token))
+            return (user, await repository.business(session)) if user else None
 
 
 async def change_password(

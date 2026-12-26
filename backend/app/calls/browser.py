@@ -1,5 +1,6 @@
 """Starting a call in the browser: reserve the money, then hand out one ticket to connect."""
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated
@@ -14,16 +15,20 @@ from app.calls import repository
 from app.calls.ending import MAX_COST_PAISE, TICKET_LIFE, settle_abandoned
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.calls.schemas import NewBrowserCall
+from app.calls.spending import Cap, cap_in_the_way
 from app.core.config import Settings
 from app.core.deps import SessionFactoryDep, SettingsDep
 from app.core.errors import Conflict, Unauthenticated, found
 from app.core.ids import new_id
+from app.core.quotas import require_room
+from app.core.tenancy import acting_for, business_with
 from app.core.transactions import begin_unique
 from app.identity.access import access_rule
 from app.identity.credentials import digest, new_token
 from app.playbooks import repository as playbooks
 from app.playbooks.spec import Direction as PlaybookDirection
 from app.playbooks.spec import PlaybookSpec
+from app.runs.people import next_attempt
 from app.sarvam.agents import VoiceAgents
 
 
@@ -38,6 +43,11 @@ def voice_agents(connection: HTTPConnection, settings: SettingsDep) -> VoiceAgen
 
 
 VoiceAgentsDep = Annotated[VoiceAgents, Depends(voice_agents)]
+_REFUSALS = {
+    Cap.BUSINESS: "This call could pass what your business may spend on calls.",
+    Cap.DAILY: "This service has reached what it may spend today. Try again tomorrow.",
+    Cap.TOTAL: "This call could pass the spend cap. Raise SPEND_CAP_PAISE to go on.",
+}
 
 
 async def start_call(
@@ -50,15 +60,21 @@ async def start_call(
         )
         await repository.lock_spending(session)
         await settle_abandoned(session, new_call_by=tester_id)
-        if await repository.spent_paise(session) + MAX_COST_PAISE > settings.spend_cap_paise:
-            raise Conflict("This call could pass the spend cap. Raise SPEND_CAP_PAISE to go on.")
+        if cap := await cap_in_the_way(session, settings.spend_caps, MAX_COST_PAISE):
+            raise Conflict(_REFUSALS[cap])
+        await require_room(session, Call)
+        person = request.run_person
+        attempt = await next_attempt(session, person, version.id) if person else None
         outbound = PlaybookSpec.model_validate(version.spec).direction is PlaybookDirection.OUTBOUND
         call = Call(
             id=call_id,
             playbook_version_id=version.id,
             playbook_spec=version.spec,
             tester_id=tester_id,
-            direction=Direction.OUTBOUND if outbound else Direction.INBOUND,
+            run_id=person.run_id if person else None,
+            contact_id=person.contact_id if person else None,
+            attempt=attempt,
+            direction=Direction.OUTBOUND if outbound or person else Direction.INBOUND,
             source=CallSource.BROWSER,
             state=CallState.QUEUED,
             cost_paise=MAX_COST_PAISE,
@@ -83,20 +99,31 @@ async def issue_ticket(session: AsyncSession, call_id: UUID, tester_id: UUID) ->
 @dataclass(frozen=True)
 class LiveCall:
     id: UUID
+    business_id: UUID
     spec: PlaybookSpec
+    message: str | None = None
 
 
 @access_rule
 async def ticket_holder(
     sessions: SessionFactoryDep, _: VoiceAgentsDep, ticket: str = ""
-) -> LiveCall:
-    """Admits whoever holds a ticket, once. It stands for the staff member who started the call."""
+) -> AsyncIterator[LiveCall]:
+    """Admits whoever holds a ticket, once. It stands for the staff member who started the call.
+
+    The whole call then works for that person's business.
+    """
+    refusal = Unauthenticated("This ticket is not valid. Start a new call.")
     now = datetime.now(UTC)
-    async with sessions() as session, session.begin():
-        begun = await repository.begin_call(
-            session, digest(ticket), created_after=now - TICKET_LIFE, now=now
-        )
-    if begun is None:
-        raise Unauthenticated("This ticket is not valid. Start a new call.")
-    call_id, spec = begun
-    return LiveCall(call_id, PlaybookSpec.model_validate(spec))
+    async with sessions() as session:
+        business_id = await business_with(session, Call.nonce_hash, digest(ticket))
+    if business_id is None:
+        raise refusal
+    with acting_for(business_id):
+        async with sessions() as session, session.begin():
+            begun = await repository.begin_call(
+                session, digest(ticket), created_after=now - TICKET_LIFE, now=now
+            )
+        if begun is None:
+            raise refusal
+        call_id, spec, message = begun
+        yield LiveCall(call_id, business_id, PlaybookSpec.model_validate(spec), message)

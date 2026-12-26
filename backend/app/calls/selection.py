@@ -7,11 +7,11 @@ from enum import StrEnum
 from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import Field
-from sqlalchemy import ColumnElement, and_, case, exists, or_, select
+from pydantic import ConfigDict, Field
+from sqlalchemy import ColumnElement, Date, and_, case, cast, exists, func, or_, select
 from sqlalchemy.orm import InstrumentedAttribute
 
-from app.calls.models import Call, CallSource, CallState
+from app.calls.models import Call, CallSource, CallState, Direction
 from app.contacts.models import Consent, ConsentPurpose
 from app.core.roles import Role
 from app.core.schemas import IST, Schema
@@ -58,21 +58,48 @@ _CONDITIONS: Mapping[CallOutcome, ColumnElement[bool]] = {
 CallDay = Annotated[Day, Field(ge=Day(2000, 1, 1), le=Day(2100, 1, 1))]
 
 
-class CallSelection(Schema):
+class DayRange(Schema):
+    """`from` and `to` in an address: days in India, both included. Either side may stay open."""
+
+    model_config = ConfigDict(validate_by_name=True)
+
+    first: CallDay | None = Field(default=None, alias="from")
+    last: CallDay | None = Field(default=None, alias="to")
+
+
+class CallSelection(DayRange):
+    """`from`, `to` and `date` ask on which day in India the call started."""
+
     date: CallDay | None = None
-    """The day in India on which the call started."""
     playbook: UUID | None = None
+    direction: Direction | None = None
     outcome: CallOutcome | None = None
 
 
 def on_day(moment: InstrumentedAttribute[Any], day: Day) -> ColumnElement[bool]:
     """Within that day in India."""
-    start = datetime.combine(day, time(), IST)
-    return and_(moment >= start, moment < start + timedelta(days=1))
+    return and_(*between(moment, day, day))
+
+
+def between(
+    moment: InstrumentedAttribute[Any], first: Day | None, last: Day | None
+) -> list[ColumnElement[bool]]:
+    """From the start of the first day to the end of the last one, in India."""
+    conditions: list[ColumnElement[bool]] = []
+    if first:
+        conditions.append(moment >= datetime.combine(first, time(), IST))
+    if last:
+        conditions.append(moment < datetime.combine(last + timedelta(days=1), time(), IST))
+    return conditions
+
+
+def day_of(moment: InstrumentedAttribute[Any]) -> ColumnElement[Day]:
+    """The day it was in India, to count by. The same days as `on_day`."""
+    return cast(func.timezone(IST.key, moment), Date)
 
 
 def selected(selection: CallSelection) -> list[ColumnElement[bool]]:
-    conditions: list[ColumnElement[bool]] = []
+    conditions = between(Call.started_at, selection.first, selection.last)
     if selection.date:
         conditions.append(on_day(Call.started_at, selection.date))
     if selection.playbook:
@@ -80,6 +107,8 @@ def selected(selection: CallSelection) -> list[ColumnElement[bool]]:
             PlaybookVersion.playbook_id == selection.playbook
         )
         conditions.append(Call.playbook_version_id.in_(versions))
+    if selection.direction:
+        conditions.append(Call.direction == selection.direction)
     if selection.outcome:
         conditions.append(_CONDITIONS[selection.outcome])
     return conditions

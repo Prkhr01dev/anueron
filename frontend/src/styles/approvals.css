@@ -1,94 +1,454 @@
-.inbox-head,
-.inbox-foot {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  background: var(--wash);
-  color: var(--soft);
-  font-size: 0.875rem;
-  font-weight: 600;
+/* The list, the request and what helps to decide. On wide screens each scrolls by itself. */
+.triage {
+  display: grid;
+  grid-template-columns: 324px minmax(0, 1fr);
+  height: 100%;
 }
 
-.inbox-head {
+.triage > *,
+.request-pane > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.list-pane {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+}
+
+.list-pane > .bones,
+.list-pane > .stack {
+  padding: 1rem 14px;
+}
+
+.list-pane .bulk {
+  bottom: 0;
+  border-radius: 0;
+}
+
+.list-tools {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
   border-bottom: 1px solid var(--line);
 }
 
-.inbox-head > span {
-  margin-left: 48px;
+.list-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.inbox-head > .inbox-check + span {
-  margin-left: 0;
+.list-tools .search {
+  flex: 1;
+  min-width: 0;
 }
 
-.inbox-foot {
-  justify-content: center;
-  padding: 0.5rem;
-  border-top: 1px solid var(--line);
+.list-tools .choose {
+  flex: 0 1 7.5rem;
+  min-width: 0;
 }
 
-/* Every row keeps room for the checkbox, so the names stay in line. */
-.inbox li {
+.list-tools .choose select {
+  width: 100%;
+}
+
+.list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.list-more {
+  padding: 12px;
+  text-align: center;
+}
+
+.day-label {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 14px 5px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* The checkbox column stays free where nothing can be picked, so the names keep in line. */
+.request {
+  position: relative;
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 44px;
-  align-items: start;
-  padding: 0.35rem 0.35rem 0.35rem 0;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 0 14px;
+  contain-intrinsic-size: auto 61px;
+  content-visibility: auto;
 }
 
-.inbox li + li {
-  border-top: 1px solid var(--line);
-}
-
-.inbox li.current {
-  background: var(--selected);
-  box-shadow: inset 3px 0 var(--indigo);
-}
-
-.inbox-check {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 44px;
-  cursor: pointer;
-}
-
-.inbox-check input {
-  width: 19px;
-  height: 19px;
-  margin: 0;
-  accent-color: var(--indigo);
-}
-
-.inbox-link {
+.request > a {
   display: grid;
   grid-column: 2;
-  justify-items: start;
-  gap: 0.3rem;
-  padding-block: 0.6rem;
-  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  padding: 8px 0 9px;
+  border-bottom: 1px solid var(--line);
+  outline-offset: -2px;
   text-decoration: none;
 }
 
-.detail-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+.request-check {
+  display: grid;
+  place-items: center;
+}
+
+.request .request-check {
+  align-self: start;
+  height: 38px;
+}
+
+/* The whole left edge of the row picks it. */
+.request .request-check::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38px;
+}
+
+.request .when {
+  font-size: 0.75rem;
+  line-height: 1.3125rem;
+}
+
+/* Only its icon fits. The word stays for screen readers. */
+.request .status {
+  justify-self: end;
+  overflow: hidden;
+  width: 15px;
   gap: 1rem;
 }
 
-/* Stays in sight while the evidence above it is read. */
-.card-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
+.request[data-picked] {
+  background: #f4f4fb;
+}
+
+.request.shown {
+  background: var(--selected);
+}
+
+.request.shown::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--indigo);
+}
+
+.request-pane {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 296px;
+}
+
+.request-pane > .stack {
+  grid-column: 1 / -1;
+  padding: 1rem var(--pad);
+}
+
+.request-pane > .empty {
+  grid-row: 2;
+}
+
+.case {
+  display: flex;
+  grid-row: 2;
+  flex-direction: column;
+}
+
+.case-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.case-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  max-width: 820px;
+  padding: 20px var(--pad) 28px;
+}
+
+.eyebrow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
-  margin: 0.2rem -1.4rem -1.4rem;
-  padding: 1rem 1.4rem;
+  align-items: center;
+  gap: 0 12px;
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+
+/* Beside the list there is nothing to go back to. */
+@media (min-width: 761px) {
+  .eyebrow .back {
+    display: none;
+  }
+}
+
+/* What can be heard. */
+.heard {
+  display: inline;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--voice);
+  text-decoration-thickness: 3px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.16em;
+}
+
+.heard.doubt {
+  text-decoration: underline wavy var(--rose) 1.5px;
+  text-underline-offset: 0.18em;
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ledger th {
+  padding: 0 12px 5px 0;
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ledger td {
+  height: 40px;
+  padding: 4px 12px 4px 0;
+  border-top: 1px solid var(--line);
+}
+
+.ledger .amount {
+  width: 84px;
+}
+
+.ledger td.amount button {
+  min-width: 34px;
+  min-height: 32px;
+  font: 400 1.5rem/1.2 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.ledger .on td {
+  background: var(--wash);
+}
+
+.ledger .on td:first-child {
+  box-shadow: -10px 0 0 var(--wash);
+}
+
+.ledger .on button {
+  text-decoration: underline;
+  text-decoration-color: var(--voice);
+  text-decoration-thickness: 2.5px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 4px;
+}
+
+.ledger .mark {
+  padding-right: 0;
+  text-align: right;
+}
+
+.ledger-editor {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.ledger input,
+.decide > input {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 8px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+
+.ledger select {
+  width: 100%;
+}
+
+.ledger [aria-invalid] {
+  border-color: var(--rose);
+}
+
+.stock-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.stock-bar .kept {
+  fill: var(--data-completed);
+}
+
+.stock-bar .moved {
+  fill: #a9aee8;
+}
+
+.stock-after li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.exchange li {
+  display: grid;
+  grid-template-columns: 44px 58px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 4px 0;
+}
+
+.exchange :is(.at, .by) {
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+}
+
+.exchange p {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.exchange .agent p {
+  color: var(--soft);
+}
+
+.exchange .contact p {
+  font-weight: 500;
+}
+
+.exchange .quoted p {
+  box-shadow:
+    -10px 0 0 var(--paper),
+    -13px 0 0 var(--voice);
+}
+
+.context {
+  grid-row: 2;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 24px;
+  border-left: 1px solid var(--line);
+}
+
+.context section + section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.context h3 {
+  margin-bottom: 6px;
+}
+
+.context .empty {
+  padding: 0.5rem 0;
+}
+
+.next li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.next li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 21px;
+  bottom: -1px;
+  left: 8.5px;
+  width: 1px;
+  background: var(--edge);
+}
+
+.next .icon {
+  margin-top: 1px;
+  color: var(--soft);
+}
+
+.pairs > div {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.pairs dt {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.pairs a {
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+
+/* Always in sight: a decision never waits for anything else on the page. */
+.decide {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  max-height: 60dvh;
+  padding: 10px var(--pad);
+  overflow-y: auto;
   background: var(--paper);
   border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.decide.asking {
+  background: var(--wash);
+}
+
+.decide > :is(p, input, .stack) {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+}
+
+.decide > :is(.notice, .stack) {
+  flex-basis: 100%;
+}
+
+.hints {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .problem {
@@ -96,51 +456,197 @@
   font-weight: 500;
 }
 
+@media (max-width: 1240px) {
+  .triage {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .request-pane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* It follows the exchange instead of standing beside it. */
+  .context {
+    max-width: 820px;
+    margin-inline: var(--pad);
+    padding: 16px 0 28px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .hints {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
-  /* The request has its own heading, so the list's one makes way. */
-  .page:has(.split-view.detail) > .page-header {
+  .triage,
+  .request-pane,
+  .case {
+    display: block;
+    height: auto;
+  }
+
+  .triage.opened .list-pane,
+  .triage:not(.opened) .request-pane {
     display: none;
   }
 
-  .inbox:not(.picking) .inbox-check {
-    display: none;
+  .list-pane {
+    padding-bottom: calc(var(--phone-bar) + 1rem);
+    border: 0;
   }
 
-  .inbox:not(.picking) li {
-    grid-template-columns: minmax(0, 1fr) 44px;
-    padding-left: 1rem;
-  }
-
-  .inbox:not(.picking) .inbox-link {
-    grid-column: 1;
-  }
-
-  .inbox:not(.picking) .inbox-head > span:last-child {
-    margin-left: 1rem;
-  }
-
-  .detail-head {
-    flex-direction: column-reverse;
-    gap: 0.4rem;
-  }
-
-  .card-actions {
+  .list-pane .bulk {
+    position: fixed;
+    right: 0;
     bottom: var(--phone-bar);
-    margin: 0 -1.1rem -1.1rem;
-    padding: 0.9rem 1.1rem;
+    left: 0;
+    margin: 0;
   }
 
-  .card-actions .button {
+  .list-scroll,
+  .case-scroll,
+  .context {
+    overflow: visible;
+  }
+
+  .list-tools {
+    padding-inline: var(--pad);
+  }
+
+  /* Under the bar, which has its views on a second row. */
+  .day-label {
+    top: 95px;
+    padding-inline: var(--pad);
+  }
+
+  .request {
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 0 14px;
+    padding-inline: var(--pad);
+    contain-intrinsic-size: auto 68px;
+  }
+
+  .request > a {
+    padding: 11px 0;
+  }
+
+  .request .request-check {
+    height: 46px;
+  }
+
+  .request .request-check::after {
+    width: 48px;
+  }
+
+  .case-body {
+    padding-top: 8px;
+  }
+
+  .eyebrow .back {
+    flex-basis: 100%;
+  }
+
+  .context {
+    padding-bottom: calc(var(--phone-bar) + 90px);
+  }
+
+  .decide {
+    position: fixed;
+    right: 0;
+    bottom: calc(var(--phone-bar) - 1px);
+    left: 0;
+    z-index: 14;
+    padding-block: 8px;
+  }
+
+  .decide .button.dark {
     flex: 1;
+    order: 3;
   }
 
-  .card-actions .button.dark {
-    flex: 1 0 100%;
+  .decide > :is(p, input) {
+    flex-basis: 100%;
+  }
+
+  .ledger thead {
+    display: none;
+  }
+
+  .ledger :is(tbody, tr, td) {
+    display: block;
+    height: auto;
+  }
+
+  .ledger tr {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    gap: 0 8px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .ledger td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ledger .amount {
+    grid-row: 1 / 3;
+    width: auto;
+  }
+
+  .ledger td.amount button {
+    min-height: 44px;
+  }
+
+  .ledger .stock {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .ledger .on {
+    background: var(--wash);
+    box-shadow: 0 0 0 100vmax var(--wash);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .ledger .on td:first-child {
+    box-shadow: none;
+  }
+
+  .stock-bar {
+    display: none;
+  }
+
+  .exchange li {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  .exchange .by {
+    grid-column: 2;
+    line-height: 1.3;
+  }
+
+  .exchange p {
+    grid-column: 2;
+  }
+
+  .exchange .at {
+    grid-row: 1 / 3;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .inbox li:not(.current):hover {
-    background: #f8f8ff;
+  .request:not(.shown):hover {
+    background: var(--wash);
+  }
+}
+
+@media (forced-colors: active) {
+  .request.shown {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

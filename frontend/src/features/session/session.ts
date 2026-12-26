@@ -17,6 +17,12 @@ export const sessionQuery = queryOptions({
   queryFn: ({ signal }) => currentUser(signal),
 });
 
+/** Whether anyone may open a business here. The operator decides. */
+export const businessSignUpQuery = queryOptions({
+  queryKey: ["business-sign-up"],
+  queryFn: ({ signal }) => api("get", "/api/v1/sign-up/business", { signal }),
+});
+
 /** Call after the server has set a new session cookie. */
 export function useReloadSession(): () => Promise<void> {
   const client = useQueryClient();

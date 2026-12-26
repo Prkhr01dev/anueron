@@ -1,10 +1,8 @@
+import { formatAmount } from "../format.ts";
 import { notifications } from "./notifications.ts";
-
-const quantity = (quantity: number, unit: string) => `${quantity} ${unit}`;
 
 export const orders = {
   title: "Orders",
-  intro: "Only approved orders appear here.",
   empty: "No orders yet. An order appears here when its proposal is approved.",
   noMatch: "No orders match. Try removing a filter or searching for something else.",
   show: "Show",
@@ -19,8 +17,10 @@ export const orders = {
   unknownContact: "Unknown contact",
   contact: "Contact",
   lines: "Items",
-  quantity,
-  item: (name: string, count: number, unit: string) => `${name}, ${quantity(count, unit)}`,
+  oneContact: "One person",
+  quantity: formatAmount,
+  item: (name: string, count: number, unit: string) => `${formatAmount(count, unit)} of ${name}`,
+  noMessage: "No message",
   approvedAt: "Approved",
   approvedBy: "Approved by",
   messages: "WhatsApp",

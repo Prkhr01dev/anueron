@@ -1,0 +1,121 @@
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { api, urlOf } from "../../api/client.ts";
+import { Link } from "../../app/router.tsx";
+import { daysOf } from "../../components/period.ts";
+import { QueryView } from "../../components/QueryView.tsx";
+import { strings } from "../../strings/index.ts";
+import { openCountQuery, PROPOSALS_KEY } from "../approvals/queries.ts";
+import { attentionQuery, callFiguresQuery, listOf } from "../dashboard/queries.ts";
+import { RequestList } from "./Requests.tsx";
+
+const { now } = strings.home;
+const SHOWN = 4;
+
+/** What a person would want to know before asking. Each part loads on its own. */
+export function Now() {
+  return (
+    <>
+      <Waiting />
+      <Today />
+      <RunningOut />
+    </>
+  );
+}
+
+function Waiting() {
+  const { data: open } = useQuery(openCountQuery);
+  const query = useQuery({
+    queryKey: [...PROPOSALS_KEY, "newest", SHOWN],
+    queryFn: ({ signal }) =>
+      api("get", "/api/v1/proposals", { query: { is_open: true, limit: SHOWN }, signal }),
+  });
+  const count = open?.count ?? query.data?.items.length ?? 0;
+  return (
+    <section>
+      <Head
+        title={count === 0 && query.data ? now.nothingWaits : now.waiting(count)}
+        link={count > 0 && <Link href="/approvals">{now.openAll}</Link>}
+      />
+      <QueryView query={query}>{({ items }) => <RequestList requests={items} />}</QueryView>
+    </section>
+  );
+}
+
+function Today() {
+  const scope = { days: daysOf("today"), playbook: null, direction: null };
+  const query = useQuery(callFiguresQuery(scope));
+  return (
+    <section>
+      <Head title={now.today} link={<Link href="/dashboard?period=today">{now.dashboard}</Link>} />
+      <QueryView query={query}>
+        {({ path, days }) => {
+          const missed = days.reduce((sum, { not_reached }) => sum + not_reached, 0);
+          if (path.calls === 0) return <p className="muted">{now.noCalls}</p>;
+          return (
+            <ul className="now-figures">
+              <Figure
+                count={path.completed}
+                href={listOf("/calls", scope, { outcome: "completed" })}
+              >
+                {now.completed(path.calls)}
+              </Figure>
+              {missed > 0 && (
+                <Figure count={missed} href={listOf("/calls", scope, { outcome: "not_reached" })}>
+                  {now.notReached}
+                </Figure>
+              )}
+            </ul>
+          );
+        }}
+      </QueryView>
+    </section>
+  );
+}
+
+/** Left out while nothing runs out. The dashboard says when this cannot be read. */
+function RunningOut() {
+  const { data } = useQuery(attentionQuery());
+  if (!data || (data.empty_products === 0 && data.running_out.length === 0)) return null;
+  return (
+    <section>
+      <Head title={now.runningOut} link={<Link href="/products">{now.stock}</Link>} />
+      <ul className="now-figures">
+        {data.empty_products > 0 && (
+          <Figure
+            count={data.empty_products}
+            href={urlOf("/products", { query: { stock: "out" } })}
+          >
+            {now.emptyProducts(data.empty_products)}
+          </Figure>
+        )}
+        {data.running_out.map(({ id, name, available, days_left }) => (
+          <Figure key={id} count={available} href={urlOf("/products", { query: { ids: id } })}>
+            {name}
+            <span className="muted">, {now.daysLeft(days_left)}</span>
+          </Figure>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Head({ title, link }: { title: string; link: ReactNode }) {
+  return (
+    <div className="now-head">
+      <h2>{title}</h2>
+      {link}
+    </div>
+  );
+}
+
+function Figure({ count, href, children }: { count: number; href: string; children: ReactNode }) {
+  return (
+    <li>
+      <Link href={href}>
+        <strong>{count}</strong>
+        <span>{children}</span>
+      </Link>
+    </li>
+  );
+}

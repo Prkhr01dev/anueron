@@ -1,9 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
-import { api, type Schemas } from "../../api/client.ts";
-import type { JsonObject } from "../../json.ts";
+import { api } from "../../api/client.ts";
 
 /** The heading that takes the focus once a decision has been made. */
 export const DECISION_ID = "decision";
+
+/** The part of the page that shows one request. It takes the focus after a change. */
+export const REQUEST_ID = "request";
 
 export const PROPOSALS_KEY = ["proposals"] as const;
 
@@ -22,13 +24,4 @@ export function proposalQuery(id: string) {
     queryFn: ({ signal }) =>
       api("get", "/api/v1/proposals/{proposal_id}", { path: { proposal_id: id }, signal }),
   });
-}
-
-/** The schema can only say "an object": its form belongs to the action. */
-export function payloadOf(proposal: Schemas["ProposalDetail"]): JsonObject {
-  return proposal.payload as JsonObject;
-}
-
-export function originalPayloadOf(proposal: Schemas["ProposalDetail"]): JsonObject {
-  return proposal.original_payload as JsonObject;
 }

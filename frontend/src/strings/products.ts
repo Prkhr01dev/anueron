@@ -9,7 +9,8 @@ const reasons: Record<Schemas["StockReason"], string> = {
 export const products = {
   title: "Stock",
   intro: "Orders lower stock only after approval.",
-  empty: "No products yet. An owner can import them from a CSV file.",
+  empty: "No products yet. An owner can import them from an Excel, CSV or PDF file.",
+  someOf: (count: number) => (count === 1 ? "1 product" : `${count} products`),
   noMatch: "No products match. Try another search.",
   show: "Show",
   tabs: [
@@ -32,5 +33,5 @@ export const products = {
   importRules:
     "An import only adds products. A row is left out if its name or an alias is already saved.",
   importHint:
-    "Columns: name, unit and stock, and optionally aliases, separated by semicolons. Up to 500 rows. The first row names the columns.",
+    "It needs a column of product names. Units, stock and other names are read too. Up to 500 rows and 2 MB.",
 };

@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -59,4 +60,16 @@ async def version(session: AsyncSession, playbook_id: UUID, number: int) -> Play
         select(PlaybookVersion).where(
             PlaybookVersion.playbook_id == playbook_id, PlaybookVersion.version == number
         )
+    )
+
+
+async def newest_published(
+    session: AsyncSession, playbook_id: UUID, at: datetime
+) -> PlaybookVersion | None:
+    """The version in force at that time, so a late webhook finds what the caller heard."""
+    return await session.scalar(
+        select(PlaybookVersion)
+        .where(PlaybookVersion.playbook_id == playbook_id, PlaybookVersion.published_at <= at)
+        .order_by(PlaybookVersion.version.desc())
+        .limit(1)
     )

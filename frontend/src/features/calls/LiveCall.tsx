@@ -18,10 +18,18 @@ interface LiveCallProps {
   call: TestCall;
   onEnd: () => void;
   onMute: (isMuted: boolean) => void;
+  /** What the button after the call says. */
+  another?: string;
   onAnother: () => void;
 }
 
-export function LiveCall({ call, onEnd, onMute, onAnother }: LiveCallProps) {
+export function LiveCall({
+  call,
+  onEnd,
+  onMute,
+  another = test.another,
+  onAnother,
+}: LiveCallProps) {
   const { phase, isMuted, captions, end } = call;
   const isConnected = phase === "connected";
   const progress = end ? test.ends[end] : test.phases[phase];
@@ -40,7 +48,7 @@ export function LiveCall({ call, onEnd, onMute, onAnother }: LiveCallProps) {
           <p className="call-phase">{progress}</p>
           {isConnected && <p role="status">{isMuted ? test.muted : test.unmuted}</p>}
           {phase === "ended" ? (
-            <Ended call={call} onAnother={onAnother} />
+            <Ended call={call} another={another} onAnother={onAnother} />
           ) : (
             <>
               <div className="call-buttons">
@@ -84,7 +92,11 @@ function CallMark({ isOn }: { isOn: boolean }) {
   );
 }
 
-function Ended({ call, onAnother }: { call: TestCall; onAnother: () => void }) {
+function Ended({
+  call,
+  another,
+  onAnother,
+}: Required<Pick<LiveCallProps, "call" | "another" | "onAnother">>) {
   // The server had opened the call, although nobody could talk yet.
   const mayHaveCost = call.id && (call.end === "not_connected" || call.end === "no_microphone");
   return (
@@ -96,7 +108,7 @@ function Ended({ call, onAnother }: { call: TestCall; onAnother: () => void }) {
             {test.open}
           </Link>
         )}
-        <Button onClick={onAnother}>{test.another}</Button>
+        <Button onClick={onAnother}>{another}</Button>
       </div>
     </>
   );

@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { api } from "../../api/client.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
+import { useUser } from "../../app/user.ts";
 import { Button } from "../../components/Button.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { Section } from "../../components/Section.tsx";
 import { strings } from "../../strings/index.ts";
+import { NewPasswordField } from "../session/NewPasswordField.tsx";
 
 const { team, session } = strings;
 
 export function PasswordForm() {
+  const { email } = useUser();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [isDone, setIsDone] = useState(false);
@@ -44,14 +47,9 @@ export function PasswordForm() {
           value={current}
           onChange={setCurrent}
         />
-        <TextField
+        <NewPasswordField
           label={session.newPassword}
-          hint={session.passwordRules}
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={128}
-          required
+          email={email}
           value={next}
           onChange={setNext}
         />

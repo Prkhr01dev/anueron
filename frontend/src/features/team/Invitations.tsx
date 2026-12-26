@@ -3,7 +3,6 @@ import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { EmptyState } from "../../components/EmptyState.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { Section } from "../../components/Section.tsx";
 import { formatDateTime } from "../../format.ts";
@@ -20,7 +19,7 @@ export function Invitations() {
       <QueryView query={invitations}>
         {(open) =>
           open.length === 0 ? (
-            <EmptyState text={team.noInvitations} />
+            <p className="muted">{team.noInvitations}</p>
           ) : (
             <ul className="settings">
               {open.map((invitation) => (

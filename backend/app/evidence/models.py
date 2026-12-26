@@ -1,11 +1,18 @@
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.db import Base, Entity, enum_type
+from app.core.db import Base, BusinessOwned, Entity, enum_type
 
 
 class ValueStatus(StrEnum):
@@ -60,6 +67,11 @@ class FieldValue(Entity, Base):
         ),
         CheckConstraint("item_index >= 0", name="item_index_not_negative"),
         CheckConstraint("prism_score BETWEEN 0 AND 1", name="prism_score_is_probability"),
+        Index(
+            "ix_field_values_needs_review",
+            "call_id",
+            postgresql_where=text("status = 'needs_review'"),
+        ),
     )
 
     call_id: Mapped[UUID] = mapped_column(ForeignKey("calls.id"))
@@ -74,7 +86,7 @@ class FieldValue(Entity, Base):
     prompt_version: Mapped[str]
 
 
-class ValueEvidence(Base):
+class ValueEvidence(BusinessOwned, Base):
     """Both foreign keys share `call_id`, so evidence cannot come from another call."""
 
     __tablename__ = "value_evidence"

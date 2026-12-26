@@ -1,0 +1,800 @@
+/* The page scrolls as a whole. The message box stays at its lower edge, and what is going on stays
+   beside it. */
+.home {
+  position: relative;
+  min-height: calc(100dvh - var(--bar));
+}
+
+.chat-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  min-height: inherit;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.thread {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 24px var(--pad) 28px;
+}
+
+.older {
+  justify-self: center;
+}
+
+.messages,
+.messages > li,
+.reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.messages:empty {
+  display: none;
+}
+
+/* What is new is brought to the top of the view, below the bar. */
+:is(.said, .reply, .messages > li > div) {
+  scroll-margin-top: calc(var(--bar) + 20px);
+}
+
+.message-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.said {
+  justify-self: end;
+  max-width: 82%;
+  padding: 9px 14px;
+  border-radius: var(--r-box);
+  background: var(--frame);
+  font-size: 0.9375rem;
+}
+
+.messages > li > div:has(> .said) {
+  display: grid;
+}
+
+.said-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.reply > .message-text {
+  max-width: 65ch;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ideas .button {
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+}
+
+.welcome {
+  display: grid;
+  gap: 10px;
+}
+
+.welcome h2 {
+  font-size: 2.125rem;
+  line-height: 1.16;
+}
+
+/* ---- Something the assistant suggests, with the button that a person has to press. */
+.tool {
+  overflow: clip;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-box);
+}
+
+.tool > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 0;
+}
+
+.tool > header h3 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 16px 14px;
+}
+
+.tool > footer,
+.tool .import-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-top: 1px solid var(--line);
+}
+
+:is(.tool > footer, .tool .import-foot) > p {
+  flex: 1 1 180px;
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+
+.tool > :is(.bones, .stack) {
+  margin: 8px 16px;
+}
+
+.tool-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 10px 10px 16px;
+}
+
+.tool-row > .notice {
+  grid-column: 1 / -1;
+}
+
+/* A finished card is one line of history. */
+.done-line,
+.over-line,
+.tool-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--control);
+  color: var(--soft);
+}
+
+.done-line > .icon {
+  color: var(--green);
+}
+
+.done-line strong {
+  color: var(--ink);
+}
+
+.done-line .text-link {
+  min-height: 0;
+}
+
+.done-line time {
+  flex: none;
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.tool-line {
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tool-line .small-icon {
+  margin-left: auto;
+}
+
+.script {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 0 14px;
+}
+
+.script :is(dt, dd) {
+  padding-block: 7px;
+  border-top: 1px solid var(--line);
+}
+
+.script > :nth-child(-n + 2) {
+  border-top: 0;
+}
+
+.script dt {
+  color: var(--faint);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.script [lang="hi"] {
+  font-size: 0.9688rem;
+}
+
+.script ol {
+  display: grid;
+  gap: 3px;
+  padding-left: 16px;
+  list-style: decimal;
+}
+
+.script li::marker {
+  color: var(--faint);
+}
+
+.plan-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px 24px;
+}
+
+.tool-body h4 {
+  color: var(--faint);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.left-out-group + .left-out-group {
+  margin-top: 8px;
+}
+
+.left-out-group .status {
+  white-space: normal;
+}
+
+.left-out-group .names {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+
+.request-list li {
+  display: grid;
+  grid-template-columns: var(--control) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 10px;
+  padding-block: 6px;
+}
+
+.request-list a {
+  display: grid;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.request-list .notice {
+  grid-column: 1 / -1;
+}
+
+/* ---- A file in a card. The import page has more room and uses the same table. */
+.tool-import {
+  padding-top: 8px;
+}
+
+.tool-import > p {
+  padding: 0 16px 8px;
+}
+
+.tool .file-import-body {
+  gap: 0;
+}
+
+.tool .file-import-body > :not(.panel, .import-foot) {
+  margin: 0 16px 12px;
+}
+
+.tool .panel {
+  border-width: 1px 0;
+  border-radius: 0;
+}
+
+.tool .import-foot {
+  margin: 0;
+  border-top: 0;
+}
+
+.file-table {
+  font-size: 0.8125rem;
+}
+
+.file-table thead th {
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.file-table th small {
+  display: block;
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.file-table th .guess {
+  color: var(--plum);
+}
+
+.file-table .bad td {
+  background: var(--rose-tint);
+}
+
+.file-table .bad:has(+ .why) td {
+  border-bottom: 0;
+}
+
+.file-table .why td {
+  padding-top: 0;
+  color: var(--rose-ink);
+  font-weight: 600;
+  white-space: normal;
+}
+
+.file-table .why .icon {
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: -3px;
+}
+
+/* ---- The message box. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 8px var(--pad) 16px;
+  background: linear-gradient(transparent, var(--paper) 10px);
+}
+
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.composer-box {
+  border: 1px solid var(--control-line);
+  border-radius: var(--r-box);
+  background: var(--paper);
+}
+
+.composer-box:has(textarea:focus-visible) {
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 1px var(--indigo);
+}
+
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  max-height: 160px;
+  padding: 12px 14px 2px;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  font-size: 0.9375rem;
+  field-sizing: content;
+}
+
+.composer textarea::placeholder {
+  color: var(--faint);
+}
+
+.first-composer textarea {
+  min-height: 84px;
+  font-size: 1.0625rem;
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 6px;
+}
+
+.composer-row > p {
+  flex: 1;
+}
+
+.composer-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 8px 0;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--r);
+  background: var(--frame);
+}
+
+.composer-file > strong {
+  max-width: 14rem;
+}
+
+.composer-file fieldset {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+
+.composer-file legend {
+  float: left;
+  margin: 0;
+  color: var(--plum);
+}
+
+.composer-file label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--small-control);
+  cursor: pointer;
+}
+
+.composer-file input {
+  accent-color: var(--night);
+}
+
+.next-step {
+  display: none;
+}
+
+.drop-here {
+  position: absolute;
+  inset: 8px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--indigo);
+  border-radius: var(--r-box);
+  background: rgb(238 239 252 / 0.92);
+  font: 400 1.6rem/1.25 var(--serif);
+  pointer-events: none;
+}
+
+/* ---- Beside the conversation. */
+.now {
+  position: sticky;
+  top: var(--bar);
+  align-self: start;
+  height: calc(100dvh - var(--bar));
+  overflow-y: auto;
+  padding: 16px 20px 28px;
+  border-left: 1px solid var(--line);
+}
+
+.now section + section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.now h2 {
+  font-size: 1.1875rem;
+}
+
+.now-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 4px;
+}
+
+.now-head a {
+  color: var(--indigo);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration-color: rgb(43 43 184 / 0.3);
+  text-underline-offset: 3px;
+}
+
+.now-figures a {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  min-height: 30px;
+  padding-block: 3px;
+  text-decoration: none;
+}
+
+.now-figures strong {
+  font: 400 1.1875rem/1 var(--serif);
+  text-align: right;
+}
+
+.setup li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 10px;
+  padding-block: 11px;
+  border-top: 1px solid var(--line);
+}
+
+.setup li:first-child {
+  border-top: 0;
+}
+
+.setup h3 {
+  font-weight: 500;
+}
+
+.setup [aria-current] h3 {
+  font-weight: 600;
+}
+
+.setup-number {
+  font: 400 1.25rem/1.1 var(--serif);
+}
+
+.setup li > .icon {
+  color: var(--green);
+}
+
+/* ---- The first visit. */
+.first-visit {
+  display: grid;
+  grid-template-columns: minmax(0, 660px) minmax(0, 372px);
+  justify-content: center;
+  gap: 56px;
+  padding: 44px var(--pad);
+}
+
+.first-visit > div {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.first-visit > div > h2 {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.first-visit > div > p {
+  color: var(--soft);
+  font-size: 1.0625rem;
+}
+
+.first-visit aside {
+  display: grid;
+  align-content: start;
+  gap: 26px;
+  padding-top: 10px;
+}
+
+.starts button {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.start-text {
+  font: 400 1.125rem/1.35 var(--serif);
+}
+
+/* What was said, on the dark ground that a voice has everywhere. */
+.sample {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 14px 16px;
+  border-radius: var(--r-box);
+  background: var(--night);
+  color: #fff;
+}
+
+.sample :is(figcaption, p) {
+  color: var(--night-soft);
+  font-size: 0.8125rem;
+}
+
+.sample blockquote {
+  font-size: 1.1875rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tool-line:hover,
+  .starts button:hover {
+    background: var(--wash);
+  }
+
+  .request-list a:hover strong,
+  .now-figures a:hover span:not(.muted) {
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 3px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .chat-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .now {
+    display: none;
+  }
+
+  .next-step {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .first-visit {
+    grid-template-columns: minmax(0, 660px);
+    gap: 28px;
+  }
+}
+
+@media (max-width: 760px) {
+  .home {
+    min-height: calc(100dvh - 50px - var(--phone-bar));
+  }
+
+  .thread {
+    padding-block: 16px 20px;
+  }
+
+  /* Above the bar at the bottom of the phone. */
+  .dock {
+    bottom: var(--phone-bar);
+    padding: 8px 10px;
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .chat-columns {
+    padding-bottom: var(--phone-bar);
+  }
+
+  .dock .composer-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .dock .composer-file {
+    grid-column: 1 / -1;
+  }
+
+  .dock textarea {
+    padding: 12px 4px 10px 14px;
+  }
+
+  .dock .composer-row {
+    padding: 1px 4px 1px 0;
+    gap: 2px;
+  }
+
+  .dock .composer-row > p:empty {
+    display: none;
+  }
+
+  .tool > footer .button,
+  .tool .import-foot .button {
+    flex: 1 1 auto;
+  }
+
+  .script {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .script dt {
+    padding-bottom: 0;
+  }
+
+  .script dd {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .plan-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tool-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .tool-row > .button {
+    grid-column: 1 / -1;
+  }
+
+  .first-visit {
+    padding: 22px var(--pad) calc(var(--phone-bar) + 32px);
+  }
+
+  .starts button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .starts .small:not(.icon) {
+    display: none;
+  }
+
+  body:has(.dock) .toast {
+    bottom: calc(var(--phone-bar) + 6rem);
+  }
+}
+
+/* ---- Earlier chats. */
+.chat-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-link {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 8px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.chat-link > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-link[aria-current] {
+  background: var(--selected);
+}
+
+@media (hover: hover) {
+  .chat-link:hover {
+    background: var(--wash);
+  }
+}

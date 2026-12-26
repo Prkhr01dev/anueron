@@ -11,9 +11,10 @@ import { formatDateTime, formatPaise, humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
 import { CapturedValues } from "../evidence/CapturedValues.tsx";
-import { isBeingRead, isLive, isSettling, lengthOf } from "./callState.ts";
+import { isBeingRead, isLive, isSettling } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { Conversation } from "./Conversation.tsx";
+import { Headline } from "./Headline.tsx";
 import { callerOf, callQuery } from "./queries.ts";
 
 const { approvals, calls, evidence } = strings;
@@ -34,15 +35,14 @@ function isUnfinished(call: Call): boolean {
 }
 
 function CallView({ call }: { call: Call }) {
-  const { id, playbook, proposals, state, failed_job, values } = call;
-  const when = formatDateTime(call.started_at ?? call.created_at);
+  const { id, proposals, state, failed_job, values } = call;
   return (
     <Page
       title={call.contact_name ? calls.with(call.contact_name) : callerOf(call)}
-      intro={[playbook, when, lengthOf(call)].filter(Boolean).join(", ")}
       back={{ href: "/calls", label: calls.title }}
       aside={<CallStateTag state={state} />}
     >
+      <Headline call={call} isUnfinished={isUnfinished(call)} />
       {isUnfinished(call) && <Notice>{calls.settling}</Notice>}
       {state === "dial_unknown" && <Notice tone="danger">{calls.outcomeUnknown}</Notice>}
       {failed_job && (
@@ -51,6 +51,7 @@ function CallView({ call }: { call: Call }) {
           <p className="small">{calls.failureCode(failed_job.error)}</p>
         </Notice>
       )}
+      {call.opt_out && <OptOut {...call.opt_out} />}
       {proposals.map((proposal) => (
         <Request key={proposal.id} {...proposal} />
       ))}
@@ -70,6 +71,21 @@ function CallView({ call }: { call: Call }) {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** The contact asked for no more calls. The words can be heard in the conversation below. */
+function OptOut({ effect, is_certain, quotes }: Schemas["CallOptOut"]) {
+  return (
+    <Notice tone="attention">
+      <p>
+        <strong>{is_certain ? calls.optOut.asked : calls.optOut.unsure}</strong>{" "}
+        {calls.optOut.effects[effect]}
+      </p>
+      {quotes.map(({ utterance_id, text }) => (
+        <p key={utterance_id}>“{text}”</p>
+      ))}
+    </Notice>
   );
 }
 

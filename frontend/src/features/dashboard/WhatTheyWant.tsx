@@ -1,0 +1,117 @@
+import { Tag } from "../../components/Tag.tsx";
+import { useQuery } from "@tanstack/react-query";
+import { urlOf, type Schemas } from "../../api/client.ts";
+import { Link } from "../../app/router.tsx";
+import { Meter } from "../../components/charts/PathChart.tsx";
+import { strings } from "../../strings/index.ts";
+import { Part, Question } from "./Block.tsx";
+import { Findings } from "./Findings.tsx";
+import { findingsQuery, listOf, productsQuery, type Scope } from "./queries.ts";
+
+const { wants } = strings.dashboard;
+/** A full line. More than three weeks of stock looks the same. */
+const LONG_DAYS = 21;
+const SOON_DAYS = 7;
+
+/** Section 4. Its two parts have a request each. */
+export function WhatTheyWant({ scope }: { scope: Scope }) {
+  const products = useQuery(productsQuery(scope));
+  const findings = useQuery(findingsQuery(scope));
+  return (
+    <Question title={wants.title}>
+      <div className="dash-pair">
+        <div>
+          <Part name={wants.products} query={products}>
+            {({ items }) =>
+              items.length === 0 ? (
+                <p className="muted">{wants.noProducts}</p>
+              ) : (
+                <Products products={items} scope={scope} />
+              )
+            }
+          </Part>
+        </div>
+        <div>
+          <Part name={wants.findings} query={findings}>
+            {({ items }) =>
+              items.length === 0 ? (
+                <p className="muted">{wants.noFindings}</p>
+              ) : (
+                <Findings findings={items} />
+              )
+            }
+          </Part>
+        </div>
+      </div>
+    </Question>
+  );
+}
+
+type Product = Schemas["OrderedProduct"];
+
+function Products({ products, scope }: { products: readonly Product[]; scope: Scope }) {
+  return (
+    <table className="dash-table">
+      <caption className="visually-hidden">{wants.products}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{wants.ordered}</th>
+          <th scope="col" className="number">
+            {wants.quantity}
+          </th>
+          <th scope="col">{wants.change}</th>
+          <th scope="col" className="number">
+            {wants.stock}
+          </th>
+          <th scope="col">{wants.lasts}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {products.map((product) => {
+          const { id, name, unit, quantity, previous_quantity, available } = product;
+          return (
+            <tr key={`${id} ${unit}`}>
+              <th scope="row">
+                <Link href={listOf("/orders", scope, { product: id })}>{name}</Link>
+              </th>
+              <td className="number">
+                {quantity} <span className="faint">{wants.unitOf(quantity, unit)}</span>
+              </td>
+              <td className="faint small">{wants.compared(quantity, previous_quantity)}</td>
+              <td className="number">
+                <Link href={urlOf("/products", { query: { ids: id } })}>
+                  {available}
+                  <span className="phone-only faint"> {wants.inStock}</span>
+                </Link>
+              </td>
+              <td className="lasts">
+                <Lasts product={product} />
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function Lasts({ product: { available, days_left, unit, stock_unit } }: { product: Product }) {
+  if (available === 0) return <Runway days={0} text={wants.noneLeft} isSoon />;
+  if (days_left === null) {
+    return (
+      <span className="faint small">
+        {unit === stock_unit ? wants.noEstimate : wants.otherUnit}
+      </span>
+    );
+  }
+  return <Runway days={days_left} text={wants.left(days_left)} isSoon={days_left <= SOON_DAYS} />;
+}
+
+function Runway({ days, text, isSoon }: { days: number; text: string; isSoon: boolean }) {
+  return (
+    <span className="runway">
+      <Meter value={days} outOf={LONG_DAYS} look={isSoon ? "not_reached" : "completed"} />
+      {isSoon ? <Tag tone="attention" text={text} /> : <span className="muted small">{text}</span>}
+    </span>
+  );
+}

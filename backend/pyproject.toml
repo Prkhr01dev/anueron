@@ -9,8 +9,10 @@ dependencies = [
   "cryptography>=51.0.1",
   "fastapi",
   "httpx",
+  "openpyxl>=3.1.5",
   "psycopg[binary]",
   "pydantic-settings",
+  "pypdf>=7.4.2",
   "pyyaml",
   "sarvamai>=0.1.52",
   "sqlalchemy[asyncio]>=2",
@@ -42,6 +44,10 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 strict = true
 files = ["app", "tests"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["openpyxl.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

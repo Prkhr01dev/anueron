@@ -4,12 +4,13 @@ import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { Button } from "../../components/Button.tsx";
-import type { Selection } from "../../components/DataTable.tsx";
-import { RowMenu } from "../../components/RowMenu.tsx";
-import { formatDayTime, humanise } from "../../format.ts";
+import { PlainText } from "../../components/PlainText.tsx";
+import { formatShortDay, formatTime, todayInIndia } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { canSelect } from "./bulk.ts";
+import { byDay, dayName, timeOf } from "./days.ts";
 import { ProposalStatusTag } from "./ProposalStatusTag.tsx";
+import { summaryOf } from "./summary.ts";
 
 const { approvals, common, table } = strings;
 
@@ -30,94 +31,92 @@ interface InboxProps {
   shownId: string | undefined;
   /** The filters, so that opening a request keeps them. */
   search: string;
-  selection: Selection;
+  selected: ReadonlySet<string>;
+  /** With Shift it takes every row from the last one that was picked. */
+  onPick: (id: string, isRange: boolean) => void;
 }
 
-export function Inbox({ rows, query, shownId, search, selection }: InboxProps) {
-  const { ids: selected, onChange: onSelect, isPicking } = selection;
-  const { role } = useUser();
-  const selectable = rows.filter((row) => canSelect(role, row)).map(({ id }) => id);
-  const isAll = selectable.length > 0 && selectable.every((id) => selected.has(id));
-
-  function toggle(id: string): void {
-    const next = new Set(selected);
-    if (!next.delete(id)) next.add(id);
-    onSelect(next);
-  }
-
+export function Inbox({ rows, query, shownId, search, selected, onPick }: InboxProps) {
+  const today = todayInIndia();
+  const days = byDay(rows);
   return (
-    <div className={isPicking ? "panel inbox picking" : "panel inbox"}>
-      <div className="inbox-head">
-        {selectable.length > 0 && (
-          <label className="inbox-check">
-            <input
-              type="checkbox"
-              checked={isAll}
-              ref={(input) => {
-                if (input) input.indeterminate = selected.size > 0 && !isAll;
-              }}
-              onChange={() => onSelect(new Set(isAll ? [] : selectable))}
-            />
-            <span className="visually-hidden">{approvals.selectAll}</span>
-          </label>
-        )}
-        <span>{table.count(rows.length, query.hasNextPage)}</span>
-      </div>
-      <ul aria-label={approvals.title}>
-        {rows.map((row) => (
-          <li key={row.id} className={row.id === shownId ? "current" : undefined}>
-            {canSelect(role, row) && (
-              <label className="inbox-check">
-                <input
-                  type="checkbox"
-                  checked={selected.has(row.id)}
-                  onChange={() => toggle(row.id)}
-                />
-                <span className="visually-hidden">
-                  {table.select(`${nameOf(row)}, ${row.summary ?? humanise(row.action)}`)}
-                </span>
-              </label>
-            )}
-            <Link
-              id={rowId(row.id)}
-              className="inbox-link"
-              href={href("/approvals/:id", { id: row.id }) + search}
-              aria-current={row.id === shownId || undefined}
-            >
-              <span>
-                <strong>{nameOf(row)}</strong>{" "}
-                <span className="muted small">
-                  {formatDayTime(row.call_started_at ?? row.created_at)}
-                </span>
-              </span>
-              <span className="muted">{row.summary ?? humanise(row.action)}</span>
-              <ProposalStatusTag status={row.status} />
-            </Link>
-            <RowMenu
-              name={nameOf(row)}
-              items={[
-                {
-                  label: approvals.review,
-                  icon: "eye",
-                  href: href("/approvals/:id", { id: row.id }) + search,
-                },
-                {
-                  label: approvals.openCall,
-                  icon: "calls",
-                  href: href("/calls/:id", { id: row.call_id }),
-                },
-              ]}
-            />
-          </li>
-        ))}
-      </ul>
+    <div className="list-scroll">
+      {days.map(({ day, rows: ofDay }, index) => (
+        <section key={`${day} ${String(index)}`}>
+          <h3 className="day-label">
+            <span>{dayName(day, today)}</span>
+            {/* Only the last day can go on in rows that are not loaded yet. */}
+            {(index < days.length - 1 || !query.hasNextPage) && <span>{ofDay.length}</span>}
+          </h3>
+          <ul>
+            {ofDay.map((row) => (
+              <Row
+                key={row.id}
+                row={row}
+                isToday={day === today}
+                isShown={row.id === shownId}
+                isSelected={selected.has(row.id)}
+                search={search}
+                onPick={onPick}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
       {query.hasNextPage && (
-        <div className="inbox-foot">
+        <div className="list-more">
           <Button isBusy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
             {common.showMore}
           </Button>
         </div>
       )}
     </div>
+  );
+}
+
+interface RowProps extends Pick<InboxProps, "search" | "onPick"> {
+  row: Proposal;
+  isToday: boolean;
+  isShown: boolean;
+  isSelected: boolean;
+}
+
+function Row({ row, isToday, isShown, isSelected, search, onPick }: RowProps) {
+  const { role } = useUser();
+  const { id, status } = row;
+  const name = nameOf(row);
+  const summary = summaryOf(row);
+  const time = timeOf(row);
+  return (
+    <li className={isShown ? "request shown" : "request"} data-picked={isSelected || undefined}>
+      {canSelect(role, row) && (
+        <label className="request-check">
+          <input
+            type="checkbox"
+            aria-label={table.select(`${name}, ${summary}`)}
+            checked={isSelected}
+            onChange={({ nativeEvent }) =>
+              onPick(id, nativeEvent instanceof MouseEvent && nativeEvent.shiftKey)
+            }
+          />
+        </label>
+      )}
+      <Link
+        id={rowId(id)}
+        href={href("/approvals/:id", { id }) + search}
+        aria-current={isShown || undefined}
+      >
+        <strong className="cut">
+          <PlainText text={name} />
+        </strong>
+        <span className="faint when">
+          {isToday ? formatTime(time) : formatShortDay(todayInIndia(new Date(time)))}
+        </span>
+        <span className="muted cut">
+          <PlainText text={summary} />
+        </span>
+        <ProposalStatusTag status={status} />
+      </Link>
+    </li>
   );
 }

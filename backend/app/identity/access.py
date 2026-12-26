@@ -1,7 +1,7 @@
 """How every route says who may call it. An undeclared route stops the app from starting."""
 
 import hmac
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, Request
@@ -10,6 +10,7 @@ from fastapi.routing import iter_route_contexts
 from app.core.deps import SessionFactoryDep, SettingsDep
 from app.core.errors import Forbidden, Unauthenticated
 from app.core.roles import Role
+from app.core.tenancy import acting_for
 from app.identity import service
 from app.identity.schemas import CurrentUser
 
@@ -21,16 +22,23 @@ class Access:
     def __init__(self, *roles: Role) -> None:
         self.roles = roles
 
-    async def __call__(self, request: Request, sessions: SessionFactoryDep) -> CurrentUser:
+    async def __call__(
+        self, request: Request, sessions: SessionFactoryDep
+    ) -> AsyncIterator[CurrentUser]:
+        """The rest of the request works for this person's business."""
         # Uses its own short session, so the service can open the request's only transaction.
         token = request.cookies.get(SESSION_COOKIE, "")
         async with sessions() as session:
-            user = await service.user_for_token(session, token)
-        if user is None:
+            signed_in = await service.user_for_token(session, token)
+        if signed_in is None:
             raise Unauthenticated("Sign in to continue.")
+        user, business = signed_in
         if user.role not in self.roles:
             raise Forbidden("Your role does not allow this.")
-        return CurrentUser(id=user.id, email=user.email, role=user.role)
+        with acting_for(business.id):
+            yield CurrentUser(
+                id=user.id, email=user.email, role=user.role, business_name=business.name
+            )
 
 
 def access_rule[Rule: Callable[..., Any]](rule: Rule) -> Rule:

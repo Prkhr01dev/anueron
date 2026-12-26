@@ -137,7 +137,7 @@ A few choices we would defend in a design review:
 | Playbooks are checked data, not generated code | Easy to change, and unable to run anything unsafe |
 | Browser calls go through our server | Sarvam's key never reaches the page |
 
-Read more: [Requirements](docs/PRD.md) · [Market research](docs/MARKET.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Coding standards](docs/CODING_STANDARDS.md)
+Read more: [Requirements](docs/PRD.md) · [Market research](docs/MARKET.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Coding standards](docs/CODING_STANDARDS.md)
 
 ## Results
 
@@ -160,6 +160,7 @@ We will publish what we measure, including the mistakes. Each test caller gets a
 - The agent says it is an AI and that the call is recorded
 - We call only people who agreed, and "don't call again" applies everywhere
 - Outgoing phone calls stay off until the number is declared to the telecom provider, as TRAI requires
+- Several businesses can share one deployment. The database itself keeps their data apart
 - Secret-scanning hooks check every commit and push once enabled
 - No phone numbers, recordings or keys in this repository
 

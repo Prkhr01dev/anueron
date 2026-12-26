@@ -47,3 +47,10 @@ test("an unanswered change says that its outcome is unknown", () => {
   assert.equal(errorFrom(409, body("conflict"), true).message, "What to do");
   assert.equal(errorFrom(500, body("internal"), false).message, "What to do");
 });
+
+test("a change that the server could not even begin says why", () => {
+  const body = {
+    error: { code: "unavailable", message: "The limit is reached.", request_id: "a" },
+  };
+  assert.equal(errorFrom(503, body, true).message, "The limit is reached.");
+});

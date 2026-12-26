@@ -10,12 +10,18 @@ const TONES: Record<State, Tone> = {
   dialing: "info",
   dial_unknown: "danger",
   in_progress: "info",
-  processing: "attention",
+  processing: "info",
   completed: "good",
-  ended_early: "danger",
-  not_reached: "neutral",
+  ended_early: "neutral",
+  not_reached: "danger",
 };
 
 export function CallStateTag({ state }: { state: State }) {
-  return <Tag tone={TONES[state]} text={strings.calls.states[state]} />;
+  return (
+    <Tag
+      tone={TONES[state]}
+      text={strings.calls.states[state]}
+      {...(state === "ended_early" && { icon: "clock" })}
+    />
+  );
 }

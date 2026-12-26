@@ -7,6 +7,7 @@ import { Drawer } from "../../components/Drawer.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { formatChange, formatDateTime } from "../../format.ts";
+import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 import { PRODUCTS_KEY } from "./queries.ts";
 import { StockTag } from "./StockTag.tsx";
@@ -28,7 +29,7 @@ export function StockHistory({ product, onClose }: StockHistoryProps) {
       <div className="details">
         <div className="split">
           <p className="figure">
-            {available} {unit}
+            {available} {unitOf(available, unit)}
           </p>
           <StockTag available={available} />
         </div>
@@ -101,7 +102,7 @@ function Movement({ change, reason, created_at, proposal_id, unit }: MovementPro
         <span className="muted small block">{formatDateTime(created_at)}</span>
       </span>
       <strong className="no-wrap">
-        {formatChange(change)} {unit}
+        {formatChange(change)} {unitOf(Math.abs(change), unit)}
       </strong>
     </>
   );

@@ -95,7 +95,7 @@ class Exchange:
 def find_problem(
     asked: PlaybookField, value: object, exchange: Exchange, called_on: date
 ) -> ReviewReason | None:
-    if not all(_quote_matches(exchange.quotes[line.id], line.text) for line in exchange.cited):
+    if not all(quote_matches(exchange.quotes[line.id], line.text) for line in exchange.cited):
         return ReviewReason.QUOTE_NOT_FOUND
     if not exchange.from_contact:
         return ReviewReason.CONTACT_NOT_HEARD
@@ -108,7 +108,7 @@ def find_problem(
     return None
 
 
-def _quote_matches(quote: str, text: str) -> bool:
+def quote_matches(quote: str, text: str) -> bool:
     """Whole words only, so a quoted "10" is not found inside "110"."""
     said = f" {comparable(text)} "
     parts = [comparable(part) for part in quote.split("\n")]

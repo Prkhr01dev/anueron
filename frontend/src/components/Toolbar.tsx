@@ -11,6 +11,7 @@ const { table } = strings;
 const TYPING_PAUSE_MS = 250;
 
 interface Search {
+  id?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -24,8 +25,9 @@ interface FilterBase {
   onChange: (value: string) => void;
 }
 
-/** A choice from a list, or a date as YYYY-MM-DD. */
-export type Filter = FilterBase & ({ options: readonly Option[] } | { type: "date" });
+/** A choice from a list, or a date as YYYY-MM-DD. A fixed one came with a link: it can only go. */
+export type Filter = FilterBase &
+  ({ options: readonly Option[] } | { type: "date" } | { type: "fixed"; shown: string });
 
 /** The names of a fixed list as choices. */
 export function optionsFrom(names: Record<string, string>): Option[] {
@@ -52,43 +54,56 @@ export function Toolbar({ search, filters = [], children }: ToolbarProps) {
           <Button id={filterButton} aria-haspopup="dialog" onClick={() => setIsChoosing(true)}>
             <Icon name="filter" />
             {table.filter}
-            {inUse.length > 0 && <span className="tag info">{inUse.length}</span>}
+            {inUse.length > 0 && <span className="muted">{inUse.length}</span>}
           </Button>
         )}
         {children}
       </div>
-      {inUse.length > 0 && (
-        <ul className="toolbar-row" aria-label={table.filtersInUse}>
-          {inUse.map((filter) => (
-            <li key={filter.key}>
-              <button
-                type="button"
-                className="pill"
-                onClick={() => {
-                  filter.onChange("");
-                  moveFocus(filterButton);
-                }}
-              >
-                <span className="visually-hidden">{table.removeFilter} </span>
-                {filter.label}: {shownValue(filter)}
-                <Icon name="close" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <FiltersInUse filters={filters} focusId={filterButton} />
       {isChoosing && <FilterDialog filters={filters} onClose={() => setIsChoosing(false)} />}
     </div>
   );
 }
 
+interface FiltersInUseProps {
+  filters: readonly Filter[];
+  /** Takes the focus from a pill that goes away. */
+  focusId: string;
+}
+
+export function FiltersInUse({ filters, focusId }: FiltersInUseProps) {
+  const inUse = filters.filter(({ value }) => value !== "");
+  if (inUse.length === 0) return null;
+  return (
+    <ul className="toolbar-row" aria-label={table.filtersInUse}>
+      {inUse.map((filter) => (
+        <li key={filter.key}>
+          <button
+            type="button"
+            className="pill"
+            onClick={() => {
+              filter.onChange("");
+              moveFocus(focusId);
+            }}
+          >
+            <span className="visually-hidden">{table.removeFilter} </span>
+            {filter.label}: {shownValue(filter)}
+            <Icon name="close" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function shownValue(filter: Filter): string {
+  if ("shown" in filter) return filter.shown;
   if ("type" in filter) return filter.value;
   return filter.options.find(({ value }) => value === filter.value)?.label ?? filter.value;
 }
 
 /** Waits for a pause in the typing, so each letter is not a request. */
-function SearchBox({ label, value, onChange }: Search) {
+export function SearchBox({ id, label, value, onChange }: Search) {
   const [text, setText] = useState(value);
   const [given, setGiven] = useState(value);
   const pause = useRef(0);
@@ -103,6 +118,7 @@ function SearchBox({ label, value, onChange }: Search) {
       <span className="visually-hidden">{label}</span>
       <Icon name="search" />
       <input
+        id={id}
         type="search"
         value={text}
         placeholder={table.search}
@@ -129,7 +145,7 @@ function FilterDialog({ filters, onClose }: { filters: readonly Filter[]; onClos
     <Dialog title={table.filter} onClose={onClose}>
       <div className="stack">
         {filters.map((filter) =>
-          "type" in filter ? (
+          "shown" in filter ? null : "type" in filter ? (
             <DayFilter {...filter} key={filter.key} />
           ) : (
             <fieldset key={filter.key}>

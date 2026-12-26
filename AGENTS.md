@@ -68,7 +68,7 @@ https://docs.sarvam.ai/api/developer-tools/build-with-ai.md and look up each end
 - Use the official `sarvamai` SDK for model APIs. Voice Agents endpoints use a small HTTP client.
 - `api.sarvam.ai` uses `api-subscription-key`; `apps.sarvam.ai` uses `X-API-Key`.
 - Browser calls use `@sarvam/voice-agents-sdk` with an empty `apiKey` and our proxy as `baseUrl`.
-- Current models: `saaras:v4`, `sarvam-105b`, `sarvam-prism`, `embeddinggemma-2`, `bulbul:v4-flash`.
+- Current models: `saaras:v4`, `sarvam-105b-conversations`, `sarvam-prism`, `embeddinggemma-2`, `bulbul:v4-flash`.
 - For timestamps, use `timestamp_granularity`, not `with_timestamps`.
 - Retry only 429, 500, 502 and 503. A 402 means credits are exhausted, so stop.
 - If the docs and API disagree, trust the API, note it in Architecture section 14, and tell the owner.

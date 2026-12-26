@@ -1,0 +1,82 @@
+/* A new password and its rules. */
+.new-password {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.stack > .new-password {
+  width: 100%;
+}
+
+.password-rules {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.password-rules .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 4px;
+  background: var(--data-rest);
+  color: transparent;
+  stroke-width: 2.4;
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.password-rules .is-kept {
+  color: var(--ink);
+}
+
+.password-rules .is-kept .icon {
+  background: none;
+  color: var(--green);
+}
+
+/* Signed out: the brand, a headline and one column. */
+.entry {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+  background: var(--paper);
+}
+
+.entry main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  width: min(400px, 100%);
+}
+
+.entry main > .page {
+  gap: 1.4rem;
+  padding: 0;
+}
+
+.entry h1 {
+  font-size: 2rem;
+}
+
+.entry form .button {
+  width: 100%;
+}
+
+.entry .text-link {
+  min-height: var(--control);
+}

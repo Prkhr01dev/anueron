@@ -3,39 +3,79 @@
 import argparse
 import asyncio
 from pathlib import Path
+from uuid import UUID
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import REPO_ROOT, load_settings
 from app.core.db import create_engine, create_session_factory
-from app.core.errors import Conflict, DomainError, describe_validation
+from app.core.errors import Conflict, DomainError, NotFound, describe_validation
 from app.core.roles import Role, StaffRole
+from app.core.tenancy import across_businesses, acting_for, as_operator, business_with
+from app.identity import repository as identity
 from app.identity.accounts import invite
-from app.identity.repository import active_user_by_email
-from app.identity.schemas import NewInvitation
+from app.identity.businesses import add_business, allow_reaching_people
+from app.identity.models import User
+from app.identity.schemas import BusinessName, NewInvitation
 from app.playbooks.files import read_playbooks
 from app.playbooks.service import create_playbook
 from app.playbooks.spec import PlaybookSpec
 from app.registry import all_actions
 
 
-async def invite_owner(session: AsyncSession, app_origin: str, email: str) -> None:
+async def invite_owner(
+    session: AsyncSession, app_origin: str, email: str, business_id: UUID | None, name: str | None
+) -> None:
+    # Checked before a business is added for it.
     invitation = NewInvitation.model_validate({"email": email, "role": StaffRole.OWNER})
-    issued = await invite(session, app_origin, invitation, invited_by=None)
+    if name is not None:
+        business_id = await add_business(session, TypeAdapter(BusinessName).validate_python(name))
+        print(f"Added the business {business_id}")
+    business_id = business_id or await _only_business(session)
+    with acting_for(business_id):
+        async with session.begin():
+            if not await identity.is_business(session, business_id):
+                raise NotFound("Business not found.")
+        issued = await invite(session, app_origin, invitation, invited_by=None)
     print(f"Open this link within 48 hours to set a password. It works once:\n{issued.link}")
+
+
+async def _only_business(session: AsyncSession) -> UUID:
+    async with session.begin(), across_businesses(session):
+        only = await identity.only_business(session)
+    if only is None:
+        raise SystemExit("Say which business: --business NAME for a new one, or --business-id ID.")
+    return only
+
+
+async def list_businesses(session: AsyncSession) -> None:
+    async with session.begin(), as_operator(session):
+        for business in await identity.businesses(session):
+            reach = "may reach people" if business.may_reach_people else "may not reach people"
+            print(f"{business.id}  {reach}  {business.name}")
 
 
 async def load_playbooks(
     session: AsyncSession, owner_email: str, specs: dict[str, PlaybookSpec]
 ) -> None:
     """Adds missing playbooks as drafts. Existing ones may hold an owner's edits, so they stay."""
-    async with session.begin():
-        owner = await active_user_by_email(session, owner_email.lower())
-    if owner is None or owner.role is not Role.OWNER:
-        raise SystemExit("--owner must be the email of an active owner.")
-    # Read now: a rollback after a conflict expires the loaded user.
-    owner_id = owner.id
+    refusal = SystemExit("--owner must be the email of an active owner.")
+    business_id = await business_with(session, User.email, owner_email.lower())
+    if business_id is None:
+        raise refusal
+    with acting_for(business_id):
+        async with session.begin():
+            owner = await identity.active_user_by_email(session, owner_email.lower())
+        if owner is None or owner.role is not Role.OWNER:
+            raise refusal
+        # Read now: a rollback after a conflict expires the loaded user.
+        await _add_drafts(session, owner.id, specs)
+
+
+async def _add_drafts(
+    session: AsyncSession, owner_id: UUID, specs: dict[str, PlaybookSpec]
+) -> None:
     registry = all_actions()
     for filename, spec in specs.items():
         try:
@@ -53,6 +93,15 @@ def _arguments() -> argparse.Namespace:
     commands = parser.add_subparsers(dest="command", required=True)
     owner = commands.add_parser("invite-owner", help="print a sign-up link for an owner")
     owner.add_argument("--email", required=True)
+    business = owner.add_mutually_exclusive_group()
+    business.add_argument("--business", metavar="NAME", help="add a new business with this name")
+    business.add_argument("--business-id", type=UUID, help="an existing one, from `businesses`")
+    commands.add_parser("businesses", help="list the businesses on this deployment")
+    reach = commands.add_parser(
+        "reach-people", help="decide if a business may use phone lines, phone calls and WhatsApp"
+    )
+    reach.add_argument("--business-id", type=UUID, required=True)
+    reach.add_argument("--allow", action=argparse.BooleanOptionalAction, required=True)
     playbooks = commands.add_parser("load-playbooks", help="add missing playbooks as drafts")
     playbooks.add_argument("--owner", required=True, help="email of the owner who is adding them")
     playbooks.add_argument("--directory", type=Path, default=REPO_ROOT / "playbooks")
@@ -64,10 +113,24 @@ async def _run(arguments: argparse.Namespace) -> None:
     engine = create_engine(settings.database_url.get_secret_value())
     try:
         async with create_session_factory(engine)() as session:
-            if arguments.command == "invite-owner":
-                await invite_owner(session, settings.app_origin, arguments.email)
-            else:
-                await load_playbooks(session, arguments.owner, read_playbooks(arguments.directory))
+            match arguments.command:
+                case "invite-owner":
+                    await invite_owner(
+                        session,
+                        settings.app_origin,
+                        arguments.email,
+                        arguments.business_id,
+                        arguments.business,
+                    )
+                case "businesses":
+                    await list_businesses(session)
+                case "reach-people":
+                    await allow_reaching_people(
+                        session, arguments.business_id, allowed=arguments.allow
+                    )
+                case _:
+                    specs = read_playbooks(arguments.directory)
+                    await load_playbooks(session, arguments.owner, specs)
     except ValidationError as error:
         raise SystemExit(describe_validation(error.errors())) from None
     except DomainError as error:

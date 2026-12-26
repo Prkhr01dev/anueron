@@ -37,12 +37,17 @@ interface DataTableProps<Row> {
   onOpen?: (row: Row) => void;
   menu?: (row: Row) => readonly MenuItem[];
   selection?: Selection;
+  /** A heading over each run of neighbours that share it, such as their day. */
+  groupOf?: (row: Row) => string;
+  /** Puts the loaded rows in another order than the server's. */
+  compare?: (one: Row, other: Row) => number;
 }
 
 /** A table on wide screens and stacked rows on phones. Rows come in pages, newest first. */
 export function DataTable<Row extends { id: string }>({
   query,
   empty,
+  compare,
   ...table
 }: DataTableProps<Row>) {
   return (
@@ -52,7 +57,7 @@ export function DataTable<Row extends { id: string }>({
           <EmptyState text={empty} />
         ) : (
           <div className="panel" aria-busy={query.isPlaceholderData}>
-            <Table rows={rows} {...table} />
+            <Table rows={compare ? rows.toSorted(compare) : rows} {...table} />
             <div className="table-foot">
               <span>{strings.table.count(rows.length, query.hasNextPage)}</span>
               {query.hasNextPage && (
@@ -71,11 +76,14 @@ export function DataTable<Row extends { id: string }>({
   );
 }
 
-type TableProps<Row> = Omit<DataTableProps<Row>, "query" | "empty"> & { rows: readonly Row[] };
+type TableProps<Row> = Omit<DataTableProps<Row>, "query" | "empty" | "compare"> & {
+  rows: readonly Row[];
+};
 
 // The roles repeat what the elements mean: browsers drop it once a phone lays rows out as a grid.
 function Table<Row extends { id: string }>({ rows, ...table }: TableProps<Row>) {
-  const { label, columns, rowName, menu, selection } = table;
+  const { label, columns, rowName, menu, selection, groupOf } = table;
+  const width = columns.length + (selection ? 1 : 0) + (menu ? 1 : 0);
   return (
     <div className="table-scroll">
       <table
@@ -102,46 +110,67 @@ function Table<Row extends { id: string }>({ rows, ...table }: TableProps<Row>) 
             )}
           </tr>
         </thead>
-        <tbody role="rowgroup">
-          {rows.map((row) => (
-            <tr
-              key={row.id}
-              id={row.id}
-              tabIndex={-1}
-              role="row"
-              className={selection?.ids.has(row.id) ? "selected" : undefined}
-            >
-              {selection && (
-                <td className="cell-check" role="cell">
-                  <SelectRow id={row.id} name={rowName(row)} {...selection} />
-                </td>
-              )}
-              {columns.map((column) => (
-                <td
-                  key={column.key}
-                  role="cell"
-                  className={`phone-${column.phone ?? "hidden"} ${column.isNumber ? "number" : ""}`}
-                >
-                  {column.phone === "title" ? (
-                    <RowTitle row={row} {...table}>
-                      {column.cell(row)}
-                    </RowTitle>
-                  ) : (
-                    column.cell(row)
-                  )}
-                </td>
-              ))}
-              {menu && (
-                <td className="cell-menu" role="cell">
-                  <RowMenu name={rowName(row)} items={menu(row)} />
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
+        {groups(rows, groupOf).map((group, index) => (
+          <tbody key={`${group.title} ${String(index)}`} role="rowgroup">
+            {groupOf && (
+              <tr className="group-row" role="row">
+                <th colSpan={width} scope="rowgroup" role="rowheader">
+                  {group.title}
+                </th>
+              </tr>
+            )}
+            {group.rows.map((row) => (
+              <tr
+                key={row.id}
+                id={row.id}
+                tabIndex={-1}
+                role="row"
+                className={selection?.ids.has(row.id) ? "selected" : undefined}
+              >
+                {selection && (
+                  <td className="cell-check" role="cell">
+                    <SelectRow id={row.id} name={rowName(row)} {...selection} />
+                  </td>
+                )}
+                {columns.map((column) => (
+                  <td
+                    key={column.key}
+                    role="cell"
+                    className={`phone-${column.phone ?? "hidden"} ${column.isNumber ? "number" : ""}`}
+                  >
+                    {column.phone === "title" ? (
+                      <RowTitle row={row} {...table}>
+                        {column.cell(row)}
+                      </RowTitle>
+                    ) : (
+                      column.cell(row)
+                    )}
+                  </td>
+                ))}
+                {menu && (
+                  <td className="cell-menu" role="cell">
+                    <RowMenu name={rowName(row)} items={menu(row)} />
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        ))}
       </table>
     </div>
   );
+}
+
+/** Neighbours with the same heading, in the order they came in. */
+function groups<Row>(rows: readonly Row[], groupOf: ((row: Row) => string) | undefined) {
+  const all: { title: string; rows: Row[] }[] = [];
+  for (const row of rows) {
+    const title = groupOf?.(row) ?? "";
+    const last = all.at(-1);
+    if (last?.title === title) last.rows.push(row);
+    else all.push({ title, rows: [row] });
+  }
+  return all;
 }
 
 type RowTitleProps<Row> = Pick<DataTableProps<Row>, "rowHref" | "onOpen"> & {

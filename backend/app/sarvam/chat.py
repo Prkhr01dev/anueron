@@ -1,11 +1,13 @@
 """Sarvam's language models (`api.sarvam.ai`): answers as typed JSON, and Prism's yes or no."""
 
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from functools import partial
+from itertools import batched
 from typing import Annotated
 
 import httpx
-from pydantic import BaseModel, Field, NonNegativeInt, ValidationError
+from pydantic import BaseModel, Field, FiniteFloat, NonNegativeInt, ValidationError
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 from sarvamai.core.request_options import RequestOptions
@@ -14,10 +16,20 @@ from app.core.config import SarvamAccount
 from app.core.db import JsonObject
 from app.core.external import ExternalFailure, TryAgainLater
 from app.sarvam.http import external_errors, http_client
+from app.sarvam.shapes import schema_of
 from app.sarvam.usage import Price, Purpose, Spending
 
-# Checked on 25 Dec 2026. The first is introductory, until the end of the year.
-_PRICES = {"sarvam-105b": Price(input=10, output=25), "sarvam-prism": Price(input=4, output=0)}
+# Checked on 26 Dec 2026. The first two are introductory, until the end of the year.
+_PRICES = {
+    "sarvam-105b-conversations": Price(input=10, output=25, cached=0.25),
+    "sarvam-105b": Price(input=10, output=25, cached=0.25),
+    "sarvam-prism": Price(input=4, output=0),
+    "embeddinggemma-2": Price(input=2, output=0),
+}
+# The SDK has no method for it yet.
+_EMBEDDINGS = "https://api.sarvam.ai/v2/embeddings"
+# Sarvam names no limit for one request, so a long call is sent in parts.
+_TEXTS_PER_REQUEST = 50
 # Doubled once if the answer is cut. 4096 is the most that Sarvam's Starter plan allows.
 _MAX_TOKENS = 2048
 # Retrying is the job's decision, because only it knows how many attempts are left.
@@ -30,6 +42,11 @@ class _Reply(BaseModel):
         """Read and written, as billed."""
         raise NotImplementedError
 
+    @property
+    def cached(self) -> int:
+        """How many of those it read were already known from an earlier request."""
+        return 0
+
 
 class _Message(BaseModel):
     content: str | None = None
@@ -40,9 +57,14 @@ class _Choice(BaseModel):
     finish_reason: str | None = None
 
 
+class _PromptDetails(BaseModel):
+    cached_tokens: NonNegativeInt | None = None
+
+
 class _ChatUsage(BaseModel):
     prompt_tokens: NonNegativeInt
     completion_tokens: NonNegativeInt
+    prompt_tokens_details: _PromptDetails | None = None
 
 
 class _ChatReply(_Reply):
@@ -52,6 +74,11 @@ class _ChatReply(_Reply):
     @property
     def tokens(self) -> tuple[int, int]:
         return self.usage.prompt_tokens, self.usage.completion_tokens
+
+    @property
+    def cached(self) -> int:
+        details = self.usage.prompt_tokens_details
+        return min((details and details.cached_tokens) or 0, self.usage.prompt_tokens)
 
 
 class _Probability(BaseModel):
@@ -71,6 +98,24 @@ class _DecisionReply(_Reply):
         return self.usage.input_tokens, 0
 
 
+class _Vector(BaseModel):
+    index: int
+    embedding: Annotated[list[FiniteFloat], Field(min_length=768, max_length=768)]
+
+
+class _InputUsage(BaseModel):
+    prompt_tokens: NonNegativeInt
+
+
+class _VectorReply(_Reply):
+    data: list[_Vector]
+    usage: _InputUsage
+
+    @property
+    def tokens(self) -> tuple[int, int]:
+        return self.usage.prompt_tokens, 0
+
+
 class LanguageModels:
     def __init__(
         self,
@@ -79,28 +124,42 @@ class LanguageModels:
         *,
         chat_model: str,
         decision_model: str,
+        embedding_model: str = "embeddinggemma-2",
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        if unpriced := {chat_model, decision_model} - _PRICES.keys():
+        if unpriced := {chat_model, decision_model, embedding_model} - _PRICES.keys():
             raise ValueError(f"Add a price for {unpriced}, or its cost would not be counted")
         self.chat_model = chat_model
+        self.embedding_model = embedding_model
         self._decision_model = decision_model
         self._spending = spending
         self._http = http_client(transport)
+        self._key = account.speech_key
         self._sdk = AsyncSarvamAI(
-            api_subscription_key=account.speech_key.get_secret_value(), httpx_client=self._http
+            api_subscription_key=self._key.get_secret_value(), httpx_client=self._http
         )
 
     async def aclose(self) -> None:
         await self._http.aclose()
 
     async def write_json[Shape: BaseModel](
-        self, shape: type[Shape], instructions: str, data: JsonObject, purpose: Purpose
+        self,
+        shape: type[Shape],
+        instructions: str,
+        data: JsonObject,
+        purpose: Purpose,
+        *,
+        penalty: float = 0,
     ) -> Shape:
-        """`data` may hold untrusted text, so it is sent apart from the instructions."""
-        text, finished = await self._chat(shape, instructions, data, purpose, _MAX_TOKENS)
+        """`data` may hold untrusted text, so it is sent apart from the instructions.
+
+        A `penalty` for repeating stops answers that run on in line breaks. It also makes the model
+        copy worse, so never use it where words are quoted (both measured on 26 Dec 2026).
+        """
+        ask = partial(self._chat, shape, instructions, data, purpose, penalty)
+        text, finished = await ask(_MAX_TOKENS)
         if finished == "length":
-            text, finished = await self._chat(shape, instructions, data, purpose, _MAX_TOKENS * 2)
+            text, finished = await ask(_MAX_TOKENS * 2)
         if finished == "length":
             raise ExternalFailure("model_answer_cut")
         if finished != "stop" or text is None:
@@ -134,15 +193,38 @@ class LanguageModels:
             raise TryAgainLater("sarvam_bad_reply")
         return {key: answer.noul for key, answer in reply.answers.items()}
 
+    async def embed(self, texts: Sequence[str], purpose: Purpose) -> list[list[float]]:
+        """One unit vector for each text, in order. Each text needs its task prefix already."""
+        vectors: list[list[float]] = []
+        for part in batched(texts, _TEXTS_PER_REQUEST):
+            vectors += await self._embed(part, purpose)
+        return vectors
+
+    async def _embed(self, texts: Sequence[str], purpose: Purpose) -> list[list[float]]:
+        async def ask() -> BaseModel:
+            reply = await self._http.post(
+                _EMBEDDINGS,
+                headers={"api-subscription-key": self._key.get_secret_value()},
+                json={"model": self.embedding_model, "input": texts},
+            )
+            return _VectorReply.model_validate_json(reply.content)
+
+        reply = await self._pay(self.embedding_model, purpose, _size(texts), 0, ask, _VectorReply)
+        by_place = {each.index: each.embedding for each in reply.data}
+        if by_place.keys() != set(range(len(texts))) or len(reply.data) != len(texts):
+            raise TryAgainLater("sarvam_bad_reply")
+        return [by_place[place] for place in range(len(texts))]
+
     async def _chat(
         self,
         shape: type[BaseModel],
         instructions: str,
         data: JsonObject,
         purpose: Purpose,
+        penalty: float,
         max_tokens: int,
     ) -> tuple[str | None, str | None]:
-        schema = shape.model_json_schema()
+        schema = schema_of(shape)
 
         async def ask() -> BaseModel:
             reply: BaseModel = await self._sdk.chat.completions_v2(
@@ -157,6 +239,7 @@ class LanguageModels:
                 },
                 reasoning_effort="low",
                 temperature=0,
+                frequency_penalty=penalty,
                 max_tokens=max_tokens,
                 request_options=_OPTIONS,
             )
@@ -193,7 +276,7 @@ class LanguageModels:
         read, written = reply.tokens
         await self._spending.settle(
             reservation,
-            cost_paise=price.paise(read, written),
+            cost_paise=price.paise(read, written, cached=reply.cached),
             input_tokens=read,
             output_tokens=written,
         )

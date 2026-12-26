@@ -16,10 +16,15 @@ from app.core.errors import found
 from app.core.ids import new_id
 from app.core.logging import log_event
 from app.core.phone import SealedPhone, normalise_phone, seal_phone
+from app.core.tenancy import across_businesses, acting_for
+from app.identity.repository import may_reach_people
+from app.playbooks import repository as playbooks
 from app.playbooks.disclosure import spoken_opening
 from app.playbooks.models import PlaybookVersion
 from app.playbooks.spec import Direction as PlaybookDirection
 from app.playbooks.spec import PlaybookSpec
+
+NO_PLAYBOOK = "Playbook for this number"
 
 
 @dataclass(frozen=True)
@@ -35,23 +40,51 @@ class FinishedCall:
 
 async def brief_agent(session: AsyncSession, settings: Settings, call: StartOfCall) -> Briefing:
     """Read-only. The call is recorded when it ends, from a signed event."""
-    version = found(
-        await _answering(session, settings, call.agent_phone_number, datetime.now(UTC)),
-        "Playbook for this number",
+    dialled = call.agent_phone_number
+    async with session.begin(), across_businesses(session):
+        business_id = found(await _business_answering(session, settings, dialled), NO_PLAYBOOK)
+    with acting_for(business_id):
+        async with session.begin():
+            is_allowed = await may_reach_people(session)
+            version = await _answering(session, settings, dialled, datetime.now(UTC))
+    spec = PlaybookSpec.model_validate(found(version if is_allowed else None, NO_PLAYBOOK).spec)
+    return Briefing(
+        opening=spoken_opening(spec), business=str(business_id), **agent_variables(spec)
     )
-    spec = PlaybookSpec.model_validate(version.spec)
-    return Briefing(opening=spoken_opening(spec), **agent_variables(spec))
+
+
+async def business_of(session: AsyncSession, settings: Settings, call: FinishedCall) -> UUID | None:
+    """Whose call it was. Once saved it stays theirs, even if the number has moved since."""
+    async with session.begin(), across_businesses(session):
+        business_id = await repository.business_of_call(session, call.interaction_id)
+        if business_id is None:
+            business_id = await _business_answering(session, settings, call.dialled)
+    if business_id is None:
+        log_event("call.not_ours")
+    return business_id
+
+
+async def _business_answering(
+    session: AsyncSession, settings: Settings, dialled: str | None
+) -> UUID | None:
+    """Across businesses. Without a readable number, only a single line leaves no doubt."""
+    if phone := sealed(dialled, settings):
+        return await repository.business_of_line(session, phone.hash)
+    return await repository.business_of_only_line(session)
 
 
 async def record_call(session: AsyncSession, settings: Settings, call: FinishedCall) -> UUID | None:
-    """Joins the transaction. Repeating it changes nothing. None when no playbook answers."""
+    """Joins a transaction of the call's own business. Repeating it changes nothing.
+
+    None when no playbook answers.
+    """
     if saved := await repository.call_id_of(session, call.interaction_id):
         return saved
     version = await _answering(session, settings, call.dialled, call.started_at)
     if version is None:
         log_event("call.not_ours")
         return None
-    caller = _sealed(call.caller, settings)
+    caller = sealed(call.caller, settings)
     record = await repository.add_call(
         session,
         id=new_id(),
@@ -73,7 +106,7 @@ async def record_call(session: AsyncSession, settings: Settings, call: FinishedC
 async def inbound_version(
     session: AsyncSession, playbook_id: UUID, at: datetime
 ) -> PlaybookVersion | None:
-    version = await repository.newest_published(session, playbook_id, at)
+    version = await playbooks.newest_published(session, playbook_id, at)
     if version is None or version.spec["direction"] == PlaybookDirection.OUTBOUND:
         return None
     return version
@@ -82,15 +115,14 @@ async def inbound_version(
 async def _answering(
     session: AsyncSession, settings: Settings, dialled: str | None, at: datetime
 ) -> PlaybookVersion | None:
-    """Without a readable number, only a business with a single line leaves no doubt."""
-    if phone := _sealed(dialled, settings):
+    if phone := sealed(dialled, settings):
         playbook_id = await repository.playbook_of(session, phone.hash)
     else:
         playbook_id = await repository.playbook_of_only_line(session)
     return await inbound_version(session, playbook_id, at) if playbook_id else None
 
 
-def _sealed(number: str | None, settings: Settings) -> SealedPhone | None:
+def sealed(number: str | None, settings: Settings) -> SealedPhone | None:
     """None for a withheld or unreadable number, which must not lose the call."""
     try:
         return seal_phone(normalise_phone(number or ""), settings)

@@ -47,7 +47,7 @@ function MemberRow({ member }: { member: TeamMember }) {
       <div className="setting-side">
         {!member.is_active && <Tag text={team.deactivated} />}
         {isSelf ? (
-          <Tag tone="info" text={team.you} />
+          <Tag icon="contacts" text={team.you} />
         ) : (
           <RowMenu
             name={member.email}

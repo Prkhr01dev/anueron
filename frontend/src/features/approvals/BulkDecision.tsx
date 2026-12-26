@@ -12,9 +12,11 @@ import { Tag, type Tone } from "../../components/Tag.tsx";
 import { toast } from "../../components/toast.ts";
 import { humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
-import { decideEach, reasonToLeaveOut, type Decision, type Outcome } from "./bulk.ts";
-import { Effects } from "./Effect.tsx";
-import { payloadOf, proposalQuery } from "./queries.ts";
+import { decideEach, reasonToLeaveOut, totalsOf, type Decision, type Outcome } from "./bulk.ts";
+import { StockChange } from "./Ledger.tsx";
+import { payloadOf } from "./payload.ts";
+import { proposalQuery } from "./queries.ts";
+import { summaryOf } from "./summary.ts";
 
 const { approvals, common } = strings;
 const { bulk } = approvals;
@@ -23,7 +25,7 @@ type Proposal = Schemas["ProposalDetail"];
 
 const TONES: Record<Outcome["state"], Tone> = {
   sending: "info",
-  done: "info",
+  done: "good",
   refused: "danger",
   unknown: "danger",
   not_sent: "neutral",
@@ -129,15 +131,12 @@ function Requests({ decision, proposals, isBusy, onSending, onClose, onDone }: R
       <ul className="items">
         {included.map((proposal) => (
           <li key={proposal.id} className="item">
-            <Request
-              proposal={proposal}
-              hasEffects={decision === "approved" && !hasStarted}
-              note={outcomes.get(proposal.id)?.message}
-            />
+            <Request proposal={proposal} note={outcomes.get(proposal.id)?.message} />
             <State outcome={outcomes.get(proposal.id)} />
           </li>
         ))}
       </ul>
+      {decision === "approved" && !hasStarted && <StockAfter proposals={included} />}
       {leftOut.length > 0 && (
         <section className="card-part">
           <h3>{bulk.staysWaiting}</h3>
@@ -181,22 +180,38 @@ function send(decision: Decision, { id, version }: Proposal, reason: string): Pr
     : api("post", "/api/v1/proposals/{proposal_id}/decline", { path, body: { version, reason } });
 }
 
+/** After all of them together: each alone may fit when all of them do not. */
+function StockAfter({ proposals }: { proposals: readonly Proposal[] }) {
+  const totals = totalsOf(proposals);
+  if (totals.length === 0) return null;
+  return (
+    <section className="card-part">
+      <h3>{bulk.stockAfter}</h3>
+      <ul className="stock-after">
+        {totals.map(({ label, unit, before, after }) => (
+          <li key={`${label} ${unit}`}>
+            <span>{label}</span>
+            <StockChange before={before} after={after} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 interface RequestProps {
   proposal: Proposal;
-  /** Shows what approving it alone would change, such as the stock. */
-  hasEffects?: boolean;
   note?: string | undefined;
 }
 
-function Request({ proposal, hasEffects = false, note }: RequestProps) {
+function Request({ proposal, note }: RequestProps) {
   return (
     <div className="item-main">
       <strong>{proposal.contact_name ?? approvals.unknownContact}</strong>
       <span className="muted small">
         {humanise(proposal.action)}, {approvals.versionShown(proposal.version).toLowerCase()}
       </span>
-      {proposal.summary ?? <JsonView value={payloadOf(proposal)} />}
-      {hasEffects && proposal.preview && <Effects proposal={proposal} />}
+      {proposal.summary === null ? <JsonView value={payloadOf(proposal)} /> : summaryOf(proposal)}
       {note && <span className="problem small">{note}</span>}
     </div>
   );

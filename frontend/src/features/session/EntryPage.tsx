@@ -4,21 +4,20 @@ import { Page } from "../../components/Page.tsx";
 
 interface EntryPageProps {
   title: string;
-  intro: string;
+  /** A note under the form. */
+  intro: ReactNode;
   children: ReactNode;
 }
 
-/** The frame around the pages a signed-out person sees. */
+/** The frame around the pages a signed-out person sees: one calm column. */
 export function EntryPage({ title, intro, children }: EntryPageProps) {
   return (
     <div className="entry">
-      <Brand />
       <main>
+        <Brand />
         <Page title={title}>
-          <div className="card">
-            {children}
-            <p className="muted small">{intro}</p>
-          </div>
+          {children}
+          <p className="muted small">{intro}</p>
         </Page>
       </main>
     </div>

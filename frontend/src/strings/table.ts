@@ -18,4 +18,9 @@ export const table = {
   selection: "Selected rows",
   selected: (count: number) => `${count} selected`,
   clearSelection: "Clear selection",
+
+  download: "Download Excel",
+  downloaded: "The Excel file is in your downloads.",
+  tooManyToDownload: (most: number) =>
+    `Choose at most ${most} rows at a time, or use filters and download everything that matches.`,
 };

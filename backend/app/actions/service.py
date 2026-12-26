@@ -3,6 +3,7 @@
 from collections import defaultdict
 from collections.abc import Sequence
 from contextlib import suppress
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -17,10 +18,12 @@ from app.actions.schemas import (
     EditDetail,
     OpenProposals,
     PayloadEdit,
+    ProposalCriteria,
     ProposalDetail,
     ProposalFilter,
     ProposalSummary,
     Refusal,
+    RequestDay,
     SeenProposal,
 )
 from app.audit.service import record
@@ -36,25 +39,35 @@ from app.core.errors import (
 )
 from app.core.ids import new_id
 from app.core.paging import Slice
+from app.core.quotas import require_room
 from app.core.roles import Role, StaffRole
 from app.core.schemas import IST, Schema
 from app.core.transactions import add_first
 from app.evidence.repository import captured_values
 from app.identity.schemas import CurrentUser
 from app.notifications.repository import by_proposal
-from app.notifications.service import announce
+from app.notifications.schemas import PlannedMessage
+from app.notifications.service import announce, foresee
 from app.playbooks.spec import PlaybookSpec
+
+_RECENT_DAYS = 7
 
 
 async def list_proposals(
     session: AsyncSession, registry: ActionRegistry, query: ProposalFilter
 ) -> Slice[ProposalSummary]:
-    page = await repository.proposals(session, query)
+    page = await repository.proposals(session, registry, query)
     asked = await _describe(session, registry, [row.Proposal for row in page.items])
     items = [
         _summary(row.Proposal, row.Call, row.contact_name, asked.get(row.id)) for row in page.items
     ]
     return Slice(items, page.next_before)
+
+
+async def list_days(
+    session: AsyncSession, registry: ActionRegistry, query: ProposalCriteria
+) -> list[RequestDay]:
+    return [RequestDay(**row._mapping) for row in await repository.days(session, registry, query)]
 
 
 async def _describe(
@@ -84,6 +97,7 @@ def _summary(
         status=proposal.status,
         version=proposal.version,
         approver=_approver(proposal, call),
+        contact_id=call.contact_id,
         contact_name=contact_name,
         playbook=str(call.playbook_spec.get("name", "")),
         call_started_at=call.started_at,
@@ -93,11 +107,13 @@ def _summary(
 
 
 async def count_open(session: AsyncSession) -> OpenProposals:
-    return OpenProposals(count=await repository.count_open(session))
+    decided_from = datetime.now(IST).date() - timedelta(days=_RECENT_DAYS - 1)
+    counts = await repository.counts(session, decided_from)
+    return OpenProposals(**counts._mapping, decided_from=decided_from)
 
 
 async def get_proposal(
-    session: AsyncSession, registry: ActionRegistry, proposal_id: UUID
+    session: AsyncSession, registry: ActionRegistry, proposal_id: UUID, *, send_messages: bool
 ) -> ProposalDetail:
     proposal = found(await repository.proposal(session, proposal_id), "Proposal")
     call = await repository.call_of(session, proposal)
@@ -105,12 +121,17 @@ async def get_proposal(
     contact_name = await contact_name_of(session, call)
     asked = await _describe(session, registry, [proposal])
     summary = _summary(proposal, call, contact_name, asked.get(proposal_id))
+    planned: list[PlannedMessage] = []
+    if not decision:
+        event = registry[proposal.action].emits
+        planned = await foresee(session, call, event, summary.summary, live=send_messages)
     return ProposalDetail(
         **dict(summary),
         original_payload=proposal.original_payload,
         payload=proposal.payload,
         warnings=proposal.warnings,
         preview=None if decision else await _current_preview(session, registry, proposal),
+        planned_messages=planned,
         values=await captured_values(session, proposal.call_id),
         edits=[
             EditDetail.model_validate(edit, from_attributes=True)
@@ -129,6 +150,8 @@ async def edit_proposal(
     proposal_id: UUID,
     edit: PayloadEdit,
     staff: CurrentUser,
+    *,
+    send_messages: bool,
 ) -> ProposalDetail:
     """A complete, valid payload from a person settles whatever needed review."""
     async with session.begin():
@@ -139,6 +162,7 @@ async def edit_proposal(
         if preview := registry[proposal.action].preview:
             await preview(session, proposal, data)
         after = data.model_dump(mode="json")
+        await require_room(session, ProposalEdit)
         session.add(
             ProposalEdit(
                 proposal_id=proposal.id,
@@ -152,7 +176,7 @@ async def edit_proposal(
         proposal.version += 1
         proposal.status = ProposalStatus.READY
         record(session, staff.id, "proposal.edited", proposal.id, version=proposal.version)
-    return await get_proposal(session, registry, proposal_id)
+    return await get_proposal(session, registry, proposal_id, send_messages=send_messages)
 
 
 async def approve(
@@ -185,7 +209,7 @@ async def approve(
                 found(text, "Product"),
                 live=send_messages,
             )
-    return await get_proposal(session, registry, proposal_id)
+    return await get_proposal(session, registry, proposal_id, send_messages=send_messages)
 
 
 async def decline(
@@ -194,13 +218,15 @@ async def decline(
     proposal_id: UUID,
     refusal: Refusal,
     staff: CurrentUser,
+    *,
+    send_messages: bool,
 ) -> ProposalDetail:
     async with session.begin():
         proposal = await _lock_seen(session, proposal_id, refusal)
         await _require_approver(session, proposal, staff)
         if not _already(proposal, Decision.DECLINED):
             await _decide(session, proposal, Decision.DECLINED, staff, refusal.reason)
-    return await get_proposal(session, registry, proposal_id)
+    return await get_proposal(session, registry, proposal_id, send_messages=send_messages)
 
 
 async def _lock_seen(session: AsyncSession, proposal_id: UUID, seen: SeenProposal) -> Proposal:

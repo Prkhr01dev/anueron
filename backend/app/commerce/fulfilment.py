@@ -153,12 +153,13 @@ async def _preview(session: AsyncSession, changes: dict[UUID, int]) -> Preview:
     return Preview(
         effects=[
             Effect(
-                label=product.name,
-                unit=product.unit,
-                before=product.available,
-                after=product.available + changes[product.id],
+                item_id=product_id,
+                label=products[product_id].name,
+                unit=products[product_id].unit,
+                before=products[product_id].available,
+                after=products[product_id].available + change,
             )
-            for product in products.values()
+            for product_id, change in changes.items()
         ],
         warnings=_shortages(products, changes),
     )

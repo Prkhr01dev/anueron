@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  formatAmount,
   formatChange,
   formatDate,
   formatDateTime,
@@ -42,4 +43,13 @@ test("keys read as words", () => {
 test("a stock change always shows its direction", () => {
   assert.equal(formatChange(40), "+40");
   assert.equal(formatChange(-3), "−3");
+});
+
+void test("amounts take the plural of a plain unit, and of no other", () => {
+  assert.equal(formatAmount(1, "piece"), "1 piece");
+  assert.equal(formatAmount(4, "piece"), "4 pieces");
+  assert.equal(formatAmount(2, "box"), "2 boxes");
+  assert.equal(formatAmount(-3, "bottle"), "-3 bottles");
+  assert.equal(formatAmount(5, "kg"), "5 kg");
+  assert.equal(formatAmount(150000, "पैकेट"), "1,50,000 पैकेट");
 });

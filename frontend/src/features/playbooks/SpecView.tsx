@@ -26,7 +26,9 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
             }}
           />
           <h3>{playbooks.opening}</h3>
-          <blockquote lang={spec.languages[0]}>{spokenOpening}</blockquote>
+          <blockquote className="opening-words" lang={spec.languages[0]}>
+            {spokenOpening}
+          </blockquote>
           <p className="muted">{playbooks.openingNote}</p>
           <h3>{playbooks.handOver}</h3>
           <ul className="bullets">
@@ -38,7 +40,7 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
       </div>
       <div className="column">
         <Section title={playbooks.questions}>
-          <ol className="rows">
+          <ol className="rows numbered">
             {fields.map((question) => (
               <li key={question.key}>
                 <QuestionRow question={question} />
@@ -92,7 +94,7 @@ function QuestionRow({ question }: { question: Question }) {
           {playbooks.types[question.type]}: {playbooks.limits(question)}
         </span>
       </span>
-      {question.required && <Tag tone="info" text={playbooks.required} />}
+      {question.required && <Tag icon="check" text={playbooks.required} />}
     </div>
   );
 }

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import SettingsDep
 from app.core.errors import Conflict, Unauthenticated
 from app.core.logging import log_event
+from app.core.tenancy import across_businesses, acting_for
 from app.identity.access import access_rule
 from app.notifications import repository
 from app.notifications.models import Notification, NotificationStatus
@@ -102,14 +103,18 @@ async def receive(session: AsyncSession, body: bytes) -> None:
     ]
     if not reports:
         return
-    async with session.begin():
-        ours = await repository.lock_by_provider_id(session, {report.id for report in reports})
-        for report in reports:
-            if message := ours.get(report.id):
-                _apply(message, report)
-        has_strangers = any(report.id not in ours for report in reports)
-        too_early = has_strangers and await repository.any_sending(session)
-    if too_early:
+    async with session.begin(), across_businesses(session):
+        # Asked first: a message whose ID is saved in between is then found below.
+        is_sending = await repository.any_sending(session)
+        senders = await repository.businesses_of(session, {report.id for report in reports})
+    for business_id in set(senders.values()):
+        with acting_for(business_id):
+            async with session.begin():
+                ours = await repository.lock_by_provider_id(session, senders)
+                for report in reports:
+                    if message := ours.get(report.id):
+                        _apply(message, report)
+    if is_sending and any(report.id not in senders for report in reports):
         # WhatsApp can report a message before the worker has saved its ID. Meta tries again.
         raise Conflict("This message is not saved yet. Send the event again.")
 

@@ -8,23 +8,70 @@ interface NavigationItem {
   label: string;
   icon: IconName;
   roles: readonly Role[];
-  /** On phones the bottom bar holds up to four of these. The rest are listed under More. */
-  isPrimary?: boolean;
 }
 
-const { approvals, calls, contacts, orders, playbooks, products, team, today } = strings;
+interface NavigationGroup {
+  name: string;
+  items: readonly NavigationItem[];
+}
 
-const NAVIGATION: readonly NavigationItem[] = [
-  { href: "/today", label: today.title, icon: "today", roles: STAFF, isPrimary: true },
-  { href: "/approvals", label: approvals.title, icon: "approvals", roles: STAFF, isPrimary: true },
-  { href: "/calls", label: calls.title, icon: "calls", roles: STAFF, isPrimary: true },
-  { href: "/orders", label: orders.title, icon: "orders", roles: STAFF, isPrimary: true },
-  { href: "/products", label: products.title, icon: "products", roles: STAFF },
-  { href: "/contacts", label: contacts.title, icon: "contacts", roles: STAFF },
-  { href: "/playbooks", label: playbooks.title, icon: "playbooks", roles: STAFF },
-  { href: "/team", label: team.title, icon: "team", roles: OWNER },
+const { approvals, calls, contacts, dashboard, home, shell } = strings;
+const { orders, playbooks, products, runs, team } = strings;
+
+const NAVIGATION: readonly NavigationGroup[] = [
+  {
+    name: shell.groups.work,
+    items: [
+      { href: "/home", label: home.title, icon: "home", roles: STAFF },
+      { href: "/dashboard", label: dashboard.title, icon: "chart", roles: STAFF },
+      { href: "/approvals", label: approvals.title, icon: "approvals", roles: STAFF },
+      { href: "/calls", label: calls.title, icon: "calls", roles: STAFF },
+      { href: "/runs", label: runs.title, icon: "run", roles: STAFF },
+    ],
+  },
+  {
+    name: shell.groups.records,
+    items: [
+      { href: "/orders", label: orders.title, icon: "orders", roles: STAFF },
+      { href: "/products", label: products.title, icon: "products", roles: STAFF },
+      { href: "/contacts", label: contacts.title, icon: "contacts", roles: STAFF },
+    ],
+  },
+  {
+    name: shell.groups.setUp,
+    items: [
+      { href: "/playbooks", label: playbooks.title, icon: "playbooks", roles: STAFF },
+      { href: "/team", label: team.title, icon: "team", roles: OWNER },
+    ],
+  },
 ];
 
-export function navigationFor(role: Role): NavigationItem[] {
-  return NAVIGATION.filter((item) => item.roles.includes(role));
+/** On phones, the bar at the bottom. The rest is under More. */
+const TABS: readonly string[] = ["/home", "/approvals", "/calls", "/dashboard"];
+
+export function groupsFor(role: Role): NavigationGroup[] {
+  return NAVIGATION.map(({ name, items }) => ({
+    name,
+    items: items.filter(({ roles }) => roles.includes(role)),
+  })).filter(({ items }) => items.length > 0);
+}
+
+function navigationFor(role: Role): NavigationItem[] {
+  return groupsFor(role).flatMap(({ items }) => items);
+}
+
+export function tabsFor(role: Role): NavigationItem[] {
+  const items = navigationFor(role);
+  return TABS.flatMap((href) => items.find((item) => item.href === href) ?? []);
+}
+
+export function moreFor(role: Role): NavigationItem[] {
+  return navigationFor(role).filter(({ href }) => !TABS.includes(href));
+}
+
+/** Owners set the work up, so they start with the assistant. Managers start with how it goes. */
+const START: Record<Role, string> = { owner: "/home", manager: "/dashboard", demo: "/more" };
+
+export function startPageOf(role: Role): string {
+  return START[role];
 }

@@ -32,6 +32,8 @@ export const evidence = {
   hearLine: "Show in the call",
   goToLine: "Go to the words",
   saidAt: (from: string, to: string) => `${from} to ${to}`,
+  callLine: (length: string, turns: number) =>
+    `The whole call, ${length}. The caller spoke ${turns === 1 ? "once" : `${turns} times`}.`,
   playClip: "Play the clip",
   stopClip: "Stop the clip",
   loadingClip: "Loading the clip",

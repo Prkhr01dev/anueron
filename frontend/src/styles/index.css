@@ -4,8 +4,13 @@
 @import "./components.css";
 @import "./controls.css";
 @import "./table.css";
+@import "./voice.css";
 @import "./overlays.css";
 @import "./approvals.css";
 @import "./calls.css";
 @import "./management.css";
-@import "./today.css";
+@import "./calendar.css";
+@import "./charts.css";
+@import "./dashboard.css";
+@import "./home.css";
+@import "./session.css";

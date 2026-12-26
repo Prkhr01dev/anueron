@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../../api/errors.ts";
-import { decideEach, reasonToLeaveOut, type Checked, type Outcome } from "./bulk.ts";
+import {
+  canSelect,
+  decideEach,
+  reasonToLeaveOut,
+  totalsOf,
+  type Checked,
+  type Outcome,
+} from "./bulk.ts";
 
 const READY: Checked = {
   status: "ready",
@@ -61,4 +68,33 @@ test("nothing is sent after the page was left", async () => {
   const { sent, states } = await decide({ a: null }, AbortSignal.abort());
   assert.equal(sent, "");
   assert.deepEqual(states, ["not_sent"]);
+});
+
+test("only open requests that this person may decide can be picked", () => {
+  assert.ok(canSelect("manager", READY));
+  assert.ok(canSelect("manager", { ...READY, status: "needs_review" }));
+  assert.ok(!canSelect("manager", { ...READY, approver: "owner" }));
+  assert.ok(!canSelect("owner", { ...READY, status: "declined" }));
+});
+
+test("the stock after several requests is that of all of them together", () => {
+  const takes = (label: string, after: number) => ({
+    preview: {
+      effects: [{ item_id: label, label, unit: "piece", before: 10, after }],
+      warnings: [],
+    },
+  });
+  const totals = totalsOf([
+    takes("Soap", 4),
+    takes("Brush", 9),
+    takes("Soap", 3),
+    { preview: null },
+  ]);
+  assert.deepEqual(
+    totals.map(({ label, after }) => [label, after]),
+    [
+      ["Soap", -3],
+      ["Brush", 9],
+    ],
+  );
 });

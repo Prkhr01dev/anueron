@@ -15,5 +15,11 @@ const TONES: Record<Status, Tone> = {
 };
 
 export function MessageStatusTag({ status }: { status: Status }) {
-  return <Tag tone={TONES[status]} text={strings.notifications.statuses[status]} />;
+  return (
+    <Tag
+      tone={TONES[status]}
+      text={strings.notifications.statuses[status]}
+      {...(status === "sent" && { icon: "check" })}
+    />
+  );
 }

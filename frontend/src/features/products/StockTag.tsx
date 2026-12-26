@@ -5,7 +5,7 @@ const { products } = strings;
 
 export function StockTag({ available }: { available: number }) {
   return available > 0 ? (
-    <Tag tone="good" text={products.inStock} />
+    <Tag icon="check" text={products.inStock} />
   ) : (
     <Tag tone="danger" text={products.outOfStock} />
   );

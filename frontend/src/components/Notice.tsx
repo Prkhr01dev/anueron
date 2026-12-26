@@ -4,14 +4,14 @@ import { strings } from "../strings/index.ts";
 import { Icon } from "./Icon.tsx";
 
 interface NoticeProps {
-  tone?: "info" | "danger";
+  tone?: "info" | "attention" | "danger";
   children: ReactNode;
 }
 
 export function Notice({ tone = "info", children }: NoticeProps) {
   return (
     <div className={`notice ${tone}`} role={tone === "danger" ? "alert" : "status"}>
-      <Icon name={tone === "danger" ? "warning" : "info"} />
+      <Icon name={tone === "info" ? "info" : "warning"} />
       <div>{children}</div>
     </div>
   );
