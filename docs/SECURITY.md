@@ -81,6 +81,7 @@ Startup fails with a clear message if a required secret is missing.
 |---|---|---|---|
 | View results, quotes, clips, Excel | Yes | Yes | Demo records only, with demo consent |
 | Approve or decline orders and stock changes | Yes | Yes | No |
+| Add stock that arrived | Yes | Yes | No |
 | Publish playbooks, launch calls, import data | Yes | No | No |
 | Ask the consultant | Yes | Yes | Rate limited |
 | Use the assistant | Yes | Yes, without owner's cards | No |
@@ -95,6 +96,7 @@ Startup fails with a clear message if a required secret is missing.
 - **O4. MUST** treat caller ID as a hint. It can be faked, so it never proves identity or skips approval.
 - **O5. MUST** keep the original value, final value, user, time and reason for each decision. Audit and stock rows are never edited or deleted, except under a privacy deletion.
 - **O6. MUST** validate playbooks against the schema. They cannot remove approval, call a URL, run code or hold credentials.
+- **O7. MUST** record who added stock by hand. A person can only add this way, never lower it, and must have seen the current count. No model, caller or tool can use it.
 
 ## 6. WhatsApp
 

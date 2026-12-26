@@ -142,9 +142,11 @@ Sarvam's web SDK accepts a `baseUrl` and an empty `apiKey`, so our server can ac
 
 While phones are not dialled, a tester plays the people of a run here. The call belongs to the run and the person, and the same rules hold, except the calling hours: nobody's phone rings. A call that never connected does not count as an attempt.
 
-### 5.4 Live lookup
+### 5.4 Stock during a call
 
-The agent has one tool: `POST /api/v1/voice/products/lookup`. It uses its own bearer token, stored in Sarvam's Secrets, and returns matching names, units and whether stock is available. It cannot see customers or prices we have not approved for sharing, and cannot write. It answers within 1 second or the agent says the manager will check.
+When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list holds up to 100 products, those out of stock first, and does not change during the call. The order is still checked against the real stock at approval.
+
+**Live lookup.** The agent has one tool: `POST /api/v1/voice/products/lookup`. It uses its own bearer token, stored in Sarvam's Secrets, and returns matching names, units and whether stock is available. It cannot see customers or prices we have not approved for sharing, and cannot write. It answers within 1 second or the agent says the manager will check.
 
 Nobody is signed in, so the tool must say whose products it means. We set the agent variable `business` when a call starts, in the browser's start message and in the answer to `on_start`. The tool sends it back as `business` in its body, and an unknown one gets 404. Sarvam fills it in, so switch off sending it to the model. Without it, the lookup works only while the deployment has a single business. A caller cannot name another one, because the model never sees the variable. **Not yet done in Sarvam's dashboard, and not yet tried on a real call.**
 
@@ -198,6 +200,10 @@ Approval runs in **one database transaction**:
 So there is never an order without its stock movement, or a confirmation for something that was not saved. Approving twice returns the first result.
 
 **Stock is a ledger.** Each change is a new row in `stock_movements`; nothing is overwritten. Corrections are new movements. `products.available` is a running total with a database rule that keeps it at or above zero.
+
+**Stock that arrived** is added by a person with `POST /products/{id}/stock`. The movement names that person instead of an approval, and can only add. The body has the count the person saw, so a second click or an outdated page changes nothing.
+
+**Who waits for it.** `GET /products/{id}/waiting` lists the open requests for a product, and says who agreed to AI calls. From there an owner opens Call people with those people and a sentence about the product filled in. Nobody is called until the owner launches, and the usual checks apply (M3).
 
 **Before the decision,** `GET /proposals/{id}` says what approval would do now: `preview` has the stock before and after, and `planned_messages` has whom the call's playbook would tell. Both come from the code that approval runs.
 
@@ -330,7 +336,7 @@ erDiagram
 | `exchanges` | call, first and last line of a question and its reply, `embedding real[768]`, model; no copy of the words |
 | `jobs`, `webhook_events`, `usage_events`, `audit_events` | Operations |
 
-`orders`, and any stock movement caused by a call, require an `approval_id`. This makes "no change without approval" a foreign key, not a convention. Opening stock from an import is recorded separately with the importing user.
+`orders`, and any stock movement caused by a call, require an `approval_id`. This makes "no change without approval" a foreign key, not a convention. Opening stock from an import, and stock added by hand, are recorded separately with that user.
 
 **A new table:** let its model use `Entity` (or `BusinessOwned`), and call `give_to_business(table, {column: target})` from `migrations/tenancy.py` after creating it. That adds the column, the policy and the keys. If something must be found before a business is known, add `allow_lookup` with only the columns needed. A test fails until both are right.
 
@@ -362,6 +368,8 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /files/read?kind=` | Owner | What an Excel, CSV or PDF file seems to hold. Saves nothing |
 | `POST /contacts/import/rows` · `/products/import/rows` | Owner | Rows a person has checked; `dry_run` saves nothing |
 | `POST /contacts/import` · `/products/import` | Owner | CSV |
+| `POST /products/{id}/stock` | Owner, manager | Add stock that arrived |
+| `GET /products/{id}/waiting` | Owner, manager | Open requests for a product |
 | `POST /runs/preview` · `/runs` | Owner | Review, then launch exactly what was seen |
 | `GET /runs` · `/runs/{id}` · `/runs/{id}/people` | Owner, manager | Progress and people |
 | `POST /runs/{id}/stop` | Owner, manager | Call nobody else |

@@ -13,7 +13,12 @@ import { playbooksQuery } from "../playbooks/queries.ts";
 import { audienceOf, type Filter, type Way } from "./audience.ts";
 import { AudiencePicker } from "./AudiencePicker.tsx";
 import { CallPlan } from "./CallPlan.tsx";
-import { clearHandOver, messageHandedOver, peopleHandedOver } from "./handOver.ts";
+import {
+  clearHandOver,
+  hasMessageHandedOver,
+  messageHandedOver,
+  peopleHandedOver,
+} from "./handOver.ts";
 
 const { runs } = strings;
 const { plan } = runs;
@@ -39,6 +44,10 @@ function callsPeople({ published_version, spec }: Playbook): boolean {
   return published_version !== null && spec !== null && spec.direction !== "inbound";
 }
 
+function takesOrders({ spec }: Playbook): boolean {
+  return spec?.fields.some(({ type }) => type === "line_items") ?? false;
+}
+
 function NoPlaybooks() {
   return (
     <>
@@ -53,13 +62,16 @@ function NoPlaybooks() {
 }
 
 function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
-  const [playbookId, setPlaybookId] = useState("");
+  // Coming back about a product means taking an order, not whichever playbook is first.
+  const [playbookId, setPlaybookId] = useState(() =>
+    hasMessageHandedOver() ? (playbooks.find(takesOrders)?.id ?? "") : "",
+  );
   const [chosen, setChosen] = useState(peopleHandedOver);
   const [way, setWay] = useState<Way>("chosen");
   const [filter, setFilter] = useState<Filter>({ q: "", kind: null });
-  const [message, setMessage] = useState(() => messageHandedOver(playbooks[0]?.spec?.languages[0]));
   useEffect(clearHandOver, []);
   const playbook = playbooks.find(({ id }) => id === playbookId) ?? playbooks[0];
+  const [message, setMessage] = useState(() => messageHandedOver(playbook?.spec?.languages[0]));
   if (!playbook) return null;
   const audience = audienceOf(way, filter, chosen);
   return (

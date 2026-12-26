@@ -97,6 +97,7 @@ def body_for(path: str, ids: Mapping[str, UUID], spec: Json) -> Json | None:
         "/users/{user_id}": {"role": "manager"},
         "/playbooks/{playbook_id}/draft": seen | {"spec": spec},
         "/playbooks/{playbook_id}/publish": seen,
+        "/products/{product_id}/stock": {"added": 1, "seen_available": 0},
         "/contacts/{contact_id}/suppress": None,
         "/contacts/{contact_id}/erasure": {"seen": "x"},
         "/runs/{run_id}/stop": None,
