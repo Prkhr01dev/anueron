@@ -7,6 +7,9 @@ import { ApiError } from "../../api/errors.ts";
 import { strings } from "../../strings/index.ts";
 import captureUrl from "./capture.worklet.js?url";
 import { endReasonFrom, type EndReason } from "./endReason.ts";
+import { Speaker } from "./playback.ts";
+
+const SAMPLE_RATE = 16_000;
 
 export interface Caption {
   isAgent: boolean;
@@ -55,15 +58,20 @@ export async function talk(sdk: SarvamSdk, options: TalkOptions): Promise<EndRea
   if (signal.aborted) return "not_connected";
   let wasConnected = false;
   const { promise: ended, resolve: end } = Promise.withResolvers<EndReason>();
+  const speaker = new Speaker();
+  /** The call is over at Sarvam, but its last words may still be playing. */
+  const endAfterLastWords = (reason: EndReason) => {
+    void speaker.finished().then(() => end(reason));
+  };
   const agent = new sdk.ConversationAgent({
     apiKey: "", // The key stays on our server (SECURITY S6).
     platform: "browser",
     baseUrl,
-    audioInterface: microphone(sdk, () => end("no_microphone")),
+    audioInterface: sound(sdk, speaker, () => end("no_microphone")),
     config: {
       interaction_type: sdk.InteractionType.CALL,
-      input_sample_rate: 16_000,
-      output_sample_rate: 16_000,
+      input_sample_rate: SAMPLE_RATE,
+      output_sample_rate: SAMPLE_RATE,
       // The SDK insists on these. Our server ignores them and uses its own.
       user_identifier_type: "custom",
       user_identifier: "tester",
@@ -81,13 +89,13 @@ export async function talk(sdk: SarvamSdk, options: TalkOptions): Promise<EndRea
       return Promise.resolve();
     },
     endCallback: () => {
-      end("completed");
+      endAfterLastWords("completed");
       return Promise.resolve();
     },
     // The SDK reports a lost or closed connection nowhere else.
     telemetryCallback: ({ name, properties }) => {
       if (name === "ws_disconnected") {
-        end(endReasonFrom("reason" in properties ? properties.reason : undefined));
+        endAfterLastWords(endReasonFrom("reason" in properties ? properties.reason : undefined));
       }
     },
   });
@@ -103,7 +111,7 @@ export async function talk(sdk: SarvamSdk, options: TalkOptions): Promise<EndRea
   }
 }
 
-function microphone(sdk: SarvamSdk, onFailure: () => void): AsyncAudioInterface {
+function sound(sdk: SarvamSdk, speaker: Speaker, onFailure: () => void): AsyncAudioInterface {
   const audio = new sdk.BrowserAudioInterface();
   loadWorkletFromOurServer(audio);
   let isStopped = false;
@@ -111,7 +119,9 @@ function microphone(sdk: SarvamSdk, onFailure: () => void): AsyncAudioInterface 
    * The SDK hangs up only after this, so a failure here would leave a paid call running. It turns
    * the microphone off first, and what can fail after that is closing a player twice.
    */
-  const release = () => audio.stop().catch(() => undefined);
+  const release = async () => {
+    await Promise.allSettled([audio.stop(), speaker.close()]);
+  };
   return {
     // The SDK swallows a failure here, and a stop during the start would leave the microphone on.
     start: async (send) => {
@@ -130,8 +140,8 @@ function microphone(sdk: SarvamSdk, onFailure: () => void): AsyncAudioInterface 
       isStopped = true;
       return release();
     },
-    output: (sound, sampleRate) => audio.output(sound, sampleRate),
-    interrupt: () => audio.interrupt(),
+    output: (piece, sampleRate) => speaker.play(piece, sampleRate ?? SAMPLE_RATE),
+    interrupt: () => speaker.interrupt(),
   };
 }
 
