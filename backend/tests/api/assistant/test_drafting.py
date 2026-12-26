@@ -27,7 +27,7 @@ SCORE = {
     [
         ("दुकानों को फ़ोन करके ऑर्डर लेना है", "hindi", "प्लेबुक का ड्राफ़्ट नीचे है"),
         ("dukaan walon ko phone karke order lena hai", "hinglish", "Playbook ka draft neeche hai"),
-        ("Call my shops and take repeat orders", "english", "The playbook draft is below"),
+        ("Call my shops and take repeat orders", "english", "Here's the playbook draft"),
     ],
 )
 def test_a_description_becomes_a_draft_that_can_be_saved(

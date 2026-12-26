@@ -17,9 +17,10 @@ from app.calls.messages import (
 )
 from app.core.config import REPO_ROOT
 from app.core.ids import new_id
+from app.core.language import Language
 from app.playbooks.disclosure import spoken_opening
 from app.playbooks.files import read_playbooks
-from app.playbooks.spec import PlaybookSpec
+from app.playbooks.spec import Direction, PlaybookSpec
 from tests.fake_sarvam import CONNECTED, ENDED, server_message
 
 AUDIO = {
@@ -122,7 +123,7 @@ def test_the_browser_sees_our_id_instead_of_sarvams() -> None:
 def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) -> None:
     start = json.loads(start_message(spec, new_id()))
     assert start["initial_bot_message"] == spoken_opening(spec)
-    notice = f"नमस्ते, मैं {spec.business_name} से AI असिस्टेंट बात कर रहा हूँ। यह कॉल रिकॉर्ड हो रही है।"
+    notice = f"नमस्ते! मैं {spec.business_name} का AI असिस्टेंट हूँ। यह कॉल रिकॉर्ड हो रही है।"
     assert start["initial_bot_message"].startswith(notice)
     assert start["initial_language_name"] == "Hindi"
     variables = start["agent_variables"]
@@ -130,6 +131,48 @@ def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) 
     assert all(field.ask in variables["questions"] for field in spec.fields)
     assert all(rule in variables["hand_over_when"] for rule in spec.hand_over_when)
     assert variables["languages"] == "Hindi, English"
+
+
+def test_someone_we_call_is_asked_and_someone_who_calls_is_shown_the_way_out() -> None:
+    """SECURITY C4, for both directions and both languages."""
+    [spec, *_] = SPECS.values()
+    for languages, ask, way_out in (
+        ([Language.HINDI], "मना कर दीजिए", "रिकॉर्डिंग ठीक न लगे तो बता दीजिए"),
+        ([Language.ENGLISH], "It's fine to say no", "rather not be recorded"),
+    ):
+        for direction in Direction:
+            changes = {"languages": languages, "direction": direction}
+            words = spoken_opening(spec.model_copy(update=changes))
+            assert (way_out in words) is (direction is Direction.INBOUND)
+            assert (ask in words) is (direction is not Direction.INBOUND)
+
+
+@pytest.mark.parametrize(
+    ("opening", "spoken"),
+    [
+        ("नमस्ते। बस यह पूछना था कि सब ठीक है।", "रही है। बस यह पूछना था कि सब ठीक है। "),
+        ("नमस्ते जी, एक बात पूछनी थी।", "रही है। एक बात पूछनी थी। "),
+        ("नमस्ते", "रही है। नमस्ते "),
+        ("Hindi में बात करेंगे।", "रही है। Hindi में बात करेंगे। "),
+    ],
+)
+def test_the_playbook_does_not_greet_a_second_time(opening: str, spoken: str) -> None:
+    [spec, *_] = SPECS.values()
+    assert spoken in spoken_opening(spec.model_copy(update={"opening": opening}))
+
+
+def test_the_agents_own_rules_come_before_the_job() -> None:
+    """What no wish for a natural voice may weaken (SECURITY C4, C5, M1)."""
+    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v2.md").read_text(encoding="utf-8")
+    rules = prompt[: prompt.index("{{goal}}")]
+    for rule in (
+        "Never deny being an AI, and never claim or hint that you are a person",
+        "end the call at once",
+        "You cannot confirm, approve, change, send or cancel anything",
+        "Never promise a delivery",
+        "a claim, not a fact",
+    ):
+        assert rule in rules
 
 
 @pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
@@ -150,7 +193,7 @@ def test_a_message_follows_the_notice_and_never_reaches_the_instructions(
 
 
 def test_the_agents_instructions_use_exactly_the_variables_we_send() -> None:
-    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.md").read_text(encoding="utf-8")
+    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v2.md").read_text(encoding="utf-8")
     names = {part.partition("}}")[0] for part in prompt.split("{{")[1:]}
     [spec, *_] = SPECS.values()
     assert names == set(agent_variables(spec))

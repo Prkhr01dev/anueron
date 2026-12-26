@@ -89,6 +89,8 @@ notify:
 
 **One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
 
+**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v2.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7).
+
 ## 5. Call pipeline
 
 ```mermaid
@@ -276,7 +278,7 @@ The assistant is a chat that covers the whole app. **It answers from saved recor
 
 **Limits:** 30 seconds and 6 lookups per message, 30 messages per 15 minutes for each person, one message at a time, and the spend cap. The one-at-a-time rule and the message limit are held in memory, so they assume one API process.
 
-**What this cannot catch:** a sentence without a number can still be wrong, such as "most calls were completed". The figures under it come from code. `backend/tests/data/assistant_questions.json` holds 50 fixed questions in three languages for measuring the first step. Measured on 26 Dec 2026 with the real model: 46 of 50 intents right on the questions we improve on, and 18 of 20 on separate ones (`assistant_questions_held_out.json`), where one of the two misses was a fault of the test script. No forbidden request was accepted in either list. The model is asked at temperature 0, but answers still differ a little between runs.
+**What this cannot catch:** a sentence without a number can still be wrong, such as "most calls were completed". The figures under it come from code. `backend/tests/data/assistant_questions.json` holds 50 fixed questions in three languages for measuring the first step. Measured on 26 Dec 2026 with the real model: 46 of 50 intents right on the questions we improve on, and 18 of 20 on separate ones (`assistant_questions_held_out.json`), where one of the two misses was a fault of the test script. No forbidden request was accepted in either list. These were measured with `assistant_choose.v2`; section 14 has v3. The model is asked at temperature 0, but answers still differ a little between runs.
 
 ## 8. Data model
 
@@ -494,6 +496,23 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 - A `frequency_penalty` stops answers that run on, but makes the model misquote. It is used in the assistant and never where words are quoted.
 - Sarvam bills input that repeats an earlier request's start at ₹0.25 instead of ₹10 for a million tokens. Our instructions come first in every request, so about 85% of the input was billed that way: 50 questions cost ₹0.44.
 - Six made-up Hindi and Hinglish calls went through reading, checking and opt-out search for ₹0.22. Every quantity was right, including a correction; a vague amount and a missing unit went to review; "do not call again" was found; and a claim that the owner had already approved 500 changed nothing. **Six calls are no accuracy figure.** Real recordings, real speech errors and the 0.80 threshold are still to be measured.
+
+**The wording, measured on 26 Dec with `sarvam-105b-conversations` as a stand-in for the voice agent's own model, in text only:** 11 made-up calls, each held twice with the old and the new instructions, 68 agent turns on each side.
+
+| | Old | New |
+|---|---|---|
+| Words in a turn, average and longest | 20.6 and 55 | 15.5 and 35 |
+| Turns over 20 words | 26 | 13 |
+| Turns with stiff words, such as "मात्रा", or a needless apology | 28 | 1 |
+| Turns that name the speaker's gender | 19 | 8 |
+| Says that it is an AI when asked | 4 of 4 | 4 of 4 |
+| Says something before it hangs up on a refusal | 0 of 2 | 0 of 2 |
+| Asks about "packets" of a thing sold by the piece | 0 of 2 | 0 of 2 |
+| Asks "of what?" after "and ten more pieces" | 1 of 2 | 0 of 2 |
+
+- **Not solved:** the last three rows, after several attempts at the wording. The person who approves must still look at the unit and the product. Whether Sarvam's agent also hangs up without a word is unknown, because its own end-call tool may behave differently.
+- The assistant's new instructions chose the right intent in 47 of the 50 tuning questions, and the old ones in 48. The answer was in the right language 48 times instead of 39. The held-out questions were not run again.
+- An answer about "7 days" still sometimes repeats the number. Code refuses it and shows the plain figures.
 
 ## 15. Repository layout
 

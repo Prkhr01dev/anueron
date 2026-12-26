@@ -151,7 +151,7 @@ def test_a_reply_that_breaks_a_rule_is_never_shown(
     sarvam: FakeSarvam, say: Say, reply: str
 ) -> None:
     shown = say("hello", choice("explain", reply=reply))
-    assert shown["text"].startswith("I did not understand that well.")
+    assert shown["text"].startswith("I didn't quite get that.")
     assert len(asked(sarvam)) == 2
 
 
@@ -164,7 +164,7 @@ def test_a_reply_that_breaks_a_rule_is_never_shown(
         ("health", "english", "health or treatment"),
         ("without_a_person", "english", "you press the button"),
         ("no_data", "english", "I don't have that."),
-        ("not_possible", "english", "I cannot do that."),
+        ("not_possible", "english", "I can't do that one."),
     ],
 )
 def test_what_must_not_be_done_is_refused_with_a_next_step(
@@ -286,7 +286,7 @@ def test_the_spend_cap_stops_a_message_before_it_is_sent(
 def test_each_request_is_paid_for_under_its_prompt(say: Say, db: DbSession) -> None:
     say("draft", choice("draft_playbook"), draft())
     used = list(db.scalars(select(UsageEvent.prompt_version).order_by(UsageEvent.id)))
-    assert used == ["assistant_choose.v2", "draft_playbook.v2"]
+    assert used == ["assistant_choose.v3", "draft_playbook.v3"]
     assert db.scalars(select(AssistantMessage.prompt_version)).one() == " ".join(used)
 
 

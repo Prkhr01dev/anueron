@@ -153,7 +153,7 @@ def _client_message(type_: str, **fields: object) -> str:
 
 
 def agent_variables(spec: PlaybookSpec) -> dict[str, str]:
-    """The names used in `prompts/voice_agent.md`."""
+    """The names used in `prompts/voice_agent.v2.md`."""
     return {
         "goal": f"You speak for {spec.business_name}. {spec.goal}",
         "questions": "\n".join(_questions(spec)),

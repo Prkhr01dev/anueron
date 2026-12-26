@@ -187,7 +187,7 @@ def test_a_lookup_that_breaks_a_rule_is_never_run(
     shop: Shop, sarvam: FakeSarvam, say: Say, lookups: list[Json]
 ) -> None:
     reply = say("how many calls?", look(*lookups))
-    assert reply["text"].startswith("I did not understand that well.")
+    assert reply["text"].startswith("I didn't quite get that.")
     assert len(asked(sarvam)) == 2
 
 
