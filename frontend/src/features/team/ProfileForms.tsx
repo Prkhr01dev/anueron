@@ -34,7 +34,11 @@ export function AboutYou() {
       <Facts
         facts={{
           [strings.session.email]: <Noted note={profile.emailNote}>{email}</Noted>,
-          [profile.role]: <Noted note={profile.roleNote}>{strings.session.roles[role]}</Noted>,
+          [profile.role]: (
+            <Noted note={role === "owner" ? profile.roleNote : profile.askOwner}>
+              {strings.session.roles[role]}
+            </Noted>
+          ),
         }}
       />
     </Section>
