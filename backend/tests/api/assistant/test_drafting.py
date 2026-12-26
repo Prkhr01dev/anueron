@@ -80,6 +80,17 @@ def test_an_action_must_exist_and_fit_its_question(say: Say, then: str) -> None:
     assert reply["cards"] == []
 
 
+def test_a_question_that_does_not_fit_is_named_as_the_model_knows_it(
+    sarvam: FakeSarvam, say: Say
+) -> None:
+    rating = SCORE | {"key": "rating", "then": "log_feedback"}
+    say("Ask for a rating", choice("draft_playbook"), draft(questions=[rating]), draft())
+    assert asked(sarvam)[2]["your_last_answer_was_rejected_because"] == [
+        "question rating: its type is number, but log_feedback takes its value from a question of"
+        " type text. Ask such a question for it, or use nothing."
+    ]
+
+
 def test_what_no_action_can_do_is_said_plainly(say: Say) -> None:
     reply = say(
         "Orders, and book a courier", choice("draft_playbook"), draft(not_possible=["Courier"])

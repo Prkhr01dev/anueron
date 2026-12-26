@@ -8,6 +8,8 @@ import { strings } from "../../strings/index.ts";
 import { CardView } from "./cards/CardView.tsx";
 import { CardPlaceContext } from "./cards/place.ts";
 import { cardId, currentDrafts, largeCard } from "./chat.ts";
+import { Reply } from "./Reply.tsx";
+import { Thinking } from "./Thinking.tsx";
 import type { ChatControls } from "./useChat.ts";
 
 const { common, home } = strings;
@@ -59,14 +61,10 @@ export function Conversation({ chat, onSuggestion, onAsk, onDone }: Conversation
           return (
             <li key={id}>
               <Said text={text} fileName={file?.name ?? null} />
-              <div
-                className="reply"
-                ref={exchange === newest && sending === null ? newestPart : undefined}
+              <Reply
+                exchange={exchange}
+                part={exchange === newest && sending === null ? newestPart : undefined}
               >
-                <h3 className="visually-hidden">{home.assistant}</h3>
-                <p className="message-text">
-                  <PlainText text={reply.text} />
-                </p>
                 {reply.cards.map((card, index) => {
                   const key = cardId(exchange, index);
                   return (
@@ -90,7 +88,7 @@ export function Conversation({ chat, onSuggestion, onAsk, onDone }: Conversation
                     </Place>
                   );
                 })}
-              </div>
+              </Reply>
             </li>
           );
         })}
@@ -102,9 +100,7 @@ export function Conversation({ chat, onSuggestion, onAsk, onDone }: Conversation
                 fileName={sending.attached?.file.name ?? null}
               />
             </div>
-            <p className="muted" role="status">
-              {sending.attached ? home.readingFile : home.thinking}…
-            </p>
+            <Thinking hasFile={sending.attached !== null} />
           </li>
         )}
       </ol>

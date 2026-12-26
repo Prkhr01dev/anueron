@@ -208,6 +208,21 @@ class AssistantReply(Schema):
     """Short answers to put in the message box. They do nothing by themselves."""
 
 
+class Step(StrEnum):
+    """A part of the work on one message, named when it begins."""
+
+    UNDERSTAND = "understand"
+    LOOK_UP = "look_up"
+    DRAFT = "draft"
+    PREPARE = "prepare"
+    WRITE = "write"
+
+
+class Progress(Schema):
+    steps: list[Step]
+    """In the order they began, so the last one is under way. Empty when nothing is."""
+
+
 class Chat(Schema):
     """One of a person's own chats, for the list of earlier ones."""
 

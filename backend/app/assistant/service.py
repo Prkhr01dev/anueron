@@ -24,6 +24,8 @@ from app.assistant.schemas import (
     Chat,
     MessageQuery,
     NewMessage,
+    Progress,
+    Step,
 )
 from app.calls.spending import Cap
 from app.core.config import Settings
@@ -63,20 +65,20 @@ class Assistant:
         self._settings = settings
         self._pipeline: Pipeline | None = None
         if models:
-            drafter = Drafter(models, actions, templates, read_prompt("draft_playbook.v1"))
+            drafter = Drafter(models, actions, templates, read_prompt("draft_playbook.v2"))
             self._pipeline = Pipeline(settings, actions, models, read_only(sessions), drafter)
         # In memory, which is enough while the API is one process.
-        self._busy: set[UUID] = set()
+        self._busy: dict[UUID, list[Step]] = {}
 
     async def send(self, user: CurrentUser, message: NewMessage) -> AssistantReply:
         """After any error nothing is saved, so the page keeps the text and can send it again."""
         if self._pipeline is None:
             raise Unavailable("The assistant needs the SARVAM settings listed in .env.example.")
-        with self._only_one(user.id):
+        with self._only_one(user.id) as steps:
             chat_id = await self._chat(user.id, message.chat)
             try:
                 async with asyncio.timeout(SECONDS):
-                    turn, outcome = await self._pipeline.answer(user, message)
+                    turn, outcome = await self._pipeline.answer(user, message, steps.append)
             except TimeoutError:
                 raise Unavailable("The assistant took too long. Send your message again.") from None
             except ExternalFailure as failure:
@@ -89,6 +91,9 @@ class Assistant:
         cards = ",".join(card.type for card in outcome.cards) or "none"
         log_event("assistant.replied", message_id=row.id, cards=cards)
         return self._shown(row, user.role).reply
+
+    def progress(self, user: CurrentUser) -> Progress:
+        return Progress(steps=self._busy.get(user.id, []))
 
     async def _chat(self, user_id: UUID, asked: UUID | None) -> UUID:
         if asked is None:
@@ -127,15 +132,15 @@ class Assistant:
                     raise NotFound("Chat not found.")
 
     @contextmanager
-    def _only_one(self, user_id: UUID) -> Iterator[None]:
+    def _only_one(self, user_id: UUID) -> Iterator[list[Step]]:
         """A second message at once would be answered without the first, and paid for twice."""
         if user_id in self._busy:
             raise Conflict("The assistant is still answering your last message. Wait for it.")
-        self._busy.add(user_id)
+        steps = self._busy[user_id] = []
         try:
-            yield
+            yield steps
         finally:
-            self._busy.discard(user_id)
+            del self._busy[user_id]
 
     def _row(
         self, user_id: UUID, message: NewMessage, turn: Turn, outcome: Outcome

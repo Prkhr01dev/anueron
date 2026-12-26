@@ -104,6 +104,8 @@ class Drafter:
         return await write_checked(self.models, DraftShape, self.prompt, data, check)
 
     def _checked(self, shape: DraftShape, request: DraftRequest) -> Drafted:
+        if misfits := self._misfits(shape):
+            raise Rejected(misfits)
         raw = change_text(self._raw_spec(shape, request), request.restore)
         try:
             spec = PlaybookSpec.model_validate(raw)
@@ -113,6 +115,15 @@ class Drafter:
         except InvalidInput as error:
             raise Rejected([str(error)]) from None
         return Drafted(spec, shape.not_possible, shape.ask_the_owner)
+
+    def _misfits(self, shape: DraftShape) -> list[str]:
+        """In the words of the shape: the model has never seen the playbook's own `actions`."""
+        return [
+            f"question {asked.key}: its type is {asked.type}, but {asked.then} takes its value from"
+            f" a question of type {action.accepts}. Ask such a question for it, or use {NO_ACTION}."
+            for asked in shape.questions
+            if (action := self.actions.get(asked.then)) and action.accepts is not asked.type
+        ]
 
     def _raw_spec(self, shape: DraftShape, request: DraftRequest) -> JsonObject:
         current = request.current

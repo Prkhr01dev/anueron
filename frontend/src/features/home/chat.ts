@@ -1,4 +1,4 @@
-import type { Card, Exchange, FileKind } from "./assistant.ts";
+import type { Card, Exchange, FileKind, Step } from "./assistant.ts";
 
 /** A file that goes with the message. A person says what it holds: a guess would mix lists. */
 export interface Attached {
@@ -53,6 +53,28 @@ export function chatReducer(chat: Chat, event: ChatEvent): Chat {
         error: event.error,
       };
   }
+}
+
+/** This browser reads a file itself, before the server hears of the message. */
+type Work = Step | "read_file";
+
+/** The step under way and those before it. The first one is known without asking. */
+export function workSoFar(
+  steps: readonly Step[],
+  hasFile: boolean,
+): { done: readonly Work[]; now: Work } {
+  const all: Work[] = [...(hasFile ? (["read_file"] as const) : []), ...steps];
+  const now = all.at(-1) ?? "understand";
+  return { done: all.slice(0, -1), now };
+}
+
+const EACH_WORD = 35;
+const LONGEST_ARRIVAL = 1200;
+
+/** How fast the words of a reply come in, in milliseconds. A long one must not keep people. */
+export function pace(words: number): { each: number; total: number } {
+  const total = Math.min(words * EACH_WORD, LONGEST_ARRIVAL);
+  return { each: words > 0 ? total / words : 0, total };
 }
 
 /** A file is enough, once it is said what it holds. */
