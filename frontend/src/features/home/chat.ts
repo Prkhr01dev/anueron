@@ -1,4 +1,4 @@
-import type { Card, Exchange, FileKind, Step } from "./assistant.ts";
+import { NEW, type Card, type Exchange, type FileKind, type Step } from "./assistant.ts";
 
 /** A file that goes with the message. A person says what it holds: a guess would mix lists. */
 export interface Attached {
@@ -53,6 +53,56 @@ export function chatReducer(chat: Chat, event: ChatEvent): Chat {
         error: event.error,
       };
   }
+}
+
+/** What each chat's box holds, by the chat's place: its ID, `NEW`, or "" while it is unknown. */
+export type Chats = Readonly<Record<string, Chat>>;
+
+export type ChatsEvent =
+  | { type: "in"; place: string; event: ChatEvent }
+  /** The place turned out to be, or became, this saved chat. Its box goes along. */
+  | { type: "became"; place: string; chat: string };
+
+export function chatsReducer(chats: Chats, change: ChatsEvent): Chats {
+  if (change.type === "in") {
+    const { place, event } = change;
+    return { ...chats, [place]: chatReducer(chats[place] ?? NEW_CHAT, event) };
+  }
+  const { [change.place]: moved, ...rest } = chats;
+  if (!moved) return chats;
+  const old = rest[change.chat] ?? NEW_CHAT;
+  const both = {
+    draft: [old.draft, moved.draft].filter(Boolean).join("\n"),
+    attached: moved.attached ?? old.attached,
+    sending: moved.sending ?? old.sending,
+    error: moved.error ?? old.error,
+  };
+  return { ...rest, [change.chat]: both };
+}
+
+/** One person has one message on its way at a time, whichever chat it is in. */
+export function isAnswering(chats: Chats): boolean {
+  return Object.values(chats).some(({ sending }) => sending !== null);
+}
+
+interface Opened {
+  /** The chat in the address, `NEW`, or "" for the one used last. */
+  asked: string;
+  /** The chat of the loaded messages, if there are any. */
+  loaded: string | null;
+  /** The server has said which messages there are. */
+  isKnown: boolean;
+}
+
+/** Where a message typed now belongs, and the saved chat it goes on with. Null starts a new one. */
+export function placeOf({ asked, loaded, isKnown }: Opened): {
+  place: string;
+  chat: string | null;
+} {
+  if (loaded !== null) return { place: loaded, chat: loaded };
+  if (asked === "") return { place: isKnown ? NEW : "", chat: null };
+  // A chat that was deleted has no messages. Writing there starts a new one.
+  return { place: asked, chat: isKnown || asked === NEW ? null : asked };
 }
 
 /** This browser reads a file itself, before the server hears of the message. */

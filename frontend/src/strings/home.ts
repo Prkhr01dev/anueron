@@ -106,6 +106,7 @@ export const home = {
     attach: "Attach a list of contacts or products, as Excel, CSV or PDF",
     attachText: "Add Excel, CSV or PDF",
     drop: "Drop the file here",
+    elsewhere: "Another chat is waiting for its answer.",
     left: (count: number) => `${counted(count, "character", "characters")} left`,
   },
 

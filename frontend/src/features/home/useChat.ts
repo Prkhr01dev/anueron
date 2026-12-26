@@ -1,29 +1,30 @@
-import {
-  useInfiniteQuery,
-  useQueryClient,
-  type InfiniteData,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useReducer, useRef } from "react";
 import { ApiError, isWorthRetrying } from "../../api/errors.ts";
-import type { PageOf } from "../../api/usePages.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { announce } from "../../app/announce.ts";
 import { navigate, useSearchParam } from "../../app/router.tsx";
 import { readFile, type ReadFile } from "../../components/fileImport/file.ts";
 import { strings } from "../../strings/index.ts";
 import {
+  addExchange,
   chatsQuery,
   hrefOf,
-  messagesKey,
-  readMessages,
+  messagesQuery,
+  reloadChat,
   sendMessage,
-  type Exchange,
   type FileKind,
   type NewMessage,
-  type Reply,
 } from "./assistant.ts";
-import { canSend, chatReducer, NEW_CHAT, type Attached } from "./chat.ts";
+import {
+  canSend,
+  chatsReducer,
+  isAnswering,
+  NEW_CHAT,
+  placeOf,
+  type Attached,
+  type ChatEvent,
+} from "./chat.ts";
 
 const FILES_KEY = ["assistant", "files"] as const;
 
@@ -34,31 +35,43 @@ export interface GivenFile extends ReadFile {
   saved: number | null;
 }
 
-/** One chat, oldest message first, and the message that is being written. */
+interface Outgoing {
+  text: string;
+  attached: Attached | null;
+  /** Where it was typed. By the time of the answer, the page can show another chat. */
+  place: string;
+  chat: string | null;
+}
+
+/** The chat in the address, oldest message first, and the message that is being written there. */
 export function useChat() {
   const client = useQueryClient();
   const [asked] = useSearchParam("chat");
-  const key = messagesKey(asked);
-  const [chat, dispatch] = useReducer(chatReducer, NEW_CHAT);
+  const [chats, dispatch] = useReducer(chatsReducer, {});
   /** So that trying again does not read, and count, the same file twice. */
   const lastRead = useRef<GivenFile | null>(null);
-  const isMounted = useRef(false);
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
-  const history = useInfiniteQuery({
-    queryKey: key,
-    queryFn: ({ pageParam, signal }) => readMessages(asked, pageParam, signal),
-    initialPageParam: "",
-    getNextPageParam: (page) => page.next_before,
-    select: ({ pages }) => pages.flatMap((page) => page.items).toReversed(),
-    // Only this page adds to it, so nothing changes under somebody who is reading.
-    staleTime: Infinity,
+  const history = useInfiniteQuery(messagesQuery(asked));
+  const { place, chat } = placeOf({
+    asked,
+    loaded: history.data?.at(-1)?.reply.chat_id ?? null,
+    isKnown: history.isSuccess || (history.isError && !isWorthRetrying(history.error)),
   });
-  const chatId = history.data?.at(-1)?.reply.chat_id ?? null;
+  // What was typed before the server said which chat is shown.
+  if (place !== "" && chats[""] && chats[""].sending === null) {
+    dispatch({ type: "became", place: "", chat: place });
+  }
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    shown.current = place;
+    return () => {
+      shown.current = null;
+    };
+  }, [place]);
+  const box = chats[place] ?? NEW_CHAT;
+  const isBusy = isAnswering(chats);
+  /** Nobody can know yet which chat a message would go to. */
+  const isOpening = asked === "" && history.isPending;
+  const change = (event: ChatEvent) => dispatch({ type: "in", place, event });
 
   async function read({ file, kind }: Attached): Promise<GivenFile | null> {
     if (kind === null) return null;
@@ -74,11 +87,11 @@ export function useChat() {
   }
 
   const request = useSubmit({
-    send: async ({ text, attached }: { text: string; attached: Attached | null }) => {
+    send: async ({ text, attached, chat }: Outgoing) => {
       const given = attached && (await read(attached));
       const message: NewMessage = {
         text: text || strings.home.upload.message,
-        chat: chatId,
+        chat,
         file: given && {
           name: given.file.name,
           kind: given.kind,
@@ -88,44 +101,44 @@ export function useChat() {
       };
       return { message, given, reply: await sendMessage(message) };
     },
-    onSuccess: ({ message, given, reply }) => {
+    onSuccess: ({ message, given, reply }, from) => {
       if (given) keepFile(client, reply.id, given);
-      if (chatId === null) {
-        // Its first message gave it an address of its own.
-        addExchange(client, messagesKey(reply.chat_id), message, reply);
-        // Unless the person has left it meanwhile.
-        const shown = new URLSearchParams(location.search).get("chat") ?? "";
-        const isHere = isMounted.current && shown === asked;
-        if (isHere) navigate(hrefOf(reply.chat_id), { replace: true });
-      } else addExchange(client, key, message, reply);
+      addExchange(client, from.chat, message, reply);
       void client.invalidateQueries(chatsQuery);
-      dispatch({ type: "answered" });
-      announce(reply.text);
-    },
-    onError: (error) => {
-      dispatch({ type: "failed", error });
-      // It may have been saved although no answer came. The list then shows it.
-      if (isWorthRetrying(error)) {
-        void client.invalidateQueries(chatsQuery);
-        return client.invalidateQueries({ queryKey: key });
+      dispatch({ type: "in", place: from.place, event: { type: "answered" } });
+      const isHere = shown.current === from.place;
+      if (from.chat === null) {
+        // Its first message gave it an address of its own.
+        dispatch({ type: "became", place: from.place, chat: reply.chat_id });
+        if (isHere) navigate(hrefOf(reply.chat_id), { replace: true });
       }
+      // Unless the person has left it meanwhile.
+      if (isHere) announce(reply.text);
+    },
+    onError: (error, from) => {
+      dispatch({ type: "in", place: from.place, event: { type: "failed", error } });
+      // It may have been saved although no answer came. The list then shows it.
+      if (isWorthRetrying(error)) return reloadChat(client, from.chat);
     },
   });
 
   function submit(text: string, attached: Attached | null, isFromBox: boolean): void {
     const message = { text: text.trim(), attached };
-    if (chat.sending !== null || !canSend({ draft: text, attached })) return;
-    dispatch({ type: "sent", message, isFromBox });
-    request.submit(message);
+    if (isBusy || isOpening || !canSend({ draft: text, attached })) return;
+    change({ type: "sent", message, isFromBox });
+    request.submit({ ...message, place, chat });
   }
 
   return {
-    ...chat,
-    id: chatId,
+    ...box,
+    id: chat,
+    /** An answer is on its way in another chat, and the server takes one message at a time. */
+    isBusyElsewhere: isBusy && box.sending === null,
+    isOpening,
     history,
-    type: (text: string) => dispatch({ type: "typed", text }),
-    attach: (attached: Attached | null) => dispatch({ type: "attached", attached }),
-    submit: () => submit(chat.draft, chat.attached, true),
+    type: (text: string) => change({ type: "typed", text }),
+    attach: (attached: Attached | null) => change({ type: "attached", attached }),
+    submit: () => submit(box.draft, box.attached, true),
     say: (text: string) => submit(text, null, false),
     fileOf: (id: string) => client.getQueryData<GivenFile>([...FILES_KEY, id]) ?? null,
     markSaved: (id: string, saved: number) => {
@@ -141,24 +154,4 @@ export type ChatControls = ReturnType<typeof useChat>;
 function keepFile(client: QueryClient, id: string, given: GivenFile): void {
   client.setQueryDefaults(FILES_KEY, { gcTime: Infinity });
   client.setQueryData<GivenFile>([...FILES_KEY, id], given);
-}
-
-function addExchange(
-  client: QueryClient,
-  key: ReturnType<typeof messagesKey>,
-  { text, file }: NewMessage,
-  reply: Reply,
-): void {
-  client.setQueryData<InfiniteData<PageOf<Exchange>, string>>(key, (saved) => {
-    const created_at = new Date().toISOString();
-    const exchange: Exchange = { id: reply.id, text, file: file ?? null, reply, created_at };
-    const [newest, ...older] = saved?.pages ?? [];
-    return {
-      pageParams: saved?.pageParams ?? [""],
-      pages: [
-        { items: [exchange, ...(newest?.items ?? [])], next_before: newest?.next_before ?? null },
-        ...older,
-      ],
-    };
-  });
 }

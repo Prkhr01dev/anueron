@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Exchange } from "./assistant.ts";
+import { NEW, type Exchange } from "./assistant.ts";
 import {
   canSend,
   cardId,
   chatReducer,
+  chatsReducer,
   currentDrafts,
+  isAnswering,
   largeCard,
   NEW_CHAT,
   pace,
+  placeOf,
   sendsMessage,
   workSoFar,
   type Attached,
   type ChatEvent,
+  type Chats,
+  type ChatsEvent,
 } from "./chat.ts";
 
 const after = (...events: ChatEvent[]) => events.reduce(chatReducer, NEW_CHAT);
@@ -125,4 +130,57 @@ void test("a short reply comes in word by word, and a long one takes no longer t
   assert.deepEqual(pace(0), { each: 0, total: 0 });
   assert.deepEqual(pace(10), { each: 35, total: 350 });
   assert.deepEqual(pace(400), { each: 3, total: 1200 });
+});
+
+const inChats = (...changes: ChatsEvent[]) => changes.reduce<Chats>(chatsReducer, {});
+const at = (place: string, event: ChatEvent): ChatsEvent => ({ type: "in", place, event });
+
+void test("a message on its way shows only in the chat it was typed in", () => {
+  const chats = inChats(at(NEW, sent("For B")));
+  assert.equal(chats[NEW]?.sending?.text, "For B");
+  assert.equal(chats.a, undefined);
+  // The server takes one at a time, so no other chat may send meanwhile.
+  assert.ok(isAnswering(chats));
+  const answered = [at(NEW, { type: "answered" }), { type: "became", place: NEW, chat: "b" }];
+  const later = (answered as ChatsEvent[]).reduce(chatsReducer, chats);
+  assert.ok(!isAnswering(later));
+  assert.deepEqual(later, { b: NEW_CHAT });
+});
+
+void test("a failure comes back to the chat it was typed in", () => {
+  const error = new Error("offline");
+  const chats = inChats(
+    at("a", sent("One")),
+    at("b", { type: "typed", text: "Two" }),
+    at("a", { type: "failed", error }),
+  );
+  assert.equal(chats.a?.draft, "One");
+  assert.deepEqual(chats.b, { ...NEW_CHAT, draft: "Two" });
+});
+
+void test("each chat keeps its own unsent text", () => {
+  const chats = inChats(at("a", { type: "typed", text: "unsent draft" }));
+  assert.equal(chats.a?.draft, "unsent draft");
+  assert.equal(chats[NEW], undefined);
+});
+
+void test("text typed before the chat was known joins the one that was opened", () => {
+  const chats = inChats(
+    at("a", { type: "typed", text: "Old" }),
+    at("", { type: "typed", text: "New" }),
+    { type: "became", place: "", chat: "a" },
+  );
+  assert.deepEqual(chats, { a: { ...NEW_CHAT, draft: "Old\nNew" } });
+});
+
+void test("a message belongs to the chat in the address, also while that is loading", () => {
+  const loading = { loaded: null, isKnown: false };
+  assert.deepEqual(placeOf({ asked: "a", ...loading }), { place: "a", chat: "a" });
+  assert.deepEqual(placeOf({ asked: "", ...loading }), { place: "", chat: null });
+  assert.deepEqual(placeOf({ asked: NEW, ...loading }), { place: NEW, chat: null });
+  const last = { asked: "", loaded: "a", isKnown: true };
+  assert.deepEqual(placeOf(last), { place: "a", chat: "a" });
+  const empty = { loaded: null, isKnown: true };
+  assert.deepEqual(placeOf({ asked: "", ...empty }), { place: NEW, chat: null });
+  assert.deepEqual(placeOf({ asked: "gone", ...empty }), { place: "gone", chat: null });
 });

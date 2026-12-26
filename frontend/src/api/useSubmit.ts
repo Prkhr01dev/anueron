@@ -3,8 +3,9 @@ import { useRef } from "react";
 
 interface Submission<Input, Output> {
   send: (input: Input) => Promise<Output>;
-  onSuccess?: (output: Output) => unknown;
-  onError?: (error: Error) => unknown;
+  /** With what was sent, because the page can show something else by the time of the answer. */
+  onSuccess?: (output: Output, input: Input) => unknown;
+  onError?: (error: Error, input: Input) => unknown;
 }
 
 /** One action at a time: a second click does nothing until the first has an answer. */
@@ -16,8 +17,8 @@ export function useSubmit<Output, Input = void>({
   const isSending = useRef(false);
   const mutation = useMutation<Output, Error, Input>({
     mutationFn: send,
-    onSuccess: (output) => onSuccess?.(output),
-    onError: (error) => onError?.(error),
+    onSuccess: (output, input) => onSuccess?.(output, input),
+    onError: (error, input) => onError?.(error, input),
     onSettled: () => {
       isSending.current = false;
     },
