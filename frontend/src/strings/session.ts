@@ -19,6 +19,7 @@ export const session = {
     email: "Does not contain the name in your email",
   },
   ruleKept: "(done)",
+  ruleUnknown: "(checked when you create the account)",
   noInvitation:
     "This page needs an invitation link. Open the link you were sent again, or ask the owner for a new one.",
   toSignIn: "Go to sign in",
