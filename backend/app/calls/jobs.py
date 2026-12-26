@@ -82,6 +82,9 @@ async def transcribe(
         for seq, spoken in enumerate(conversation(said, call.recording_ms))
     ]
     async with sessions() as session, session.begin():
+        call = await repository.lock_call(session, call_id)
+        if call is None or call.state is not CallState.PROCESSING:
+            return  # Deleted meanwhile, which is possible once this job's lease has ended.
         await repository.replace_transcript(session, call_id, lines)
         await repository.update_call(session, call_id, state=CallState.COMPLETED)
         await enqueue(session, FIND_OPT_OUT, call_id)
