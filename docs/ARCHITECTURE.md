@@ -399,6 +399,8 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET /analytics/quality` | Owner, manager | Checked and corrected answers. Cost for the owner only |
 | `POST /consult` | Owner, demo (limited) | Ask the consultant |
 
+**Pages.** A list answers with up to `limit` rows (100 at most), newest first, and `next_before`, the ID to continue from, so rows that come or go meanwhile are never skipped or repeated. The screens show 10, 25 or 50 rows, remember the cursor of each page to go back, and drop a selection when the page or a filter changes: nobody acts on rows that are not on the screen.
+
 **Public demo.** Off until `DEMO_BUSINESS_ID` is set. Every route reads through `demo_session` in `app/demo/access.py`: it counts the request against the address, opens a transaction in which PostgreSQL refuses changes, and is the one place to choose the business once businesses are separate. A call appears only when it is finished, marked `is_public_demo`, and its contact has a `public_demo` consent that was not withdrawn; anything else is 404. Our own testers' browser calls have no contact, so they never appear here. The responses are models of their own, without times, costs, contacts, transcripts or the content of a request. A clip in which a phone number is spoken is not played.
 
 ## 10. Background jobs

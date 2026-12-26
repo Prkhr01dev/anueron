@@ -40,7 +40,7 @@ export function Paged({ label, pages, className = "", children }: PagedProps) {
       <div ref={list} className="paged-rows" role="group" aria-label={label} tabIndex={-1}>
         {children}
       </div>
-      <div ref={control}>
+      <div ref={control} className="pager">
         <Pager label={label} pages={pages} turn={turn} />
       </div>
     </div>

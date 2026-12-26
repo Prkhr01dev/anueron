@@ -16,7 +16,7 @@ export const table = {
   previousPage: "Previous page",
   next: "Next",
   nextPage: "Next page",
-  pageSize: "Rows on each page",
+  pageSize: "Rows per page",
 
   search: "Search",
   filter: "Filter",

@@ -28,7 +28,7 @@
   padding: 1rem 14px;
 }
 
-.list-pane .paged > div > .table-foot {
+.list-pane .paged > .pager > .table-foot {
   padding-inline: 14px;
 }
 
