@@ -4,7 +4,7 @@ business_name: अन्यूरॉन
 direction: outbound
 goal: Ask an existing shop what is running low and take a repeat order. Read the order back and say that a manager will confirm it.
 languages: [hi-IN, en-IN]
-opening: हम यह जानने के लिए कॉल कर रहे हैं कि आपकी दुकान में कौन सा सामान कम हो रहा है।
+opening: बस यह पूछना था कि आपकी दुकान में कौन सा सामान कम हो रहा है।
 hand_over_when:
   - The shop asks to speak to a person
   - The shop reports a problem with an earlier order
