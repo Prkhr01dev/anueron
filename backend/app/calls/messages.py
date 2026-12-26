@@ -11,13 +11,18 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
+from app.core.language import Language
 from app.core.logging import log_event
 from app.core.prompts import read_prompt
 from app.playbooks.disclosure import spoken_opening
 from app.playbooks.spec import ChoiceField, PlaybookSpec
 from app.sarvam.agents import InteractionId
 
-_MANNERS = read_prompt("call_manners.v1")
+# By the language of the opening. Hindi examples alone pulled an English call into Hindi.
+_MANNERS = {
+    Language.HINDI: read_prompt("call_manners.v2"),
+    Language.ENGLISH: read_prompt("call_manners_english.v1"),
+}
 
 # About one and a half seconds of audio. The SDK sends far smaller pieces.
 MAX_BROWSER_MESSAGE = 64_000
@@ -164,7 +169,7 @@ def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
     instructions the agent in Sarvam's dashboard has.
     """
     goal = f"You speak for {spec.business_name}. {spec.goal}"
-    parts = [goal, _MANNERS.text.strip(), stock]
+    parts = [goal, _MANNERS[spec.languages[0]].text.strip(), stock]
     return {
         "goal": "\n\n".join(part for part in parts if part),
         "questions": "\n".join(_questions(spec)),
@@ -175,6 +180,9 @@ def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
 
 def _questions(spec: PlaybookSpec) -> list[str]:
     lines = []
+    if len(spec.languages) > 1:
+        # Written in one language, they pulled the agent back into it in the middle of a call.
+        lines.append("Ask each one in the language they are speaking now, whatever it is in here.")
     for number, field in enumerate(spec.fields, start=1):
         need = "required" if field.required else "optional"
         choices = f" Choices: {'; '.join(field.options)}." if isinstance(field, ChoiceField) else ""
