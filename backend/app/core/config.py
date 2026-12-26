@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     database_url: SecretStr
     # The only origin allowed to change state, exactly as a browser sends it.
     app_origin: Annotated[str, Field(pattern=r"^https?://[^/\s]+$")]
+    # Where the browser opens a live call, if that is not the address above.
+    call_origin: Annotated[str, Field(pattern=r"^https?://[^/\s]+$")] | None = None
     phone_encryption_key: Key256
     phone_hash_key: Key256
     # Without it, the voice agent's routes refuse every request.
@@ -149,6 +151,10 @@ class Settings(BaseSettings):
         if value and any(info.data.get(cap) is None for cap in caps):
             raise ValueError("needs DAILY_SPEND_CAP_PAISE and BUSINESS_SPEND_CAP_PAISE")
         return value
+
+    @property
+    def websocket_origin(self) -> str:
+        return (self.call_origin or self.app_origin).replace("http", "ws", 1)
 
     @property
     def spend_caps(self) -> SpendCaps:

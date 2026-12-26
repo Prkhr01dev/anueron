@@ -68,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         RequestGuard,
         origin=settings.app_origin,
+        websocket_origin=settings.websocket_origin,
         body_limits={"/api/v1/files/read": MAX_FILE_BYTES},
     )
     install_error_handlers(app)

@@ -8,7 +8,9 @@ x-app: &app
   pull_policy: never
   env_file: ../.env
   environment: &app-settings
-    APP_ORIGIN: https://${SITE_HOST:?set it to the host name without https}
+    APP_ORIGIN: ${PUBLIC_ORIGIN:-https://${SITE_HOST:?set it to the host name without https}}
+    CALL_ORIGIN: https://${SITE_HOST}
+    FRONT_SECRET: ""
     DATABASE_URL: postgresql+psycopg://anueron:${APP_DATABASE_PASSWORD:?}@db:5432/anueron
     DATA_DIR: /data
     # Only the database container needs these.
@@ -89,6 +91,8 @@ services:
     build: { context: .., target: proxy }
     environment:
       SITE_HOST: ${SITE_HOST:?}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      FRONT_SECRET: ${FRONT_SECRET:?run deploy/create-env.sh, or set a long random text}
     ports: ["80:80", "443:443"]
     volumes: [certificates:/data]
     networks: [proxy]
