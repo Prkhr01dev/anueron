@@ -89,21 +89,64 @@ def describe_validation(errors: Iterable[Mapping[str, Any]]) -> str:
     return "; ".join(_describe(error) for error in errors)
 
 
+# Where a value came from in the request says nothing to the person who gave it.
+_SOURCES = {"body", "query", "path"}
+
+
 def _describe(error: Mapping[str, Any]) -> str:
-    location = [str(part) for part in error["loc"] if part != "body"]
+    location = [str(part) for part in error["loc"]]
+    if location and location[0] in _SOURCES:
+        location = location[1:]
+    if error["type"] == "extra_forbidden":
+        location = location[:-1]
+    reason = _reason(error)
+    return f"{'.'.join(location)}: {reason}" if location else reason
+
+
+_WHOLE, _NUMBER, _YES_NO = "must be a whole number", "must be a number", "must be yes or no"
+_REASONS = {
+    "extra_forbidden": "contains an unknown field",
+    "missing": "is required",
+    "string_pattern_mismatch": "has an invalid format",
+    "uuid_parsing": "must be a valid ID",
+    "int_parsing": _WHOLE,
+    "int_type": _WHOLE,
+    "int_from_float": _WHOLE,
+    "float_parsing": _NUMBER,
+    "float_type": _NUMBER,
+    "finite_number": _NUMBER,
+    "bool_parsing": _YES_NO,
+    "bool_type": _YES_NO,
+}
+
+
+def _reason(error: Mapping[str, Any]) -> str:
+    """In plain words: people read these beside their own form or file."""
+    if reason := _REASONS.get(error["type"]):
+        return reason
+    limits = error.get("ctx", {})
     match error["type"]:
-        case "extra_forbidden":
-            location, reason = location[:-1], "contains an unknown field"
         case "union_tag_invalid":
-            allowed = re.findall(r"'(\w+)'", error["ctx"]["expected_tags"])
-            reason = f"type must be one of {', '.join(allowed)}"
-        case "string_pattern_mismatch":
-            reason = "has an invalid format"
-        case "uuid_parsing":
-            reason = "must be a valid ID"
-        case _:
-            reason = error["msg"].removeprefix("Value error, ")
-    return f"{'.'.join(location) or 'request'}: {reason}"
+            allowed = re.findall(r"'(\w+)'", limits["expected_tags"])
+            return f"type must be one of {', '.join(allowed)}"
+        case "string_too_long" | "too_long":
+            return f"must have at most {_size(limits['max_length'], error['input'])}"
+        case "string_too_short" | "too_short" if limits["min_length"] == 1:
+            return "must not be empty"
+        case "string_too_short" | "too_short":
+            return f"must have at least {_size(limits['min_length'], error['input'])}"
+        case "greater_than_equal":
+            return f"must be at least {limits['ge']}"
+        case "less_than_equal":
+            return f"must be at most {limits['le']}"
+    message: str = error["msg"].removeprefix("Value error, ")
+    return re.sub(r"^\w+ should\b", "must", message)
+
+
+def _size(limit: int, given: object) -> str:
+    """A list has entries. Everything else with a length is text, a hidden password too."""
+    unit = "entries" if isinstance(given, (list, tuple, dict)) else "characters"
+    return f"{limit} {unit}"
 
 
 async def _on_error(_: Request, error: Exception) -> JSONResponse:
