@@ -3,7 +3,15 @@ import { announce } from "../app/announce.ts";
 export interface Toast {
   id: number;
   text: string;
-  icon: "check" | "warning";
+  icon: "check" | "warning" | "bell";
+  link?: ToastLink;
+}
+
+interface ToastLink {
+  href: string;
+  label: string;
+  /** Takes the focus once the link was followed, as for `announce`. */
+  focusId: string;
 }
 
 let shown: Toast | null = null;
@@ -25,9 +33,14 @@ export function refuse(text: string): void {
   say(text, "warning");
 }
 
-function say(text: string, icon: Toast["icon"], focusId?: string): void {
+/** Says that something arrived by itself, with a way to it. */
+export function notify(text: string, link: ToastLink): void {
+  say(text, "bell", undefined, link);
+}
+
+function say(text: string, icon: Toast["icon"], focusId?: string, link?: ToastLink): void {
   count += 1;
-  show({ id: count, text, icon });
+  show({ id: count, text, icon, ...(link && { link }) });
   announce(text, focusId);
 }
 

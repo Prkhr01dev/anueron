@@ -1,3 +1,4 @@
+import { alerts } from "./alerts.ts";
 import { approvals } from "./approvals.ts";
 import { calls } from "./calls.ts";
 import { calendar, charts, common, day, errors, json, references, shell } from "./common.ts";
@@ -26,6 +27,7 @@ export const strings = {
   json,
   references,
   session,
+  alerts,
   approvals,
   calls,
   contacts,

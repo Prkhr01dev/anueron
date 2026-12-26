@@ -85,6 +85,41 @@
   border-top: 1px solid var(--line);
 }
 
+/* The newest requests, behind the bell. */
+.alert-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.alert-list a {
+  display: grid;
+  gap: 2px;
+  margin-inline: -8px;
+  padding: 10px 8px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.alert-list .new {
+  margin-right: 6px;
+  color: var(--plum);
+  font-weight: 600;
+}
+
+.alert-what {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.device-alerts {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
 /* The dots that open a menu are its anchor. */
 .menu {
   position-area: bottom span-left;
@@ -231,6 +266,32 @@
     toast-out 0.3s 4.7s ease forwards;
 }
 
+.toast .icon {
+  flex: none;
+}
+
+/* What a caller asked for can be long. */
+.toast-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* One with a link stays longer, and does not leave while somebody is on it. */
+.toast.linked {
+  pointer-events: auto;
+  animation-delay: 0s, 8.7s;
+}
+
+.toast.linked:is(:hover, :focus-within) {
+  animation-play-state: paused;
+}
+
+.toast .text-link {
+  flex: none;
+}
+
 /* The buttons and fields of a decision are at the bottom, so it comes from the top there. */
 body:has(.decide) .toast {
   --toast-from: -100%;
@@ -253,6 +314,10 @@ body:has(.decide) .toast {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .alert-list a:hover {
+    background: var(--wash);
+  }
+
   .menu [role="menuitem"]:not([aria-disabled]):hover {
     background: var(--selected);
   }
