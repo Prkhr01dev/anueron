@@ -16,6 +16,7 @@ from app.calls.messages import agent_variables
 from app.calls.models import Call, CallSource, CallState, NotCalled
 from app.calls.recording import MAX_RECORDING_MS
 from app.calls.spending import cap_passed
+from app.commerce.briefing import stock_note
 from app.core.config import OutboundLine, Settings
 from app.core.deps import SessionFactory
 from app.core.external import ExternalFailure, NotYet, OutOfCredits, UnclearResult
@@ -104,7 +105,9 @@ class Dialer:
         nonce = new_token()
         call.state, call.started_at, call.nonce_hash = CallState.DIALING, now, digest(nonce)
         log_event("call.dialing", call_id=call.id, attempt=call.attempt)
-        return line, self._request(call, person, nonce)
+        spec = PlaybookSpec.model_validate(call.playbook_spec)
+        stock = await stock_note(session, spec)
+        return line, self._request(call, spec, person, nonce, stock)
 
     async def _earlier_call(self, session: AsyncSession, contact_id: UUID) -> EarlierCall | None:
         phone_hash = await repository.phone_hash(session, contact_id)
@@ -121,8 +124,9 @@ class Dialer:
             is_over_cap=await cap_passed(session, self.settings.spend_caps) is not None,
         )
 
-    def _request(self, call: Call, person: AnyRow, nonce: str) -> PhoneCall:
-        spec = PlaybookSpec.model_validate(call.playbook_spec)
+    def _request(
+        self, call: Call, spec: PlaybookSpec, person: AnyRow, nonce: str, stock: str
+    ) -> PhoneCall:
         return PhoneCall(
             to=open_phone(person.phone_encrypted, person.phone_hash, self.settings),
             first_words=spoken_opening(spec, person.message),
@@ -132,7 +136,7 @@ class Dialer:
             variables={
                 "opening": spoken_opening(spec),
                 "business": str(call.business_id),
-                **agent_variables(spec),
+                **agent_variables(spec, stock),
             },
             webhook_url=f"{self.settings.app_origin}{OUTCOME_PATH}",
             webhook_metadata={"call_id": str(call.id), "nonce": nonce},

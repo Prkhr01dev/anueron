@@ -143,6 +143,49 @@ def test_a_stopped_run_calls_nobody(
     assert runs.preview()["eligible"]["count"] == 1
 
 
+def test_the_page_says_why_someone_is_not_called(
+    api: TestClient, owner: Headers, runs: Runs, add_person: AddPerson, db: DbSession
+) -> None:
+    asked, withdrew, waiting = (str(add_person()) for _ in range(3))
+    run = runs.launch()["id"]
+
+    def shown() -> dict[str, tuple[str | None, str | None]]:
+        return {each["id"]: (each["state"], each["refusal"]) for each in runs.people(run)}
+
+    assert set(shown().values()) == {(None, None)}
+    api.post(f"/api/v1/contacts/{asked}/suppress", headers=owner)
+    gone = update(Consent).where(Consent.contact_id == withdrew)
+    db.execute(gone.values(withdrawn_at=func.now()))
+    db.commit()
+    before = {asked: ("cancelled", "suppressed"), withdrew: ("cancelled", "no_consent")}
+    assert shown() == before | {waiting: (None, None)}
+    assert (runs.get(run)["state"], counts(runs.get(run))) == ("live", {"cancelled": 2, None: 1})
+    runs.stop(run)
+    assert shown() == before | {waiting: ("cancelled", "stopped")}
+    assert counts(runs.get(run)) == {"cancelled": 3}
+    assert saved_calls(db) == []
+
+
+def test_a_run_ends_although_someone_asked_not_to_be_called(
+    api: TestClient, owner: Headers, runs: Runs, add_person: AddPerson, db: DbSession
+) -> None:
+    add_person()
+    asked = add_person()
+    run = runs.launch()
+    api.post(f"/api/v1/contacts/{asked}/suppress", headers=owner)
+    [person] = [each for each in runs.people(run["id"]) if each["can_call"]]
+    body = {
+        "playbook_id": run["playbook_id"],
+        "version": run["playbook_version"],
+        "run_person": {"run_id": run["id"], "contact_id": person["id"]},
+    }
+    assert api.post(CALLS, json=body, headers=owner).status_code == 201
+    end(db, CallState.COMPLETED)
+    assert runs.get(run["id"])["state"] == "finished"
+    [called] = [each for each in runs.people(run["id"]) if each["id"] == person["id"]]
+    assert (called["state"], called["refusal"]) == ("completed", None)
+
+
 def test_a_waiting_person_is_in_no_second_run(runs: Runs, run: Json) -> None:
     assert run["state"] == "live"
     assert [each["reason"] for each in runs.preview()["excluded"]] == ["in_open_run"]

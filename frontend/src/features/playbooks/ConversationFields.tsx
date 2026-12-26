@@ -1,3 +1,4 @@
+import { problemOf } from "../../api/fieldNames.ts";
 import { SelectField, TextArea, TextField } from "../../components/Field.tsx";
 import { Section } from "../../components/Section.tsx";
 import { knownKey } from "../../keys.ts";
@@ -7,12 +8,13 @@ import type { DraftPartProps } from "./DraftForm.tsx";
 
 const { playbooks } = strings;
 
-export function ConversationFields({ draft, onChange }: DraftPartProps) {
+export function ConversationFields({ draft, onChange, problems }: DraftPartProps) {
   const { languages } = draft;
   return (
     <Section title={playbooks.about}>
       <TextField
         label={playbooks.name}
+        problem={problemOf(problems, "name")}
         required
         maxLength={500}
         value={draft.name}
@@ -21,6 +23,9 @@ export function ConversationFields({ draft, onChange }: DraftPartProps) {
       <TextField
         label={playbooks.businessName}
         hint={playbooks.businessNameHint}
+        title={playbooks.businessNameHint}
+        pattern="[^.,:;!?।…]+"
+        problem={problemOf(problems, "business_name")}
         required
         maxLength={60}
         value={draft.businessName}
@@ -36,6 +41,7 @@ export function ConversationFields({ draft, onChange }: DraftPartProps) {
       />
       <TextArea
         label={playbooks.goal}
+        problem={problemOf(problems, "goal")}
         required
         maxLength={500}
         value={draft.goal}
@@ -60,6 +66,7 @@ export function ConversationFields({ draft, onChange }: DraftPartProps) {
       <TextArea
         label={playbooks.openingLine}
         hint={playbooks.openingHint}
+        problem={problemOf(problems, "opening")}
         lang={languages[0]}
         required
         maxLength={500}
@@ -68,7 +75,8 @@ export function ConversationFields({ draft, onChange }: DraftPartProps) {
       />
       <TextArea
         label={playbooks.handOver}
-        hint={playbooks.onePerLine}
+        hint={playbooks.handOverHint}
+        problem={problemOf(problems, "hand_over_when")}
         required
         value={draft.handOverWhen}
         onChange={(handOverWhen) => onChange({ handOverWhen })}

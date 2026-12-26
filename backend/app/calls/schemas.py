@@ -28,6 +28,11 @@ class NewBrowserCall(Schema):
     """Someone in a run whose people are called in the browser. The version is then the run's."""
 
 
+class BrowserCalls(Schema):
+    why_not: str | None
+    """Why no call can start now. A person reads it before they choose anything."""
+
+
 class StartedCall(Schema):
     id: UUID
     base_url: str

@@ -9,6 +9,7 @@ import { CardView } from "./cards/CardView.tsx";
 import { CardPlaceContext } from "./cards/place.ts";
 import { cardId, currentDrafts, largeCard } from "./chat.ts";
 import { Reply } from "./Reply.tsx";
+import { rememberImport, savedImport } from "./savedImports.ts";
 import { Thinking } from "./Thinking.tsx";
 import type { ChatControls } from "./useChat.ts";
 
@@ -82,7 +83,8 @@ export function Conversation({ chat, onSuggestion, onAsk, onDone }: Conversation
                         }
                         given={chat.fileOf(id)}
                         fileName={file?.name ?? null}
-                        onSaved={(rows) => chat.markSaved(id, rows)}
+                        saved={savedImport(id)}
+                        onSaved={(saved) => rememberImport(id, saved)}
                         onDone={onDone}
                       />
                     </Place>

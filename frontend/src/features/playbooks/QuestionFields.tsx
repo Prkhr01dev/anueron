@@ -1,3 +1,4 @@
+import { problemOf } from "../../api/fieldNames.ts";
 import { Button } from "../../components/Button.tsx";
 import { SelectField, TextArea, TextField } from "../../components/Field.tsx";
 import { Section } from "../../components/Section.tsx";
@@ -11,7 +12,7 @@ import { LimitFields } from "./LimitFields.tsx";
 const { playbooks } = strings;
 const MAX_QUESTIONS = 20;
 
-export function QuestionFields({ draft, onChange }: DraftPartProps) {
+export function QuestionFields({ draft, onChange, problems }: DraftPartProps) {
   const { questions, actions } = draft;
   return (
     <Section title={playbooks.questions}>
@@ -21,6 +22,7 @@ export function QuestionFields({ draft, onChange }: DraftPartProps) {
             <QuestionEditor
               title={playbooks.question(index + 1)}
               question={question}
+              problemOf={(field) => problemOf(problems, `fields.${index}.${field}`)}
               usedBy={actions.find(({ questionId }) => questionId === question.id)?.use}
               onChange={(part) =>
                 onChange({
@@ -52,19 +54,22 @@ export function QuestionFields({ draft, onChange }: DraftPartProps) {
 interface QuestionEditorProps {
   title: string;
   question: QuestionDraft;
+  problemOf: (field: string) => string | undefined;
   /** The action that takes this answer. It accepts one kind of answer only. */
   usedBy: string | undefined;
   onChange: (part: Partial<QuestionDraft>) => void;
   onRemove: (() => void) | undefined;
 }
 
-function QuestionEditor({ title, question, usedBy, onChange, onRemove }: QuestionEditorProps) {
+function QuestionEditor(props: QuestionEditorProps) {
+  const { title, question, problemOf, usedBy, onChange, onRemove } = props;
   const { key, ask, type, required, limits } = question;
   return (
     <fieldset className="field-group">
       <legend>{title}</legend>
       <TextArea
         label={playbooks.ask}
+        problem={problemOf("ask")}
         required
         maxLength={500}
         value={ask}
@@ -73,6 +78,7 @@ function QuestionEditor({ title, question, usedBy, onChange, onRemove }: Questio
       <div className="field-row">
         <TextField
           label={playbooks.key}
+          problem={problemOf("key")}
           hint={playbooks.keyHint}
           title={playbooks.keyPattern}
           pattern="[a-z][a-z0-9_]{1,49}"
@@ -93,6 +99,7 @@ function QuestionEditor({ title, question, usedBy, onChange, onRemove }: Questio
         <LimitFields
           type={type}
           limits={limits}
+          problemOf={problemOf}
           onChange={(part) => onChange({ limits: { ...limits, ...part } })}
         />
       </div>

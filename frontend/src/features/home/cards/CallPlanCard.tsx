@@ -10,6 +10,7 @@ import { QueryView } from "../../../components/QueryView.tsx";
 import { Tag } from "../../../components/Tag.tsx";
 import { formatPaise } from "../../../format.ts";
 import { strings } from "../../../strings/index.ts";
+import { dialNote } from "../../runs/dialNote.ts";
 import { LaunchDialog } from "../../runs/LaunchDialog.tsx";
 import { previewQuery, RUNS_KEY } from "../../runs/queries.ts";
 import type { CardOf } from "../assistant.ts";
@@ -63,7 +64,7 @@ function Plan({ card: { playbook_id, audience, message } }: { card: CardOf<"call
     <>
       <QueryView query={query}>
         {(preview) => {
-          const { eligible, excluded, highest_cost_paise, is_over_cap, can_dial, why_not } =
+          const { eligible, excluded, highest_cost_paise, is_over_cap, can_dial, calls_are_off } =
             preview;
           return (
             <>
@@ -100,8 +101,8 @@ function Plan({ card: { playbook_id, audience, message } }: { card: CardOf<"call
                 </p>
                 {is_over_cap && <Notice tone="danger">{review.overCap}</Notice>}
               </div>
-              <CardFoot note={why_not ? review.cannotDial(why_not) : plan.nothingYet}>
-                {eligible.count > 0 && !is_over_cap && (
+              <CardFoot note={dialNote(preview) ?? plan.nothingYet}>
+                {eligible.count > 0 && !is_over_cap && !calls_are_off && (
                   <Button
                     look="dark"
                     isBusy={query.isFetching}

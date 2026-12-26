@@ -63,11 +63,13 @@ async def save_draft(
         playbook = found(await repository.lock_playbook(session, playbook_id), "Playbook")
         if edit.spec.key != playbook.key:
             raise InvalidInput("spec.key: cannot change after the playbook is created")
-        latest = (await repository.versions(session, playbook_id))[0]
+        versions = await repository.versions(session, playbook_id)
+        latest = versions[0]
         if latest.version != edit.version:
             raise StaleVersion
         _require_revision(latest, edit)
-        playbook.name = edit.spec.name
+        if all(version.published_at is None for version in versions):
+            playbook.name = edit.spec.name
         if latest.published_at is None:
             latest.spec = _stored(edit.spec)
             latest.revision += 1
@@ -93,13 +95,15 @@ async def publish(
     owner_id: UUID,
 ) -> PlaybookVersion:
     async with session.begin():
-        found(await repository.lock_playbook(session, playbook_id), "Playbook")
+        playbook = found(await repository.lock_playbook(session, playbook_id), "Playbook")
         version = found(await repository.version(session, playbook_id, seen.version), "Playbook")
         _require_revision(version, seen)
         if version.published_at is not None:
             return version
         # The draft may be older than the action list it was checked against.
-        check_actions(PlaybookSpec.model_validate(version.spec), registry)
+        spec = PlaybookSpec.model_validate(version.spec)
+        check_actions(spec, registry)
+        playbook.name = spec.name
         version.published_at = datetime.now(UTC)
         version.published_by = owner_id
         _record(session, "playbook.published", version, owner_id)

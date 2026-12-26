@@ -12,13 +12,15 @@ from uuid import UUID
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, update
+from sqlalchemy import Engine, delete, update
 from sqlalchemy.orm import Session as DbSession
 
 from app.calls import relay
 from app.calls.models import Call, CallState
+from app.core.config import REPO_ROOT
 from app.identity.models import Session, User
 from app.playbooks.disclosure import spoken_opening
+from app.playbooks.files import read_playbooks
 from app.playbooks.spec import PlaybookSpec
 from tests.api.browser_calls.steps import (
     CALLS,
@@ -32,6 +34,7 @@ from tests.api.browser_calls.steps import (
 )
 from tests.api.conftest import Audit, Headers
 from tests.conftest import BUSINESS_ID
+from tests.db.world import product, save
 from tests.fake_sarvam import (
     CONNECTED,
     ENDED,
@@ -109,6 +112,24 @@ def test_the_browser_sees_only_what_it_may(talked: Talked) -> None:
     ]
     shown = json.dumps(talked.seen) + talked.given
     assert not [secret for secret in SECRETS if secret in shown]
+
+
+def test_a_call_about_products_starts_with_what_is_not_in_stock(
+    api: TestClient, owner: Headers, sarvam: FakeSarvam, sync_engine: Engine
+) -> None:
+    spec = read_playbooks(REPO_ROOT / "playbooks")["restock-calls.yaml"]
+    body = spec.model_dump(mode="json", by_alias=True)
+    created = api.post("/api/v1/playbooks", json=body, headers=owner).json()
+    with DbSession(sync_engine) as db, db.begin():
+        save(db, product(name="Wool shawl", unit="piece"))
+    sarvam.says = [CONNECTED]
+    call_id = start(api, {"playbook_id": created["id"], "version": 1}, owner)
+    with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
+        socket.receive_json()
+        socket.send_json(END)
+        until_closed(socket)
+    goal = sarvam.received[0]["agent_variables"]["goal"]
+    assert "Not in stock now: Wool shawl (piece)\n" in goal
 
 
 def test_sarvam_hears_our_opening_and_only_allowed_messages(

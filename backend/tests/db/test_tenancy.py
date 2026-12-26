@@ -72,6 +72,7 @@ READABLE_BY_LOOKUP = {
     "sessions": {"business_id", "token_hash"},
     "users": {"business_id", "email"},
     "invitations": {"business_id", "token_hash"},
+    "password_resets": {"business_id", "token_hash"},
     "calls": {
         "business_id",
         "nonce_hash",

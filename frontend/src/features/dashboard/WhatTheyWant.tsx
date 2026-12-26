@@ -3,10 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { urlOf, type Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
 import { Meter } from "../../components/charts/PathChart.tsx";
+import { DownloadButton } from "../../components/DownloadButton.tsx";
+import { ErrorNotice } from "../../components/Notice.tsx";
+import { useDownload } from "../../components/useDownload.ts";
 import { strings } from "../../strings/index.ts";
 import { Part, Question } from "./Block.tsx";
 import { Findings } from "./Findings.tsx";
-import { findingsQuery, listOf, productsQuery, type Scope } from "./queries.ts";
+import { filtersOf, findingsQuery, listOf, productsQuery, type Scope } from "./queries.ts";
 
 const { wants } = strings.dashboard;
 /** A full line. More than three weeks of stock looks the same. */
@@ -37,13 +40,30 @@ export function WhatTheyWant({ scope }: { scope: Scope }) {
               items.length === 0 ? (
                 <p className="muted">{wants.noFindings}</p>
               ) : (
-                <Findings findings={items} />
+                <>
+                  <Results scope={scope} />
+                  <Findings findings={items} />
+                </>
               )
             }
           </Part>
         </div>
       </div>
     </Question>
+  );
+}
+
+/** What the answers below are counted from: each answer with its status, and a link to hear it. */
+function Results({ scope }: { scope: Scope }) {
+  const excel = useDownload("/api/v1/results/export.xlsx");
+  return (
+    <>
+      <div className="dash-sub">
+        <h3>{wants.findings}</h3>
+        <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filtersOf(scope))} />
+      </div>
+      <ErrorNotice error={excel.error} />
+    </>
   );
 }
 

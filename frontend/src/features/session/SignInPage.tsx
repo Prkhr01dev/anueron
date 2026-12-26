@@ -46,6 +46,7 @@ export function SignInPage() {
           {strings.session.signIn}
         </Button>
       </Form>
+      <p className="muted small">{strings.session.forgot}</p>
     </EntryPage>
   );
 }

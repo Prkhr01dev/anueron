@@ -9,6 +9,7 @@ import { QueryView } from "../../components/QueryView.tsx";
 import { formatChange, formatDateTime } from "../../format.ts";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
+import { AddStock, WhoWaits } from "./AddStock.tsx";
 import { PRODUCTS_KEY } from "./queries.ts";
 import { StockTag } from "./StockTag.tsx";
 
@@ -18,11 +19,12 @@ const { products, common } = strings;
 
 interface StockHistoryProps {
   product: Product;
+  onChange: (product: Product) => void;
   onClose: () => void;
 }
 
 /** A drawer, not a page: the API cannot name a single product after a reload. */
-export function StockHistory({ product, onClose }: StockHistoryProps) {
+export function StockHistory({ product, onChange, onClose }: StockHistoryProps) {
   const { name, aliases, available, unit } = product;
   return (
     <Drawer title={name} onClose={onClose}>
@@ -41,6 +43,14 @@ export function StockHistory({ product, onClose }: StockHistoryProps) {
             </div>
           </dl>
         )}
+        <section>
+          <h3>{products.arrival.title}</h3>
+          <AddStock product={product} onAdded={onChange} />
+        </section>
+        <section>
+          <h3>{products.waiting.title}</h3>
+          <WhoWaits product={product} />
+        </section>
         <section>
           <h3>{products.history}</h3>
           <Movements product={product} />
@@ -96,6 +106,8 @@ function Movement({ change, reason, created_at, proposal_id, unit }: MovementPro
           <Link className="text-link" href={href("/approvals/:id", { id: proposal_id })}>
             {products.reasons[reason]}
           </Link>
+        ) : reason === "adjustment" ? (
+          products.byHand
         ) : (
           products.reasons[reason]
         )}

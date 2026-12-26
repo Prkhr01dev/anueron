@@ -106,6 +106,7 @@ export const home = {
     attach: "Attach a list of contacts or products, as Excel, CSV or PDF",
     attachText: "Add Excel, CSV or PDF",
     drop: "Drop the file here",
+    elsewhere: "Another chat is waiting for its answer.",
     left: (count: number) => `${counted(count, "character", "characters")} left`,
   },
 
@@ -124,6 +125,7 @@ export const home = {
       products: (count: number) => counted(count, "product", "products"),
     } satisfies Record<FileKind, (count: number) => string>,
     from: (name: string) => `saved from ${name}`,
+    savedOnly: "saved",
     leftOut: (count: number) => `, ${count} left out`,
   },
 

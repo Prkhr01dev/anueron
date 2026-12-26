@@ -68,7 +68,7 @@ def check_rows[T: Schema](
 ) -> CheckedRows[T]:
     valid, errors = [], []
     for number, cells in rows:
-        # A blank cell means "not given", so defaults and "Field required" apply to it.
+        # A blank cell means "not given", so defaults and "is required" apply to it.
         given = {name: cell for name, cell in cells.items() if cell.strip()}
         try:
             valid.append(SheetRow(number, model.model_validate(given)))

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Schemas } from "../../api/client.ts";
 import { useKeys } from "../../app/useKeys.ts";
 import { useUser } from "../../app/user.ts";
-import { toast } from "../../components/toast.ts";
+import { refuse } from "../../components/toast.ts";
 import { strings } from "../../strings/index.ts";
 import { mayDecide } from "./bulk.ts";
 import type { StepKind } from "./DecisionBar.tsx";
@@ -41,7 +41,7 @@ export function useStep(proposal: Proposal, onStep: (isOpen: boolean) => void) {
   const canDecide = mayDecide(role, proposal);
   const approve =
     proposal.status === "needs_review"
-      ? () => toast(strings.approvals.setFirst)
+      ? () => refuse(strings.approvals.setFirst)
       : () => begin("approve", proposal);
   useKeys({
     ...(step && { Escape: end }),

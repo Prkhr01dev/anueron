@@ -182,6 +182,24 @@ def test_a_run_planned_for_the_browser_never_dials(
     assert db.scalars(select(Job)).all() == []
 
 
+def test_nothing_is_launched_while_all_calls_are_off(
+    runs: Runs, add_person: AddPerson, app: FastAPI, settings: Settings, db: DbSession
+) -> None:
+    """Such a run could call nobody, and would keep its people out of every other run."""
+    add_person()
+    # The switch changed after the plan, which was already for the browser.
+    app.state.settings = settings.model_copy(update={"outbound_number_declared": False})
+    plan = runs.preview()
+    assert plan["calls_are_off"] is False
+    off = {"outbound_number_declared": False, "calls_enabled": False}
+    app.state.settings = settings.model_copy(update=off)
+    refusal = runs.try_launch(plan["seen"])
+    plan = runs.preview()
+    assert (plan["calls_are_off"], plan["can_dial"]) == (True, False)
+    assert (refusal.status_code, refusal.json()["error"]["message"]) == (409, plan["why_not"])
+    assert db.scalars(select(RunPerson)).all() == []
+
+
 def test_two_launches_at_once_call_each_person_once(
     runs: Runs, add_person: AddPerson, db: DbSession
 ) -> None:

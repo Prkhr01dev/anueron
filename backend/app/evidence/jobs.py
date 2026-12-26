@@ -53,7 +53,7 @@ class EvidenceJobs:
     actions: ActionRegistry
     match_item: MatchItem
     threshold: float
-    extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v1"))
+    extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v2"))
     check_prompt: Prompt = field(default_factory=lambda: read_prompt("check_value.v1"))
 
     @property
@@ -71,8 +71,8 @@ class EvidenceJobs:
             call = await _heard(session, call_id)
         drafts = await self._ask_for_values(call)
         async with self.sessions() as session, session.begin():
-            await calls.lock_call(session, call_id)
-            if await repository.has_values(session, call_id):
+            saved = await calls.lock_call(session, call_id)
+            if saved is None or saved.erased_at or await repository.has_values(session, call_id):
                 return
             drafts = await extraction.match_items(session, drafts, self.match_item)
             await self._save(session, call_id, drafts)

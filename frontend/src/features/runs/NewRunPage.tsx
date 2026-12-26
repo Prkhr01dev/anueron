@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { problemsOf } from "../../api/errors.ts";
+import { problemOf } from "../../api/fieldNames.ts";
 import type { Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
@@ -13,7 +15,13 @@ import { playbooksQuery } from "../playbooks/queries.ts";
 import { audienceOf, type Filter, type Way } from "./audience.ts";
 import { AudiencePicker } from "./AudiencePicker.tsx";
 import { CallPlan } from "./CallPlan.tsx";
-import { clearHandOver, peopleHandedOver } from "./handOver.ts";
+import {
+  clearHandOver,
+  hasMessageHandedOver,
+  messageHandedOver,
+  peopleHandedOver,
+} from "./handOver.ts";
+import { useCallPlan } from "./useCallPlan.ts";
 
 const { runs } = strings;
 const { plan } = runs;
@@ -39,6 +47,10 @@ function callsPeople({ published_version, spec }: Playbook): boolean {
   return published_version !== null && spec !== null && spec.direction !== "inbound";
 }
 
+function takesOrders({ spec }: Playbook): boolean {
+  return spec?.fields.some(({ type }) => type === "line_items") ?? false;
+}
+
 function NoPlaybooks() {
   return (
     <>
@@ -53,15 +65,19 @@ function NoPlaybooks() {
 }
 
 function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
-  const [playbookId, setPlaybookId] = useState("");
+  // Coming back about a product means taking an order, not whichever playbook is first.
+  const [playbookId, setPlaybookId] = useState(() =>
+    hasMessageHandedOver() ? (playbooks.find(takesOrders)?.id ?? "") : "",
+  );
   const [chosen, setChosen] = useState(peopleHandedOver);
   const [way, setWay] = useState<Way>("chosen");
   const [filter, setFilter] = useState<Filter>({ q: "", kind: null });
-  const [message, setMessage] = useState("");
   useEffect(clearHandOver, []);
   const playbook = playbooks.find(({ id }) => id === playbookId) ?? playbooks[0];
-  if (!playbook) return null;
+  const [message, setMessage] = useState(() => messageHandedOver(playbook?.spec?.languages[0]));
   const audience = audienceOf(way, filter, chosen);
+  const callPlan = useCallPlan(playbook?.id ?? "", audience, message);
+  if (!playbook) return null;
   return (
     <>
       <Section title={plan.playbookStep}>
@@ -87,6 +103,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
         <TextArea
           label={plan.message}
           hint={`${plan.messageHint} ${plan.messageLeft(MAX_MESSAGE - message.length)}.`}
+          problem={problemOf(problemsOf(callPlan.query.error), "message")}
           value={message}
           maxLength={MAX_MESSAGE}
           // It is spoken as one line.
@@ -94,11 +111,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
         />
       </Section>
       <Section title={plan.reviewStep}>
-        {audience ? (
-          <CallPlan playbookId={playbook.id} audience={audience} message={message} />
-        ) : (
-          <EmptyState text={plan.choosePeople} />
-        )}
+        {audience ? <CallPlan state={callPlan} /> : <EmptyState text={plan.choosePeople} />}
       </Section>
     </>
   );

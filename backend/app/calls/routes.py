@@ -5,8 +5,9 @@ from fastapi import APIRouter, Depends, Query, Request, Response, WebSocket, sta
 from fastapi.responses import FileResponse
 
 from app.calls import browser, export, relay, service
-from app.calls.browser import LiveCall, VoiceAgentsDep
+from app.calls.browser import LiveCall, VoiceAgentsDep, WhyNoCalls
 from app.calls.schemas import (
+    BrowserCalls,
     CallDetail,
     CallExport,
     CallFilter,
@@ -22,6 +23,12 @@ from app.identity.access import Owner, Staff
 
 router = APIRouter(tags=["calls"])
 NO_STORE = {"Cache-Control": "no-store"}
+
+
+@router.get("/browser-calls")
+async def read_browser_calls(_: Staff, why_not: WhyNoCalls) -> BrowserCalls:
+    """Whether a call can start at all, before anyone is asked for their microphone."""
+    return BrowserCalls(why_not=why_not)
 
 
 @router.post("/browser-calls", status_code=status.HTTP_201_CREATED)

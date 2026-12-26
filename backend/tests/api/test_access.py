@@ -32,6 +32,8 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("POST", "/api/v1/sign-up"): EVERYONE,
     ("GET", "/api/v1/sign-up/business"): EVERYONE,
     ("POST", "/api/v1/sign-up/business"): EVERYONE,
+    # Admits only the token of a link from the command line. Its tests are in `test_password_reset`.
+    ("POST", "/api/v1/password-reset"): EVERYONE,
     ("POST", "/api/v1/invitations"): {OWNER},
     ("GET", "/api/v1/invitations"): {OWNER},
     ("DELETE", "/api/v1/invitations/{invitation_id}"): {OWNER},
@@ -60,6 +62,8 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("POST", "/api/v1/products/import/rows"): {OWNER},
     ("POST", "/api/v1/files/read"): {OWNER},
     ("GET", "/api/v1/products/{product_id}/movements"): STAFF,
+    ("GET", "/api/v1/products/{product_id}/waiting"): STAFF,
+    ("POST", "/api/v1/products/{product_id}/stock"): STAFF,
     ("GET", "/api/v1/proposals"): STAFF,
     ("GET", "/api/v1/proposals/open"): STAFF,
     ("GET", "/api/v1/proposals/days"): STAFF,
@@ -73,6 +77,7 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     # Only Meta, with its verify token or its signature. Its tests are in `notifications`.
     ("GET", "/api/v1/webhooks/whatsapp"): set(),
     ("POST", "/api/v1/webhooks/whatsapp"): set(),
+    ("GET", "/api/v1/browser-calls"): STAFF,
     ("POST", "/api/v1/browser-calls"): STAFF,
     ("GET", CONNECT): STAFF,
     ("GET", "/api/v1/calls"): STAFF,

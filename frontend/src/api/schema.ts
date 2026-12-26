@@ -109,6 +109,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/password-reset": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reset Password */
+    post: operations["reset_password_api_v1_password_reset_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/invitations": {
     parameters: {
       query?: never;
@@ -332,7 +349,11 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * Read Browser Calls
+     * @description Whether a call can start at all, before anyone is asked for their microphone.
+     */
+    get: operations["read_browser_calls_api_v1_browser_calls_get"];
     put?: never;
     /** Start Browser Call */
     post: operations["start_browser_call_api_v1_browser_calls_post"];
@@ -961,6 +982,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{product_id}/stock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add Stock */
+    post: operations["add_stock_api_v1_products__product_id__stock_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{product_id}/waiting": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Waiting */
+    get: operations["list_waiting_api_v1_products__product_id__waiting_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders": {
     parameters: {
       query?: never;
@@ -1420,6 +1475,11 @@ export interface components {
       languages: string;
       /** Business */
       business: string;
+    };
+    /** BrowserCalls */
+    BrowserCalls: {
+      /** Why Not */
+      why_not: string | null;
     };
     /** BusinessSignUp */
     BusinessSignUp: {
@@ -2011,7 +2071,7 @@ export interface components {
       version: number;
       /** Revision */
       revision: number;
-      spec: components["schemas"]["PlaybookSpec-Input"];
+      spec: components["schemas"]["PlaybookSpec"];
     };
     /** EditDetail */
     EditDetail: {
@@ -2436,6 +2496,19 @@ export interface components {
       /** Chat */
       chat?: string | null;
     };
+    /** NewPasswordByLink */
+    NewPasswordByLink: {
+      /**
+       * Token
+       * Format: password
+       */
+      token: string;
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+    };
     /** NewRun */
     NewRun: {
       /**
@@ -2842,7 +2915,7 @@ export interface components {
        * @enum {string}
        */
       type: "playbook_draft";
-      spec: components["schemas"]["PlaybookSpec-Output"];
+      spec: components["schemas"]["PlaybookSpec"];
       /** Playbook Id */
       playbook_id: string | null;
       based_on: components["schemas"]["SeenVersion"] | null;
@@ -2850,37 +2923,7 @@ export interface components {
       problems: string[];
     };
     /** PlaybookSpec */
-    "PlaybookSpec-Input": {
-      /** Key */
-      key: string;
-      /** Name */
-      name: string;
-      /** Business Name */
-      business_name: string;
-      direction: components["schemas"]["app__playbooks__spec__Direction"];
-      /** Goal */
-      goal: string;
-      /** Languages */
-      languages: components["schemas"]["Language"][];
-      /** Opening */
-      opening: string;
-      /** Hand Over When */
-      hand_over_when: string[];
-      /** Fields */
-      fields: (
-        | components["schemas"]["TextField"]
-        | components["schemas"]["NumberField"]
-        | components["schemas"]["ChoiceField"]
-        | components["schemas"]["DateField"]
-        | components["schemas"]["LineItemsField"]
-      )[];
-      /** Actions */
-      actions?: components["schemas"]["ActionRule"][];
-      /** Notify */
-      notify?: components["schemas"]["NotifyRule"][];
-    };
-    /** PlaybookSpec */
-    "PlaybookSpec-Output": {
+    PlaybookSpec: {
       /** Key */
       key: string;
       /** Name */
@@ -2924,7 +2967,7 @@ export interface components {
       published_version: number | null;
       /** Has Draft */
       has_draft: boolean;
-      spec: components["schemas"]["PlaybookSpec-Output"] | null;
+      spec: components["schemas"]["PlaybookSpec"] | null;
     };
     /** Preview */
     Preview: {
@@ -3354,6 +3397,8 @@ export interface components {
       highest_cost_paise: number;
       /** Is Over Cap */
       is_over_cap: boolean;
+      /** Calls Are Off */
+      calls_are_off: boolean;
       /** Can Dial */
       can_dial: boolean;
       /** Why Not */
@@ -3493,6 +3538,13 @@ export interface components {
      * @enum {string}
      */
     Step: "understand" | "look_up" | "draft" | "prepare" | "write";
+    /** StockArrival */
+    StockArrival: {
+      /** Added */
+      added: number;
+      /** Seen Available */
+      seen_available: number;
+    };
     /**
      * StockReason
      * @enum {string}
@@ -3665,7 +3717,7 @@ export interface components {
       version: number;
       /** Revision */
       revision: number;
-      spec: components["schemas"]["PlaybookSpec-Output"];
+      spec: components["schemas"]["PlaybookSpec"];
       /** Published At */
       published_at: string | null;
       /** Spoken Opening */
@@ -3748,6 +3800,27 @@ export interface components {
       /** Action */
       action: string;
       status: components["schemas"]["ProposalStatus"];
+    };
+    /**
+     * WaitingRequest
+     * @description An order for a product that nobody has decided yet.
+     */
+    WaitingRequest: {
+      /**
+       * Proposal Id
+       * Format: uuid
+       */
+      proposal_id: string;
+      /** Quantity */
+      quantity: number | null;
+      contact: components["schemas"]["PlannedPerson"] | null;
+      /** Can Call */
+      can_call: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
     };
     /** WaitingRequests */
     WaitingRequests: {
@@ -4009,6 +4082,37 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["PasswordChange"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reset_password_api_v1_password_reset_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPasswordByLink"];
       };
     };
     responses: {
@@ -4331,7 +4435,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["PlaybookSpec-Input"];
+        "application/json": components["schemas"]["PlaybookSpec"];
       };
     };
     responses: {
@@ -4452,6 +4556,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_browser_calls_api_v1_browser_calls_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BrowserCalls"];
         };
       };
     };
@@ -5804,6 +5928,72 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Page_MovementDetail_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  add_stock_api_v1_products__product_id__stock_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        product_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StockArrival"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_waiting_api_v1_products__product_id__waiting_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        product_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WaitingRequest"][];
         };
       };
       /** @description Validation Error */

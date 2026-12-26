@@ -16,6 +16,7 @@ class Limits:
         # Separate, so failed logins elsewhere never stop a signed-in person changing it.
         self.password_change_by_email = RateLimiter(10, 15 * 60)
         self.sign_up_by_ip = RateLimiter(10, 15 * 60)
+        self.password_reset_by_ip = RateLimiter(10, 15 * 60)
         # Reading a file takes a process, and sometimes a paid question to a model.
         self.file_by_user = RateLimiter(30, 5 * 60)
         # Each search is a paid request.

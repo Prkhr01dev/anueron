@@ -14,8 +14,10 @@ from app.commerce.schemas import (
     ProductFilter,
     ProductMatch,
     ProductRow,
+    StockArrival,
+    WaitingRequest,
 )
-from app.core.errors import found
+from app.core.errors import Conflict, found
 from app.core.ids import new_id
 from app.core.imports import CheckedRows, ImportReport, drop_duplicates, import_report
 from app.core.paging import AnyRow, PageRequest, Slice
@@ -37,6 +39,32 @@ async def list_movements(
 ) -> Slice[AnyRow]:
     found(await repository.product(session, product_id), "Product")
     return await repository.movements(session, product_id, page)
+
+
+async def add_stock(
+    session: AsyncSession, product_id: UUID, arrival: StockArrival, staff_id: UUID
+) -> Product:
+    async with session.begin():
+        products = await repository.products_by_id(session, [product_id], lock=True)
+        product = found(products.get(product_id), "Product")
+        if product.available != arrival.seen_available:
+            raise Conflict("The stock changed. Look at it again before you add to it.")
+        movement = StockMovement(
+            product_id=product_id,
+            change=arrival.added,
+            reason=StockReason.ADJUSTMENT,
+            entered_by=staff_id,
+        )
+        session.add(movement)
+        record(session, staff_id, "product.stock_added", product_id, added=arrival.added)
+        await session.flush()
+        await session.refresh(product)
+    return product
+
+
+async def list_waiting(session: AsyncSession, product_id: UUID) -> list[WaitingRequest]:
+    found(await repository.product(session, product_id), "Product")
+    return await repository.waiting(session, product_id)
 
 
 async def import_products(

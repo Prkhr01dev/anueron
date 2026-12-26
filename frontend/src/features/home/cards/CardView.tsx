@@ -5,6 +5,7 @@ import type { IconName } from "../../../components/Icon.tsx";
 import { strings } from "../../../strings/index.ts";
 import type { Card } from "../assistant.ts";
 import { screenLink } from "../links.ts";
+import type { SavedImport } from "../savedImports.ts";
 import type { GivenFile } from "../useChat.ts";
 import { ApprovalsCard } from "./ApprovalsCard.tsx";
 import { CallPlanCard } from "./CallPlanCard.tsx";
@@ -24,13 +25,15 @@ interface CardViewProps {
   given: GivenFile | null;
   /** The name of the file that came with the message, if there was one. */
   fileName: string | null;
-  onSaved: (rows: number) => void;
+  /** What was saved from it already. */
+  saved: SavedImport | null;
+  onSaved: (saved: SavedImport) => void;
   onDone: (text: string) => void;
 }
 
 /** One kind of card each. A kind that this version of the page does not know is not shown. */
 export function CardView(props: CardViewProps): ReactNode {
-  const { card, isReplaced, given, fileName, onSaved, onDone } = props;
+  const { card, isReplaced, given, fileName, saved, onSaved, onDone } = props;
   switch (card.type) {
     case "playbook_draft":
       return <DraftCard card={card} isReplaced={isReplaced} onDone={onDone} />;
@@ -48,8 +51,9 @@ export function CardView(props: CardViewProps): ReactNode {
           card={card}
           given={given}
           lostFile={given ? null : fileName}
-          onSaved={(rows) => {
-            onSaved(rows);
+          saved={saved}
+          onSaved={(now) => {
+            onSaved(now);
             onDone(upload.imported);
           }}
         />

@@ -231,10 +231,18 @@
     toast-out 0.3s 4.7s ease forwards;
 }
 
+/* The buttons and fields of a decision are at the bottom, so it comes from the top there. */
+body:has(.decide) .toast {
+  --toast-from: -100%;
+
+  top: calc(var(--bar) + 0.5rem);
+  bottom: auto;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(100%);
+    transform: translateY(var(--toast-from, 100%));
   }
 }
 
@@ -324,7 +332,7 @@
   }
 
   /* Above the buttons that sit on the bar. */
-  body:has(.bulk, .decide) .toast {
+  body:has(.bulk):not(:has(.decide)) .toast {
     bottom: calc(var(--phone-bar) + 5rem);
   }
 }

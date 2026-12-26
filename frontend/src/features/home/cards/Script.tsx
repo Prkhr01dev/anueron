@@ -7,7 +7,7 @@ const { home, playbooks } = strings;
 const { draft } = home;
 
 interface ScriptProps {
-  spec: Schemas["PlaybookSpec-Output"];
+  spec: Schemas["PlaybookSpec"];
   /** The whole opening as it is spoken. The server only gives it for a saved version. */
   spoken?: string | undefined;
 }

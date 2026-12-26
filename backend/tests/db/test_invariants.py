@@ -39,6 +39,7 @@ from tests.db.world import (
     contact,
     invitation,
     new_run,
+    password_reset,
     product,
     save,
     suppression,
@@ -92,6 +93,11 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ("ck_invitations_role_is_staff", lambda w: invitation(email="new@example.test", role="demo")),
     ("ck_invitations_token_hash_length", lambda w: invitation(token_hash=b"token")),
     ("ck_invitations_one_outcome", lambda w: invitation(accepted_at=NOW, revoked_at=NOW)),
+    ("uq_password_resets_user_id", lambda w: password_reset(w.owner)),
+    (
+        "ck_password_resets_token_hash_length",
+        lambda w: password_reset(w.owner, token_hash=b"token"),
+    ),
     ("uq_playbooks_business_id_key", lambda w: Playbook(key="test", name="Again")),
     ("uq_playbook_versions_one_draft", lambda w: w.version()),
     (

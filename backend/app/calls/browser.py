@@ -16,6 +16,7 @@ from app.calls.ending import MAX_COST_PAISE, TICKET_LIFE, settle_abandoned
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.calls.schemas import NewBrowserCall
 from app.calls.spending import Cap, cap_in_the_way
+from app.commerce.briefing import stock_note
 from app.core.config import Settings
 from app.core.deps import SessionFactoryDep, SettingsDep
 from app.core.errors import Conflict, Unauthenticated, found
@@ -31,14 +32,24 @@ from app.playbooks.spec import PlaybookSpec
 from app.runs.people import next_attempt
 from app.sarvam.agents import VoiceAgents
 
+CALLS_ARE_OFF = "All calls are switched off. None can start until they are switched on."
+_NOT_SET_UP = "Calls are not set up on this server yet, so none can start."
 
-def voice_agents(connection: HTTPConnection, settings: SettingsDep) -> VoiceAgents:
-    """The kill switch: every step of a call depends on this, so none works while it is off."""
-    agents: VoiceAgents | None = connection.app.state.voice_agents
+
+def why_no_calls(connection: HTTPConnection, settings: SettingsDep) -> str | None:
     if not settings.calls_enabled:
-        raise Conflict("Calls are switched off. Set CALLS_ENABLED=true to allow them.")
-    if agents is None:
-        raise Conflict("Calls need the SARVAM settings listed in .env.example.")
+        return CALLS_ARE_OFF
+    return _NOT_SET_UP if connection.app.state.voice_agents is None else None
+
+
+WhyNoCalls = Annotated[str | None, Depends(why_no_calls)]
+
+
+def voice_agents(connection: HTTPConnection, why_not: WhyNoCalls) -> VoiceAgents:
+    """The kill switch: every step of a call depends on this, so none works while it is off."""
+    if why_not:
+        raise Conflict(why_not)
+    agents: VoiceAgents = connection.app.state.voice_agents
     return agents
 
 
@@ -102,6 +113,7 @@ class LiveCall:
     business_id: UUID
     spec: PlaybookSpec
     message: str | None = None
+    stock: str = ""
 
 
 @access_rule
@@ -123,7 +135,9 @@ async def ticket_holder(
             begun = await repository.begin_call(
                 session, digest(ticket), created_after=now - TICKET_LIFE, now=now
             )
-        if begun is None:
-            raise refusal
-        call_id, spec, message = begun
-        yield LiveCall(call_id, business_id, PlaybookSpec.model_validate(spec), message)
+            if begun is None:
+                raise refusal
+            call_id, saved, message = begun
+            spec = PlaybookSpec.model_validate(saved)
+            stock = await stock_note(session, spec)
+        yield LiveCall(call_id, business_id, spec, message, stock)

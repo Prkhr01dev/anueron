@@ -1,6 +1,6 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Schemas } from "../../api/client.ts";
+import { problemsOf } from "../../api/errors.ts";
 import { Button } from "../../components/Button.tsx";
 import { Facts } from "../../components/Facts.tsx";
 import { Notice } from "../../components/Notice.tsx";
@@ -8,31 +8,21 @@ import { QueryView } from "../../components/QueryView.tsx";
 import { formatPaise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { describe } from "../contacts/describe.ts";
-import type { Audience } from "./audience.ts";
+import { dialNote } from "./dialNote.ts";
 import { LaunchDialog } from "./LaunchDialog.tsx";
-import { previewQuery } from "./queries.ts";
-import { useSettled } from "./useSettled.ts";
+import type { CallPlanState } from "./useCallPlan.ts";
 
 const { review } = strings.runs;
-
-interface CallPlanProps {
-  playbookId: string;
-  audience: Audience;
-  /** Said after the AI and recording notice. "" for none. */
-  message: string;
-}
 
 /**
  * Who would be called, who is left out and why, and the highest cost, as the server works it out.
  * Launching needs a person: it opens a dialog that sends exactly what was on the screen.
  */
-export function CallPlan({ playbookId, audience, message }: CallPlanProps) {
-  const settled = useSettled(message.trim());
-  const plan = { playbook_id: playbookId, audience, message: settled || null };
-  const query = useQuery({ ...previewQuery(plan), placeholderData: keepPreviousData });
+export function CallPlan({ state: { plan, query, isCurrent } }: { state: CallPlanState }) {
   const [launching, setLaunching] = useState<Schemas["NewRun"] | null>(null);
   const [launched, setLaunched] = useState<Schemas["RunPreview"] | null>(null);
-  const isCurrent = settled === message.trim() && !query.isPlaceholderData && !query.isFetching;
+  // It stands beside the message, where it can be put right.
+  if (problemsOf(query.error).has("message")) return <Notice>{review.fixMessage}</Notice>;
   return (
     <QueryView query={query}>
       {(preview) => (
@@ -41,7 +31,8 @@ export function CallPlan({ playbookId, audience, message }: CallPlanProps) {
           {preview.eligible.count === 0 ? (
             <Notice>{review.nobody}</Notice>
           ) : (
-            !preview.is_over_cap && (
+            !preview.is_over_cap &&
+            !preview.calls_are_off && (
               <Button
                 look="dark"
                 isBusy={!isCurrent}
@@ -66,7 +57,8 @@ export function CallPlan({ playbookId, audience, message }: CallPlanProps) {
 }
 
 function Review({ preview }: { preview: Schemas["RunPreview"] }) {
-  const { eligible, excluded, why_not } = preview;
+  const { eligible, excluded } = preview;
+  const note = dialNote(preview);
   const leftOut = excluded.reduce((sum, { count }) => sum + count, 0);
   return (
     <>
@@ -80,7 +72,7 @@ function Review({ preview }: { preview: Schemas["RunPreview"] }) {
       />
       <p className="muted small">{review.costNote}</p>
       {preview.is_over_cap && <Notice tone="danger">{review.overCap}</Notice>}
-      {why_not && <Notice>{review.cannotDial(why_not)}</Notice>}
+      {note && <Notice>{note}</Notice>}
       <div>
         <h3>{review.opening}</h3>
         <p className="message">{preview.spoken_opening}</p>

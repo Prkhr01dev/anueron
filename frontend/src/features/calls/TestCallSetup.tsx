@@ -7,10 +7,12 @@ import { EmptyState } from "../../components/EmptyState.tsx";
 import { Facts } from "../../components/Facts.tsx";
 import { SelectField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
+import { Notice } from "../../components/Notice.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { Section } from "../../components/Section.tsx";
 import { strings } from "../../strings/index.ts";
 import { playbookQuery, playbooksQuery } from "../playbooks/queries.ts";
+import { browserCallsQuery } from "./queries.ts";
 import { SETUP_ID } from "./useTestCall.ts";
 
 const { test } = strings.calls;
@@ -50,6 +52,7 @@ export function TestCallSetup({ error, onStart }: SetupProps) {
 
 function VersionForm({ playbookId, error, onStart }: SetupProps & { playbookId: string }) {
   const query = useQuery(playbookQuery(playbookId));
+  const { data: browserCalls } = useQuery(browserCallsQuery);
   const [chosen, setChosen] = useState("");
   return (
     <QueryView query={query}>
@@ -76,9 +79,13 @@ function VersionForm({ playbookId, error, onStart }: SetupProps & { playbookId: 
             <Facts
               facts={{ [test.goal]: version.spec.goal, [test.opening]: version.spoken_opening }}
             />
-            <Button type="submit" look="dark">
-              {test.start}
-            </Button>
+            {browserCalls?.why_not ? (
+              <Notice>{browserCalls.why_not}</Notice>
+            ) : (
+              <Button type="submit" look="dark">
+                {test.start}
+              </Button>
+            )}
           </Form>
         );
       }}

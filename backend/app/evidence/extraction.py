@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls.models import Utterance
 from app.core.db import JsonObject
 from app.core.schemas import Schema
+from app.core.units import names_no_thing, unit_in
 from app.evidence.models import ReviewReason, ValueStatus
 from app.evidence.phones import mask_lines
 from app.evidence.schemas import LineItem
@@ -186,7 +187,7 @@ def _drafts(asked: PlaybookField, answer: _Answer, ids: Mapping[str, UUID]) -> l
         quotes, _ = quotes_in(answer.evidence, ids)
         return [Draft(asked.key, ValueStatus.REFUSED, quotes=quotes)]
     if isinstance(answer, _Lines):
-        said = answer.items or [
+        said = [_with_real_name(line) for line in answer.items] or [
             _Line(evidence=answer.evidence, name=None, quantity=None, unit=None)
         ]
         return [
@@ -207,6 +208,13 @@ def _drafts(asked: PlaybookField, answer: _Answer, ids: Mapping[str, UUID]) -> l
         value = value.isoformat()
     clear = value not in (None, "")
     return [_draft(asked.key, value if clear else None, answer.evidence, ids, clear=clear)]
+
+
+def _with_real_name(line: _Line) -> _Line:
+    """ "10 pieces" says how many, not of what. The name stays open, so a person must choose it."""
+    if line.name and names_no_thing(line.name):
+        return line.model_copy(update={"name": None, "unit": line.unit or unit_in(line.name)})
+    return line
 
 
 def _draft(

@@ -87,6 +87,8 @@ test("nobody has consented until a person says so, with a date and a method", ()
   assert.equal(valuesOf("contacts", row, choices()).consent_calling, undefined);
   const ticked = choices({ consent: { calls: true, whatsapp: false, date: "", method: " " } });
   assert.equal(isConsentIncomplete("contacts", ticked), true);
+  // The rows are checked as they are meanwhile, so none of them is called wrong.
+  assert.deepEqual(valuesOf("contacts", row, ticked), valuesOf("contacts", row, choices()));
   const consent = { calls: true, whatsapp: false, date: "2026-12-01", method: "form" };
   const values = valuesOf("contacts", row, choices({ consent }));
   assert.equal(values.consent_calling, "yes");

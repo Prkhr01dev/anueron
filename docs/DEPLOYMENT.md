@@ -261,6 +261,14 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people.
 4. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
 
+**Someone forgot their password.** The app sends no email, so they ask you. First make sure it is really them, for example by calling a number you already know: whoever has the link can open the account. Then:
+
+```sh
+dc exec api python -m app.cli reset-password person@example.com
+```
+
+Send the printed link only to them. It works once, within 1 hour, and a newer one replaces it. Setting the password signs them out everywhere else. Never ask for a password or set one for them.
+
 ## 5. New version, migration and rollback
 
 ```sh

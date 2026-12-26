@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from app.commerce import catalogue, orders
+from app.commerce.models import Product
 from app.commerce.schemas import (
     LookupRequest,
     LookupResult,
@@ -13,6 +14,8 @@ from app.commerce.schemas import (
     ProductDetail,
     ProductFilter,
     ProductRow,
+    StockArrival,
+    WaitingRequest,
 )
 from app.core.csv_import import CsvBody, read_csv
 from app.core.deps import SessionDep
@@ -56,6 +59,18 @@ async def list_movements(
     product_id: UUID, _: Staff, session: SessionDep, page: PageQuery
 ) -> Slice[AnyRow]:
     return await catalogue.list_movements(session, product_id, page)
+
+
+@router.post("/products/{product_id}/stock", response_model=ProductDetail)
+async def add_stock(
+    product_id: UUID, arrival: StockArrival, staff: Staff, session: SessionDep
+) -> Product:
+    return await catalogue.add_stock(session, product_id, arrival, staff.id)
+
+
+@router.get("/products/{product_id}/waiting")
+async def list_waiting(product_id: UUID, _: Staff, session: SessionDep) -> list[WaitingRequest]:
+    return await catalogue.list_waiting(session, product_id)
 
 
 @router.get("/orders", response_model=Page[OrderDetail])

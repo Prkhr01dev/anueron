@@ -45,7 +45,7 @@ API = "/api/v1"
 LOOKUP = f"{API}/voice/products/lookup"
 AGENT = {"Authorization": f"Bearer {VOICE_TOKEN}"}
 # These need more than a session. Each has its own test, here or in its own file.
-WITHOUT_SESSION = re.compile(r"/(voice|webhooks|sign-up|session|demo|quotes)\b")
+WITHOUT_SESSION = re.compile(r"/(voice|webhooks|sign-up|password-reset|session|demo|quotes)\b")
 
 
 @pytest.fixture
@@ -97,6 +97,7 @@ def body_for(path: str, ids: Mapping[str, UUID], spec: Json) -> Json | None:
         "/users/{user_id}": {"role": "manager"},
         "/playbooks/{playbook_id}/draft": seen | {"spec": spec},
         "/playbooks/{playbook_id}/publish": seen,
+        "/products/{product_id}/stock": {"added": 1, "seen_available": 0},
         "/contacts/{contact_id}/suppress": None,
         "/contacts/{contact_id}/erasure": {"seen": "x"},
         "/runs/{run_id}/stop": None,

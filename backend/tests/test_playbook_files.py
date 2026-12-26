@@ -14,7 +14,7 @@ from app.playbooks.files import read_playbooks
         (b"key: !unknown a", "not valid YAML"),
         (b"key: a\n---\nkey: b\n", "not valid YAML"),
         (b"\xff\xfe\x00", "not valid YAML"),
-        (b"key: order-desk", "name: Field required"),
+        (b"key: order-desk", "name: is required"),
         (None, "no playbook files found"),
     ],
 )

@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Icon } from "../../components/Icon.tsx";
 import { strings } from "../../strings/index.ts";
 import { PasswordField } from "./PasswordField.tsx";
-import { brokenRules, type PasswordRule } from "./passwordRules.ts";
+import { brokenRules, isUnknown, type PasswordRule } from "./passwordRules.ts";
 
 const RULES: readonly PasswordRule[] = ["length", "variety", "product", "email"];
 
@@ -30,15 +30,17 @@ export function NewPasswordField({ email, value, ...field }: NewPasswordFieldPro
         problem={next && strings.session.passwordRules[next]}
       />
       <ul id={id} className="password-rules">
-        {RULES.map((rule) => (
-          <li key={rule} className={broken.has(rule) ? undefined : "is-kept"}>
-            <Icon name="check" />
-            {strings.session.passwordRules[rule]}
-            {!broken.has(rule) && (
-              <span className="visually-hidden"> {strings.session.ruleKept}</span>
-            )}
-          </li>
-        ))}
+        {RULES.map((rule) => {
+          const isKept = !broken.has(rule) && !isUnknown(rule, email);
+          return (
+            <li key={rule} className={isKept ? "is-kept" : undefined}>
+              <Icon name="check" />
+              {strings.session.passwordRules[rule]}
+              {isKept && <span className="visually-hidden"> {strings.session.ruleKept}</span>}
+              {isUnknown(rule, email) && ` ${strings.session.ruleUnknown}`}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

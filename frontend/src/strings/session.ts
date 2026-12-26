@@ -19,9 +19,18 @@ export const session = {
     email: "Does not contain the name in your email",
   },
   ruleKept: "(done)",
+  ruleUnknown: "(checked when you save)",
   noInvitation:
     "This page needs an invitation link. Open the link you were sent again, or ask the owner for a new one.",
   toSignIn: "Go to sign in",
+  forgot:
+    "Forgot your password? Ask the person who runs this service for you. They can give you a link to set a new one.",
+  reset: {
+    title: "Set a new password",
+    intro: "The link works once. Saving a new password signs you out on all your other devices.",
+    save: "Save and sign in",
+    none: "This page needs a link to set a new password. Open the link you were sent again, or ask the person who runs this service for a new one.",
+  },
   newHere: "New here?",
   business: {
     title: "Create your business account",

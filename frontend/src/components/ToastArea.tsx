@@ -15,7 +15,7 @@ export function ToastArea() {
         if (animationName === "toast-out") toastStore.hide();
       }}
     >
-      <Icon name="check" />
+      <Icon name={toast.icon} />
       {toast.text}
     </div>
   );

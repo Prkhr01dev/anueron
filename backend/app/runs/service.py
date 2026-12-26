@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import record
 from app.calls import repository as calls
+from app.calls.browser import CALLS_ARE_OFF
 from app.calls.ending import MAX_COST_PAISE
 from app.calls.models import (
     OPEN_STATES,
@@ -39,7 +40,7 @@ from app.playbooks.spec import Direction as PlaybookDirection
 from app.playbooks.spec import PlaybookSpec
 from app.runs import repository
 from app.runs.gate import phone_problem
-from app.runs.people import can_call
+from app.runs.people import can_call, why_not_called
 from app.runs.schemas import (
     ExcludedPeople,
     Exclusion,
@@ -57,7 +58,7 @@ from app.runs.schemas import (
 PLACE_CALL = "place_call"
 SHOWN = 100
 _WHY_NOT = {
-    NotCalled.CALLS_OFF: "All calls are switched off. None can start until they are switched on.",
+    NotCalled.CALLS_OFF: CALLS_ARE_OFF,
     NotCalled.NOT_DECLARED: "Our number is not declared for automated calls yet.",
     NotCalled.NOT_SET_UP: "No phone number is set up for outgoing calls.",
     NotCalled.NOT_ALLOWED: "Phone calls are not switched on for your business yet.",
@@ -89,6 +90,7 @@ async def preview(session: AsyncSession, settings: Settings, plan: RunPlan) -> R
         ],
         highest_cost_paise=planned.highest_cost_paise,
         is_over_cap=planned.is_over_cap,
+        calls_are_off=planned.problem is NotCalled.CALLS_OFF,
         can_dial=planned.problem is None,
         why_not=_WHY_NOT[planned.problem] if planned.problem else None,
         seen=planned.seen,
@@ -103,6 +105,8 @@ async def launch(
         # Launches and calls take turns, so the plan below cannot change before it is saved.
         await calls.lock_spending(session)
         plan = await _plan(session, settings, new_run)
+        if plan.problem is NotCalled.CALLS_OFF:
+            raise Conflict(CALLS_ARE_OFF)
         if plan.seen != new_run.seen:
             raise changed
         if not plan.eligible:
@@ -176,7 +180,7 @@ async def list_people(session: AsyncSession, run_id: UUID, page: PageRequest) ->
             **_person(row).model_dump(),
             call_id=row.call_id,
             state=row.state,
-            refusal=row.refusal,
+            refusal=why_not_called(row),
             can_call=can_call(row),
         )
         for row in rows.items

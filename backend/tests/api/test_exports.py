@@ -154,7 +154,9 @@ def test_a_button_can_send_the_dashboards_filters(
     days = {"from": "2026-12-19", "to": "2026-12-25"}
     book = db.scalars(select(Playbook.id)).one()
     assert len(rows(download("results", **days, playbook=str(book), direction="inbound"))) == 2
-    assert rows(download("results", **days, direction="outbound")) == []
+    empty = download("results", **days, direction="outbound")
+    assert rows(empty) == []
+    assert str(empty["A1"].value).startswith("Simulated respondents.")
     assert audit() == [("result.exported", {"count": 2}), ("result.exported", {"count": 0})]
 
 

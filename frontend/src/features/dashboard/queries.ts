@@ -13,7 +13,8 @@ export interface Scope {
   direction: Schemas["CallSummary"]["direction"] | null;
 }
 
-function filtersOf({ days, playbook, direction }: Scope) {
+/** As every request of the page sends them, and the Excel file of its results. */
+export function filtersOf({ days, playbook, direction }: Scope) {
   return { from: days.first, to: days.last, playbook, direction };
 }
 

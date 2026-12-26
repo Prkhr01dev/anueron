@@ -1,5 +1,6 @@
 """Calling someone from a run in the browser, while phones are not dialled."""
 
+from dataclasses import replace
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +37,18 @@ def can_call(row: AnyRow) -> bool:
         and row.state not in OPEN_STATES
         and refusal_of(facts(row)) is None
     )
+
+
+def why_not_called(row: AnyRow) -> NotCalled | None:
+    """A phone call keeps its own refusal. In the browser no call is made of one, so it is asked."""
+    if row.refusal or row.source is not CallSource.BROWSER:
+        refusal: NotCalled | None = row.refusal
+        return refusal
+    if row.was_reached or row.state in OPEN_STATES:
+        return None
+    person = facts(row)
+    # The end of the run explains only those whom nothing else held back.
+    return refusal_of(replace(person, run_is_stopped=False)) or refusal_of(person)
 
 
 async def next_attempt(session: AsyncSession, person: RunPersonId, version_id: UUID) -> int:

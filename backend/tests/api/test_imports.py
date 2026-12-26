@@ -95,8 +95,8 @@ def test_a_dry_run_reports_the_same_and_saves_nothing(
     [
         ({"phone": "12345"}, "phone: must be a 10-digit"),
         ({"phone": "+91 12345 67890"}, "phone: must be a 10-digit"),
-        ({"phone": ""}, "phone: Field required"),
-        ({"kind": "stranger"}, "kind"),
+        ({"phone": ""}, "phone: is required"),
+        ({"kind": "stranger"}, "kind: must be 'new', 'shop'"),
         ({"name": "=HYPERLINK(1)"}, "name: must not start with"),
         ({"name": "Asha\nStores"}, "name: must be a single line"),
         ({"name": "Asha 99999 99999"}, "name: must not contain a phone number"),
@@ -104,7 +104,7 @@ def test_a_dry_run_reports_the_same_and_saves_nothing(
         ({"consent_method": ""}, "consent needs both"),
         ({"consent_date": "20261201"}, "consent_date: must be a date like"),
         ({"consent_date": "2999-01-01"}, "consent_date: must not be in the future"),
-        ({"consent_calling": "maybe"}, "consent_calling"),
+        ({"consent_calling": "maybe"}, "consent_calling: must be yes or no"),
     ],
 )
 def test_a_bad_row_is_explained_and_the_good_ones_are_saved(
@@ -115,6 +115,7 @@ def test_a_bad_row_is_explained_and_the_good_ones_are_saved(
     [error] = report["errors"]
     assert (report["valid_rows"], error["row"]) == (1, 2)
     assert reason in error["reason"]
+    assert "request" not in error["reason"]
     assert not any(value in error["reason"] for value in change.values() if len(value) > 4)
     assert len(api.get(CONTACTS, headers=owner).json()["items"]) == 1
 
@@ -173,7 +174,7 @@ def test_rows_follow_the_same_rules_as_a_file(
 
 def test_an_unknown_field_or_too_many_rows_are_refused(api: TestClient, owner: Headers) -> None:
     [error] = send_rows(api, owner, CONTACTS, CONTACT | {"salary": "1"}).json()["errors"]
-    assert error["reason"] == "request: contains an unknown field"
+    assert error["reason"] == "contains an unknown field"
     assert send_rows(api, owner, CONTACTS).status_code == 422
     assert send_rows(api, owner, CONTACTS, *[CONTACT] * 501).status_code == 422
 

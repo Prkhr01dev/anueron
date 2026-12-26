@@ -1,4 +1,5 @@
 import type { Schemas } from "../api/client.ts";
+import { counted } from "./counted.ts";
 
 const reasons: Record<Schemas["StockReason"], string> = {
   opening_stock: "Opening stock",
@@ -8,7 +9,7 @@ const reasons: Record<Schemas["StockReason"], string> = {
 
 export const products = {
   title: "Stock",
-  intro: "Orders lower stock only after approval.",
+  intro: "Orders lower stock only after approval. Open a product to add what arrived.",
   empty: "No products yet. An owner can import them from an Excel, CSV or PDF file.",
   someOf: (count: number) => (count === 1 ? "1 product" : `${count} products`),
   noMatch: "No products match. Try another search.",
@@ -26,6 +27,33 @@ export const products = {
   outOfStock: "Out of stock",
   history: "Stock history",
   noHistory: "No stock movements yet.",
+  byHand: "Added by hand",
+  arrival: {
+    title: "Add stock",
+    label: (unit: string) => `How many ${unit} arrived?`,
+    hint: "Added to what is in stock now. It cannot be taken back.",
+    add: "Add stock",
+    added: (count: number, unit: string, name: string) => `Added ${count} ${unit} of ${name}.`,
+  },
+  waiting: {
+    title: "Waiting for an answer",
+    nobody: "Nobody has an open order for this.",
+    testCall: "Test call",
+    mayNotCall: "May not be called",
+    howManyOpen: "Quantity open",
+    notYet: "Add the stock when it arrives. Then you can call them back from here.",
+    callHint:
+      "You see the plan first, and nobody is called until you start it. Their first request stays in Approvals until you decide it.",
+    askOwner: "An owner can call them back from here.",
+    noneCallable:
+      "No AI call is possible: they did not agree to one, asked us to stop, or it was a test call.",
+    call: (count: number) => `Plan calls to ${counted(count, "person", "people")}`,
+    /** Spoken after the opening line. The owner can change it before anyone is called. */
+    message: (name: string) => ({
+      "hi-IN": `आपने ${name} के लिए पूछा था, वह अब स्टॉक में आ गया है।`,
+      "en-IN": `You asked for ${name}, and it is back in stock.`,
+    }),
+  },
   reasons,
   import: "Import products",
   viewAll: "View stock",

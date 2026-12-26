@@ -71,9 +71,15 @@ def test_invalid_input_is_explained_but_not_repeated(api: TestClient, owner: Hea
     response = api.post(PLAYBOOKS, headers=owner, json=body)
     assert response.status_code == 422
     message = response.json()["error"]["message"]
-    assert "goal: Field required" in message
+    assert "goal: is required" in message
     assert "unknown field" in message
     assert "SECRET" not in message and "leaked" not in message
+
+
+def test_a_long_search_is_refused_in_plain_words(api: TestClient, owner: Headers) -> None:
+    response = api.get("/api/v1/contacts", headers=owner, params={"q": "x" * 101})
+    assert response.status_code == 422
+    assert response.json()["error"]["message"] == "q: must have at most 100 characters"
 
 
 def test_no_answer_of_the_api_is_kept_on_the_way(api: TestClient, owner: Headers) -> None:

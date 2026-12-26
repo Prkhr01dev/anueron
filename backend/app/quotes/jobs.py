@@ -40,8 +40,8 @@ async def embed(sessions: SessionFactory, models: LanguageModels, call_id: UUID)
         Purpose(DOCUMENT_VERSION, call_id),
     )
     async with sessions() as session, session.begin():
-        await calls.lock_call(session, call_id)
-        if await repository.is_indexed(session, call_id):
+        call = await calls.lock_call(session, call_id)
+        if call is None or call.erased_at or await repository.is_indexed(session, call_id):
             return
         session.add_all(
             IndexedExchange(

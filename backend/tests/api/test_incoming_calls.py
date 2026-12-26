@@ -27,7 +27,7 @@ from app.calls.jobs import call_jobs
 from app.calls.messages import agent_variables
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.contacts.models import Consent, Contact, ContactKind
-from app.core.config import Settings
+from app.core.config import REPO_ROOT, Settings
 from app.core.deps import SessionFactory
 from app.core.external import ExternalFailure
 from app.core.ids import new_id
@@ -35,6 +35,7 @@ from app.core.phone import seal_phone
 from app.jobs.models import Job
 from app.jobs.runner import run_next
 from app.playbooks.disclosure import spoken_opening
+from app.playbooks.files import read_playbooks
 from app.playbooks.models import PlaybookVersion
 from app.playbooks.spec import PlaybookSpec
 from app.sarvam.agents import VoiceAgents
@@ -43,7 +44,7 @@ from app.webhooks.models import WebhookEvent
 from app.webhooks.signature import signature
 from tests.api.conftest import VOICE_TOKEN, Audit, Headers
 from tests.conftest import BUSINESS_ID
-from tests.db.world import contact, new_call, save, user
+from tests.db.world import contact, new_call, product, save, user
 from tests.fake_sarvam import ACCOUNT, INTERACTION, FakeSarvam, stereo, word
 
 Json = dict[str, Any]
@@ -157,6 +158,18 @@ def test_the_agent_opens_a_phone_call_as_it_opens_a_browser_call(
     }
     # Reading the instructions writes nothing (SECURITY A6).
     assert count(db, Call) == count(db, Contact) == 0
+
+
+def test_the_agent_hears_what_is_not_in_stock_when_the_call_is_about_products(
+    api: TestClient, publish: Publish, owner: Headers, db: DbSession
+) -> None:
+    desk = read_playbooks(REPO_ROOT / "playbooks")["order-desk.yaml"]
+    published = publish(**desk.model_dump(mode="json", by_alias=True))
+    assert assign(api, owner, OUR_NUMBER, published).status_code == 204
+    save(db, product(name="Wool shawl", unit="piece"))
+    db.commit()
+    response = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER})
+    assert "Not in stock now: Wool shawl (piece)\n" in response.json()["goal"]
 
 
 def test_the_number_dialled_selects_the_playbook(

@@ -225,6 +225,8 @@
 
 /* The more calls in an hour, the darker. The number says the same. */
 .hours-scroll {
+  /* Or the hidden words in its cells widen the whole page on a phone. */
+  position: relative;
   overflow-x: auto;
   /* The outline of the busiest hour and of the focus must not be cut. */
   margin: -4px;

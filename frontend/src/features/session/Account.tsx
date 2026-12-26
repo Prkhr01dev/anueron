@@ -28,6 +28,7 @@ export function Account() {
     <div className="account">
       {STAFF.includes(user.role) ? (
         <Link className="account-name" href="/account" title={strings.team.account}>
+          <Icon name="account" />
           {name}
         </Link>
       ) : (
