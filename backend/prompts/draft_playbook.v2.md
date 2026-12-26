@@ -18,7 +18,7 @@ Fill:
   - `key`: English, lower case with underscores. `ask`: the question as it is spoken, in the first language.
   - `type`: `line_items` for products with quantities, `number`, `choice`, `date` or `text`.
   - `options`: two or more for `choice`, otherwise empty. `lowest` and `highest`: the limits for `number`, otherwise 0.
-  - `then`: the action that takes its value from this question, or `nothing`. Its type and its meaning must fit the action. An action for a callback takes only the day on which a person should call back, never the day on which goods are needed. So "By which day do you need it?" gets `nothing`, although it is a `date`. Without a request for callbacks in `owner_wrote`, no question gets that action. Use each action once.
+  - `then`: the action that takes its value from this question, or `nothing`. Its type and its meaning must fit the action. An action for a callback takes only the day on which a person should call back, never the day on which goods are needed. So "By which day do you need it?" gets `nothing`, although it is a `date`. A rating is a `number` with `nothing`, and an action that keeps a comment takes it from a `text` question of its own. Without a request for callbacks in `owner_wrote`, no question gets that action. Use each action once.
 - `owner_must_approve`: true only if the owner said that they alone should approve.
 - `tell`: who gets a WhatsApp message after an approval: `owner`, `contact`, both or nobody.
 - `not_possible`: each thing the owner asked for that no action can do, in the owner's words. Otherwise empty.

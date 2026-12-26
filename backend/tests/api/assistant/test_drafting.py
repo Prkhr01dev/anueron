@@ -91,6 +91,26 @@ def test_a_question_that_does_not_fit_is_named_as_the_model_knows_it(
     ]
 
 
+def test_a_day_that_an_order_and_a_callback_could_both_mean_is_asked_about_once(
+    sarvam: FakeSarvam, say: Say
+) -> None:
+    items = draft()["questions"][0]
+    needed_by = SCORE | {"key": "needed_by", "ask": "By which day?", "type": "date"}
+    callback = needed_by | {"then": "request_callback"}
+    confused = draft(questions=[items, callback])
+    reply = say("Orders", choice("draft_playbook"), confused, draft(questions=[items, needed_by]))
+    [doubt] = asked(sarvam)[2]["your_last_answer_was_rejected_because"]
+    assert doubt.startswith("question needed_by: request_callback means: ")
+    assert [rule["use"] for rule in reply["cards"][0]["spec"]["actions"]] == ["create_order"]
+    # A callback that was meant is kept: the same answer counts the second time.
+    reply = say("Orders and callbacks", choice("draft_playbook"), confused)
+    assert [rule["use"] for rule in reply["cards"][0]["spec"]["actions"]] == [
+        "create_order",
+        "request_callback",
+    ]
+    assert len(asked(sarvam)) == 3
+
+
 def test_what_no_action_can_do_is_said_plainly(say: Say) -> None:
     reply = say(
         "Orders, and book a courier", choice("draft_playbook"), draft(not_possible=["Courier"])
