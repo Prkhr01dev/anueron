@@ -79,6 +79,8 @@ class RunPreview(Schema):
     highest_cost_paise: int
     is_over_cap: bool
     """Phone calls that could pass the spend cap cannot be launched."""
+    calls_are_off: bool
+    """The kill switch: no call can start, not even in the browser, so nothing is launched."""
     can_dial: bool
     why_not: str | None
     seen: str

@@ -7,6 +7,7 @@ import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Facts } from "../../components/Facts.tsx";
+import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import type { MenuItem } from "../../components/RowMenu.tsx";
@@ -14,6 +15,7 @@ import { Section } from "../../components/Section.tsx";
 import { toast } from "../../components/toast.ts";
 import { formatDateTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
+import { browserCallsQuery } from "../calls/queries.ts";
 import { describe } from "../contacts/describe.ts";
 import { doneIn } from "./progress.ts";
 import { REFRESH_MS, runQuery, RUNS_KEY } from "./queries.ts";
@@ -118,9 +120,12 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
     refetchInterval: isLive ? REFRESH_MS : false,
   });
   const next = query.data?.find(({ can_call }) => can_call);
+  const { data: browserCalls } = useQuery({ ...browserCallsQuery, enabled: next !== undefined });
+  const whyNot = browserCalls?.why_not;
   return (
     <>
-      {next && (
+      {next && whyNot && <Notice>{whyNot}</Notice>}
+      {next && !whyNot && (
         <div className="callout">
           <div>
             <b>{text.next(describe(next))}</b>
@@ -137,15 +142,16 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
         query={query}
         empty={text.noPeople}
         rowName={describe}
-        menu={(person) => menuOf(person, onCall)}
+        menu={(person) => menuOf(person, whyNot ? null : onCall)}
       />
     </>
   );
 }
 
-function menuOf(person: Person, onCall: (person: Person) => void): MenuItem[] {
+/** Without `onCall` while no call can start. */
+function menuOf(person: Person, onCall: ((person: Person) => void) | null): MenuItem[] {
   return [
-    ...(person.can_call
+    ...(person.can_call && onCall
       ? [{ label: text.call, icon: "calls" as const, onSelect: () => onCall(person) }]
       : []),
     ...(person.call_id

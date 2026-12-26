@@ -146,7 +146,23 @@ def test_calls_need_the_sarvam_settings(
     app.state.voice_agents = None
     response = api.post(CALLS, json=playbook, headers=owner)
     assert response.status_code == 409
-    assert "SARVAM" in response.json()["error"]["message"]
+    assert "not set up" in response.json()["error"]["message"]
+
+
+def test_people_hear_before_they_start_that_no_call_can(
+    api: TestClient, app: FastAPI, owner: Headers, playbook: Json, settings: Settings
+) -> None:
+    assert api.get(CALLS, headers=owner).json() == {"why_not": None}
+    agents, app.state.voice_agents = app.state.voice_agents, None
+    not_set_up = api.get(CALLS, headers=owner).json()["why_not"]
+    app.state.voice_agents = agents
+    app.state.settings = settings.model_copy(update={"calls_enabled": False})
+    switched_off = api.get(CALLS, headers=owner).json()["why_not"]
+    assert "switched off" in switched_off
+    # The names of settings mean nothing to the people who read this.
+    assert "_" not in not_set_up + switched_off
+    refusal = api.post(CALLS, json=playbook, headers=owner)
+    assert (refusal.status_code, refusal.json()["error"]["message"]) == (409, switched_off)
 
 
 def test_two_testers_cannot_pass_the_cap_together(

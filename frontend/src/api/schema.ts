@@ -332,7 +332,11 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * Read Browser Calls
+     * @description Whether a call can start at all, before anyone is asked for their microphone.
+     */
+    get: operations["read_browser_calls_api_v1_browser_calls_get"];
     put?: never;
     /** Start Browser Call */
     post: operations["start_browser_call_api_v1_browser_calls_post"];
@@ -1420,6 +1424,11 @@ export interface components {
       languages: string;
       /** Business */
       business: string;
+    };
+    /** BrowserCalls */
+    BrowserCalls: {
+      /** Why Not */
+      why_not: string | null;
     };
     /** BusinessSignUp */
     BusinessSignUp: {
@@ -3354,6 +3363,8 @@ export interface components {
       highest_cost_paise: number;
       /** Is Over Cap */
       is_over_cap: boolean;
+      /** Calls Are Off */
+      calls_are_off: boolean;
       /** Can Dial */
       can_dial: boolean;
       /** Why Not */
@@ -4452,6 +4463,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_browser_calls_api_v1_browser_calls_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BrowserCalls"];
         };
       };
     };

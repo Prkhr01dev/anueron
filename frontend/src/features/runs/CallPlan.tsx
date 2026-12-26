@@ -9,6 +9,7 @@ import { formatPaise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { describe } from "../contacts/describe.ts";
 import type { Audience } from "./audience.ts";
+import { dialNote } from "./dialNote.ts";
 import { LaunchDialog } from "./LaunchDialog.tsx";
 import { previewQuery } from "./queries.ts";
 import { useSettled } from "./useSettled.ts";
@@ -41,7 +42,8 @@ export function CallPlan({ playbookId, audience, message }: CallPlanProps) {
           {preview.eligible.count === 0 ? (
             <Notice>{review.nobody}</Notice>
           ) : (
-            !preview.is_over_cap && (
+            !preview.is_over_cap &&
+            !preview.calls_are_off && (
               <Button
                 look="dark"
                 isBusy={!isCurrent}
@@ -66,7 +68,8 @@ export function CallPlan({ playbookId, audience, message }: CallPlanProps) {
 }
 
 function Review({ preview }: { preview: Schemas["RunPreview"] }) {
-  const { eligible, excluded, why_not } = preview;
+  const { eligible, excluded } = preview;
+  const note = dialNote(preview);
   const leftOut = excluded.reduce((sum, { count }) => sum + count, 0);
   return (
     <>
@@ -80,7 +83,7 @@ function Review({ preview }: { preview: Schemas["RunPreview"] }) {
       />
       <p className="muted small">{review.costNote}</p>
       {preview.is_over_cap && <Notice tone="danger">{review.overCap}</Notice>}
-      {why_not && <Notice>{review.cannotDial(why_not)}</Notice>}
+      {note && <Notice>{note}</Notice>}
       <div>
         <h3>{review.opening}</h3>
         <p className="message">{preview.spoken_opening}</p>
