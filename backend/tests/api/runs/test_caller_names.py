@@ -25,13 +25,13 @@ from tests.conftest import BUSINESS_ID
 from tests.db.world import contact, new_call, new_utterance, save, user
 from tests.fake_sarvam import ACCOUNT, FakeSarvam
 
-NOBODY = {"line": "", "name": ""}
+NOBODY = {"whose": "nobody", "line": "", "name": ""}
 ASKED = "A: आपका शुभ नाम? आपकी दुकान का नाम?"
 SAID = "C: मैं रमेश, गुप्ता जनरल स्टोर से।"
 
 
-def said(line: int, name: str) -> dict[str, str]:
-    return {"line": f"u{line}", "name": name}
+def said(line: int, name: str, whose: str = "their_own") -> dict[str, str]:
+    return {"whose": whose, "line": f"u{line}", "name": name}
 
 
 BOTH = {"person": said(1, "रमेश"), "shop": said(1, "गुप्ता जनरल स्टोर")}
@@ -111,13 +111,21 @@ def test_a_said_name_stands_beside_the_number_until_staff_save_one(
         {"person": said(1, "सुरेश"), "shop": NOBODY},
         {"person": said(0, "क्रू"), "shop": NOBODY},
         {"person": said(9, "रमेश"), "shop": NOBODY},
-        {"person": {"line": "u1", "name": ""}, "shop": NOBODY},
+        {"person": said(1, ""), "shop": NOBODY},
+        {"person": said(1, "रमेश", "someone_else"), "shop": NOBODY},
     ],
-    ids=["none", "not said", "only the agent said it", "no such line", "empty"],
+    ids=["none", "not said", "only the agent said it", "no such line", "empty", "someone else"],
 )
 def test_only_what_the_caller_said_is_kept(line: Line, answer: Json) -> None:
     call = line.call("A: मैं क्रू का असिस्टेंट हूँ।", SAID)
     assert line.read(call, answer) == {}
+
+
+@pytest.mark.parametrize("repeated", ["गुप्ता जनरल स्टोर", "गुप्ता"])
+def test_a_shop_is_not_shown_as_a_person_too(line: Line, repeated: str) -> None:
+    call = line.call(ASKED, SAID)
+    answer = {"person": said(1, repeated), "shop": BOTH["shop"]}
+    assert line.read(call, answer) == {Named.SHOP: "गुप्ता जनरल स्टोर"}
 
 
 def test_a_saved_name_or_a_silent_caller_costs_nothing(db: DbSession, line: Line) -> None:

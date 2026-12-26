@@ -6,7 +6,7 @@ said it there, word for word, so the agent's words and guesses never name anyone
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import StringConstraints
@@ -31,6 +31,8 @@ from app.sarvam.usage import Purpose
 
 
 class _Said(StrictShape):
+    # Asked for first. A model that must say whose name it is stops handing over other people's.
+    whose: Literal["their_own", "someone_else", "told_to_write", "nobody"]
     line: Annotated[str, StringConstraints(pattern=r"^(u\d{1,6})?$")]
     name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
 
@@ -79,12 +81,18 @@ class CallerJobs:
 
 
 def _checked(call_id: UUID, answer: _Answer, lines: Sequence[Utterance]) -> list[SaidName]:
-    """A name that the caller did not say in that line is left out."""
+    """A name that the caller did not say in that line is left out.
+
+    The model often gives a shop's name, or its first word, as the person's too. The shop's says it.
+    """
     ids = line_ids(lines)
     spoken = {line.id: line.text for line in lines if line.speaker is Speaker.CONTACT}
     names = []
+    is_shop = quote_matches(answer.person.name, answer.shop.name)
     for kind, said in ((Named.PERSON, answer.person), (Named.SHOP, answer.shop)):
         line = ids.get(said.line)
-        if line in spoken and quote_matches(said.name, spoken[line]):
+        if kind is Named.PERSON and is_shop:
+            continue
+        if said.whose == "their_own" and line in spoken and quote_matches(said.name, spoken[line]):
             names.append(SaidName(call_id=call_id, kind=kind, utterance_id=line, name=said.name))
     return names
