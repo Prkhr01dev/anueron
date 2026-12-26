@@ -120,7 +120,14 @@
 
   /* The other columns give way first, so that a name breaks between its words. */
   .table .phone-title {
-    min-width: 11rem;
+    min-width: 7rem;
+  }
+}
+
+/* Beside the menu there is little room left, and the last column must stay in sight. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .table :is(th, td) {
+    padding-inline: 0.5rem;
   }
 }
 
