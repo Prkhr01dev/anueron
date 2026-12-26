@@ -40,7 +40,7 @@ from app.playbooks.spec import Direction as PlaybookDirection
 from app.playbooks.spec import PlaybookSpec
 from app.runs import repository
 from app.runs.gate import phone_problem
-from app.runs.people import can_call
+from app.runs.people import can_call, why_not_called
 from app.runs.schemas import (
     ExcludedPeople,
     Exclusion,
@@ -180,7 +180,7 @@ async def list_people(session: AsyncSession, run_id: UUID, page: PageRequest) ->
             **_person(row).model_dump(),
             call_id=row.call_id,
             state=row.state,
-            refusal=row.refusal,
+            refusal=why_not_called(row),
             can_call=can_call(row),
         )
         for row in rows.items

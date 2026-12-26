@@ -94,7 +94,7 @@ class RunState(StrEnum):
 
 class PeopleInState(Schema):
     state: CallState | None
-    """Of the person's latest call. None: not called yet."""
+    """Of the person's latest call. None: not called yet. Cancelled: nobody may call them now."""
     count: int
 
 
@@ -116,6 +116,7 @@ class RunSummary(Schema):
 class PersonInRun(PlannedPerson):
     call_id: UUID | None
     state: CallState | None
+    """As in `PeopleInState`."""
     refusal: NotCalled | None
     can_call: bool
     """Staff may start a browser call to this person now."""

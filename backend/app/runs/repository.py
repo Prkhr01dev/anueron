@@ -2,7 +2,7 @@ from collections.abc import Collection, Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, and_, case, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, case, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -98,17 +98,30 @@ def _runs() -> Select[*tuple[object, ...]]:
 async def counts(session: AsyncSession, run_ids: Collection[UUID]) -> Sequence[AnyRow]:
     """People of each run by the state of their latest call."""
     latest = _latest_calls().where(Call.run_id.in_(run_ids)).subquery()
-    statement = (
-        select(RunPerson.run_id, latest.c.state, func.count().label("count"))
+    each = (
+        select(RunPerson.run_id, _state_of(latest.c.state).label("state"))
+        .join(Contact, Contact.id == RunPerson.contact_id)
+        .join(Run, Run.id == RunPerson.run_id)
         .outerjoin(
             latest,
             and_(latest.c.run_id == RunPerson.run_id, latest.c.contact_id == RunPerson.contact_id),
         )
         .where(RunPerson.run_id.in_(run_ids))
-        .group_by(RunPerson.run_id, latest.c.state)
-        .order_by(RunPerson.run_id, latest.c.state)
+        .subquery()
+    )
+    statement = (
+        select(each.c.run_id, each.c.state, func.count().label("count"))
+        .group_by(each.c.run_id, each.c.state)
+        .order_by(each.c.run_id, each.c.state)
     )
     return (await session.execute(statement)).all()
+
+
+def _state_of(latest: ColumnElement[CallState]) -> ColumnElement[CallState | None]:
+    """Someone nobody called yet, and nobody may call any more, is cancelled as in a phone run."""
+    may_not = or_(Run.stopped_at.is_not(None), is_suppressed, ~agreed_to(ConsentPurpose.AI_CALL))
+    cancelled = literal(CallState.CANCELLED, Call.state.type)
+    return case((latest.is_not(None), latest), (may_not, cancelled))
 
 
 async def people(session: AsyncSession, run_id: UUID, page: PageRequest) -> Slice[AnyRow]:
@@ -143,7 +156,7 @@ def _people(run_id: UUID) -> Select[*tuple[object, ...]]:
             Contact.phone_encrypted,
             Contact.phone_hash,
             latest.c.id.label("call_id"),
-            latest.c.state,
+            _state_of(latest.c.state).label("state"),
             latest.c.refusal,
             Run.source,
             Run.playbook_version_id,
