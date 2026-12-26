@@ -9,6 +9,8 @@ import { useTypedDay } from "./useTypedDay.ts";
 
 const { table } = strings;
 const TYPING_PAUSE_MS = 250;
+/** As in `app/core/search.py`. */
+const LONGEST_SEARCH = 100;
 
 interface Search {
   id?: string;
@@ -122,6 +124,7 @@ export function SearchBox({ id, label, value, onChange }: Search) {
         type="search"
         value={text}
         placeholder={table.search}
+        maxLength={LONGEST_SEARCH}
         autoComplete="off"
         enterKeyHint="search"
         onChange={({ target }) => {

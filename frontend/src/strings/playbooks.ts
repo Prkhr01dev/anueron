@@ -115,6 +115,7 @@ export const playbooks = {
     "Spoken after the notice that this is an AI and a recorded call. Write it in the opening language.",
   openingLanguage: "Opening language",
   onePerLine: "One on each line.",
+  handOverHint: "One on each line, at most 10.",
   question: (position: number) => `Question ${position}`,
   ask: "What to ask",
   key: "Short name",

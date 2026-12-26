@@ -1,22 +1,33 @@
 import { strings } from "../strings/index.ts";
+import { problemsIn, withFieldNames } from "./fieldNames.ts";
 
 /** Codes the server sends are listed in `backend/app/core/errors.py`. These two are ours. */
 export const NO_ANSWER = "no_answer";
 export const UNREADABLE = "unreadable";
 /** The server's own word that a service it needs cannot help, and that nothing was saved. */
 const UNAVAILABLE = "unavailable";
+const INVALID_INPUT = "invalid_input";
 
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
   readonly requestId: string | undefined;
+  /** What is wrong with each field, by its path. Empty unless the input was refused. */
+  readonly problems: ReadonlyMap<string, string>;
 
-  constructor(code: string, status: number, message: string, requestId?: string) {
+  constructor(
+    code: string,
+    status: number,
+    message: string,
+    requestId?: string,
+    problems: ReadonlyMap<string, string> = new Map(),
+  ) {
     super(message);
     this.name = "ApiError";
     this.code = code;
     this.status = status;
     this.requestId = requestId;
+    this.problems = problems;
   }
 }
 
@@ -32,10 +43,18 @@ export function errorFrom(status: number, body: unknown, isChange: boolean): Api
   const mayBeSaved = isChange && !(status >= 400 && status < 500);
   if (isErrorBody(body)) {
     const { code, message, request_id } = body.error;
+    if (code === INVALID_INPUT) {
+      return new ApiError(code, status, withFieldNames(message), request_id, problemsIn(message));
+    }
     const isUnknown = mayBeSaved && code !== UNAVAILABLE;
     return new ApiError(code, status, isUnknown ? changeUnknown : message, request_id);
   }
   return new ApiError(UNREADABLE, status, mayBeSaved ? changeUnknown : unreadable);
+}
+
+/** Of the last request, by field. */
+export function problemsOf(error: Error | null): ReadonlyMap<string, string> {
+  return error instanceof ApiError ? error.problems : new Map();
 }
 
 export function isApiError(error: unknown, code: string): boolean {
