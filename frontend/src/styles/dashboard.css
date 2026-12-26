@@ -569,8 +569,9 @@
 
   .scope {
     flex-wrap: nowrap;
-    width: calc(100% + 2 * var(--pad));
-    margin-inline: calc(-1 * var(--pad));
+    /* Also below the bell, which takes the width of one button. */
+    width: calc(100% + 2 * var(--pad) + var(--control) - 6px);
+    margin-inline: calc(-1 * var(--pad)) calc(6px - var(--pad) - var(--control));
     padding: 2px var(--pad) 8px;
     overflow-x: auto;
     scrollbar-width: none;

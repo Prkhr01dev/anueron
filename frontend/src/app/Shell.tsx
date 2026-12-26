@@ -6,6 +6,7 @@ import { EmptyState } from "../components/EmptyState.tsx";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { Page } from "../components/Page.tsx";
 import { ToastArea } from "../components/ToastArea.tsx";
+import { AlertBell } from "../features/alerts/AlertBell.tsx";
 import { openCountQuery } from "../features/approvals/queries.ts";
 import { Account } from "../features/session/Account.tsx";
 import { remember, remembered } from "../remembered.ts";
@@ -13,13 +14,14 @@ import { strings } from "../strings/index.ts";
 import { ANNOUNCER } from "./announce.ts";
 import { groupsFor, startPageOf, tabsFor } from "./navigation.ts";
 import { Link, usePath } from "./router.tsx";
+import { STAFF } from "./roles.ts";
 import { ScreenBar } from "./screenBar.ts";
 import { SCREENS } from "./screens.tsx";
 import { useKeys } from "./useKeys.ts";
 import { useUser } from "./user.ts";
 
 export function Shell() {
-  const { role } = useUser();
+  const { id, role } = useUser();
   const path = useScreenPath();
   const [isNarrow, setIsNarrow] = useState(() => remembered("menu") === "narrow");
   const [bar, setBar] = useState<HTMLElement | null>(null);
@@ -66,7 +68,10 @@ export function Shell() {
         <Account />
       </div>
       <main id="main" tabIndex={-1}>
-        <header className="screen-bar" ref={setBar} />
+        <header className="screen-bar">
+          <div className="bar-screen" ref={setBar} />
+          {STAFF.includes(role) && <AlertBell key={id} userId={id} />}
+        </header>
         {bar && (
           <ScreenBar value={bar}>
             <CurrentScreen path={path} />

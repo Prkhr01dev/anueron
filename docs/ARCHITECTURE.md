@@ -207,6 +207,8 @@ So there is never an order without its stock movement, or a confirmation for som
 
 **Before the decision,** `GET /proposals/{id}` says what approval would do now: `preview` has the stock before and after, and `planned_messages` has whom the call's playbook would tell. Both come from the code that approval runs.
 
+**Telling the manager.** While the app is open, a bell on every screen reads the newest open requests every 15 seconds and shows a new one as a toast, and as a device alert without names or products if the person turned that on. This only reads: nothing is sent or approved, what was seen is kept in the browser as IDs, and nothing arrives once the app is closed.
+
 **WhatsApp messages** are sent by the worker after commit. The Cloud API has no general idempotency guarantee we rely on, so an unclear timeout is marked `unknown` for a person to check, not resent. Messages use fixed templates filled with approved data. No model writes them.
 
 ## 7. Business consultant
