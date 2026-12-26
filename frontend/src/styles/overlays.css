@@ -100,7 +100,7 @@
 }
 
 .alert-list .new {
-  margin-right: 6px;
+  margin-right: 3px;
   color: var(--plum);
   font-weight: 600;
 }
@@ -112,11 +112,19 @@
   -webkit-line-clamp: 3;
 }
 
+/* Stays in sight below a long list. */
 .device-alerts {
+  position: sticky;
+  bottom: 0;
   display: grid;
-  justify-items: start;
-  gap: 8px;
-  padding-top: 14px;
+  justify-self: stretch;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  max-width: none;
+  margin: 0 -20px -16px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
   border-top: 1px solid var(--line);
 }
 
@@ -285,7 +293,8 @@
 }
 
 .toast.linked:is(:hover, :focus-within) {
-  animation-play-state: paused;
+  /* Only its leaving waits. */
+  animation-play-state: running, paused;
 }
 
 .toast .text-link {

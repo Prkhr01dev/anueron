@@ -65,7 +65,7 @@ export function AlertBell({ userId }: { userId: string }) {
   const isMore = unseen === rows.length && Boolean(data?.next_before);
   const count = unseen === 0 ? "" : `${unseen}${isMore ? "+" : ""}`;
   return (
-    <>
+    <div className="bell">
       <Button
         look="bare"
         isIcon
@@ -92,7 +92,7 @@ export function AlertBell({ userId }: { userId: string }) {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 

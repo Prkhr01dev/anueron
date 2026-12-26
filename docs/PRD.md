@@ -97,7 +97,7 @@ P0 is required to submit. P1 starts only after every P0 passes.
 | FR-6 | P0 | Browser calls | An authorised tester can talk to any playbook from the browser. The Sarvam key never reaches the browser. |
 | FR-7 | P0 | Live product lookup | During a call the agent can look up products and availability. This access is read-only. |
 | FR-8 | P0 | Evidence | Every captured value is `verified`, `needs_review`, `not_stated` or `refused`. Verified values link to the words and audio clip. |
-| FR-9 | P0 | Approval inbox | Shows each proposal with its values, clips, warnings and stock effect. Manager can approve, edit or decline with a reason. |
+| FR-9 | P0 | Approval inbox | Shows each proposal with its values, clips, warnings and stock effect. Manager can approve, edit or decline with a reason. While the app is open, a new request is announced within seconds, with who asks for what. |
 | FR-10 | P0 | Orders and stock | Approval creates the order and stock movement together. Stock cannot go below zero. Approving twice has no extra effect. |
 | FR-11 | P0 | WhatsApp confirmation | Sent to the owner and the contact only after approval is saved. Shows sent, delivered or failed. Without WhatsApp credentials, a clearly marked preview appears instead. |
 | FR-12 | P0 | Business consultant | Answers questions across orders and feedback. Figures come from the database, quotes from calls, each with sample size. Declines when data is missing. |

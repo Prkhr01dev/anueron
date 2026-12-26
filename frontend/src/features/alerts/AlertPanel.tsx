@@ -74,7 +74,7 @@ function Row({ request, isNew }: { request: Request; isNew: boolean }) {
     <li>
       <Link href={href("/approvals/:id", { id: request.id })}>
         <span className="alert-what">
-          {isNew && <span className="new">{alerts.isNew}</span>}
+          {isNew && <span className="new">{alerts.isNew}</span>}{" "}
           <strong>
             <PlainText text={request.contact_name} />
           </strong>
@@ -94,10 +94,12 @@ function DeviceAlerts({ state, turnOn, turnOff }: Device) {
   const { device } = alerts;
   return (
     <section className="device-alerts">
-      <h3>{device.title}</h3>
-      <p className="muted" role="status">
-        {device[state]}
-      </p>
+      <div>
+        <h3>{device.title}</h3>
+        <p className="muted small" role="status">
+          {device[state]}
+        </p>
+      </div>
       {state === "off" && <Button onClick={() => void turnOn()}>{device.turnOn}</Button>}
       {state === "on" && <Button onClick={turnOff}>{device.turnOff}</Button>}
     </section>

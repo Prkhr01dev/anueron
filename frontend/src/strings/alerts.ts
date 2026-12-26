@@ -18,7 +18,7 @@ export const alerts = {
 
   device: {
     title: "Alerts on this device",
-    off: "Get an alert when a request comes in while this page is open in the background. It shows no name, number or product.",
+    off: "Get an alert while this page is open in the background. It shows no name, number or product.",
     on: "On, while this page stays open in a tab. Nothing arrives once it is closed.",
     turnOn: "Turn on alerts",
     turnOff: "Turn off alerts",

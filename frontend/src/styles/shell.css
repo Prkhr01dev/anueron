@@ -193,7 +193,7 @@ main {
   z-index: 12;
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 4px;
   padding: 0 var(--pad);
   background: var(--paper);
   border-bottom: 1px solid var(--line);
@@ -215,13 +215,14 @@ main {
 .bell {
   position: relative;
   flex: none;
-  margin: calc((var(--bar) - var(--control)) / 2) -8px 0 0;
+  margin: calc((var(--bar) - var(--control)) / 2) -10px 0 0;
 }
 
 .bell-count {
   position: absolute;
   top: 0;
   left: 52%;
+  pointer-events: none;
   min-width: 16px;
   padding: 0 4px;
   border-radius: 8px;
