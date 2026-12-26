@@ -96,25 +96,24 @@ jobs:
   # Temporary: finds out what holds port 443 on the runner. Not for merging.
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6] } }
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] } }
     steps:
       - run: |
-          held() { sudo ss -Htanp '( sport = :80 or sport = :443 )' | awk '{print $1, $4, $NF}'; }
-          echo "range $(cat /proc/sys/net/ipv4/ip_local_port_range) reserved $(cat /proc/sys/net/ipv4/ip_local_reserved_ports) unprivileged $(cat /proc/sys/net/ipv4/ip_unprivileged_port_start)"
-          docker version --format '{{.Server.Version}}'; cat /etc/docker/daemon.json || true
-          echo "listening:"; sudo ss -Hltnp | awk '{print $4, $NF}'
-          echo "held now:"; held
-          docker pull -q caddy:2-alpine
-          (while sleep 0.1; do held | sed "s/^/$(date +%T.%N) /" ; done > held.txt) & watcher=$!
-          failed=0
-          for n in $(seq 1 250); do
-            if ! docker run -d --name probe -p 80:80 -p 443:443 caddy:2-alpine > /dev/null 2> err; then
-              failed=$((failed+1)); echo "start $n failed"; cat err; held
-            fi
-            docker rm -f probe > /dev/null
+          cat > watch.sh <<'END'
+          while sleep 0.05; do
+            { ss -Htanp; ss -HtanpB; } | awk -v at="$(date +%T.%N)" '$4 ~ /:(80|443)$/ {print at, $1, $4, $NF}'
           done
-          kill $watcher
-          echo "failed $failed of 250"
-          echo "holders seen:"; awk '{print $2, $4, $3}' held.txt | sed 's/pid=[0-9]*,fd=[0-9]*//g' | sort | uniq -c | sort -rn | head -20
-          sudo journalctl -u docker --no-pager | grep -iE 'bind|in use' | tail -20 || true
+          END
+          sudo nohup bash watch.sh > /tmp/held.txt 2>&1 &
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --quiet --target app --tag anueron-app:check .
+      - run: docker build --quiet --target proxy --tag anueron-proxy:check .
+      - run: deploy/try-server.sh > /tmp/try.txt 2>&1 || { echo TRY-FAILED; grep -E 'FAILED|rror' /tmp/try.txt; }
+      - run: |
+          echo "first seen by holder:"
+          sed -E 's/pid=[0-9]+,fd=[0-9]+//g' /tmp/held.txt | awk '{k=$2" "$3" "$4; if (!(k in first)) {first[k]=$1; order[++c]=k}; n[k]++} END {for (i=1;i<=c;i++) print first[order[i]], n[order[i]], order[i]}'
+          grep -c . /tmp/held.txt
+          sudo journalctl --no-pager -o short-precise | grep -iE 'address already|failed to bind|:443' | tail -20 | cut -c1-300 || true
