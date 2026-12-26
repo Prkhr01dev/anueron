@@ -1,5 +1,7 @@
 /** Outlines on a 20 by 20 grid. Decoration only: the text beside one carries the meaning. */
 const PATHS = {
+  account:
+    "M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14M10 10.3a2.1 2.1 0 1 0 0-4.2 2.1 2.1 0 0 0 0 4.2M5.6 15.2a4.6 4.6 0 0 1 8.8 0",
   approvals: "M4 5.5h7M4 10h5M4 14.5h4M11 13l2.2 2.2L17 11",
   attach:
     "M15.5 9.5 9.7 15.3a3.5 3.5 0 0 1-5-5l6.3-6.3a2.3 2.3 0 0 1 3.3 3.3L8 13.5a1.1 1.1 0 0 1-1.6-1.6l5.3-5.3",

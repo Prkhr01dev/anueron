@@ -79,6 +79,8 @@ class RunPreview(Schema):
     highest_cost_paise: int
     is_over_cap: bool
     """Phone calls that could pass the spend cap cannot be launched."""
+    calls_are_off: bool
+    """The kill switch: no call can start, not even in the browser, so nothing is launched."""
     can_dial: bool
     why_not: str | None
     seen: str
@@ -92,7 +94,7 @@ class RunState(StrEnum):
 
 class PeopleInState(Schema):
     state: CallState | None
-    """Of the person's latest call. None: not called yet."""
+    """Of the person's latest call. None: not called yet. Cancelled: nobody may call them now."""
     count: int
 
 
@@ -114,6 +116,7 @@ class RunSummary(Schema):
 class PersonInRun(PlannedPerson):
     call_id: UUID | None
     state: CallState | None
+    """As in `PeopleInState`."""
     refusal: NotCalled | None
     can_call: bool
     """Staff may start a browser call to this person now."""

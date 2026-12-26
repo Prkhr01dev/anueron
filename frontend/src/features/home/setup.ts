@@ -1,7 +1,7 @@
 import type { Schemas } from "../../api/client.ts";
 
 type Playbook = Pick<Schemas["PlaybookSummary"], "id" | "published_version" | "has_draft"> & {
-  spec: Pick<Schemas["PlaybookSpec-Output"], "direction"> | null;
+  spec: Pick<Schemas["PlaybookSpec"], "direction"> | null;
 };
 
 /** What a business has done so far, all of it read from saved records. */

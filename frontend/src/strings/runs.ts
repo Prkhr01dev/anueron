@@ -91,6 +91,7 @@ export const runs = {
     cannotDial: (why: string) =>
       `${why} Launching rings nobody's phone: you start each call in the browser and play the person.`,
     overCap: "These calls could pass the spend cap. Choose fewer people.",
+    fixMessage: "Change your message first. The reason is shown there.",
     nobody: "Nobody in this selection can be called.",
     exclusions,
     first: (shown: number, all: number) => `First ${shown} of ${all}`,

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { problemsOf } from "../../api/errors.ts";
+import { problemOf } from "../../api/fieldNames.ts";
 import type { Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
@@ -19,6 +21,7 @@ import {
   messageHandedOver,
   peopleHandedOver,
 } from "./handOver.ts";
+import { useCallPlan } from "./useCallPlan.ts";
 
 const { runs } = strings;
 const { plan } = runs;
@@ -72,8 +75,9 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
   useEffect(clearHandOver, []);
   const playbook = playbooks.find(({ id }) => id === playbookId) ?? playbooks[0];
   const [message, setMessage] = useState(() => messageHandedOver(playbook?.spec?.languages[0]));
-  if (!playbook) return null;
   const audience = audienceOf(way, filter, chosen);
+  const callPlan = useCallPlan(playbook?.id ?? "", audience, message);
+  if (!playbook) return null;
   return (
     <>
       <Section title={plan.playbookStep}>
@@ -99,6 +103,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
         <TextArea
           label={plan.message}
           hint={`${plan.messageHint} ${plan.messageLeft(MAX_MESSAGE - message.length)}.`}
+          problem={problemOf(problemsOf(callPlan.query.error), "message")}
           value={message}
           maxLength={MAX_MESSAGE}
           // It is spoken as one line.
@@ -106,11 +111,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
         />
       </Section>
       <Section title={plan.reviewStep}>
-        {audience ? (
-          <CallPlan playbookId={playbook.id} audience={audience} message={message} />
-        ) : (
-          <EmptyState text={plan.choosePeople} />
-        )}
+        {audience ? <CallPlan state={callPlan} /> : <EmptyState text={plan.choosePeople} />}
       </Section>
     </>
   );

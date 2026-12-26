@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { strings } from "../strings/index.ts";
+import { isOwnEvent } from "./dialogEvent.ts";
 import { Icon } from "./Icon.tsx";
 
 interface DialogProps {
@@ -30,12 +31,14 @@ export function Dialog({ title, onClose, isBusy = false, look = "dialog", childr
       className={look}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        if (!isOwnEvent(event)) return;
         event.preventDefault();
         if (!isBusy) onClose();
       }}
       // Browsers let nobody hold a dialog open for ever: Escape pressed again closes it anyway.
-      onClose={({ currentTarget }) => {
-        if (currentTarget.open) return;
+      onClose={(event) => {
+        const { currentTarget } = event;
+        if (!isOwnEvent(event) || currentTarget.open) return;
         if (isBusy) currentTarget.showModal();
         else onClose();
       }}

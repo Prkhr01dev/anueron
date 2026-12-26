@@ -126,6 +126,11 @@ main {
   white-space: nowrap;
 }
 
+/* Only the folded menu needs it, where the names have no room. */
+.account-name .icon {
+  display: none;
+}
+
 /* Only icons. Their names stay for screen readers, and show under the pointer. */
 @media (min-width: 761px) {
   .slim .sidebar-top {
@@ -136,7 +141,7 @@ main {
     gap: 4px;
   }
 
-  .slim :is(.brand-name, .nav-label, .navigation-group h2) {
+  .slim :is(.brand-name, .nav-label, .navigation-group h2, .sidebar .account-name > :not(.icon)) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -162,12 +167,21 @@ main {
     font-size: 0.6875rem;
   }
 
-  .slim .account {
+  .slim .sidebar .account {
     display: flex;
     flex-direction: column;
   }
 
-  .slim .account-name {
+  .slim .sidebar a.account-name {
+    position: relative;
+    padding: 8px;
+  }
+
+  .slim .sidebar a.account-name .icon {
+    display: block;
+  }
+
+  .slim .sidebar p.account-name {
     display: none;
   }
 }

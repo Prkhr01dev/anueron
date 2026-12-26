@@ -112,7 +112,9 @@ export function valuesOf(kind: Kind, { row, cells }: Schemas["ReadRow"], choices
     if (edits[field] !== undefined) values[field] = edits[field];
   }
   const { calls, whatsapp, date, method } = choices.consent;
-  if (isAsked && (calls || whatsapp)) {
+  // Half a statement is none yet. It must not make the rows look wrong, and nothing is saved
+  // until it is whole.
+  if (isAsked && (calls || whatsapp) && !isConsentIncomplete(kind, choices)) {
     if (calls) values.consent_calling = "yes";
     if (whatsapp) values.consent_whatsapp = "yes";
     values.consent_date ||= date;

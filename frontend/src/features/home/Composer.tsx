@@ -26,7 +26,7 @@ interface ComposerProps {
 }
 
 export function Composer({ chat, box, picker, isFirst, onSend, onFile }: ComposerProps) {
-  const { draft, attached, error, sending } = chat;
+  const { draft, attached, error, sending, isBusyElsewhere, isOpening } = chat;
   const left = LONGEST - draft.length;
   return (
     <form
@@ -82,13 +82,13 @@ export function Composer({ chat, box, picker, isFirst, onSend, onFile }: Compose
             </label>
           )}
           <p className="muted small" role="status">
-            {left < WARN_BELOW && composer.left(left)}
+            {isBusyElsewhere ? composer.elsewhere : left < WARN_BELOW && composer.left(left)}
           </p>
           <Button
             type="submit"
             look="dark"
             isIcon
-            isBusy={sending !== null || !canSend(chat)}
+            isBusy={sending !== null || isBusyElsewhere || isOpening || !canSend(chat)}
             aria-label={composer.send}
           >
             <Icon name="send" />

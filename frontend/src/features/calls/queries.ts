@@ -12,6 +12,13 @@ export function callQuery(id: string) {
   });
 }
 
+/** Whether a call can start in this browser. Asked again on each visit, as an operator decides it. */
+export const browserCallsQuery = queryOptions({
+  queryKey: ["browser-calls"],
+  queryFn: ({ signal }) => api("get", "/api/v1/browser-calls", { signal }),
+  staleTime: 0,
+});
+
 /** Who was on the phone, as far as we know. */
 export function callerOf({
   contact_name,

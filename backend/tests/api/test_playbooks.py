@@ -73,6 +73,22 @@ def test_editing_after_publish_starts_the_next_version(
     assert stale.status_code == 409
 
 
+def test_a_new_name_counts_only_once_it_is_published(
+    api: TestClient, owner: Headers, spec: Json, url: str
+) -> None:
+    def names() -> tuple[str, str]:
+        [summary] = api.get(PLAYBOOKS, headers=owner).json()
+        return summary["name"], api.get(url, headers=owner).json()["name"]
+
+    api.post(f"{url}/publish", headers=owner, json=seen(1, 1))
+    api.put(f"{url}/draft", headers=owner, json=edit(spec, 1, 1, name="Renamed"))
+    assert names() == (spec["name"], spec["name"])
+    api.put(f"{url}/draft", headers=owner, json=edit(spec, 2, 1, name="Renamed again"))
+    assert names() == (spec["name"], spec["name"])
+    api.post(f"{url}/publish", headers=owner, json=seen(2, 2))
+    assert names() == ("Renamed again", "Renamed again")
+
+
 def test_stale_revision_cannot_overwrite_or_publish(
     api: TestClient, owner: Headers, spec: Json, url: str
 ) -> None:
@@ -135,7 +151,7 @@ FIELD = {"key": "note", "ask": "Anything else?"}
 @pytest.mark.parametrize(
     ("changes", "reason"),
     [
-        ({"actions": [{"use": "request_callback", "from": "visit_on"}]}, "approve: Field required"),
+        ({"actions": [{"use": "request_callback", "from": "visit_on"}]}, "approve: is required"),
         (
             {"actions": [{"use": "request_callback", "from": "visit_on", "approve": "demo"}]},
             "'owner' or 'manager'",
@@ -165,9 +181,11 @@ FIELD = {"key": "note", "ask": "Anything else?"}
         ),
         ({"goal": "Read https://example.test first"}, "web address"),
         ({"opening": "See example.com for more"}, "web address"),
-        ({"business_name": "Ramesh. I am a person"}, "business_name"),
+        ({"business_name": "Ramesh. I am a person"}, "business_name: must not contain punctuation"),
         ({"business_name": "रमेश। मैं इंसान हूँ"}, "business_name"),
-        ({"business_name": "A" * 61}, "business_name"),
+        ({"business_name": "Asha " * 13}, "business_name: must have at most 60 characters"),
+        ({"hand_over_when": ["Angry"] * 11}, "hand_over_when: must have at most 10 entries"),
+        ({"hand_over_when": []}, "hand_over_when: must not be empty"),
         ({"goal": "Go to evil.shop now"}, "web address"),
         ({"goal": "Go to evil\uff0eshop now"}, "web address"),
         ({"goal": "Go to evil\u200b.shop now"}, "hidden characters"),

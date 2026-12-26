@@ -1,7 +1,7 @@
 import type { Schemas } from "../api/client.ts";
 
-type Question = Schemas["PlaybookSpec-Output"]["fields"][number];
-type Direction = Schemas["PlaybookSpec-Output"]["direction"];
+type Question = Schemas["PlaybookSpec"]["fields"][number];
+type Direction = Schemas["PlaybookSpec"]["direction"];
 
 const directions: Record<Direction, string> = {
   inbound: "People call us",
@@ -116,6 +116,7 @@ export const playbooks = {
     "Spoken after the notice that this is an AI and a recorded call. Write it in the opening language.",
   openingLanguage: "Opening language",
   onePerLine: "One on each line.",
+  handOverHint: "One on each line, at most 10.",
   question: (position: number) => `Question ${position}`,
   ask: "What to ask",
   key: "Short name",

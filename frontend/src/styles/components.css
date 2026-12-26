@@ -301,6 +301,17 @@
   border-radius: var(--r);
 }
 
+.field [aria-invalid] {
+  border-color: var(--rose);
+}
+
+.field-problem {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--rose-ink);
+}
+
 /* One arrow for every list of choices. */
 :is(.field, .choose) select {
   appearance: none;

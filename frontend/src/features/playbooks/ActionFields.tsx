@@ -11,7 +11,7 @@ import { eventName } from "./eventName.ts";
 const { playbooks } = strings;
 
 /** The API does not list the actions there are, so those already here can only be adjusted. */
-export function ActionFields({ draft, onChange }: DraftPartProps) {
+export function ActionFields({ draft, onChange }: Omit<DraftPartProps, "problems">) {
   const { actions, notify, questions } = draft;
   return (
     <Section title={playbooks.actions}>

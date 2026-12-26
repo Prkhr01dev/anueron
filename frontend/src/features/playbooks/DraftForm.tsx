@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
-import { isApiError } from "../../api/errors.ts";
+import { isApiError, problemsOf } from "../../api/errors.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { href } from "../../app/match.ts";
 import { navigate } from "../../app/router.tsx";
@@ -15,13 +15,14 @@ import { ConversationFields } from "./ConversationFields.tsx";
 import { draftFrom, isChanged, specFrom, type Draft } from "./draft.ts";
 import { PLAYBOOKS_KEY } from "./queries.ts";
 import { QuestionFields } from "./QuestionFields.tsx";
-import { withQuestionNumbers } from "./refusal.ts";
 
 const { playbooks } = strings;
 
 export interface DraftPartProps {
   draft: Draft;
   onChange: (part: Partial<Draft>) => void;
+  /** Why the server refused the last save, by field. */
+  problems: ReadonlyMap<string, string>;
 }
 
 interface DraftFormProps {
@@ -56,20 +57,26 @@ export function DraftForm({ id, base, loadLatest }: DraftFormProps) {
   useEffect(() => {
     if (stage === "refreshed") navigate(href("/playbooks/:id", { id }));
   }, [stage, id]);
+  const problems = problemsOf(save.error);
+  const form = useRef<HTMLDivElement>(null);
+  // The button is at the end of a long form, and the field can be far above it.
+  useEffect(() => {
+    if (save.error) form.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
+  }, [save.error]);
   const isStale = isApiError(save.error, "stale_version");
   const change = (part: Partial<Draft>) => setDraft((before) => ({ ...before, ...part }));
   return (
     <>
       {leaveQuestion}
-      <div className="narrow">
+      <div className="narrow" ref={form}>
         <Form error={null} onSubmit={() => save.submit()}>
           <p className="muted">
             {base.published_at
               ? playbooks.newVersion(base.version)
               : playbooks.sameDraft(base.version)}
           </p>
-          <ConversationFields draft={draft} onChange={change} />
-          <QuestionFields draft={draft} onChange={change} />
+          <ConversationFields draft={draft} onChange={change} problems={problems} />
+          <QuestionFields draft={draft} onChange={change} problems={problems} />
           <ActionFields draft={draft} onChange={change} />
           {/* Beside the button that caused it: the top of this form can be far off the screen. */}
           {isStale ? (
@@ -82,7 +89,7 @@ export function DraftForm({ id, base, loadLatest }: DraftFormProps) {
             </>
           ) : (
             <>
-              <ErrorNotice error={withQuestionNumbers(save.error)} />
+              <ErrorNotice error={save.error} />
               <Button type="submit" look="dark" isBusy={save.isBusy}>
                 {playbooks.save}
               </Button>

@@ -126,7 +126,7 @@ After the recording arrives, all three follow the same path.
 
 **Planning.** An owner picks a published playbook, an audience (everyone, a filter or chosen people) and an optional message. The preview lists who will be called, who is left out and why, the first words each person hears, and the highest cost (5 minutes for everyone). Preview and launch use one function. Launching sends back a digest of the version, the message, the eligible people and whether phones are dialled. If any of them changed, nothing is launched.
 
-**Launching** freezes the people, version, message and way of calling in one transaction, and reserves the highest cost of every phone call. The database lets a run call only its own people, and gives one person at most one open call across all runs. A run launched while phone calling is off stays a browser run: turning phones on later never starts it dialling.
+**Launching** freezes the people, version, message and way of calling in one transaction, and reserves the highest cost of every phone call. The database lets a run call only its own people, and gives one person at most one open call across all runs. A run launched while phone calling is off stays a browser run: turning phones on later never starts it dialling. While the kill switch stops all calls, nothing can be launched.
 
 **The message** (one plain line, at most 300 characters) is only ever part of the spoken first words: AI and recording notice, the playbook's opening, message, permission to go on. It is not in the agent's instructions or variables, so it cannot change its rules.
 
@@ -373,7 +373,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /runs/preview` · `/runs` | Owner | Review, then launch exactly what was seen |
 | `GET /runs` · `/runs/{id}` · `/runs/{id}/people` | Owner, manager | Progress and people |
 | `POST /runs/{id}/stop` | Owner, manager | Call nobody else |
-| `POST /browser-calls` · `/sarvam-proxy/*` | Owner, manager | Test a playbook, or call a person of a run, in the browser |
+| `GET` · `POST /browser-calls` · `/sarvam-proxy/*` | Owner, manager | Whether calls can start now. Test a playbook, or call a person of a run, in the browser |
 | `POST /voice/products/lookup` · `/voice/on-start` | Voice agent token | Read-only call context |
 | `GET` · `PUT` · `DELETE /phone-lines` | Owner | Which playbook answers which number |
 | `POST /webhooks/sarvam/calls` · `/webhooks/whatsapp` | Signature | Events |

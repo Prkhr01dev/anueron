@@ -1,6 +1,6 @@
 import type { Schemas } from "../../api/client.ts";
 
-export type Spec = Schemas["PlaybookSpec-Output"];
+export type Spec = Schemas["PlaybookSpec"];
 export type Question = Spec["fields"][number];
 type Language = Schemas["Language"];
 
@@ -84,7 +84,7 @@ export function isChanged(draft: Draft, spec: Spec): boolean {
 }
 
 /** `key` names the playbook and can never change. */
-export function specFrom(key: string, draft: Draft): Schemas["PlaybookSpec-Input"] {
+export function specFrom(key: string, draft: Draft): Schemas["PlaybookSpec"] {
   const keys = new Map(draft.questions.map((question) => [question.id, question.key]));
   return {
     key,

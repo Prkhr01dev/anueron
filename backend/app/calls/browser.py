@@ -32,14 +32,24 @@ from app.playbooks.spec import PlaybookSpec
 from app.runs.people import next_attempt
 from app.sarvam.agents import VoiceAgents
 
+CALLS_ARE_OFF = "All calls are switched off. None can start until they are switched on."
+_NOT_SET_UP = "Calls are not set up on this server yet, so none can start."
 
-def voice_agents(connection: HTTPConnection, settings: SettingsDep) -> VoiceAgents:
-    """The kill switch: every step of a call depends on this, so none works while it is off."""
-    agents: VoiceAgents | None = connection.app.state.voice_agents
+
+def why_no_calls(connection: HTTPConnection, settings: SettingsDep) -> str | None:
     if not settings.calls_enabled:
-        raise Conflict("Calls are switched off. Set CALLS_ENABLED=true to allow them.")
-    if agents is None:
-        raise Conflict("Calls need the SARVAM settings listed in .env.example.")
+        return CALLS_ARE_OFF
+    return _NOT_SET_UP if connection.app.state.voice_agents is None else None
+
+
+WhyNoCalls = Annotated[str | None, Depends(why_no_calls)]
+
+
+def voice_agents(connection: HTTPConnection, why_not: WhyNoCalls) -> VoiceAgents:
+    """The kill switch: every step of a call depends on this, so none works while it is off."""
+    if why_not:
+        raise Conflict(why_not)
+    agents: VoiceAgents = connection.app.state.voice_agents
     return agents
 
 

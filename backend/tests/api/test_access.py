@@ -75,6 +75,7 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     # Only Meta, with its verify token or its signature. Its tests are in `notifications`.
     ("GET", "/api/v1/webhooks/whatsapp"): set(),
     ("POST", "/api/v1/webhooks/whatsapp"): set(),
+    ("GET", "/api/v1/browser-calls"): STAFF,
     ("POST", "/api/v1/browser-calls"): STAFF,
     ("GET", CONNECT): STAFF,
     ("GET", "/api/v1/calls"): STAFF,
