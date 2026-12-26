@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.actions.models import Approval, Decision, Proposal, ProposalEdit, ProposalStatus
 from app.assistant.models import AssistantMessage
 from app.audit.models import AuditEvent
+from app.callers.models import Named, SaidName
 from app.calls.models import (
     Call,
     CallSource,
@@ -409,6 +410,8 @@ def build_world(
     exchange.embedding = [0.0] * DIMENSIONS
     save(db, exchange)
     save(db, OptOutLine(call_id=world.call, utterance_id=world.utterance, quote="दस"))
+    name = {"kind": Named.SHOP, "name": "दस"}
+    save(db, SaidName(call_id=world.call, utterance_id=world.utterance, **name))
     grouping = AnswerGrouping(
         playbook_id=world.playbook,
         field_key="complaint",
