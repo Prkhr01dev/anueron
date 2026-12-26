@@ -42,6 +42,7 @@ const NAVIGATION: readonly NavigationGroup[] = [
     items: [
       { href: "/playbooks", label: playbooks.title, icon: "playbooks", roles: STAFF },
       { href: "/team", label: team.title, icon: "team", roles: OWNER },
+      { href: "/account", label: team.profile.title, icon: "account", roles: STAFF },
     ],
   },
 ];
