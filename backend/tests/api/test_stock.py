@@ -121,6 +121,8 @@ def test_the_agent_knows_what_is_missing_but_never_how_much_there_is() -> None:
     assert "In stock now: Cotton towel (piece)\n" in note
     assert "Not in stock now: Wool shawl (piece)\n" in note
     assert "7341" not in note
+    assert "If they ask what you sell or have, name three or four things" in note
+    assert "Never say how much is left" in note
     assert describe_stock([]) == ""
 
 

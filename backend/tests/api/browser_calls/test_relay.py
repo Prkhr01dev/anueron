@@ -138,7 +138,7 @@ def test_sarvam_hears_our_opening_and_only_allowed_messages(
     first, *others = sarvam.received
     assert first["initial_bot_message"] == spoken_opening(PlaybookSpec.model_validate(spec))
     assert first["initial_language_name"] == "English"
-    assert first["agent_variables"]["goal"].endswith(spec["goal"])
+    assert first["agent_variables"]["goal"].partition("\n\n")[0].endswith(spec["goal"])
     assert first["agent_variables"]["business"] == str(BUSINESS_ID)
     assert [each["type"] for each in others] == [each["type"] for each in (AUDIO, PONG, END)]
     [address] = sarvam.connected_to

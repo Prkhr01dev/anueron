@@ -12,9 +12,12 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from app.core.logging import log_event
+from app.core.prompts import read_prompt
 from app.playbooks.disclosure import spoken_opening
 from app.playbooks.spec import ChoiceField, PlaybookSpec
 from app.sarvam.agents import InteractionId
+
+_MANNERS = read_prompt("call_manners.v1")
 
 # About one and a half seconds of audio. The SDK sends far smaller pieces.
 MAX_BROWSER_MESSAGE = 64_000
@@ -155,13 +158,15 @@ def _client_message(type_: str, **fields: object) -> str:
 
 
 def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
-    """The names used in `prompts/voice_agent.v2.md`.
+    """The names used in `prompts/voice_agent.v3.md`.
 
-    `stock` is part of the goal, so an agent whose instructions are older gets it too.
+    How to talk and `stock` are part of the goal, so a release changes them for every call, whatever
+    instructions the agent in Sarvam's dashboard has.
     """
     goal = f"You speak for {spec.business_name}. {spec.goal}"
+    parts = [goal, _MANNERS.text.strip(), stock]
     return {
-        "goal": f"{goal}\n\n{stock}" if stock else goal,
+        "goal": "\n\n".join(part for part in parts if part),
         "questions": "\n".join(_questions(spec)),
         "hand_over_when": "\n".join(f"- {rule}" for rule in spec.hand_over_when),
         "languages": ", ".join(language.spoken_name for language in spec.languages),

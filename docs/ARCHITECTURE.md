@@ -89,7 +89,7 @@ notify:
 
 **One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
 
-**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v2.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7).
+**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v3.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v1.md` is sent with every call as part of `goal`, so a release changes it: how to ask once for the name, the shop and the owner, to answer first, and to write names in Hindi letters. A name given that way is heard and transcribed but is no answer of the playbook.
 
 ## 5. Call pipeline
 
@@ -506,6 +506,8 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 - A `frequency_penalty` stops answers that run on, but makes the model misquote. It is used in the assistant and never where words are quoted.
 - Sarvam bills input that repeats an earlier request's start at ₹0.25 instead of ₹10 for a million tokens. Our instructions come first in every request, so about 85% of the input was billed that way: 50 questions cost ₹0.44.
 - Six made-up Hindi and Hinglish calls went through reading, checking and opt-out search for ₹0.22. Every quantity was right, including a correction; a vague amount and a missing unit went to review; "do not call again" was found; and a claim that the owner had already approved 500 changed nothing. **Six calls are no accuracy figure.** Real recordings, real speech errors and the 0.80 threshold are still to be measured.
+
+**The manners sent with each call, tried on 26 Dec in text only, with a made-up shop:** in the last wording, two calls gave a name and six refused to. Both were asked for the name, the shop and the owner, one at a time, and were told what is sold. None of the six was asked again. In earlier wordings most were, so the example in the prompt matters. Still seen: a product name in Latin letters, "कर रहा हूँ", and hanging up without a goodbye. How it sounds is not measured.
 
 **The wording, measured on 26 Dec with `sarvam-105b-conversations` as a stand-in for the voice agent's own model, in text only:** 11 made-up calls, each held twice with the old and the new instructions, 68 agent turns on each side.
 
