@@ -1,0 +1,13 @@
+// The landing page on AWS Amplify. The app itself needs a server of its own: docs/DEPLOYMENT.md.
+{
+  "name": "anueron",
+  "deploy": {
+    "install": "true",
+    "build": "rm -rf site && mkdir site && cp -R design/landing/. site/",
+    "output_directory": "site"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}
