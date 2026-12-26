@@ -73,6 +73,22 @@ def test_editing_after_publish_starts_the_next_version(
     assert stale.status_code == 409
 
 
+def test_a_new_name_counts_only_once_it_is_published(
+    api: TestClient, owner: Headers, spec: Json, url: str
+) -> None:
+    def names() -> tuple[str, str]:
+        [summary] = api.get(PLAYBOOKS, headers=owner).json()
+        return summary["name"], api.get(url, headers=owner).json()["name"]
+
+    api.post(f"{url}/publish", headers=owner, json=seen(1, 1))
+    api.put(f"{url}/draft", headers=owner, json=edit(spec, 1, 1, name="Renamed"))
+    assert names() == (spec["name"], spec["name"])
+    api.put(f"{url}/draft", headers=owner, json=edit(spec, 2, 1, name="Renamed again"))
+    assert names() == (spec["name"], spec["name"])
+    api.post(f"{url}/publish", headers=owner, json=seen(2, 2))
+    assert names() == ("Renamed again", "Renamed again")
+
+
 def test_stale_revision_cannot_overwrite_or_publish(
     api: TestClient, owner: Headers, spec: Json, url: str
 ) -> None:

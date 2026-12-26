@@ -13,6 +13,7 @@ class Playbook(Entity, Base):
 
     key: Mapped[str]
     name: Mapped[str]
+    """Of the version published last, or of the draft while nothing is published."""
 
 
 class PlaybookVersion(Entity, Base):
