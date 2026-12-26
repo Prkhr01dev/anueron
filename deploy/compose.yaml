@@ -93,7 +93,8 @@ services:
       SITE_HOST: ${SITE_HOST:?}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
       FRONT_SECRET: ${FRONT_SECRET:?run deploy/create-env.sh, or set a long random text}
-    ports: ["80:80", "443:443"]
+    # On every address. Only try-server.sh sets PUBLISH_ON.
+    ports: ["${PUBLISH_ON:-}80:80", "${PUBLISH_ON:-}443:443"]
     volumes: [certificates:/data]
     networks: [proxy]
     depends_on:

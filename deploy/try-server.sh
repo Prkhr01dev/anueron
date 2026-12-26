@@ -1,14 +1,25 @@
 #!/bin/bash
 # Runs the live server's own scripts on a throwaway machine and checks the result. The check
 # workflow uses it. It has the live project's name and deletes its data, so it runs only there.
-set -euo pipefail
+set -Eeuo pipefail
 [ "${CI:-}" = true ] || { echo "Only for the check workflow: this deletes the site's data."; exit 1; }
 cd "$(dirname "$0")/.."
 export BACKUP_DIR=$PWD/../try-backups
+# On some of GitHub's machines their own proxy has 127.0.0.2:443, so 443 on every address is taken.
+export PUBLISH_ON=127.0.0.1:
 site=https://localhost
 api=$site/api/v1
 compose() { docker compose --file deploy/compose.yaml --env-file .env "$@"; }
-trap 'compose ps --all; compose logs --tail 40; compose down --volumes' EXIT
+failed=
+trap 'failed="line $LINENO: $BASH_COMMAND"' ERR # As written here, so without any value.
+finish() {
+  compose ps --all; compose logs --tail 40
+  [ -z "$failed" ] || { echo "Ports 80 and 443 are held by:"
+    sudo ss -Hltnp '( sport = :80 or sport = :443 )' | awk '{print $4, $NF}'; }
+  compose down --volumes
+  [ -z "$failed" ] || echo "FAILED at $failed"
+}
+trap finish EXIT
 
 say() { echo; echo "== $*"; }
 expect() { # what, wanted, found
