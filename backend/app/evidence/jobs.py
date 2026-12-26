@@ -71,8 +71,8 @@ class EvidenceJobs:
             call = await _heard(session, call_id)
         drafts = await self._ask_for_values(call)
         async with self.sessions() as session, session.begin():
-            await calls.lock_call(session, call_id)
-            if await repository.has_values(session, call_id):
+            saved = await calls.lock_call(session, call_id)
+            if saved is None or saved.erased_at or await repository.has_values(session, call_id):
                 return
             drafts = await extraction.match_items(session, drafts, self.match_item)
             await self._save(session, call_id, drafts)

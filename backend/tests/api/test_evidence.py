@@ -5,6 +5,7 @@ import io
 import json
 import wave
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -33,7 +34,10 @@ from app.jobs.models import Job, JobStatus
 from app.jobs.runner import JobKind, run_next
 from app.playbooks.files import read_playbooks
 from app.playbooks.models import Playbook, PlaybookVersion
+from app.privacy.erasure import Eraser
+from app.privacy.repository import lock_call
 from app.quotes.jobs import quote_jobs
+from app.quotes.models import IndexedExchange
 from app.registry import MATCH_ITEM, all_actions
 from app.sarvam.agents import VoiceAgents
 from app.sarvam.chat import LanguageModels
@@ -794,3 +798,68 @@ def test_without_a_recording_there_is_no_clip(
     assert api.get(f"{path}/clip", headers=manager).status_code == 404
     desk.change(update(Call).values(recording_ms=None))
     assert api.get(f"{path}/clip", headers=manager).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("request_path", "item"),
+    [
+        ("/recordings/", POWDER),
+        ("/speech-to-text", POWDER),
+        # It cites no real line, so nothing in the database ties it to one that is gone.
+        ("/chat/completions", line("Ramesh", 10, (9, "never said"))),
+        ("/systemone", POWDER),
+        ("/embeddings", POWDER),
+    ],
+)
+def test_a_job_that_outlived_its_lease_saves_nothing_after_a_deletion(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch, request_path: str, item: Json
+) -> None:
+    """A running job refuses the deletion, but only until its lease ends (`test_privacy`).
+
+    A server that was paused, or whose clock was moved, can still be at work after that.
+    """
+    desk.sarvam.recording = stereo(20_000)
+    desk.sarvam.words = {
+        "contact.wav": [word("वॉशिंग पाउडर दस पैकेट", 5, 6)],
+        "agent.wav": [word("क्या?", 1, 2)],
+    }
+    desk.answers(order(item))
+    call = desk.call(
+        source=CallSource.BROWSER,
+        tester_id=desk.tester,
+        state=CallState.PROCESSING,
+        interaction_id=INTERACTION,
+        ended_at=NOW,
+        recording_ms=None,
+    )
+    desk.change(update(Job).values(kind="fetch_recording"))
+
+    async def erase() -> None:
+        with acting_for(BUSINESS_ID):
+            async with desk.sessions() as session, session.begin():
+                saved = await lock_call(session, call)
+                assert saved
+                await Eraser(all_actions(), desk.data).erase(session, [saved])
+
+    answer = desk.sarvam._answer
+    erased: list[httpx.Request] = []
+
+    def erase_then_answer(request: httpx.Request) -> httpx.Response:
+        if request_path in request.url.path and not erased:
+            erased.append(request)
+            past = func.now() - timedelta(minutes=1)
+            desk.change(update(Job).where(Job.status == "running").values(leased_until=past))
+            # A thread of its own, because the job's event loop is waiting for this answer.
+            with ThreadPoolExecutor(1) as other:
+                other.submit(asyncio.run, erase()).result()
+        return answer(request)
+
+    monkeypatch.setattr(desk.sarvam, "_answer", erase_then_answer)
+    desk.work()
+
+    assert erased
+    with DbSession(desk.engine) as db:
+        for table in (Utterance, FieldValue, Proposal, IndexedExchange, Job):
+            assert db.scalar(select(func.count()).select_from(table)) == 0, table
+        assert db.get_one(Call, call).state is not CallState.PROCESSING
+    assert list((desk.data / "recordings").iterdir()) == []
