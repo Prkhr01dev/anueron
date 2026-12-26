@@ -19,7 +19,7 @@ x-app: &app
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   logging: &logging
-    # journald deletes logs after 14 days (docs/DEPLOYMENT.md, step 4).
+    # journald deletes logs after 14 days (deploy/setup-server.sh).
     driver: ${LOG_DRIVER:-journald}
 
 services:
