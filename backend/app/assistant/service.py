@@ -65,7 +65,7 @@ class Assistant:
         self._settings = settings
         self._pipeline: Pipeline | None = None
         if models:
-            drafter = Drafter(models, actions, templates, read_prompt("draft_playbook.v2"))
+            drafter = Drafter(models, actions, templates, read_prompt("draft_playbook.v3"))
             self._pipeline = Pipeline(settings, actions, models, read_only(sessions), drafter)
         # In memory, which is enough while the API is one process.
         self._busy: dict[UUID, list[Step]] = {}
