@@ -244,13 +244,13 @@ def _finding(finding: Finding) -> Fact:
 
 
 def _request_line(request: ProposalSummary) -> str:
-    who = request.contact_name or "Unknown caller"
-    return f"{who}: {request.summary or 'some values are unclear'} ({request.playbook})"
+    asked = request.summary or "some values are unclear"
+    return f"{request.contact_name}: {asked} ({request.playbook})"
 
 
 def _order_line(order: OrderDetail) -> str:
     items = ", ".join(f"{line.product_name} × {line.quantity} {line.unit}" for line in order.lines)
-    return f"{order.contact_name or 'Unknown caller'}: {items}"
+    return f"{order.contact_name}: {items}"
 
 
 def _contact_line(contact: ContactSummary) -> str:

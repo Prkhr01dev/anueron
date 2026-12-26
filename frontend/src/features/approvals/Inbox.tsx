@@ -12,8 +12,7 @@ import { byDay, dayName, timeOf } from "./days.ts";
 import { ProposalStatusTag } from "./ProposalStatusTag.tsx";
 import { summaryOf } from "./summary.ts";
 
-const { approvals, common, table } = strings;
-
+const { common, table } = strings;
 type Proposal = Schemas["ProposalSummary"];
 
 /** The element that takes the focus again when a phone goes back from this request. */
@@ -22,7 +21,7 @@ export function rowId(id: string): string {
 }
 
 export function nameOf({ contact_name }: Pick<Proposal, "contact_name">): string {
-  return contact_name ?? approvals.unknownContact;
+  return contact_name;
 }
 
 interface InboxProps {

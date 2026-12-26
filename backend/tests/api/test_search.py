@@ -9,7 +9,7 @@ from sqlalchemy import event, select
 from sqlalchemy.orm import Session as DbSession
 
 from app.actions.models import Decision, ProposalStatus
-from app.calls.models import Call
+from app.calls.models import Call, CallSource
 from app.commerce.models import Order, OrderLine, Product
 from app.contacts.models import Contact, ContactKind, Suppression
 from app.core.ids import new_id
@@ -224,6 +224,29 @@ def test_a_proposal_is_summarised_for_the_list(
     shown = api.get(f"/api/v1/calls/{other}", headers=manager).json()
     assert shown["contact_name"] == "Asha Stores"
     assert [item["id"] for item in shown["proposals"]] == [str(proposal)]
+
+
+def test_nobody_is_shown_as_unknown(api: TestClient, manager: Headers, db: DbSession) -> None:
+    version = db.scalars(select(PlaybookVersion.id)).one()
+    tester = save(db, user()).id
+    nameless = save(db, contact(name=None, phone_last4="0177")).id
+    shown: dict[str, dict[str, Any]] = {
+        "Number ending 0177": {"contact_id": nameless},
+        "Hidden number": {},
+        "Browser test": {"source": CallSource.BROWSER, "tester_id": tester},
+        "Deleted person": {"erased_at": NOW},
+    }
+    for name, changes in shown.items():
+        call = save(db, new_call(version, playbook_spec=SPEC, **changes)).id
+        proposal = save(db, new_proposal(call, ProposalStatus.READY)).id
+        db.commit()
+        for path in (f"calls/{call}", f"proposals/{proposal}"):
+            response = api.get(f"/api/v1/{path}", headers=manager)
+            assert response.json()["contact_name"] == name
+    listed = {
+        item["contact_name"] for item in api.get("/api/v1/calls", headers=manager).json()["items"]
+    }
+    assert set(shown) <= listed
 
 
 def test_calls_are_found_by_contact_and_direction(names: Names) -> None:

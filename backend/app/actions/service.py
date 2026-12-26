@@ -88,7 +88,7 @@ async def _describe(
 
 
 def _summary(
-    proposal: Proposal, call: Call, contact_name: str | None, asked: str | None
+    proposal: Proposal, call: Call, contact_name: str, asked: str | None
 ) -> ProposalSummary:
     return ProposalSummary(
         id=proposal.id,

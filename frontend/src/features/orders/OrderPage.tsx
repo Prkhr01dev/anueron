@@ -12,7 +12,7 @@ export function OrderPage({ id }: { id: string }) {
   return (
     <Page
       title={orders.order}
-      intro={query.data?.contact_name ?? undefined}
+      intro={query.data?.contact_name}
       back={{ href: "/orders", label: orders.title }}
     >
       <QueryView query={query}>

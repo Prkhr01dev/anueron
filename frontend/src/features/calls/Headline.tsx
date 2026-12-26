@@ -6,7 +6,6 @@ import { strings } from "../../strings/index.ts";
 import { proposalQuery } from "../approvals/queries.ts";
 import { summaryOf } from "../approvals/summary.ts";
 import { lengthOf } from "./callState.ts";
-import { callerOf } from "./queries.ts";
 
 const { headline } = strings.calls;
 
@@ -18,7 +17,7 @@ export function Headline({ call, isUnfinished }: HeadlineProps) {
   return (
     <header>
       <h2 className="sentence">
-        <PlainText text={callerOf(call)} />
+        <PlainText text={call.contact_name} />
         {": "}
         {first ? (
           <Asked {...first} more={proposals.length - 1} />

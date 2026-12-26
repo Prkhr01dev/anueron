@@ -24,7 +24,7 @@ interface SentenceProps {
 
 /** What the request says, in one sentence. A line under its words means that they can be heard. */
 export function Sentence({ heading, proposal, lines, amountKey, onHear }: SentenceProps) {
-  const who = <PlainText text={proposal.contact_name ?? strings.approvals.unknownContact} />;
+  const who = <PlainText text={proposal.contact_name} />;
   return (
     <h2 ref={heading} className="sentence" tabIndex={-1}>
       {lines ? (

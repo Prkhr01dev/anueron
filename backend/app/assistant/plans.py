@@ -236,7 +236,7 @@ class _Desk:
         elif not choice.everyone and (theirs := self._named_in_text(waiting)):
             waiting = theirs
         elif not choice.everyone and len(waiting) > 1:
-            who = list(dict.fromkeys(each.contact_name for each in waiting if each.contact_name))
+            who = list(dict.fromkeys(each.contact_name for each in waiting))
             raise self._ask(
                 wording.WHOSE_REQUESTS,
                 suggest=[*who[: MAX_SUGGESTIONS - 1], wording.ALL_OF_THEM[self.tongue]],
@@ -252,10 +252,10 @@ class _Desk:
         Two contacts with one name stay a question, and so does the shorter of two names that fit.
         """
         said = f" {comparable(self.turn.text)} "
-        names = {comparable(each.contact_name or "") for each in waiting} - {""}
+        names = {comparable(each.contact_name) for each in waiting} - {""}
         written = {name for name in names if f" {name} " in said}
         written = {name for name in written if not any(name in other for other in written - {name})}
-        theirs = [each for each in waiting if comparable(each.contact_name or "") in written]
+        theirs = [each for each in waiting if comparable(each.contact_name) in written]
         return theirs if len({each.contact_id for each in theirs}) == len(written) else []
 
     async def _waiting(self) -> tuple[list[ProposalSummary], bool]:
@@ -282,7 +282,7 @@ class _Desk:
         what = f"{len(clear)} requests"
         if len(clear) == 1:
             [only] = clear
-            what = f"{only.contact_name or 'Unknown caller'}: {only.summary or only.action}"
+            what = f"{only.contact_name}: {only.summary or only.action}"
         card = ApprovalsCard(
             title=f"{verb} {what}"[:160],
             proposal_ids=[each.id for each in clear],

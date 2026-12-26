@@ -3,7 +3,6 @@ import type { Schemas } from "../../api/client.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
-import { strings } from "../../strings/index.ts";
 import { proposalQuery } from "../approvals/queries.ts";
 import { summaryOf } from "../approvals/summary.ts";
 import { ClipButton } from "../evidence/ClipButton.tsx";
@@ -15,7 +14,7 @@ export function RequestList({ requests }: { requests: readonly Request[] }) {
   return (
     <ul className="request-list">
       {requests.map((request) => {
-        const name = request.contact_name ?? strings.home.now.unknownCaller;
+        const name = request.contact_name;
         return (
           <li key={request.id}>
             <Voice id={request.id} name={name} />

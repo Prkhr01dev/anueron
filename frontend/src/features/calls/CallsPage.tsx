@@ -23,7 +23,7 @@ import { dayName } from "../approvals/days.ts";
 import { playbooksQuery } from "../playbooks/queries.ts";
 import { lengthOf } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
-import { callerOf, CALLS_KEY } from "./queries.ts";
+import { CALLS_KEY } from "./queries.ts";
 import { useLinkedCalls } from "./useLinkedCalls.ts";
 
 const { calls, playbooks } = strings;
@@ -32,7 +32,12 @@ const LIST_ID = "calls";
 type Call = Schemas["CallSummary"];
 
 const COLUMNS: Column<Call>[] = [
-  { key: "contact", header: calls.contact, cell: callerOf, phone: "title" },
+  {
+    key: "contact",
+    header: calls.contact,
+    cell: ({ contact_name }) => contact_name,
+    phone: "title",
+  },
   {
     key: "time",
     header: calls.time,
@@ -169,7 +174,7 @@ export function CallsPage() {
           query={query}
           groupOf={dayOf}
           empty={isFiltered ? calls.emptyFiltered : calls.empty}
-          rowName={callerOf}
+          rowName={({ contact_name }) => contact_name}
           rowHref={({ id }) => href("/calls/:id", { id })}
           selection={selection.table}
           menu={(call) => [excel.actionFor([call])]}

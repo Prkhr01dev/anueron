@@ -201,7 +201,6 @@ export const home = {
   /** What is going on, beside the conversation. */
   now: {
     label: "What is going on",
-    unknownCaller: "Unknown caller",
     waiting: (count: number) => counted(count, "request waits", "requests wait"),
     nothingWaits: "Nothing waits for you",
     openAll: "Open all",

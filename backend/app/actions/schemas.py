@@ -77,7 +77,7 @@ class ProposalSummary(Schema):
     version: int
     approver: StaffRole
     contact_id: UUID | None
-    contact_name: str | None
+    contact_name: str
     playbook: str
     call_started_at: UtcDatetime | None
     summary: str | None

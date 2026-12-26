@@ -1512,7 +1512,7 @@ export interface components {
        */
       id: string;
       /** Contact Name */
-      contact_name: string | null;
+      contact_name: string;
       /** Playbook */
       playbook: string;
       direction: components["schemas"]["app__calls__models__Direction"];
@@ -1684,7 +1684,7 @@ export interface components {
        */
       id: string;
       /** Contact Name */
-      contact_name: string | null;
+      contact_name: string;
       /** Playbook */
       playbook: string;
       direction: components["schemas"]["app__calls__models__Direction"];
@@ -2658,7 +2658,7 @@ export interface components {
        */
       proposal_id: string;
       /** Contact Name */
-      contact_name: string | null;
+      contact_name: string;
       /**
        * Created At
        * Format: date-time
@@ -3052,7 +3052,7 @@ export interface components {
       /** Contact Id */
       contact_id: string | null;
       /** Contact Name */
-      contact_name: string | null;
+      contact_name: string;
       /** Playbook */
       playbook: string;
       /** Call Started At */
@@ -3111,7 +3111,7 @@ export interface components {
       /** Contact Id */
       contact_id: string | null;
       /** Contact Name */
-      contact_name: string | null;
+      contact_name: string;
       /** Playbook */
       playbook: string;
       /** Call Started At */
