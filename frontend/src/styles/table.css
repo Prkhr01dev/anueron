@@ -117,6 +117,11 @@
   .table :is(th, td):first-child:not(.cell-check) {
     padding-left: 1.1rem;
   }
+
+  /* The other columns give way first, so that a name breaks between its words. */
+  .table .phone-title {
+    min-width: 11rem;
+  }
 }
 
 .table th {
