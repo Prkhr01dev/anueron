@@ -165,11 +165,25 @@ def test_the_inbox_shows_what_was_said_and_what_approval_would_do(
     shown = api.get(url, headers=manager).json()
     assert shown["approver"] == "manager"
     assert shown["preview"]["effects"] == [
-        {"label": "Washing powder 1 kg", "unit": "packet", "before": 10, "after": 6}
+        {
+            "item_id": str(desk.powder),
+            "label": "Washing powder 1 kg",
+            "unit": "packet",
+            "before": 10,
+            "after": 6,
+        }
     ]
     [value] = shown["values"]
     assert value["status"] == "needs_review"
     assert [quote["text"] for quote in value["quotes"]] == ["दस पैकेट"]
+
+
+def test_the_effects_follow_the_lines_of_the_request(
+    api: TestClient, manager: Headers, desk: Desk
+) -> None:
+    for items in ((desk.powder, desk.soap), (desk.soap, desk.powder)):
+        shown = api.get(desk.propose(desk.items(1, *items)), headers=manager).json()
+        assert [each["item_id"] for each in shown["preview"]["effects"]] == [*map(str, items)]
 
 
 def test_approval_creates_the_order_and_moves_stock_once(

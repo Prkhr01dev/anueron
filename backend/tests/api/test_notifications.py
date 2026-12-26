@@ -24,15 +24,17 @@ from app.core.config import REPO_ROOT, Settings
 from app.core.deps import SessionFactory
 from app.core.language import Language
 from app.core.phone import open_phone, seal_phone
+from app.identity.models import Business
 from app.jobs.models import Job, JobStatus
 from app.jobs.runner import run_next
-from app.notifications.jobs import message_jobs, settle_unfinished
+from app.notifications.jobs import message_jobs
 from app.notifications.models import Notification, NotificationStatus
 from app.notifications.templates import LANGUAGE_CODES, WORDING, render
 from app.notifications.whatsapp import WhatsApp
 from app.playbooks.files import read_playbooks
 from app.playbooks.models import Playbook, PlaybookVersion
 from app.registry import all_actions
+from app.worker import settle
 from tests.api.conftest import DATA, ORIGIN, Headers
 from tests.db.world import (
     NOW,
@@ -150,8 +152,7 @@ class Shop:
             kinds = message_jobs(self.sessions, self.settings, client)
             while await run_next(self.sessions, kinds):
                 pass
-            async with self.sessions() as session, session.begin():
-                await settle_unfinished(session)
+            await settle(self.sessions)
             if client:
                 await client.aclose()
 
@@ -288,13 +289,60 @@ def test_declining_creates_no_message(shop: Shop) -> None:
     assert shop.db.scalars(select(Job)).all() == []
 
 
+def planned(shop: Shop, url: str) -> list[Json]:
+    shown: list[Json] = shop.api.get(url, headers=shop.staff).json()["planned_messages"]
+    return shown
+
+
+def test_what_approval_would_send_is_what_it_sends(shop: Shop) -> None:
+    url = shop.propose()
+    before = planned(shop, url)
+    assert [each["recipient"] for each in before] == ["owner", "contact"]
+    assert {each["reason"] for each in before} == {None}
+    reply = shop.api.post(f"{url}/approve", headers=shop.staff, json={"version": 1}).json()
+    keys = ("recipient", "recipient_name", "template", "status", "reason", "text")
+    assert [{key: each[key] for key in keys} for each in reply["notifications"]] == before
+    assert reply["planned_messages"] == planned(shop, url) == []
+
+
+def test_it_is_said_before_who_would_not_get_a_message(shop: Shop) -> None:
+    url = shop.propose()
+    shop.db.execute(delete(Consent).where(Consent.contact_id == shop.contacts["shop"]))
+    phone_hash = shop.db.get_one(Contact, shop.contacts["owner"]).phone_hash
+    save(shop.db, suppression(phone_hash=phone_hash))
+    shop.db.commit()
+    assert [(each["recipient"], each["reason"]) for each in planned(shop, url)] == [
+        ("owner", "suppressed"),
+        ("contact", "no_consent"),
+    ]
+    assert shop.messages() == []
+
+
+def test_an_incomplete_request_names_who_would_be_told(shop: Shop) -> None:
+    unclear = {"items": [{"product_id": str(shop.item), "quantity": None}]}
+    before = planned(shop, shop.propose(original_payload=unclear, payload=unclear))
+    assert [(each["recipient"], each["text"]) for each in before] == [
+        ("owner", None),
+        ("contact", None),
+    ]
+
+
+@pytest.mark.parametrize("connected", [False])
+def test_without_credentials_only_a_preview_is_planned(shop: Shop) -> None:
+    assert {each["status"] for each in planned(shop, shop.propose())} == {"preview"}
+
+
+def test_an_older_playbook_plans_no_message(shop: Shop) -> None:
+    assert planned(shop, shop.propose({"retired": True})) == []
+
+
 def test_a_failure_while_queueing_undoes_the_approval(
     shop: Shop, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def crash(*_: object) -> str:
+    async def crash(*_: object) -> None:
         raise RuntimeError
 
-    monkeypatch.setattr("app.notifications.service.render", crash)
+    monkeypatch.setattr("app.notifications.service.enqueue", crash)
     url = shop.propose()
     reply = shop.api.post(f"{url}/approve", headers=shop.staff, json={"version": 1})
     assert reply.status_code == 500
@@ -382,6 +430,26 @@ def test_consent_is_checked_again_before_sending(shop: Shop, reason: str) -> Non
     expected = "suppressed" if reason == "suppressed" else "no_consent"
     assert shop.messages() == [(FAILED, expected)]
     assert shop.meta.sent == []
+
+
+def forbid(shop: Shop) -> None:
+    shop.db.execute(update(Business).values(may_reach_people=False))
+    shop.db.commit()
+
+
+def test_without_the_operators_permission_an_approval_only_previews(shop: Shop) -> None:
+    forbid(shop)
+    assert {message["status"] for message in shop.approve()} == {"preview"}
+    shop.work()
+    assert shop.meta.sent == []
+
+
+def test_taking_the_permission_back_stops_queued_messages(shop: Shop) -> None:
+    shop.approve()
+    forbid(shop)
+    shop.work()
+    assert shop.meta.sent == []
+    assert shop.messages() == [(FAILED, "not_allowed")] * 2
 
 
 def test_switching_messages_off_stops_queued_ones(shop: Shop) -> None:

@@ -20,7 +20,7 @@ class RateLimiter:
         self._forget_before(now - self._window_seconds)
         recent = [at for at in self._hits.get(key, []) if at > now - self._window_seconds]
         if len(recent) >= self._limit:
-            raise RateLimited("Too many attempts. Wait a few minutes and try again.")
+            raise RateLimited("Too many attempts. Wait a while and try again.")
         # Re-inserting keeps keys ordered by last hit, so forgetting stops at the first recent one.
         self._hits.pop(key, None)
         self._hits[key] = [*recent, now]

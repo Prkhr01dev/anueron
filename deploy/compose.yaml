@@ -1,0 +1,116 @@
+# The live server. Steps are in docs/DEPLOYMENT.md. Run from the repository's top folder:
+#   docker compose --file deploy/compose.yaml --env-file .env up --detach
+name: anueron-live
+
+x-app: &app
+  image: anueron-app:${RELEASE:?set it to the commit being deployed}
+  # Built here, by the api service. Never fetched: a public image could take this name.
+  pull_policy: never
+  env_file: ../.env
+  environment: &app-settings
+    APP_ORIGIN: https://${SITE_HOST:?set it to the host name without https}
+    DATABASE_URL: postgresql+psycopg://anueron:${APP_DATABASE_PASSWORD:?}@db:5432/anueron
+    DATA_DIR: /data
+    # Only the database container needs these.
+    APP_DATABASE_PASSWORD: ""
+    POSTGRES_PASSWORD: ""
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: &logging
+    # journald deletes logs after 14 days (docs/DEPLOYMENT.md, step 4).
+    driver: ${LOG_DRIVER:-journald}
+
+services:
+  db:
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    user: postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./create-app-role.sql:/docker-entrypoint-initdb.d/create-app-role.sql:ro
+    # No `ports`, and a network without a route out: only our containers can reach it.
+    networks: [private]
+    healthcheck:
+      # Over TCP: during its first start the database answers on the local socket too early.
+      test: pg_isready --host=127.0.0.1 --username=anueron --dbname=anueron
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    stop_grace_period: 1m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+
+  migrate:
+    <<: *app
+    command: [alembic, upgrade, head]
+    networks: [private]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *app
+    build: { context: .., target: app }
+    environment:
+      <<: *app-settings
+      # Believe the visitor's address only from Caddy, which alone shares this network. The limits per address depend on it.
+      FORWARDED_ALLOW_IPS: &proxy-subnet 172.30.250.0/24
+    volumes: [recordings:/data]
+    networks: [private, proxy, internet]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+      interval: 15s
+      start_period: 30s
+      start_interval: 2s
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  worker:
+    <<: *app
+    command: [python, -m, app.worker]
+    volumes: [recordings:/data]
+    networks: [private, internet]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  proxy:
+    image: anueron-proxy:${RELEASE:?}
+    pull_policy: never
+    build: { context: .., target: proxy }
+    environment:
+      SITE_HOST: ${SITE_HOST:?}
+    ports: ["80:80", "443:443"]
+    volumes: [certificates:/data]
+    networks: [proxy]
+    depends_on:
+      api: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/config:uid=10001,gid=10001"]
+    cap_drop: [ALL]
+    # The caddy program carries this capability, and will not start where it is forbidden.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  private: { internal: true }
+  internet:
+  proxy:
+    ipam:
+      config: [{ subnet: *proxy-subnet }]
+
+volumes:
+  db:
+  recordings:
+  certificates:

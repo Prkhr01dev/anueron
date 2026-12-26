@@ -1,0 +1,241 @@
+import { useState } from "react";
+import type { Schemas } from "../../api/client.ts";
+import { useSubmit } from "../../api/useSubmit.ts";
+import { strings } from "../../strings/index.ts";
+import { Button } from "../Button.tsx";
+import { ErrorNotice, Notice } from "../Notice.tsx";
+import { ColumnMatch } from "./ColumnMatch.tsx";
+import { ConsentForAll } from "./ConsentForAll.tsx";
+import { ForAll } from "./ForAll.tsx";
+import {
+  askedForAll,
+  asksConsent,
+  explain,
+  firstChoices,
+  isConsentIncomplete,
+  missingKey,
+  valuesOf,
+  type Choices,
+  type FieldName,
+  type Kind,
+} from "./plan.ts";
+import { RowsTable, type Source } from "./RowsTable.tsx";
+import { sendRows, useCheck } from "./useCheck.ts";
+
+const { files } = strings;
+
+interface ReviewProps {
+  kind: Kind;
+  reading: Schemas["FileReading"];
+  compact: boolean;
+  onSaved: (report: Schemas["ImportReport"]) => unknown;
+}
+
+/** What was understood, what a person changes about it, and what would be saved. */
+export function Review({ kind, reading, compact, onSaved }: ReviewProps) {
+  const [choices, setChoices] = useState(() => firstChoices(kind, reading));
+  const change = (changes: Partial<Choices>) => setChoices((old) => ({ ...old, ...changes }));
+  const missing = missingKey(kind, choices);
+  const rows = reading.rows.map((read) => ({
+    row: read.row,
+    values: valuesOf(kind, read, choices),
+  }));
+  const included = rows.filter(({ row }) => !choices.leftOut.has(row));
+  const check = useCheck(kind, missing ? [] : included);
+  const problems = new Map(
+    included.length > 0 && !missing
+      ? check.data?.errors.map(({ row, reason }) => [row, explain(reason)])
+      : [],
+  );
+  const ready = included.filter(({ row }) => !problems.has(row));
+  const save = useSubmit({
+    send: () => sendRows(kind, ready, { dry_run: false }),
+    onSuccess: onSaved,
+    // Without an answer the rows may be saved. Checking again then shows which ones are.
+    onError: () => void check.refetch(),
+  });
+  return (
+    <>
+      <ColumnMatch
+        kind={kind}
+        reading={reading}
+        fields={choices.fields}
+        isOpen={!compact || missing !== null}
+        onChange={(fields) => change({ fields })}
+      />
+      <Notes notes={reading.notes} />
+      {missing ? (
+        <Notice>{files.missing[missing]}</Notice>
+      ) : (
+        <>
+          <ForAll
+            fields={askedForAll(kind, choices)}
+            values={choices.forAll}
+            onChange={(forAll) => change({ forAll })}
+          />
+          {asksConsent(kind, choices) && (
+            <ConsentForAll consent={choices.consent} onChange={(consent) => change({ consent })} />
+          )}
+          <Counts
+            compact={compact}
+            ready={check.data ? ready.length : null}
+            problems={problems.size}
+            leftOut={choices.leftOut.size}
+          />
+          <RowsTable
+            kind={kind}
+            rows={rows}
+            problems={problems}
+            sources={sourcesOf(reading, choices.fields)}
+            choices={choices}
+            pageSize={compact ? 5 : 25}
+            onChange={change}
+          />
+        </>
+      )}
+      <Unread errors={reading.errors} />
+      <ErrorNotice error={check.error} />
+      <ErrorNotice error={save.error} />
+      {!missing && (
+        <SaveBar
+          count={ready.length}
+          isWaiting={!check.isCurrent && included.length > 0 && !check.error}
+          isIncomplete={isConsentIncomplete(kind, choices)}
+          isSaving={save.isBusy}
+          canSave={check.isCurrent || included.length === 0}
+          hasProblems={problems.size > 0}
+          onCheck={() => void check.refetch()}
+          onSave={() => save.submit()}
+        />
+      )}
+    </>
+  );
+}
+
+/** Which column of the file each field comes from, and whether a model only guessed it. */
+function sourcesOf(
+  { columns }: Schemas["FileReading"],
+  fields: Choices["fields"],
+): ReadonlyMap<FieldName, Source> {
+  const sources = new Map<FieldName, Source>();
+  columns.forEach(({ name, field, how }, index) => {
+    const chosen = fields[index];
+    if (chosen) sources.set(chosen, { name, isGuess: how === "model" && field === chosen });
+  });
+  return sources;
+}
+
+function Notes({ notes }: { notes: readonly string[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <Notice>
+      <ul className="stack-tight">
+        {notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+    </Notice>
+  );
+}
+
+interface CountsProps {
+  compact: boolean;
+  /** Null until the first check. */
+  ready: number | null;
+  problems: number;
+  leftOut: number;
+}
+
+function Counts({ compact, ready, problems, leftOut }: CountsProps) {
+  if (compact) {
+    return (
+      <p className="muted small" role="status">
+        {ready === null ? files.checking : files.counts(ready, problems, leftOut)}
+      </p>
+    );
+  }
+  return (
+    <div className="import-counts" role="status">
+      <p>
+        <span className="figure">{ready ?? "–"}</span> {files.ready}
+      </p>
+      <p>
+        <span className="figure">{ready === null ? "–" : problems}</span> {files.needsFix}
+      </p>
+      {leftOut > 0 && (
+        <p>
+          <span className="figure">{leftOut}</span> {files.leftOut}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Unread({ errors }: { errors: readonly Schemas["RowError"][] }) {
+  if (errors.length === 0) return null;
+  return (
+    <section className="import-problems">
+      <h3>{files.unreadRows}</h3>
+      <table className="simple-table">
+        <thead>
+          <tr>
+            <th>{files.row}</th>
+            <th>{files.problem}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {errors.map(({ row, reason }, index) => (
+            <tr key={index}>
+              <td>{row}</td>
+              <td>{reason}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+interface SaveBarProps {
+  count: number;
+  isWaiting: boolean;
+  isIncomplete: boolean;
+  isSaving: boolean;
+  canSave: boolean;
+  hasProblems: boolean;
+  onCheck: () => void;
+  onSave: () => void;
+}
+
+/** The one button that saves. In its place, the reason why there is none. */
+function SaveBar(props: SaveBarProps) {
+  const { count, isWaiting, isIncomplete, isSaving, canSave, hasProblems } = props;
+  if (isIncomplete) return <Notice>{files.consentIncomplete}</Notice>;
+  if (isWaiting || isSaving) {
+    return (
+      <div className="actions import-foot">
+        <Button look="dark" isBusy>
+          {isSaving ? files.import(count) : files.checking}
+        </Button>
+      </div>
+    );
+  }
+  if (!canSave) {
+    return (
+      <div className="actions import-foot">
+        <Button onClick={props.onCheck}>{files.checkAgain}</Button>
+      </div>
+    );
+  }
+  if (count === 0) return <Notice>{files.nothingReady}</Notice>;
+  return (
+    <div className="actions import-foot">
+      <p className="muted small">
+        {files.nothingSaved} {hasProblems && files.fixNote}
+      </p>
+      <Button look="dark" onClick={props.onSave}>
+        {files.import(count)}
+      </Button>
+    </div>
+  );
+}

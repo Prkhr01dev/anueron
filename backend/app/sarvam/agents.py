@@ -1,8 +1,9 @@
 """Sarvam Voice Agents (`apps.sarvam.ai`): live calls and their recordings."""
 
 import re
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import IO, Annotated
 from urllib.parse import urlencode, urlsplit
@@ -13,8 +14,8 @@ from pydantic import AfterValidator, BaseModel, Field, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import InvalidHandshake
 
-from app.core.config import SarvamAccount
-from app.core.external import ExternalFailure, TryAgainLater
+from app.core.config import OutboundLine, SarvamAccount
+from app.core.external import ExternalFailure, OutOfCredits, TryAgainLater, UnclearResult
 from app.core.logging import log_event
 from app.sarvam.http import external_errors, http_client
 
@@ -25,6 +26,7 @@ _MAX_MESSAGE_BYTES = 1_000_000
 _SARVAM_HOST = re.compile(r"(?:[a-z0-9-]+\.)*sarvam\.ai")
 
 _PAGE, _MAX_PAGES = 100, 10
+MOST_LISTED = _PAGE * _MAX_PAGES
 
 Connect = Callable[[str], Awaitable[ClientConnection]]
 
@@ -54,8 +56,37 @@ class Interaction(BaseModel):
     end_datetime: SarvamTime | None = None
 
 
-class _Interactions(BaseModel):
+class Attempt(BaseModel):
+    """One dialling, answered or not. `user_contact` is a full phone number."""
+
+    attempt_id: str
+    interaction_id: InteractionId | None = None
+    user_contact: str | None = None
+    connectivity_status: str | None = None
+    duration_in_seconds: float | None = None
+    channel_direction: str | None = None
+    attempted_at: SarvamTime | None = None
+    end_datetime: SarvamTime | None = None
+
+
+class _Listed(BaseModel):
     items: list[dict[str, object]]
+
+
+class _Accepted(BaseModel):
+    attempt_id: Annotated[str, Field(min_length=1, max_length=200)]
+
+
+@dataclass(frozen=True)
+class PhoneCall:
+    """One request to ring one person."""
+
+    to: str
+    first_words: str
+    language: str
+    variables: Mapping[str, str]
+    webhook_url: str
+    webhook_metadata: Mapping[str, str]
 
 
 class _ConnectOnce(connect):
@@ -147,37 +178,92 @@ class VoiceAgents:
 
     async def interactions(self, start: datetime, end: datetime) -> list[Interaction]:
         """Newest first, and at most 1,000."""
+        return await self._listed("interactions", Interaction, start, end)
+
+    async def attempts(self, start: datetime, end: datetime) -> list[Attempt]:
+        """Every dialling in that time, answered or not. Newest first, and at most 1,000."""
+        return await self._listed("attempts", Attempt, start, end)
+
+    async def place_call(self, line: OutboundLine, call: PhoneCall) -> str:
+        """Rings one person, once. Returns Sarvam's ID for the attempt.
+
+        Any other failure than `UnclearResult` means that nobody was called.
+        """
+        account = self._account
+        workspace = f"orgs/{account.org_id}/workspaces/{account.workspace_id}"
+        request = {
+            "app_config": {
+                "app_id": account.agent_id,
+                "app_version": account.agent_version,
+                "connection_config": {
+                    "connection_id": line.connection_id,
+                    "agent_phone_number": line.phone_number,
+                },
+                "agent_variables": dict(call.variables),
+                "app_overrides": {
+                    "initial_bot_message": call.first_words,
+                    "initial_language_name": call.language,
+                },
+            },
+            "user_config": {"user_phone_number": call.to},
+            "webhook_config": {"url": call.webhook_url, "metadata": dict(call.webhook_metadata)},
+        }
+        try:
+            with external_errors():
+                reply = await self._http.post(
+                    f"{_API}/outbounds/v1/{workspace}/outbounds", json=request
+                )
+        except ExternalFailure as failure:
+            raise _dialling_failure(failure) from None
+        try:
+            return _Accepted.model_validate_json(reply.content).attempt_id
+        except ValidationError:
+            raise UnclearResult("sarvam_bad_reply") from None
+
+    async def _listed[Item: BaseModel](
+        self, what: str, item: type[Item], start: datetime, end: datetime
+    ) -> list[Item]:
         account = self._account
         agent = f"{account.org_id}/{account.workspace_id}/{account.agent_id}"
-        listed: list[Interaction] = []
+        # An attempt nobody answered has no start.
+        sort_by = "attempted_at" if what == "attempts" else "start_datetime"
+        listed: list[Item] = []
         for page in range(_MAX_PAGES):
             with external_errors():
                 reply = await self._http.get(
-                    f"{_API}/analytics/v1/{agent}/interactions",
+                    f"{_API}/analytics/v1/{agent}/{what}",
                     params={
                         "start_datetime": start.isoformat(),
                         "end_datetime": end.isoformat(),
-                        "sort_by": "start_datetime",
+                        "sort_by": sort_by,
                         "sort_order": "desc",
                         "limit": _PAGE,
                         "offset": page * _PAGE,
                     },
                 )
             try:
-                items = _Interactions.model_validate_json(reply.content).items
+                items = _Listed.model_validate_json(reply.content).items
             except ValidationError:
                 raise ExternalFailure("sarvam_bad_reply") from None
-            listed.extend(_readable(items))
+            listed.extend(_readable(item, items))
             if len(items) < _PAGE:
                 return listed
-        log_event("sarvam.interactions_cut", count=len(listed))
+        log_event("sarvam.list_cut", what=what, count=len(listed))
         return listed
 
 
-def _readable(items: list[dict[str, object]]) -> Iterator[Interaction]:
+def _dialling_failure(failure: ExternalFailure) -> ExternalFailure:
+    """Only a 4xx says for certain that no phone rang."""
+    refused = re.fullmatch(r"sarvam_4\d\d", failure.code) and failure.code != "sarvam_408"
+    if isinstance(failure, OutOfCredits) or refused:
+        return failure
+    return UnclearResult(failure.code)
+
+
+def _readable[Item: BaseModel](kind: type[Item], items: list[dict[str, object]]) -> Iterator[Item]:
     """One odd item must not hide the rest."""
     for item in items:
         try:
-            yield Interaction.model_validate(item)
+            yield kind.model_validate(item)
         except ValidationError:
-            log_event("sarvam.interaction_unreadable")
+            log_event("sarvam.item_unreadable", kind=kind.__name__)

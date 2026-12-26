@@ -18,6 +18,7 @@ from app.core.deps import SessionFactory
 from app.core.errors import InvalidInput
 from app.core.roles import Role
 from app.core.schemas import IST
+from app.core.tenancy import acting_for
 from app.evidence.models import FieldValue, ReviewReason, ValueEvidence, ValueStatus
 from app.jobs.models import Job, JobStatus
 from app.notifications.models import Notification, NotificationStatus
@@ -31,6 +32,7 @@ from app.results.metrics import (
     measure,
 )
 from tests.api.conftest import Headers, SignIn
+from tests.conftest import BUSINESS_ID
 from tests.db.world import (
     contact,
     new_approval,
@@ -280,6 +282,8 @@ def test_four_answers_are_listed_and_five_are_averaged(shop: Shop, get: Get) -> 
         "utterance_id": str(given[0].confirmed_by_utterance_id),
         "speaker": "contact",
         "text": "हाँ",
+        "start_ms": 0,
+        "end_ms": 900,
     }
     shop.said(3)
     shop.said(4)
@@ -506,8 +510,9 @@ def test_a_demo_visitor_never_reads_a_phone_number(shop: Shop, get: Get, sign_in
 
 
 async def _measure(sessions: SessionFactory, query: MetricQuery) -> Measure:
-    async with sessions() as session:
-        return await measure(session, await load_catalogue(session), query, Role.OWNER)
+    with acting_for(BUSINESS_ID):
+        async with sessions() as session:
+            return await measure(session, await load_catalogue(session), query, Role.OWNER)
 
 
 @pytest.mark.parametrize(
@@ -538,3 +543,27 @@ def test_an_outcome_filter_applies_to_answers(shop: Shop, session_factory: Sessi
     )
     assert (result.value, result.sample_size, result.excluded_count) == (1, 1, 0)
     assert [(source.id, source.call_id) for source in result.sources] == [(early.id, early.call_id)]
+
+
+def test_findings_of_a_period_are_those_of_its_days(
+    shop: Shop, get: Get, api: TestClient, manager: Headers
+) -> None:
+    for score in (1, 2, 3, 4, 5):
+        shop.said(score)
+    shop.said(5, call=shop.call(started_at=NOON - timedelta(days=1)))
+    shop.said(1, call=shop.call(started_at=NOON - timedelta(days=2)))
+    shop.said("कम", "price")
+
+    def over(first: date) -> list[Json]:
+        period = {"from": str(first), "to": str(DAY)}
+        found = api.get("/api/v1/analytics/findings", params=period, headers=manager).json()
+        assert found["respondents"] == LABEL
+        items: list[Json] = found["items"]
+        return items
+
+    in_summary = {item["metric"]: item for item in get()["findings"]}
+    assert {item["metric"]: item for item in over(DAY)} == in_summary
+    scores, price = over(DAY - timedelta(days=1))
+    assert (scores["sample_size"], scores["average"]) == (6, 3.33)
+    # One answer is shown as it is, without a share.
+    assert (price["sample_size"], price["choices"], len(price["answers"])) == (1, None, 1)

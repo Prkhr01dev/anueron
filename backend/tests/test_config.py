@@ -20,6 +20,8 @@ VALID = {
         ({"PHONE_ENCRYPTION_KEY": b64encode(b"short").decode()}, "PHONE_ENCRYPTION_KEY"),
         ({"PHONE_HASH_KEY": VALID["PHONE_ENCRYPTION_KEY"]}, "PHONE_HASH_KEY"),
         ({"VOICE_TOOL_TOKEN": "too-short"}, "VOICE_TOOL_TOKEN"),
+        ({"SIGN_UP_ENABLED": "true"}, "SIGN_UP_ENABLED"),
+        ({"SIGN_UP_ENABLED": "true", "DAILY_SPEND_CAP_PAISE": "1"}, "SIGN_UP_ENABLED"),
         ({"SARVAM_ORG_ID": "org/../other"}, "SARVAM_ORG_ID"),
     ],
 )

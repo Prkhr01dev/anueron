@@ -1,0 +1,145 @@
+import type { Schemas } from "../api/client.ts";
+
+const states: Record<Schemas["RunState"], string> = {
+  live: "Under way",
+  finished: "Finished",
+  stopped: "Stopped",
+};
+
+const exclusions: Record<Schemas["Exclusion"], string> = {
+  suppressed: "Asked not to be contacted",
+  no_consent: "Has not agreed to AI calls",
+  in_open_run: "Already in another run, or on a call now",
+};
+
+const refusals: Record<Schemas["NotCalled"], string> = {
+  stopped: "The run was stopped first",
+  suppressed: "Asked not to be contacted",
+  earlier_call_unread:
+    "An earlier call could not be read, so they may have asked not to be called again",
+  no_consent: "Withdrew their consent",
+  already_reached: "Already reached",
+  too_many_attempts: "Called twice already",
+  calls_off: "Calls were switched off",
+  not_declared: "Our number is not declared for automated calls",
+  not_set_up: "No phone number was set up",
+  not_allowed: "Phone calls are not switched on for your business",
+  spend_cap: "The spend cap was reached",
+  out_of_credits: "The voice credits ran out",
+  refused_by_provider: "The voice service refused the call",
+  worker_stopped: "The call could not be prepared",
+};
+
+const sources: Record<Schemas["CallSource"], string> = {
+  phone: "Dialled by phone",
+  browser: "Calls started in the browser",
+};
+
+function people(count: number): string {
+  return count === 1 ? "1 person" : `${count} people`;
+}
+
+export const runs = {
+  title: "Runs",
+  intro: "Each run calls the people you chose, with one playbook.",
+  empty: "No runs yet. An owner can start one with Call people.",
+  callPeople: "Call people",
+  callThese: "Call these people",
+  callThis: "Call this person",
+  people,
+  states,
+  refusals,
+  sources,
+
+  playbook: "Playbook",
+  created: "Launched",
+  progress: "Progress",
+  done: (done: number, all: number) => `${done} of ${all} done`,
+  state: "State",
+
+  plan: {
+    intro: "Choose who to call and what to say. Nothing starts until you launch it.",
+    playbookStep: "1. Playbook",
+    peopleStep: "2. People",
+    messageStep: "3. Message",
+    reviewStep: "4. Review and launch",
+    noPlaybooks: "No published playbook calls people. Publish one first.",
+    openPlaybooks: "Open playbooks",
+    goal: "Goal",
+    who: "Who to call",
+    ways: { everyone: "Everyone", filter: "A group", chosen: "Chosen people" },
+    everyoneHint: "Every contact who may be called. The review below shows who is left out.",
+    filterHint: "Everyone who matches the search or type, on every page.",
+    chosenHint: "Search as often as you like. People you selected stay selected.",
+    chosen: (count: number) => `${people(count)} chosen`,
+    remove: (who: string) => `Remove ${who}`,
+    clear: "Remove all",
+    message: "Add something to say (optional)",
+    messageHint:
+      "Up to 300 characters. The agent says it word for word, after it has said that it is an AI and that the call is recorded. No phone numbers or web addresses.",
+    messageLeft: (left: number) => `${left} characters left`,
+    choosePeople: "Choose people to see who will be called.",
+  },
+
+  review: {
+    called: "Will be called",
+    leftOut: "Left out",
+    cost: "Highest cost",
+    costNote: "That is if every call lasts the full 5 minutes.",
+    version: "Playbook version",
+    opening: "Each person first hears",
+    cannotDial: (why: string) =>
+      `${why} Launching rings nobody's phone: you start each call in the browser and play the person.`,
+    overCap: "These calls could pass the spend cap. Choose fewer people.",
+    nobody: "Nobody in this selection can be called.",
+    exclusions,
+    first: (shown: number, all: number) => `First ${shown} of ${all}`,
+    updating: "Updating",
+    launch: (count: number) => `Call ${people(count)}`,
+    launchBrowser: (count: number) => `Launch for ${people(count)}`,
+  },
+
+  launch: {
+    title: (count: number) => `Call ${people(count)}?`,
+    phone:
+      "Anueron dials them between 10 AM and 7 PM. You can stop the run, but a call that has started cannot be taken back.",
+    browser: "No phone rings. Each call waits until you start it in the browser.",
+    cost: (amount: string) => `It costs ${amount} at most.`,
+    notAdvertising: "These calls are not advertising. They are about something people agreed to.",
+    done: "Run launched.",
+  },
+
+  run: {
+    about: "About this run",
+    message: "Your message",
+    noMessage: "None",
+    how: "How",
+    stoppedAt: "Stopped",
+    notCalled: "Not called",
+    settling: "This page updates by itself while the run is under way.",
+    counts: "So far",
+    people: "People",
+    noPeople: "Nobody is in this run.",
+    person: "Person",
+    type: "Type",
+    result: "Result",
+    why: "Why not",
+    openCall: "Open the call",
+    call: "Call in the browser",
+    next: (who: string) => `Next: ${who}`,
+    nextHint: "No phone rings. You play this person in your browser.",
+    callNext: "Start their call",
+    stop: "Stop the run",
+    stopTitle: "Stop this run?",
+    stopText:
+      "Nobody else is called. A call that is going on now ends by itself. A stopped run cannot be started again.",
+    stopped: "Run stopped.",
+  },
+
+  call: {
+    title: (who: string) => `Call ${who}`,
+    start: "Start the call",
+    counts: "It counts as one of the two attempts for this person.",
+    back: "Back to the run",
+  },
+};

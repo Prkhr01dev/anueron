@@ -3,10 +3,14 @@ from uuid import UUID
 
 from pydantic import BeforeValidator, Field, StringConstraints
 
+from app.calls.models import Direction
+from app.calls.selection import CallDay, DayRange
 from app.commerce.models import StockReason
-from app.core.csv_import import SheetText
+from app.core.imports import SheetText
 from app.core.schemas import Schema, UtcDatetime
+from app.core.search import SearchRequest
 from app.core.text import OneLine
+from app.notifications.models import NotificationStatus
 from app.notifications.schemas import NotificationDetail
 
 MAX_QUANTITY = 1_000_000
@@ -23,6 +27,24 @@ class ProductRow(Schema):
     )
     unit: SheetText
     stock: Annotated[int, Field(ge=0, le=MAX_QUANTITY)]
+
+
+class ProductFilter(SearchRequest):
+    id: list[UUID] = Field(default_factory=list, max_length=100)
+    """Only these products. All of them when it is empty."""
+    in_stock: bool | None = None
+
+
+class OrderFilter(DayRange, SearchRequest):
+    """`from`, `to` and `date` ask on which day in India the order was approved."""
+
+    date: CallDay | None = None
+    playbook: UUID | None = None
+    direction: Direction | None = None
+    product: UUID | None = None
+    contact: UUID | None = None
+    message_status: NotificationStatus | None = None
+    """Orders with at least one message in this state."""
 
 
 class ProductDetail(Schema):
@@ -63,6 +85,8 @@ SpokenName = Annotated[OneLine, StringConstraints(max_length=200)]
 
 class LookupRequest(Schema):
     names: Annotated[list[SpokenName], Field(min_length=1, max_length=10)]
+    business: UUID | None = None
+    """The agent variable we set when the call began. Needed once there are several businesses."""
 
 
 class ProductMatch(Schema):

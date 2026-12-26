@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.commerce import catalogue, orders
 from app.commerce.schemas import (
@@ -8,10 +9,14 @@ from app.commerce.schemas import (
     LookupResult,
     MovementDetail,
     OrderDetail,
+    OrderFilter,
     ProductDetail,
+    ProductFilter,
+    ProductRow,
 )
-from app.core.csv_import import CsvBody, ImportReport
+from app.core.csv_import import CsvBody, read_csv
 from app.core.deps import SessionDep
+from app.core.imports import ImportReport, RowsToImport, check_given
 from app.core.limits import ClientIp, LimitsDep
 from app.core.paging import AnyRow, Page, PageQuery, Slice
 from app.identity.access import Owner, Staff, voice_agent
@@ -24,15 +29,26 @@ def limit_lookups(ip: ClientIp, limits: LimitsDep) -> None:
 
 
 @router.get("/products", response_model=Page[ProductDetail])
-async def list_products(_: Staff, session: SessionDep, page: PageQuery) -> Slice[AnyRow]:
-    return await catalogue.list_products(session, page)
+async def list_products(
+    _: Staff, session: SessionDep, query: Annotated[ProductFilter, Query()]
+) -> Slice[AnyRow]:
+    return await catalogue.list_products(session, query)
 
 
 @router.post("/products/import")
 async def import_products(
     owner: Owner, body: CsvBody, session: SessionDep, dry_run: bool = False
 ) -> ImportReport:
-    return await catalogue.import_products(session, body, owner.id, dry_run=dry_run)
+    sheet = read_csv(body, ProductRow)
+    return await catalogue.import_products(session, sheet, owner.id, dry_run=dry_run)
+
+
+@router.post("/products/import/rows")
+async def import_product_rows(
+    owner: Owner, sent: RowsToImport, session: SessionDep, dry_run: bool = False
+) -> ImportReport:
+    sheet = check_given(sent, ProductRow)
+    return await catalogue.import_products(session, sheet, owner.id, dry_run=dry_run)
 
 
 @router.get("/products/{product_id}/movements", response_model=Page[MovementDetail])
@@ -43,8 +59,10 @@ async def list_movements(
 
 
 @router.get("/orders", response_model=Page[OrderDetail])
-async def list_orders(_: Staff, session: SessionDep, page: PageQuery) -> Slice[OrderDetail]:
-    return await orders.list_orders(session, page)
+async def list_orders(
+    _: Staff, session: SessionDep, query: Annotated[OrderFilter, Query()]
+) -> Slice[OrderDetail]:
+    return await orders.list_orders(session, query)
 
 
 @router.get("/orders/{order_id}")
@@ -54,4 +72,4 @@ async def get_order(order_id: UUID, _: Staff, session: SessionDep) -> OrderDetai
 
 @router.post("/voice/products/lookup", dependencies=[Depends(voice_agent), Depends(limit_lookups)])
 async def look_up_products(request: LookupRequest, session: SessionDep) -> list[LookupResult]:
-    return await catalogue.look_up(session, request.names)
+    return await catalogue.look_up_for_agent(session, request)

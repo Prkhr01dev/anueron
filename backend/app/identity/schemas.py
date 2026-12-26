@@ -5,6 +5,7 @@ from pydantic import AfterValidator, Field, SecretStr, StringConstraints
 
 from app.core.roles import Role, StaffRole
 from app.core.schemas import Schema, UtcDatetime
+from app.core.text import OneLine
 
 Email = Annotated[
     str,
@@ -42,6 +43,19 @@ class Credentials(Schema):
     password: Password
 
 
+BusinessName = Annotated[OneLine, StringConstraints(max_length=100)]
+
+
+class NewBusiness(Schema):
+    business_name: BusinessName
+    email: Email
+    password: NewPassword
+
+
+class BusinessSignUp(Schema):
+    is_open: bool
+
+
 class SignUp(Schema):
     token: Annotated[SecretStr, Field(max_length=100)]
     password: NewPassword
@@ -56,6 +70,7 @@ class CurrentUser(Schema):
     id: UUID
     email: str
     role: Role
+    business_name: str
 
 
 class NewInvitation(Schema):
@@ -74,7 +89,10 @@ class IssuedInvitation(InvitationDetail):
     link: str
 
 
-class UserDetail(CurrentUser):
+class UserDetail(Schema):
+    id: UUID
+    email: str
+    role: Role
     is_active: bool
 
 

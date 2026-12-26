@@ -1,0 +1,48 @@
+{
+  "name": "anueron-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test 'src/**/*.test.ts'",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build",
+    "api-types": "mkdir -p node_modules/.tmp && uv run --project ../backend --locked --no-sync python -B scripts/openapi.py > node_modules/.tmp/openapi.json && openapi-typescript node_modules/.tmp/openapi.json --output src/api/schema.ts && prettier --write src/api/schema.ts"
+  },
+  "dependencies": {
+    "@sarvam/voice-agents-sdk": "0.0.42",
+    "@tanstack/react-query": "5.108.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "25.0.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6"
+  },
+  "overrides": {
+    "node": "file:./stubs/unused",
+    "node-record-lpcm16": "file:./stubs/unused",
+    "speaker": "file:./stubs/unused",
+    "ts-node": "file:./stubs/unused"
+  }
+}

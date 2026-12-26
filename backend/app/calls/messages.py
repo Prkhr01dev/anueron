@@ -132,13 +132,14 @@ def from_sarvam(data: str | bytes) -> FromSarvam | None:
         return None
 
 
-def start_message(spec: PlaybookSpec) -> str:
+def start_message(spec: PlaybookSpec, business_id: UUID, message: str | None = None) -> str:
     """Written here and never by the browser, so nobody can remove the AI notice (SECURITY C4)."""
     return _client_message(
         "client.action.interaction_start",
-        initial_bot_message=spoken_opening(spec),
+        initial_bot_message=spoken_opening(spec, message),
         initial_language_name=spec.languages[0].spoken_name,
-        agent_variables=agent_variables(spec),
+        # For the product lookup tool, which must send it back. The model has no use for it.
+        agent_variables={"business": str(business_id), **agent_variables(spec)},
     )
 
 

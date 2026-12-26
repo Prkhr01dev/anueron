@@ -1,0 +1,161 @@
+import { api, type Schemas } from "../../api/client.ts";
+import { usePages } from "../../api/usePages.ts";
+import { moveFocus } from "../../app/announce.ts";
+import { Button } from "../../components/Button.tsx";
+import { DataTable, type Column } from "../../components/DataTable.tsx";
+import { Icon } from "../../components/Icon.tsx";
+import { Segmented } from "../../components/Segmented.tsx";
+import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
+import { knownKey } from "../../keys.ts";
+import { strings } from "../../strings/index.ts";
+import { describe } from "../contacts/describe.ts";
+import { Permissions } from "../contacts/Permissions.tsx";
+import { CONTACTS_KEY } from "../contacts/queries.ts";
+import { choose, type Filter, type Person, type Way } from "./audience.ts";
+
+type Contact = Schemas["ContactSummary"];
+
+const { contacts } = strings;
+const { plan } = strings.runs;
+const CHOSEN_ID = "chosen-people";
+
+const HINTS: Record<Way, string> = {
+  everyone: plan.everyoneHint,
+  filter: plan.filterHint,
+  chosen: plan.chosenHint,
+};
+
+const COLUMNS: readonly Column<Contact>[] = [
+  {
+    key: "name",
+    header: contacts.name,
+    cell: ({ name }) => name ?? contacts.unnamed,
+    phone: "title",
+  },
+  { key: "kind", header: contacts.kind, cell: ({ kind }) => contacts.kinds[kind] },
+  {
+    key: "phone",
+    header: contacts.number,
+    cell: ({ phone_last4 }) => <span className="muted">{contacts.endsIn(phone_last4)}</span>,
+    phone: "detail",
+  },
+  {
+    key: "consent",
+    header: contacts.consent,
+    cell: (contact) => <Permissions {...contact} />,
+    phone: "status",
+  },
+];
+
+interface AudiencePickerProps {
+  way: Way;
+  onWay: (way: Way) => void;
+  filter: Filter;
+  onFilter: (filter: Filter) => void;
+  chosen: readonly Person[];
+  onChosen: (chosen: readonly Person[]) => void;
+}
+
+export function AudiencePicker(props: AudiencePickerProps) {
+  const { way, onWay, filter, onFilter } = props;
+  return (
+    <>
+      <div>
+        <Segmented
+          label={plan.who}
+          options={(["chosen", "filter", "everyone"] as const).map((value) => ({
+            value,
+            label: plan.ways[value],
+          }))}
+          value={way}
+          onChange={onWay}
+        />
+      </div>
+      <p className="muted">{HINTS[way]}</p>
+      {way !== "everyone" && (
+        <Toolbar
+          search={{
+            label: contacts.search,
+            value: filter.q,
+            onChange: (q) => onFilter({ ...filter, q }),
+          }}
+          filters={[
+            {
+              key: "kind",
+              label: contacts.kind,
+              value: filter.kind ?? "",
+              onChange: (kind) => onFilter({ ...filter, kind: knownKey(contacts.kinds, kind) }),
+              options: optionsFrom(contacts.kinds),
+            },
+          ]}
+        />
+      )}
+      {way === "chosen" && <Chooser {...props} />}
+    </>
+  );
+}
+
+function Chooser({ filter, chosen, onChosen }: AudiencePickerProps) {
+  const { q, kind } = filter;
+  const query = usePages({
+    queryKey: [...CONTACTS_KEY, "list", { q, kind, stopped: null }],
+    load: (cursor, signal) =>
+      api("get", "/api/v1/contacts", {
+        query: { ...cursor, ...(q && { q }), ...(kind && { kind }) },
+        signal,
+      }),
+  });
+  const shown = query.data ?? [];
+  const chosenIds = new Set(chosen.map(({ id }) => id));
+  return (
+    <>
+      <DataTable
+        label={contacts.title}
+        columns={COLUMNS}
+        query={query}
+        empty={q || kind ? contacts.noMatch : contacts.empty}
+        rowName={describe}
+        selection={{
+          ids: new Set(shown.map(({ id }) => id).filter((id) => chosenIds.has(id))),
+          onChange: (ticked) => onChosen(choose(chosen, shown, ticked)),
+          isPicking: true,
+        }}
+      />
+      <div className="split">
+        <h3 id={CHOSEN_ID} tabIndex={-1} role="status">
+          {plan.chosen(chosen.length)}
+        </h3>
+        {chosen.length > 0 && (
+          <Button
+            onClick={() => {
+              onChosen([]);
+              moveFocus(CHOSEN_ID);
+            }}
+          >
+            {plan.clear}
+          </Button>
+        )}
+      </div>
+      {chosen.length > 0 && (
+        <ul className="picks chosen-people" aria-labelledby={CHOSEN_ID}>
+          {chosen.map((person) => (
+            <li key={person.id}>
+              <button
+                type="button"
+                className="pill"
+                aria-label={plan.remove(describe(person))}
+                onClick={() => {
+                  onChosen(chosen.filter(({ id }) => id !== person.id));
+                  moveFocus(CHOSEN_ID);
+                }}
+              >
+                {person.name ?? contacts.phone(person.phone_last4)}
+                <Icon name="close" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

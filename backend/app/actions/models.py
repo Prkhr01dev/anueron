@@ -74,6 +74,7 @@ class Approval(Entity, Base):
 
     __tablename__ = "approvals"
     __table_args__ = (
+        Index(None, "created_at"),
         # The decision must match the proposal's own status, at the version the person saw.
         ForeignKeyConstraint(
             ["proposal_id", "proposal_version", "decision"],

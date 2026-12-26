@@ -17,21 +17,23 @@ from sqlalchemy import Delete, Engine, Update, delete, func, select, update
 from sqlalchemy.orm import Session as DbSession
 
 from app.actions.models import Proposal
-from app.calls.jobs import EXTRACT, call_jobs
+from app.calls.jobs import EXTRACT, FIND_OPT_OUT, call_jobs
 from app.calls.models import Call, CallSource, CallState, Speaker, Utterance
 from app.calls.repository import spent_paise
 from app.commerce.models import Order, Product, StockMovement, StockReason
 from app.contacts.models import Consent, ConsentPurpose
-from app.core.config import REPO_ROOT
+from app.core.config import REPO_ROOT, SpendCaps
 from app.core.deps import SessionFactory
 from app.core.external import TryAgainLater
 from app.core.roles import Role
+from app.core.tenancy import acting_for
 from app.evidence.jobs import VERIFY, EvidenceJobs
 from app.evidence.models import FieldValue, ValueStatus
 from app.jobs.models import Job, JobStatus
-from app.jobs.runner import run_next
+from app.jobs.runner import JobKind, run_next
 from app.playbooks.files import read_playbooks
 from app.playbooks.models import Playbook, PlaybookVersion
+from app.quotes.jobs import quote_jobs
 from app.registry import MATCH_ITEM, all_actions
 from app.sarvam.agents import VoiceAgents
 from app.sarvam.chat import LanguageModels
@@ -39,6 +41,7 @@ from app.sarvam.models import UsageEvent
 from app.sarvam.speech import SpeechToText
 from app.sarvam.usage import Purpose, Spending
 from tests.api.conftest import DATA, Headers, SignIn
+from tests.conftest import BUSINESS_ID
 from tests.db.world import NOW, contact, new_call, product, save, user
 from tests.fake_sarvam import ACCOUNT, INTERACTION, FakeSarvam, stereo, word
 
@@ -121,23 +124,31 @@ class Desk:
     def answers(self, *replies: Json | str) -> None:
         self.sarvam.chat_answers = list(replies)
 
-    def evidence_jobs(self) -> EvidenceJobs:
-        models = LanguageModels(
+    def models(self) -> LanguageModels:
+        return LanguageModels(
             ACCOUNT,
-            Spending(self.sessions, self.cap),
+            Spending(self.sessions, SpendCaps(self.cap)),
             chat_model="sarvam-105b",
             decision_model="sarvam-prism",
             transport=self.sarvam.transport,
         )
-        return EvidenceJobs(self.sessions, models, all_actions(), MATCH_ITEM, threshold=0.8)
+
+    def evidence_jobs(self) -> EvidenceJobs:
+        return EvidenceJobs(self.sessions, self.models(), all_actions(), MATCH_ITEM, threshold=0.8)
 
     def work(self, *, rounds: int = 1) -> None:
         """Runs every due job. Each further round comes after the wait for a retry."""
         agents = VoiceAgents(ACCOUNT, self.sarvam.transport)
         speech = SpeechToText(ACCOUNT, "saaras:v4", self.sarvam.transport)
+
+        async def not_this_test(_: UUID) -> None:
+            """Opt-outs are tested in `runs/test_opt_outs`."""
+
         kinds = {
             **call_jobs(self.sessions, agents, speech, self.data),
+            FIND_OPT_OUT: JobKind(not_this_test, attempts=1),
             **self.evidence_jobs().kinds,
+            **quote_jobs(self.sessions, self.models()),
         }
 
         async def run_all() -> None:
@@ -478,8 +489,9 @@ def test_costs_are_recorded_and_count_towards_the_cap(desk: Desk) -> None:
     assert chat.latency_ms is not None
 
     async def spent() -> int:
-        async with desk.sessions() as session:
-            return await spent_paise(session)
+        with acting_for(BUSINESS_ID):
+            async with desk.sessions() as session:
+                return await spent_paise(session)
 
     assert asyncio.run(spent()) == 454
 
@@ -524,12 +536,12 @@ def test_a_request_with_no_answer_may_have_been_billed(desk: Desk) -> None:
 
     models = LanguageModels(
         ACCOUNT,
-        Spending(desk.sessions, CAP),
+        Spending(desk.sessions, SpendCaps(CAP)),
         chat_model="sarvam-105b",
         decision_model="sarvam-prism",
         transport=httpx.MockTransport(time_out),
     )
-    with pytest.raises(TryAgainLater, match="sarvam_timeout"):
+    with pytest.raises(TryAgainLater, match="sarvam_timeout"), acting_for(BUSINESS_ID):
         asyncio.run(models.probabilities({}, {"q": {}}, Purpose("test")))
     [event] = desk.usage()
     assert event.cost_paise > 0
@@ -538,7 +550,10 @@ def test_a_request_with_no_answer_may_have_been_billed(desk: Desk) -> None:
 def test_a_model_without_a_price_is_refused(desk: Desk) -> None:
     with pytest.raises(ValueError, match="price"):
         LanguageModels(
-            ACCOUNT, Spending(desk.sessions, CAP), chat_model="new", decision_model="sarvam-prism"
+            ACCOUNT,
+            Spending(desk.sessions, SpendCaps(CAP)),
+            chat_model="new",
+            decision_model="sarvam-prism",
         )
 
 

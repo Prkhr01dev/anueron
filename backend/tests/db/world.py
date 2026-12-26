@@ -1,12 +1,15 @@
 """Synthetic rows for the schema tests: one valid example of each table to break rules against."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.actions.models import Approval, Decision, Proposal, ProposalEdit, ProposalStatus
+from app.assistant.models import AssistantMessage
 from app.audit.models import AuditEvent
 from app.calls.models import (
     Call,
@@ -15,6 +18,7 @@ from app.calls.models import (
     Direction,
     PhoneLine,
     Run,
+    RunPerson,
     Speaker,
     Utterance,
 )
@@ -24,11 +28,15 @@ from app.core.db import Base
 from app.core.ids import new_id
 from app.core.roles import Role
 from app.evidence.models import FieldValue, ValueEvidence, ValueStatus
-from app.identity.models import Invitation, User
+from app.identity.models import Business, Invitation, User
+from app.identity.models import Session as UserSession
 from app.jobs.models import Job
 from app.notifications.models import Notification, NotificationStatus
+from app.opt_outs.models import OptOutLine
 from app.playbooks.models import Playbook, PlaybookVersion
+from app.quotes.models import DIMENSIONS, IndexedExchange
 from app.sarvam.models import UsageEvent
+from app.themes.models import AnswerGrouping, GroupedAnswer, Theme
 from app.webhooks.models import WebhookEvent
 
 NOW = datetime(2026, 12, 25, 6, 30, tzinfo=UTC)
@@ -53,6 +61,15 @@ def invitation(**changes: object) -> Invitation:
     return Invitation(**defaults | changes)
 
 
+def session_for(user_id: UUID) -> UserSession:
+    """Its token is the user's own ID."""
+    return UserSession(
+        user_id=user_id,
+        token_hash=sha256(str(user_id).encode()).digest(),
+        expires_at=datetime.now(UTC) + timedelta(hours=1),
+    )
+
+
 def contact(**changes: object) -> Contact:
     defaults: dict[str, object] = {
         "kind": ContactKind.SHOP,
@@ -65,6 +82,16 @@ def contact(**changes: object) -> Contact:
 
 def suppression(**changes: object) -> Suppression:
     return Suppression(**{"phone_hash": new_id().bytes * 2, "method": "call"} | changes)
+
+
+def consent(contact_id: UUID, **changes: object) -> Consent:
+    defaults: dict[str, object] = {
+        "contact_id": contact_id,
+        "purpose": ConsentPurpose.WHATSAPP,
+        "method": "form",
+        "granted_at": NOW,
+    }
+    return Consent(**defaults | changes)
 
 
 def product(**changes: object) -> Product:
@@ -95,13 +122,7 @@ class World:
         return PlaybookVersion(**defaults | changes)
 
     def consent(self, **changes: object) -> Consent:
-        defaults: dict[str, object] = {
-            "contact_id": self.contact,
-            "purpose": ConsentPurpose.WHATSAPP,
-            "method": "form",
-            "granted_at": NOW,
-        }
-        return Consent(**defaults | changes)
+        return consent(self.contact, **changes)
 
     def new_call(self, **changes: object) -> Call:
         return new_call(self.published, **changes)
@@ -112,6 +133,17 @@ class World:
             "source": CallSource.BROWSER,
             "state": CallState.QUEUED,
             "tester_id": self.owner,
+        }
+        return self.new_call(**defaults | changes)
+
+    def run_call(self, **changes: object) -> Call:
+        """An ended phone call to the person in the run."""
+        defaults: dict[str, object] = {
+            "run_id": self.run,
+            "contact_id": self.contact,
+            "attempt": 1,
+            "direction": Direction.OUTBOUND,
+            "state": CallState.NOT_REACHED,
         }
         return self.new_call(**defaults | changes)
 
@@ -206,6 +238,15 @@ class World:
         return self.notification(**{"template": "another"} | changes)
 
 
+def new_run(version_id: UUID, owner_id: UUID, **changes: object) -> Run:
+    defaults: dict[str, object] = {
+        "playbook_version_id": version_id,
+        "launched_by": owner_id,
+        "source": CallSource.PHONE,
+    }
+    return Run(**defaults | changes)
+
+
 def new_call(version_id: UUID, **changes: object) -> Call:
     defaults: dict[str, object] = {
         "playbook_version_id": version_id,
@@ -283,7 +324,27 @@ def decide(db: Session, call_id: UUID, user_id: UUID, decision: Decision) -> UUI
     return save(db, new_approval(proposal.id, decision, user_id)).id
 
 
-def build_world(db: Session) -> World:
+def act_as(db: Session, business_id: UUID) -> None:
+    """For the rest of the transaction, new rows belong to this business."""
+    db.execute(select(func.set_config("app.business_id", str(business_id), True)))
+
+
+def add_business(db: Session, **changes: object) -> UUID:
+    """Rows saved after it, in the same transaction, are its own."""
+    business_id = new_id()
+    act_as(db, business_id)
+    defaults = {"name": "Other Traders", "may_reach_people": True}
+    save(db, Business(id=business_id, **defaults | changes))
+    return business_id
+
+
+def build_world(
+    db: Session,
+    *,
+    ticket_hash: bytes = TICKET_HASH,
+    line_hash: bytes = LINE_HASH,
+    event_key: str = "20261225/one",
+) -> World:
     owner = save(db, user()).id
     shop = save(db, contact()).id
     playbook = save(db, Playbook(key="test", name="Test")).id
@@ -305,7 +366,7 @@ def build_world(db: Session) -> World:
         playbook=playbook,
         published=version,
         draft=draft,
-        run=save(db, Run(playbook_version_id=version, launched_by=owner)).id,
+        run=save(db, new_run(version, owner)).id,
         call=call,
         utterance=save(db, new_utterance(call)).id,
         other_utterance=save(db, new_utterance(other_call)).id,
@@ -317,16 +378,54 @@ def build_world(db: Session) -> World:
         product=item,
         order=save(db, Order(approval_id=approved)).id,
     )
+    save(db, RunPerson(run_id=world.run, contact_id=shop))
     save(db, world.line())
     save(db, world.consent())
     save(db, world.notification())
     save(db, world.edit())
     save(db, invitation())
-    save(db, world.browser_call(nonce_hash=TICKET_HASH))
+    save(db, world.browser_call(nonce_hash=ticket_hash))
     save(db, world.job())
-    save(db, world.phone_line(phone_hash=LINE_HASH))
-    save(db, world.webhook_event())
+    message = AssistantMessage(
+        user_id=owner,
+        chat_id=owner,
+        text="Hello",
+        reply="Hello",
+        outline="Hello",
+        cards=[],
+        suggestions=[],
+        phones_encrypted=[],
+        phones_hash=[],
+        prompt_version="test",
+    )
+    save(db, message)
+    exchange = IndexedExchange(call_id=world.call, first_seq=0, last_seq=0, model="test")
+    exchange.embedding = [0.0] * DIMENSIONS
+    save(db, exchange)
+    save(db, OptOutLine(call_id=world.call, utterance_id=world.utterance, quote="दस"))
+    grouping = AnswerGrouping(
+        playbook_id=world.playbook,
+        field_key="complaint",
+        question="What went wrong?",
+        day=NOW.date(),
+        model="test",
+        prompt_version="test",
+    )
+    save(db, grouping)
+    theme = save(db, Theme(grouping_id=grouping.id, label="Smell")).id
+    save(db, GroupedAnswer(grouping_id=grouping.id, field_value_id=world.value, theme_id=theme))
+    save(db, world.phone_line(phone_hash=line_hash))
+    save(db, world.webhook_event(event_key=event_key))
     event = AuditEvent(action="order.approved", entity_type="order", entity_id=world.order)
     event.detail = {}
     save(db, event)
     return world
+
+
+def build_other_business(db: Session) -> tuple[UUID, World]:
+    """Another business with a row in every table. Later rows in this transaction are its own."""
+    business_id = add_business(db)
+    world = build_world(db, ticket_hash=b"t" * 32, line_hash=b"m" * 32, event_key="20261225/two")
+    for row in (suppression(), world.usage(), world.evidence(), session_for(world.owner)):
+        save(db, row)
+    return business_id, world

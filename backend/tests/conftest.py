@@ -1,8 +1,9 @@
 from collections.abc import Iterator
+from uuid import UUID
 
 import pytest
 from alembic import command
-from sqlalchemy import Engine, NullPool, create_engine, text
+from sqlalchemy import Engine, NullPool, create_engine, insert, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -11,8 +12,12 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.db import create_session_factory
+from app.identity.models import Business
 from app.models import Base
 from tests.db.databases import alembic_config, temporary_database
+
+BUSINESS_ID = UUID("01900000-0000-7000-8000-000000000001")
+BUSINESS_NAME = "Test Traders"
 
 
 @pytest.fixture(scope="session")
@@ -25,7 +30,12 @@ def database_url() -> Iterator[str]:
 @pytest.fixture
 def sync_engine(database_url: str) -> Iterator[Engine]:
     """Emptied after each test, so tests may commit as real requests do."""
-    engine = create_engine(database_url, poolclass=NullPool)
+    # It connects as the superuser, which no policy stops, so its rows need a business given here.
+    options = {"options": f"-c app.business_id={BUSINESS_ID}"}
+    engine = create_engine(database_url, poolclass=NullPool, connect_args=options)
+    with engine.begin() as connection:
+        business = {"id": BUSINESS_ID, "name": BUSINESS_NAME, "may_reach_people": True}
+        connection.execute(insert(Business).values(business))
     yield engine
     with engine.begin() as connection:
         # Append-only triggers also reject TRUNCATE; replica mode skips them for this cleanup.

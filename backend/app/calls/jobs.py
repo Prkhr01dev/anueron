@@ -23,6 +23,8 @@ from app.sarvam.speech import SpeechToText
 
 TRANSCRIBE = "transcribe"
 EXTRACT = "extract"
+FIND_OPT_OUT = "find_opt_out"
+EMBED = "embed"
 
 
 def call_jobs(
@@ -82,4 +84,6 @@ async def transcribe(
     async with sessions() as session, session.begin():
         await repository.replace_transcript(session, call_id, lines)
         await repository.update_call(session, call_id, state=CallState.COMPLETED)
+        await enqueue(session, FIND_OPT_OUT, call_id)
         await enqueue(session, EXTRACT, call_id)
+        await enqueue(session, EMBED, call_id)

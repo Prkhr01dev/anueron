@@ -1,20 +1,29 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, and_, delete, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.calls.models import Call, CallSource, CallState, Utterance
-from app.calls.schemas import CallFilter
+from app.actions.models import Proposal
+from app.calls import conditions
+from app.calls.models import Call, CallSource, CallState, Run, Utterance
+from app.calls.schemas import CallCriteria, CallExport, CallFilter
 from app.calls.selection import selected
+from app.contacts.models import Contact
 from app.core.db import JsonObject
-from app.core.paging import AnyRow, Slice, paginate
+from app.core.paging import AnyRow, Slice, newest, paginate
 from app.core.roles import StaffRole
+from app.core.search import mentions
+from app.core.spreadsheets import MAX_EXPORTED, chosen
 from app.identity.models import Session, User
 from app.playbooks.models import PlaybookVersion
 from app.sarvam.models import UsageEvent
 
+# After either of these, Sarvam alone knows how a phone call went.
+AWAITING_OUTCOME = (CallState.DIALING, CallState.DIAL_UNKNOWN)
 # Any fixed number, used by nothing else.
 _SPENDING_LOCK = 7_200_001
 
@@ -24,12 +33,19 @@ async def lock_spending(session: AsyncSession) -> None:
     await session.execute(select(func.pg_advisory_xact_lock(_SPENDING_LOCK)))
 
 
-async def spent_paise(session: AsyncSession) -> int:
-    calls, requests = (
-        select(func.coalesce(func.sum(cost), 0)).scalar_subquery()
-        for cost in (Call.cost_paise, UsageEvent.cost_paise)
-    )
-    return await session.scalar(select(calls + requests)) or 0
+async def spent_paise(session: AsyncSession, *, since: datetime | None = None) -> int:
+    """By the business in force, or by all of them inside `across_businesses`.
+
+    A call counts on the day it begins. One that is still queued may begin today.
+    """
+    calls = select(func.coalesce(func.sum(Call.cost_paise), 0))
+    requests = select(func.coalesce(func.sum(UsageEvent.cost_paise), 0))
+    if since is not None:
+        began = func.coalesce(Call.started_at, Call.created_at) >= since
+        calls = calls.where(or_(began, Call.state == CallState.QUEUED))
+        requests = requests.where(UsageEvent.created_at >= since)
+    both = select(calls.scalar_subquery() + requests.scalar_subquery())
+    return await session.scalar(both) or 0
 
 
 async def call(session: AsyncSession, call_id: UUID) -> Call | None:
@@ -40,6 +56,24 @@ async def lock_call(session: AsyncSession, call_id: UUID) -> Call | None:
     return await session.get(Call, call_id, with_for_update=True)
 
 
+def _abandoned(queued_before: datetime, started_before: datetime) -> ColumnElement[bool]:
+    return and_(
+        Call.source == CallSource.BROWSER,
+        or_(
+            and_(Call.state == CallState.QUEUED, Call.created_at < queued_before),
+            and_(Call.state == CallState.IN_PROGRESS, Call.started_at < started_before),
+        ),
+    )
+
+
+async def businesses_with_abandoned(
+    session: AsyncSession, *, queued_before: datetime, started_before: datetime
+) -> Sequence[UUID]:
+    """Across businesses."""
+    statement = select(Call.business_id).where(_abandoned(queued_before, started_before))
+    return (await session.scalars(statement.distinct())).all()
+
+
 async def lock_abandoned(
     session: AsyncSession,
     *,
@@ -47,21 +81,13 @@ async def lock_abandoned(
     started_before: datetime,
     new_call_by: UUID | None,
 ) -> Sequence[Call]:
-    statement = (
-        select(Call)
-        .where(
-            Call.source == CallSource.BROWSER,
-            or_(
-                and_(
-                    Call.state == CallState.QUEUED,
-                    or_(Call.created_at < queued_before, Call.tester_id == new_call_by),
-                ),
-                and_(Call.state == CallState.IN_PROGRESS, Call.started_at < started_before),
-            ),
-        )
-        .with_for_update(skip_locked=True)
+    replaced = and_(
+        Call.source == CallSource.BROWSER,
+        Call.state == CallState.QUEUED,
+        Call.tester_id == new_call_by,
     )
-    return (await session.scalars(statement)).all()
+    statement = select(Call).where(or_(_abandoned(queued_before, started_before), replaced))
+    return (await session.scalars(statement.with_for_update(skip_locked=True))).all()
 
 
 def _signed_in_staff() -> Select[UUID]:
@@ -76,7 +102,7 @@ async def tester_may_go_on(session: AsyncSession, call_id: UUID) -> bool:
 
 async def begin_call(
     session: AsyncSession, nonce_hash: bytes, *, created_after: datetime, now: datetime
-) -> tuple[UUID, JsonObject] | None:
+) -> tuple[UUID, JsonObject, str | None] | None:
     """One statement, so of two people with the same ticket only one gets the call."""
     statement = (
         update(Call)
@@ -87,10 +113,14 @@ async def begin_call(
             Call.tester_id.in_(_signed_in_staff()),
         )
         .values(state=CallState.IN_PROGRESS, started_at=now, nonce_hash=None)
-        .returning(Call.id, Call.playbook_spec)
+        .returning(
+            Call.id,
+            Call.playbook_spec,
+            select(Run.message).where(Run.id == Call.run_id).scalar_subquery().label("message"),
+        )
     )
     row = (await session.execute(statement)).one_or_none()
-    return (row.id, row.playbook_spec) if row else None
+    return (row.id, row.playbook_spec, row.message) if row else None
 
 
 async def save_interaction(session: AsyncSession, call_id: UUID, interaction_id: str) -> None:
@@ -100,8 +130,17 @@ async def save_interaction(session: AsyncSession, call_id: UUID, interaction_id:
 
 
 async def calls(session: AsyncSession, query: CallFilter) -> Slice[AnyRow]:
+    return await paginate(session, _matching(query), Call.id, query)
+
+
+async def calls_to_export(session: AsyncSession, query: CallExport) -> Slice[AnyRow]:
+    return await newest(session, chosen(_matching(query), Call.id, query), Call.id, MAX_EXPORTED)
+
+
+def _matching(query: CallCriteria) -> Select[*tuple[Any, ...]]:
     statement = select(
         Call.id,
+        Contact.name.label("contact_name"),
         Call.playbook_spec["name"].astext.label("playbook"),
         Call.direction,
         Call.source,
@@ -111,10 +150,35 @@ async def calls(session: AsyncSession, query: CallFilter) -> Slice[AnyRow]:
         Call.started_at,
         Call.ended_at,
         Call.created_at,
-    ).where(*selected(query))
+    ).outerjoin(Contact, Contact.id == Call.contact_id)
+    statement = statement.where(*selected(query), *mentions(query.q, Contact.name))
     if query.state:
         statement = statement.where(Call.state == query.state)
-    return await paginate(session, statement, Call.id, query)
+    if query.is_test is not None:
+        test = and_(Call.source == CallSource.BROWSER, Call.run_id.is_(None))
+        statement = statement.where(test == query.is_test)
+    if query.step:
+        statement = statement.where(conditions.reached(query.step))
+    if query.needs:
+        statement = statement.where(conditions.needs(query.needs))
+    if query.value_status:
+        statement = statement.where(conditions.has_value(query.value_status))
+    if query.is_recorded is not None:
+        statement = statement.where(Call.recording_ms.is_not(None) == query.is_recorded)
+    if query.weekday:
+        statement = statement.where(conditions.weekday == query.weekday)
+    if query.hour is not None:
+        statement = statement.where(conditions.hour == query.hour)
+    return statement
+
+
+async def contact_name(session: AsyncSession, call: Call) -> str | None:
+    return await session.scalar(select(Contact.name).where(Contact.id == call.contact_id))
+
+
+async def proposals(session: AsyncSession, call_id: UUID) -> Sequence[Proposal]:
+    statement = select(Proposal).where(Proposal.call_id == call_id).order_by(Proposal.id)
+    return (await session.scalars(statement)).all()
 
 
 async def playbook_version(session: AsyncSession, call: Call) -> int:
@@ -131,6 +195,52 @@ async def replace_transcript(
 ) -> None:
     await session.execute(delete(Utterance).where(Utterance.call_id == call_id))
     session.add_all(lines)
+
+
+@dataclass(frozen=True)
+class AwaitedCall:
+    id: UUID
+    started_at: datetime
+    provider_attempt_id: str | None
+    phone_hash: bytes
+
+
+async def awaiting_outcome(
+    session: AsyncSession, *, started_before: datetime
+) -> Sequence[AwaitedCall]:
+    """Phone calls we made whose end nobody has told us."""
+    statement = (
+        select(Call.id, Call.started_at, Call.provider_attempt_id, Contact.phone_hash)
+        .join(Contact, Contact.id == Call.contact_id)
+        .where(_awaits_outcome(started_before))
+    )
+    return [
+        AwaitedCall(id_, started_at, attempt_id, phone_hash)
+        for id_, started_at, attempt_id, phone_hash in await session.execute(statement)
+        if started_at
+    ]
+
+
+async def businesses_awaiting_outcome(
+    session: AsyncSession, *, started_before: datetime
+) -> Sequence[UUID]:
+    """Across businesses."""
+    statement = select(Call.business_id).where(_awaits_outcome(started_before))
+    return (await session.scalars(statement.distinct())).all()
+
+
+async def known_attempts(session: AsyncSession, ids: Collection[str]) -> Collection[str]:
+    """Across businesses: which of these attempts already are somebody's call."""
+    statement = select(Call.provider_attempt_id).where(Call.provider_attempt_id.in_(ids))
+    return {found for found in await session.scalars(statement) if found}
+
+
+def _awaits_outcome(started_before: datetime) -> ColumnElement[bool]:
+    return and_(
+        Call.source == CallSource.PHONE,
+        Call.state.in_(AWAITING_OUTCOME),
+        Call.started_at < started_before,
+    )
 
 
 async def update_call(session: AsyncSession, call_id: UUID, **values: object) -> None:

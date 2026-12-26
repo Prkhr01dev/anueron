@@ -1,0 +1,207 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  /* Texts for screen readers are placed against it, so they never make the page longer. */
+  position: relative;
+  font: 400 0.875rem/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 2.25rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+}
+
+h3,
+h4 {
+  font: 600 0.875rem/1.4 var(--sans);
+}
+
+/* The one sentence with which a screen says what it has to say. */
+.sentence {
+  font: 400 2.25rem/1.16 var(--serif);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+[lang="hi"] {
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.sentence [lang="hi"] {
+  line-height: 1.35;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+dd {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+a,
+button,
+label,
+summary {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+  border-radius: var(--r);
+}
+
+.muted {
+  color: var(--soft);
+}
+
+.faint {
+  color: var(--faint);
+}
+
+.small {
+  font-size: 0.8125rem;
+}
+
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--small-control);
+  color: var(--indigo);
+  font-weight: 600;
+  text-decoration-color: rgb(43 43 184 / 0.3);
+  text-underline-offset: 3px;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  color: var(--soft);
+  font: 600 0.6875rem/1 var(--sans);
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.stack > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.stack > :is(.field, .notice, .list, .empty, .rows, .bones, form) {
+  width: 100%;
+}
+
+.phone-only {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .text-link:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  body {
+    font-size: 0.9375rem;
+  }
+
+  .sentence {
+    font-size: 1.875rem;
+  }
+
+  .phone-only {
+    display: inline-flex;
+  }
+
+  /* Smaller text makes iPhones zoom in on whatever is typed in. */
+  :is(input, select, textarea) {
+    font-size: 1rem;
+  }
+}

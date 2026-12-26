@@ -1,0 +1,283 @@
+/* A few choices in one frame. */
+.segmented {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: var(--paper);
+}
+
+.segmented button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: calc(var(--control) - 2px);
+  padding: 0 0.7rem;
+  border-radius: 7px;
+  color: var(--soft);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.segmented button:focus-visible {
+  outline-offset: -3px;
+}
+
+.segmented [aria-pressed="true"] {
+  background: var(--night);
+  color: #fff;
+  font-weight: 600;
+}
+
+.segmented [aria-pressed="true"]:focus-visible {
+  outline-color: #fff;
+}
+
+/* The views of a screen, in its bar. */
+.views {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.views button {
+  position: relative;
+  flex: none;
+  height: calc(var(--bar) - 1px);
+  padding: 0 0.6rem;
+  color: var(--soft);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.views button:focus-visible {
+  outline-offset: -3px;
+}
+
+.views [aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.views [aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.6rem 0;
+  height: 2px;
+  background: var(--ink);
+}
+
+.view-count {
+  margin-left: 0.25rem;
+  color: var(--faint);
+}
+
+.day-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* The date is drawn as text. The field over it is only there to be used. */
+.day-shown {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 7.5rem;
+  min-height: var(--control);
+  border-radius: var(--r);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.day-shown input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.day-shown:has(:focus-visible) {
+  outline: 2px solid var(--indigo);
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+/* Cards under each other in one column of a page. */
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-block: 0.25rem;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  background: var(--data-rest);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--data-rest);
+}
+
+progress::-webkit-progress-value {
+  background: var(--data-completed);
+}
+
+progress::-moz-progress-bar {
+  background: var(--data-completed);
+}
+
+summary {
+  min-height: var(--control);
+  padding-block: 0.6rem;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r);
+  background: var(--night);
+  color: #fff;
+  transition: transform 0.16s var(--ease-out);
+}
+
+.play[aria-disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.play:active:not([aria-disabled]) {
+  transform: scale(0.97);
+}
+
+.play .icon {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.player-main {
+  display: grid;
+  flex: 1;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.player-line {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  white-space: nowrap;
+}
+
+.player-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 480px;
+}
+
+/* A regular pattern, so nobody takes it for the shape of the sound. */
+.bars {
+  height: 32px;
+  margin: 0;
+  border-radius: 0;
+  background: var(--edge);
+  mask:
+    linear-gradient(90deg, #000 4px, transparent 4px) 0 center / 28px 10px repeat-x,
+    linear-gradient(90deg, #000 4px, transparent 4px) 7px center / 28px 20px repeat-x,
+    linear-gradient(90deg, #000 4px, transparent 4px) 14px center / 28px 30px repeat-x,
+    linear-gradient(90deg, #000 4px, transparent 4px) 21px center / 28px 20px repeat-x;
+}
+
+.bars::-webkit-progress-bar {
+  background: var(--edge);
+}
+
+/* The slider is there to be used. The bars under it show where it is. */
+.player-track input {
+  position: absolute;
+  inset: -6px 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.player-track:has(:focus-visible) {
+  border-radius: var(--r);
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+/* What somebody said, large enough for Hindi. */
+.words {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 1080px) {
+  .two-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  /* A row of its own, from edge to edge. */
+  .views {
+    flex: none;
+    order: 1;
+    width: calc(100% + 2 * var(--pad));
+    margin-inline: calc(-1 * var(--pad));
+    padding-inline: 7px;
+  }
+
+  .views button {
+    height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.segmented, .views) button:not([aria-pressed="true"]):hover {
+    color: var(--ink);
+  }
+
+  .day-shown:hover {
+    background: var(--wash);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play {
+    transform: none !important;
+  }
+}

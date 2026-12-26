@@ -39,11 +39,14 @@ def without_phone_numbers(text: str) -> str:
     return mask_lines([text])[0]
 
 
+def phone_spans(text: str) -> list[tuple[int, int]]:
+    """Where each phone number starts and ends, with any digits said just before it."""
+    return [(run[0].start, run[-1].end) for run in _runs(text) if _has_phone_number(run)]
+
+
 def mask_lines(lines: Sequence[str]) -> list[str]:
     """What one speaker said in a row. A number may begin on one line and end on another."""
-    spans = [
-        (run[0].start, run[-1].end) for run in _runs("\n".join(lines)) if _has_phone_number(run)
-    ]
+    spans = phone_spans("\n".join(lines))
     shown, offset = [], 0
     for line in lines:
         shown.append(_cut(line, [(start - offset, end - offset) for start, end in spans]))

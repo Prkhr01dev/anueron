@@ -5,7 +5,45 @@ from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.roles import Role
-from app.identity.models import Invitation, Session, User
+from app.identity.models import Business, Invitation, Session, User
+
+
+async def business(session: AsyncSession) -> Business:
+    """The one in force: its policy hides all others."""
+    return (await session.scalars(select(Business))).one()
+
+
+async def may_reach_people(session: AsyncSession) -> bool:
+    return (await business(session)).may_reach_people
+
+
+async def set_may_reach_people(session: AsyncSession, business_id: UUID, allowed: bool) -> bool:
+    """Only as the operator. False when there is no such business."""
+    statement = update(Business).where(Business.id == business_id)
+    changed = statement.values(may_reach_people=allowed).returning(Business.id)
+    return await session.scalar(changed) is not None
+
+
+async def is_business(session: AsyncSession, business_id: UUID) -> bool:
+    """Across businesses."""
+    known = select(Business.id).where(Business.id == business_id)
+    return await session.scalar(known) is not None
+
+
+async def only_business(session: AsyncSession) -> UUID | None:
+    """Across businesses. Where there is just one, leaving it out is not a doubt."""
+    ids = (await session.scalars(select(Business.id).limit(2))).all()
+    return ids[0] if len(ids) == 1 else None
+
+
+async def business_ids(session: AsyncSession) -> Sequence[UUID]:
+    """Across businesses."""
+    return (await session.scalars(select(Business.id).order_by(Business.id))).all()
+
+
+async def businesses(session: AsyncSession) -> Sequence[Business]:
+    """Only as the operator."""
+    return (await session.scalars(select(Business).order_by(Business.id))).all()
 
 
 async def active_user_by_email(session: AsyncSession, email: str) -> User | None:

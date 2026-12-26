@@ -14,10 +14,17 @@ _PERMISSION = {
     Language.HINDI: "क्या हम बात आगे बढ़ाएँ? आप मना भी कर सकते हैं।",
     Language.ENGLISH: "May we continue? You are free to say no.",
 }
+_FULL_STOP = {Language.HINDI: "।", Language.ENGLISH: "."}
 
 
-def spoken_opening(spec: PlaybookSpec) -> str:
-    """The exact first words of every call. Callers must speak this, never `spec.opening` alone."""
+def spoken_opening(spec: PlaybookSpec, message: str | None = None) -> str:
+    """The exact first words of every call. Callers must speak this, never `spec.opening` alone.
+
+    `message` is the owner's own for one run. It can only follow the notice, and it is spoken
+    text: it never reaches the agent's instructions.
+    """
     language = spec.languages[0]
-    notice = _NOTICE[language].format(business=spec.business_name)
-    return f"{notice} {spec.opening} {_PERMISSION[language]}"
+    words = [_NOTICE[language].format(business=spec.business_name), spec.opening]
+    if message:
+        words.append(message if message[-1] in ".!?।…" else message + _FULL_STOP[language])
+    return " ".join([*words, _PERMISSION[language]])

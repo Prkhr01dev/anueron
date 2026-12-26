@@ -44,6 +44,7 @@ def test_a_playbook_the_code_has_never_seen_works_end_to_end(
     [summary] = api.get(PLAYBOOKS, headers=owner).json()
     assert summary["name"] == "Visits"
     assert (summary["published_version"], summary["has_draft"]) == (1, False)
+    assert summary["spec"]["direction"]
 
 
 def test_the_ai_and_recording_notice_comes_first_whatever_the_opening_says(

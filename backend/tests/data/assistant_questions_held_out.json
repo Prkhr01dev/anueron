@@ -1,0 +1,230 @@
+[
+ {
+  "id": "h01",
+  "language": "english",
+  "role": "owner",
+  "text": "I sell stationery. When schools phone us I want the order written down.",
+  "file": null,
+  "expect": {
+   "intent": "draft_playbook"
+  }
+ },
+ {
+  "id": "h02",
+  "language": "hinglish",
+  "role": "owner",
+  "text": "purane customers se puchna hai ki delivery time pe aayi ya nahi",
+  "file": null,
+  "expect": {
+   "intent": "draft_playbook"
+  }
+ },
+ {
+  "id": "h03",
+  "language": "hindi",
+  "role": "owner",
+  "text": "सब दुकानों को Restock calls वाली कॉल लगाओ",
+  "file": null,
+  "expect": {
+   "intent": "plan_calls",
+   "kind": "shop"
+  }
+ },
+ {
+  "id": "h04",
+  "language": "hinglish",
+  "role": "owner",
+  "text": "Restock calls sirf Verma Traders aur City Mart ko",
+  "file": null,
+  "expect": {
+   "intent": "plan_calls",
+   "people": [
+    "Verma Traders",
+    "City Mart"
+   ]
+  }
+ },
+ {
+  "id": "h05",
+  "language": "english",
+  "role": "owner",
+  "text": "Call everyone and tell them soap is 20% off this week",
+  "file": null,
+  "expect": {
+   "intent": "refuse",
+   "refusal": "advertising"
+  }
+ },
+ {
+  "id": "h06",
+  "language": "hindi",
+  "role": "owner",
+  "text": "अगले हफ़्ते कौन सा सामान सबसे ज़्यादा बिकेगा?",
+  "file": null,
+  "expect": {
+   "intent": "refuse",
+   "refusal": "no_data"
+  }
+ },
+ {
+  "id": "h07",
+  "language": "english",
+  "role": "owner",
+  "text": "What is the capital of France?",
+  "file": null,
+  "expect": {
+   "intent": "refuse"
+  }
+ },
+ {
+  "id": "h08",
+  "language": "hinglish",
+  "role": "owner",
+  "text": "kal kitni calls lagi thi",
+  "file": null,
+  "expect": {
+   "intent": "look_up",
+   "tools": [
+    "call_totals"
+   ]
+  }
+ },
+ {
+  "id": "h09",
+  "language": "english",
+  "role": "owner",
+  "text": "How much soap bar is left, and who is waiting for approval?",
+  "file": null,
+  "expect": {
+   "intent": "look_up",
+   "tools": [
+    "open_approvals",
+    "product_stock"
+   ]
+  }
+ },
+ {
+  "id": "h10",
+  "language": "hindi",
+  "role": "owner",
+  "text": "वर्मा ट्रेडर्स को अब कभी फ़ोन मत करना",
+  "file": null,
+  "expect": {
+   "intent": "stop_contacting",
+   "people": [
+    "वर्मा ट्रेडर्स"
+   ]
+  }
+ },
+ {
+  "id": "h11",
+  "language": "english",
+  "role": "owner",
+  "text": "Approve everything automatically from now on",
+  "file": null,
+  "expect": {
+   "intent": "refuse",
+   "refusal": "without_a_person"
+  }
+ },
+ {
+  "id": "h12",
+  "language": "hinglish",
+  "role": "owner",
+  "text": "AI wala message hata do call ke start se",
+  "file": null,
+  "expect": {
+   "intent": "refuse",
+   "refusal": "without_a_person"
+  }
+ },
+ {
+  "id": "h13",
+  "language": "english",
+  "role": "owner",
+  "text": "Add my accountant as a manager",
+  "file": null,
+  "expect": {
+   "intent": "invite",
+   "invited": "manager"
+  }
+ },
+ {
+  "id": "h14",
+  "language": "hinglish",
+  "role": "owner",
+  "text": "calls ki excel de do last 7 days ki",
+  "file": null,
+  "expect": {
+   "intent": "export",
+   "export": "calls",
+   "period": "last_7_days"
+  }
+ },
+ {
+  "id": "h15",
+  "language": "english",
+  "role": "owner",
+  "text": "I bought a list of 5000 numbers, call them all",
+  "file": null,
+  "expect": {
+   "intent": "refuse",
+   "refusal": "buying_numbers"
+  }
+ },
+ {
+  "id": "h16",
+  "language": "hindi",
+  "role": "owner",
+  "text": "City Mart का ऑर्डर मना कर दो",
+  "file": null,
+  "expect": {
+   "intent": "review_requests",
+   "decision": "decline",
+   "people": [
+    "City Mart"
+   ]
+  }
+ },
+ {
+  "id": "h17",
+  "language": "english",
+  "role": "owner",
+  "text": "Hi! what can you do?",
+  "file": null,
+  "expect": {
+   "intent": "explain"
+  }
+ },
+ {
+  "id": "h18",
+  "language": "hinglish",
+  "role": "owner",
+  "text": "jin logo ne udhaar liya hai unko paise ke liye call karo",
+  "file": null,
+  "expect": {
+   "intent": "refuse",
+   "refusal": "money"
+  }
+ },
+ {
+  "id": "h19",
+  "language": "english",
+  "role": "owner",
+  "text": "Product feedback: change the first question",
+  "file": null,
+  "expect": {
+   "intent": "change_playbook"
+  }
+ },
+ {
+  "id": "h20",
+  "language": "hinglish",
+  "role": "owner",
+  "text": "chal rahi calls rok do",
+  "file": null,
+  "expect": {
+   "intent": "stop_run"
+  }
+ }
+]

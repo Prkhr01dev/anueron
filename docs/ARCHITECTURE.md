@@ -19,7 +19,7 @@ flowchart LR
   VA -->|call finished| A
   U[Owner and manager] --> W[React app]
   W --> A
-  A --> DB[(PostgreSQL + pgvector)]
+  A --> DB[(PostgreSQL)]
   J[Worker] --> DB
   J -->|calls, recordings| VA
   J -->|speech, reasoning, checks| M[Sarvam models]
@@ -34,9 +34,9 @@ The API and worker are two processes from one image. FastAPI also serves the bui
 | Part | Choice | Reason |
 |---|---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2 | Official SDK; typed boundaries |
-| Data | PostgreSQL 17 + pgvector, SQLAlchemy 2, Alembic | Transactions, queue and vectors in one place |
+| Data | PostgreSQL 17, SQLAlchemy 2, Alembic | Transactions, queue and vectors in one place |
 | Frontend | React, TypeScript, Vite, TanStack Query | Static build |
-| Hosting | Docker Compose + Caddy on one VM | HTTPS for webhooks, simple rollback |
+| Hosting | Docker Compose + Caddy on one VM ([DEPLOYMENT.md](DEPLOYMENT.md)) | HTTPS for webhooks, simple rollback |
 
 ## 3. External services
 
@@ -44,7 +44,7 @@ The API and worker are two processes from one image. FastAPI also serves the bui
 |---|---|
 | Conversation | Sarvam Voice Agents: inbound deployment, instant outbound, browser SDK |
 | Transcript | `saaras:v4` Batch API with word timestamps |
-| Drafting, extraction, consultant | `sarvam-105b` with JSON schema and tools |
+| Drafting, extraction, consultant | `sarvam-105b-conversations` with JSON schema and tools |
 | Evidence check | `sarvam-prism`, a yes/no answer with probability |
 | Quote search | `embeddinggemma-2`, 768 dimensions |
 | Confirmation | WhatsApp Cloud API, called by our worker |
@@ -85,7 +85,7 @@ notify:
 - **Versions:** publishing freezes a version. Each call stores the version it used, so old results stay explainable.
 - **No code:** playbooks cannot contain expressions, templates that execute, URLs or credentials.
 
-**Drafting:** `sarvam-105b` turns a description into this schema. Invalid drafts return clear errors. Only an owner can publish.
+**Drafting:** in the assistant (section 7.1), `sarvam-105b-conversations` turns a description into a simpler shape, and `playbooks/drafting.py` converts it to this schema. Code writes the key, the business's name, the approver and the message template. The model may ask for the owner's approval but never take it away. An invalid draft goes back once with the reasons; after that the person is told what was wrong. Only an owner can save or publish.
 
 **One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
 
@@ -122,22 +122,34 @@ After the recording arrives, all three follow the same path.
 
 ### 5.2 Outbound calls
 
-The worker checks the gate just before dialling: launched run, consent, suppression, telecom declaration, hours, attempts, budget, kill switch. It commits the `dialing` state **before** sending the request.
+**Planning.** An owner picks a published playbook, an audience (everyone, a filter or chosen people) and an optional message. The preview lists who will be called, who is left out and why, the first words each person hears, and the highest cost (5 minutes for everyone). Preview and launch use one function. Launching sends back a digest of the version, the message, the eligible people and whether phones are dialled. If any of them changed, nothing is launched.
 
-**The request is never retried automatically.** After a timeout we cannot know whether the phone rang, so the call becomes `dial_unknown` until a webhook or the reconciler resolves it.
+**Launching** freezes the people, version, message and way of calling in one transaction, and reserves the highest cost of every phone call. The database lets a run call only its own people, and gives one person at most one open call across all runs. A run launched while phone calling is off stays a browser run: turning phones on later never starts it dialling.
+
+**The message** (one plain line, at most 300 characters) is only ever part of the spoken first words: AI and recording notice, the playbook's opening, message, permission to go on. It is not in the agent's instructions or variables, so it cannot change its rules.
+
+**The gate** is one pure function that the worker calls just before dialling: run not stopped, suppression, consent, not reached yet, at most 2 attempts, kill switch, telecom declaration, number set up, budget, and no earlier phone call with this number that could not be read. A refusal cancels the call and records why. Before 10 AM, from 7 PM, while 5 calls are being dialled, or while an earlier call with this number, in any business, is going on or being read, the call waits and keeps its place. The worker commits the `dialing` state **before** sending the request.
+
+**The request is never retried automatically.** After a timeout we cannot know whether the phone rang, so the call becomes `dial_unknown` until a webhook or the reconciler resolves it. The reconciler looks for it in Sarvam's list of attempts by attempt ID, or by number and time, and gives up after a day. Until then nobody can call that person again. Nothing makes a second phone attempt by itself.
+
+**Stopping** a run cancels every call that is not dialled yet. A call that is going on ends by itself. A manager may stop what only an owner may launch.
 
 ### 5.3 Browser calls
 
 Sarvam's web SDK accepts a `baseUrl` and an empty `apiKey`, so our server can act as a proxy and add the key. The proxy allows only the paths the SDK needs, for one configured agent, with a signed-in session, a time limit and a spend cap.
 
+While phones are not dialled, a tester plays the people of a run here. The call belongs to the run and the person, and the same rules hold, except the calling hours: nobody's phone rings. A call that never connected does not count as an attempt.
+
 ### 5.4 Live lookup
 
 The agent has one tool: `POST /api/v1/voice/products/lookup`. It uses its own bearer token, stored in Sarvam's Secrets, and returns matching names, units and whether stock is available. It cannot see customers or prices we have not approved for sharing, and cannot write. It answers within 1 second or the agent says the manager will check.
 
+Nobody is signed in, so the tool must say whose products it means. We set the agent variable `business` when a call starts, in the browser's start message and in the answer to `on_start`. The tool sends it back as `business` in its body, and an unknown one gets 404. Sarvam fills it in, so switch off sending it to the model. Without it, the lookup works only while the deployment has a single business. A caller cannot name another one, because the model never sees the variable. **Not yet done in Sarvam's dashboard, and not yet tried on a real call.**
+
 ### 5.5 Webhooks
 
 - **Inbound:** use a stored webhook configuration, so deliveries carry an HMAC signature. We verify it over the timestamp and raw body. The call record is created when the call ends.
-- **Outbound:** instant calls accept only a URL and metadata, with no documented signature. We verify our per-call nonce.
+- **Outbound:** instant calls accept only a URL and metadata, with no documented signature. We verify our per-call nonce. Sarvam sends it back to our address, so phone calls need an HTTPS `APP_ORIGIN`. The first outcome counts; later ones change nothing.
 - In both cases the payload is a **hint**. We fetch the recording from Sarvam with our own key.
 - Events are stored under a unique key, so repeats are harmless. A reconciler finds calls whose webhook never arrived.
 
@@ -156,6 +168,8 @@ Extraction returns values with utterance IDs and quotes. Each value then passes 
 Any failure means `needs_review`. For line items, every line is checked separately.
 
 **Corrections matter.** In "10 packets... no, make it 12", the last confirmed value wins and both utterances are kept as evidence. The agent's read-back plus the contact's "yes" is the strongest evidence.
+
+**"Do not call me again"** is looked for in every transcript by a job of its own, `find_opt_out`, so a playbook cannot forget it and a failed extraction does not hide it. Its answer and the suppression are one commit (SECURITY C5).
 
 ## 6. Proposals, approval and stock
 
@@ -183,6 +197,8 @@ So there is never an order without its stock movement, or a confirmation for som
 
 **Stock is a ledger.** Each change is a new row in `stock_movements`; nothing is overwritten. Corrections are new movements. `products.available` is a running total with a database rule that keeps it at or above zero.
 
+**Before the decision,** `GET /proposals/{id}` says what approval would do now: `preview` has the stock before and after, and `planned_messages` has whom the call's playbook would tell. Both come from the code that approval runs.
+
 **WhatsApp messages** are sent by the worker after commit. The Cloud API has no general idempotency guarantee we rely on, so an unclear timeout is marked `unknown` for a person to check, not resent. Messages use fixed templates filled with approved data. No model writes them.
 
 ## 7. Business consultant
@@ -196,7 +212,23 @@ So there is never an order without its stock movement, or a confirmation for som
 
 Metrics come from orders, stock and the numeric or choice fields of published playbooks, so a new playbook becomes queryable without code. The server builds parameterised SQL.
 
+**Search by meaning.** After the transcript, the `embed` job cuts the call into exchanges (what the agent said, then the reply) and saves one vector for each. `app/quotes/service.py` has the one function that searches: `search_quotes(sessions, models, query, role, for_model=...)`. The server sets `role`; `for_model=True` hides phone numbers. `GET /quotes` gives staff the same search. The Sarvam SDK has no method for embeddings yet, so a small HTTP request is used.
+
+Vectors are plain `real[]` and are compared one by one, so any PostgreSQL works without pgvector. This is exact, but its time grows with the number of exchanges: 10,000 took 0.5 s on a laptop, so only the newest 10,000 that fit the filters are compared. Past that, convert the column with `ALTER COLUMN embedding TYPE vector(768) USING embedding::vector(768)` and add an index; no call needs to be paid for again.
+
 Answers contain placeholders such as `{{r1.value}}`. The server rejects unknown references or digits outside placeholders, then fills in values. After one failed repair it shows the raw table. Limits: 6 tool calls and 30 seconds.
+
+### Dashboard
+
+`GET /analytics/*` counts saved records for at most 92 days in India time. No model takes part, and findings come from the same metric code as the summary.
+
+- Each number links to a list that uses the same condition, so both show the same count. `/calls`, `/proposals`, `/orders`, `/products` and `/contacts` take these filters.
+- The steps of a call count calls, not requests. A call whose request still waits is not counted as lost.
+- Products are ranked by orders, since quantities in different units cannot be added.
+- Days of stock left use the orders of the chosen days, or the days since the first order if fewer. They need orders on three days. What runs out soon is about now, so it always uses the last 7 days.
+- A decision and an order count on the day they were made, whenever the call was. Approvals and the dashboard therefore show the same numbers for the same days. Values and the steps of a call count on the day of the call.
+- Somebody has gone quiet when they ordered nothing in the chosen days, and it has been longer than their usual gap. That needs orders on two days.
+- Fewer than 20 incoming calls give no pattern by hour.
 
 ### Daily summary
 
@@ -206,7 +238,7 @@ Answers contain placeholders such as `{{r1.value}}`. The server rejects unknown 
 |---|---|
 | Call counts | `calls`, grouped by state |
 | Findings | Numeric and choice fields: SQL over `verified` values, with sample size and excluded count |
-| Themes in open answers | `sarvam-105b` groups the replies and returns their IDs; **the server counts them** |
+| Themes in open answers | `sarvam-105b-conversations` groups the replies and returns their IDs; **the server counts them** |
 | Waiting | Proposals not yet decided, values needing review, failed messages |
 
 - "Today" means the calendar day in IST. A call belongs to the day it started.
@@ -214,7 +246,41 @@ Answers contain placeholders such as `{{r1.value}}`. The server rejects unknown 
 - While calls are processing, the summary is labelled **"So far"**. It becomes **"Final"** when none remain. A later correction updates it and shows the time.
 - Fewer than five answers are shown individually, without an average.
 
+**Themes.** When a call's answers have been checked, `verify` asks for the open answers of that playbook and day to be grouped, once at least five are verified. The `group_answers` job sends the newest 100, without phone numbers and under short IDs. A reply that names an unknown answer, puts one in two themes or writes a digit is refused as a whole. The grouping's ID stands for exactly these answers, this prompt and this model, so the same work is never paid for twice. The summary only reads what is saved: a failed or paused job leaves the themes out and never keeps a day "So far". Labels are the model's words, so when a person is deleted, the groupings that held an answer of theirs are deleted too.
+
+### 7.1 The assistant
+
+The assistant is a chat that covers the whole app. **It answers from saved records and prepares cards. A person presses the button, and the normal route checks everything again.** It is a fixed pipeline, not an agent loop:
+
+1. **Read** what the turn needs: the last six messages, playbooks, live runs, contact totals.
+2. **Choose:** `sarvam-105b-conversations` picks one intent from a fixed list and fills a strict shape. Code checks it, with one repair.
+3. **Act on the choice**, by its kind:
+   - a question runs up to 6 read-only lookups, then a second request words the answer;
+   - a playbook request goes to drafting (section 4);
+   - every other intent becomes a card in `assistant/plans.py`, without a model.
+4. **Save** the message and its reply together. After any error nothing is saved, so the page keeps the text.
+
+| Rule | How it is kept |
+|---|---|
+| It changes nothing | The pipeline has only connections on which PostgreSQL refuses writes (`postgresql_readonly`). The one table it fills is `assistant_messages`, plus `usage_events` for the cost |
+| The model never names a record | It gets short references (`b1` for a playbook, `c1` for a run) and people's names as typed. Code finds the records |
+| It never picks for the person | If a name or a playbook could mean two things, code asks and offers the choices. The model's own pick of a playbook does not count unless the person's words or the last card point to it |
+| No invented figure | Section 7's placeholders. A number in digits or words outside one is refused, and so is "I have sent it". After a failed repair the plain figures are shown |
+| The period is always right | Code adds a last line that names the records, the days and "Simulated respondents" |
+| Missing data | If no lookup finds anything, code answers "I don't have that" without a second request |
+| Untrusted text stays out | Contacts' and products' names, requests, quotes and comments are shown to the person, but the model gets only "text held back" in their place. From a file it sees the kind, the row count and the column names, marked as untrusted |
+
+**Names:** a name that the person types does reach the model, because it must understand "only Asha Stores". Names from the database do not. Phone numbers never do: they become `[P1]`, are sealed with the contacts' key in the message row, and are put back by code.
+
+**Fixed wording:** refusals, questions about choices, and "this is prepared, nothing has happened yet" are written in code in Hindi, Hinglish and English (`assistant/wording.py`).
+
+**Limits:** 30 seconds and 6 lookups per message, 30 messages per 15 minutes for each person, one message at a time, and the spend cap. The one-at-a-time rule and the message limit are held in memory, so they assume one API process.
+
+**What this cannot catch:** a sentence without a number can still be wrong, such as "most calls were completed". The figures under it come from code. `backend/tests/data/assistant_questions.json` holds 50 fixed questions in three languages for measuring the first step. Measured on 26 Dec 2026 with the real model: 46 of 50 intents right on the questions we improve on, and 18 of 20 on separate ones (`assistant_questions_held_out.json`), where one of the two misses was a fault of the test script. No forbidden request was accepted in either list. The model is asked at temperature 0, but answers still differ a little between runs.
+
 ## 8. Data model
+
+Every table also has a `business_id`, filled in by the database, and a policy that hides other businesses' rows (SECURITY A7 to A10). `BUSINESS` is left out of the diagram, because it owns everything in it.
 
 ```mermaid
 erDiagram
@@ -235,25 +301,45 @@ erDiagram
 
 | Table | Key columns and rules |
 |---|---|
+| `businesses` | name, `may_reach_people` (only the operator can set it) |
+| `users`, `invitations`, `sessions` | email unique over all businesses; hashes of passwords and tokens |
+| `playbooks` | key unique per business, name |
 | `playbook_versions` | playbook, version, `spec` JSON, published_at; immutable once published |
-| `contacts` | kind, name, language, `phone_encrypted`, `phone_hash` unique |
-| `consents`, `suppressions` | purpose, method, time; suppression applies to every playbook |
-| `runs` | outbound batch, playbook version, launched_by |
-| `calls` | direction, source, state, playbook version, interaction_id unique, cost_paise |
+| `contacts` | kind, name, language, `phone_encrypted`, `phone_hash` unique per business |
+| `calls.opt_out` | `none`, `unsure` or `asked`; empty until the call was read for it, and the gate waits for that |
+| `opt_out_lines` | the lines in which someone asked not to be called again, and the quote; deleted with the transcript |
+| `consents`, `suppressions` | purpose, method, time; suppression applies to every playbook of every business |
+| `runs` | playbook version, launched_by, source (phone or browser), message, stopped_at; fixed once launched, except one stop |
+| `run_people` | run, contact; unique together. Only these can be called in the run |
+| `calls` | direction, source, state, playbook version, interaction_id unique, cost_paise; in a run also contact, attempt (1 or 2) and why it was never made. One open call per contact |
+| `calls.erased_at` | when the words of a call were deleted; the row stays for its cost and its decisions |
 | `utterances` | call, seq, speaker, text, start_ms, end_ms |
 | `field_values` | call, field key, item index, status, review_reason, typed value, prism_score, model, prompt_version |
 | `value_evidence` | field value, utterance, exact quote |
-| `products` | name, aliases, unit, `available` with `CHECK (available >= 0)` |
+| `products` | name unique per business, aliases, unit, `available` with `CHECK (available >= 0)` |
 | `proposals` | call, action, payload, version, status, warnings; unique (call, action) |
 | `approvals` | proposal unique, decision, user, original and final payload, reason |
 | `orders`, `order_lines` | approval unique; product, quantity, unit |
 | `stock_movements` | product, change, reason, approval; append-only |
 | `notifications` | approval, recipient, template, language, approved text, status, reason; unique (approval, recipient, template); never queued again once sent or ended |
+| `assistant_messages` | user, text, file summary, reply, cards JSON, prompt versions; phone numbers sealed in their own columns; `chat_id`; a chat is its messages, and the person can open, continue or delete each one |
 | `phone_lines` | number we own (hash and last 4 digits), playbook that answers it |
-| `exchanges` | question and reply, `embedding vector(768)` |
+| `answer_groupings`, `themes`, `grouped_answers` | playbook, question, day, model, prompt_version; a label without digits; each answer once per grouping, in one theme or none |
+| `exchanges` | call, first and last line of a question and its reply, `embedding real[768]`, model; no copy of the words |
 | `jobs`, `webhook_events`, `usage_events`, `audit_events` | Operations |
 
-`orders`, and any stock movement caused by a call, require an `approval_id`. This makes "no change without approval" a foreign key, not a convention. Opening stock from a CSV import is recorded separately with the importing user.
+`orders`, and any stock movement caused by a call, require an `approval_id`. This makes "no change without approval" a foreign key, not a convention. Opening stock from an import is recorded separately with the importing user.
+
+**A new table:** let its model use `Entity` (or `BusinessOwned`), and call `give_to_business(table, {column: target})` from `migrations/tenancy.py` after creating it. That adds the column, the policy and the keys. If something must be found before a business is known, add `allow_lookup` with only the columns needed. A test fails until both are right.
+
+**Changing rows in a migration:** the policies also hold for the login that owns the tables, so it sees no rows. Turn `FORCE ROW LEVEL SECURITY` off for the table first and on again afterwards.
+
+**The login:** migration 0007 creates the roles `anueron_app`, `anueron_lookup` and `anueron_operator`, which belong to the whole server. That needs PostgreSQL 16 or newer and a login with `CREATEROLE`. Otherwise an administrator runs this first:
+
+```sql
+CREATE ROLE anueron_app NOLOGIN; CREATE ROLE anueron_lookup NOLOGIN; CREATE ROLE anueron_operator NOLOGIN;
+GRANT anueron_app, anueron_lookup, anueron_operator TO <login> WITH INHERIT FALSE, SET TRUE;
+```
 
 Conventions: UUIDv7 keys, UTC timestamps, money in paise, audio offsets in milliseconds, whole-number quantities in the product's base unit.
 
@@ -263,35 +349,61 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 
 | Method and path | Access | Purpose |
 |---|---|---|
+| `GET /health` | Public | 200 only if the database answers within 3 seconds and has exactly this code's migrations; otherwise 503. The reason is only in the log |
 | `POST /session` | Public, limited | Login |
-| `POST /playbooks/draft` | Owner | Description to draft |
+| `GET /sign-up/business` | Public | Whether anyone may open a business |
+| `POST /sign-up/business` | Public, limited | Opens a business with its first owner, and signs them in |
+| `POST /sign-up` | Invitation link | Joins the inviter's business |
+| `GET /assistant/chats`, `DELETE /assistant/chats/{id}` | Owner, manager | The person's own chats, the one used last first |
+| `GET` · `POST /assistant/messages` | Owner, manager | Read one chat. Ask in it or in a new one, or have a card prepared. Drafts playbooks. A manager gets no card that needs an owner |
 | `POST /playbooks/{id}/publish` | Owner | Freeze a version |
+| `POST /files/read?kind=` | Owner | What an Excel, CSV or PDF file seems to hold. Saves nothing |
+| `POST /contacts/import/rows` · `/products/import/rows` | Owner | Rows a person has checked; `dry_run` saves nothing |
 | `POST /contacts/import` · `/products/import` | Owner | CSV |
-| `GET /runs/preview` · `POST /runs` | Owner | Review, then launch outbound calls |
-| `POST /browser-calls` · `/sarvam-proxy/*` | Owner, manager | Test in the browser |
+| `POST /runs/preview` · `/runs` | Owner | Review, then launch exactly what was seen |
+| `GET /runs` · `/runs/{id}` · `/runs/{id}/people` | Owner, manager | Progress and people |
+| `POST /runs/{id}/stop` | Owner, manager | Call nobody else |
+| `POST /browser-calls` · `/sarvam-proxy/*` | Owner, manager | Test a playbook, or call a person of a run, in the browser |
 | `POST /voice/products/lookup` · `/voice/on-start` | Voice agent token | Read-only call context |
 | `GET` · `PUT` · `DELETE /phone-lines` | Owner | Which playbook answers which number |
 | `POST /webhooks/sarvam/calls` · `/webhooks/whatsapp` | Signature | Events |
+| `POST /webhooks/sarvam/outbound-calls` | Per-call nonce | How a dialled call ended |
 | `GET /webhooks/whatsapp` | Verify token | Meta's one-time check of our address |
+| `GET` · `POST /contacts/{id}/erasure` | Owner | See what a deletion removes, then delete a person |
 | `GET /proposals` | Manager, demo | Inbox |
+| `GET /proposals/open` | Manager | How many wait, are ready, need review, or were decided in the last 7 days |
+| `GET /proposals/days` | Manager | Requests on each day, with the list's filters |
 | `POST /proposals/{id}/approve` · `/decline` | Manager | Needs the version seen |
 | `GET /values/{id}/evidence` · `/clip` | Owner, manager, demo | Quote and short clip |
+| `GET /contacts/{id}/opt-outs` · `/calls/{id}/opt-out/clip` | Owner, manager | Where someone asked not to be called again, and the clip |
 | `GET /orders` · `/products` · `/results` | Owner, manager, demo | Lists |
-| `GET /results/export.xlsx` | Owner, manager, demo | Excel |
+| `GET /calls/export.xlsx` · `/contacts/export.xlsx` · `/results/export.xlsx` | Owner, manager | Excel, with the list's filters or repeated `id`. Demo visitors get it with FR-14 |
 | `GET /summary?date=&playbook=` | Owner, manager, demo | Daily counts, findings and open items |
+| `GET /demo/calls` · `/demo/calls/{id}` · `/demo/values/{id}/clip` | Public, limited | Sample calls without a login |
+| `GET /quotes?q=` | Owner, manager | What people said about something, by meaning |
+| `GET /analytics?from=&to=&playbook=&direction=` | Owner, manager | How calls went, by day and by hour, next to the period before |
+| `GET /analytics/attention` | Owner, manager | What waits for a person now |
+| `GET /analytics/products` · `/findings` · `/people` | Owner, manager | What was ordered and answered, and who to talk to |
+| `GET /analytics/quality` | Owner, manager | Checked and corrected answers. Cost for the owner only |
 | `POST /consult` | Owner, demo (limited) | Ask the consultant |
+
+**Public demo.** Off until `DEMO_BUSINESS_ID` is set. Every route reads through `demo_session` in `app/demo/access.py`: it counts the request against the address, opens a transaction in which PostgreSQL refuses changes, and is the one place to choose the business once businesses are separate. A call appears only when it is finished, marked `is_public_demo`, and its contact has a `public_demo` consent that was not withdrawn; anything else is 404. Our own testers' browser calls have no contact, so they never appear here. The responses are models of their own, without times, costs, contacts, transcripts or the content of a request. A clip in which a phone number is spoken is not played.
 
 ## 10. Background jobs
 
 Jobs live in PostgreSQL, claimed with `FOR UPDATE SKIP LOCKED` and a lease. A job is created in the same transaction as the change that needs it.
 
+The worker finds out which businesses have a due job, picks one of them at random and runs its oldest job inside that business. A long queue in one therefore does not hold up the others. When credits run out, the paid jobs of that business wait; each other business finds out with its own next request.
+
 | Job | Retries |
 |---|---|
-| `place_call` | **0** |
+| `place_call` | **0**; waiting for calling hours or a free line is not an attempt |
 | `fetch_recording` | 6; the recording may arrive after the webhook |
-| `transcribe`, `extract`, `verify`, `embed` | 4; each replaces its earlier output |
+| `transcribe`, `extract`, `verify`, `embed` | 4; each replaces its earlier output. A failed `embed` only leaves a call out of the search |
+| `find_opt_out` | 8, over about two hours; read once, never again. If it fails, the person is not dialled |
+| `group_answers` | 4; skipped once later answers have replaced it |
 | `send_whatsapp` | 4, only after a definite temporary rejection |
-| `reconcile_calls`, `purge_expired` | Scheduled |
+| `reconcile_calls`, `purge_expired` | Scheduled; the second is off by default |
 
 ## 11. Failure handling
 
@@ -305,6 +417,7 @@ Jobs live in PostgreSQL, claimed with `FOR UPDATE SKIP LOCKED` and a lease. A jo
 | Stock changed since the call | Approval stops and shows current availability |
 | WhatsApp fails | Order stays valid; failure is visible in the inbox |
 | No WhatsApp consent, or contact suppressed | Not sent; the reason is shown |
+| A call cannot be read for an opt-out | Shown on the call; nobody here can dial that number (SECURITY C5) |
 | Webhook lost, worker dies | Reconciler, or lease expiry, recovers the work |
 
 ## 12. Observability and evaluation
@@ -312,6 +425,17 @@ Jobs live in PostgreSQL, claimed with `FOR UPDATE SKIP LOCKED` and a lease. A jo
 Logs carry request, call and job IDs, never phone numbers or transcripts. `usage_events` records each paid model request. Its highest possible cost is saved before the request, corrected afterwards, and counts towards the spend cap. `audit_events` records who published, launched, approved, edited or declined.
 
 `make eval` compares results with persona cards and writes `eval/report.md`: PRD metrics per playbook, every error, model and prompt versions, and commit hash. Held-out calls are fixed in a committed file before tuning.
+
+A person writes the inputs, in `eval/`. The command only compares them with what is saved, and calls no model.
+
+| File | Content |
+|---|---|
+| `personas/{id}.yaml` | `playbook`, and `facts` with an entry for **every** question: lines as `{product, quantity, unit}` with the catalogue's names, dates as `{in_days: 2}`, `null` for what the person was told not to say |
+| `splits.json` | `{"tuning": [ids], "held_out": [ids]}` |
+| `calls.json` | `{persona id: call id}`; a persona left out is reported as "no call was made" |
+| `by_ear.json` | Optional: `{value id: true or false}`, whether a person heard the value in its clip |
+
+It refuses, and leaves the last report as it was, when a file is missing, no held-out call was made, a call is unfinished or deleted, a card does not fit its call, or the held-out list differs from its first commit. A held-out card edited after its first commit is named in the report. Whatever was not measured says so instead of showing a figure. The report has no names and no quoted words.
 
 ## 13. Decisions
 
@@ -326,8 +450,11 @@ Logs carry request, call and job IDs, never phone numbers or transcripts. `usage
 | 7 | Server proxy for browser calls | Key in the browser | A key in a public page will be stolen |
 | 8 | WhatsApp for messages only | Approval by reply | Clear identity and audit trail |
 | 9 | Modular monolith on PostgreSQL | Microservices, Redis, vector database | Fits the team size and data volume |
+| 10 | Businesses kept apart by row-level security and a role per transaction | A `WHERE` in every query, or a database per business | A forgotten filter shows nothing instead of everything; each request makes a few more round trips |
+| 11 | The business comes from the context, not from arguments | A parameter on every function | New code is safe without thinking of it; a background task must start inside `acting_for` |
+| 12 | A second foreign key that includes the business | Triggers | The database refuses a foreign ID like an unknown one; more keys to maintain on each write |
 
-**After the hackathon:** separate businesses with row-level security, accounting and stock-system connectors, object storage, and a full calling-compliance review.
+**After the hackathon:** verified email and password reset, accounting and stock-system connectors, object storage, and a full calling-compliance review.
 
 ## 14. Unproven: test on day 1
 
@@ -340,6 +467,13 @@ Logs carry request, call and job IDs, never phone numbers or transcripts. `usage
 | 5 | How long does number KYC take? | Browser calls only |
 | 6 | Are timestamps accurate on 11 kHz phone audio? | Resample; widen clips to 2 s each side |
 | 7 | Does `sarvam-105b` handle corrections and Hindi numbers? | Rely on the agent's read-back; extend number rules |
+| 8 | Is `initial_bot_message` spoken on an instant outbound call? | The `opening` variable already holds the notice; the message would then be lost |
+| 9 | Does the agent's `on_start` hook also run on outbound calls, and replace the variables with the inbound playbook? | A separate agent for outbound calls |
+| 10 | Does Sarvam itself dial again when nobody answers? Its webhook has a `server_retry_attempt`. | Turn it off, or keep phones off: C3 allows 2 attempts |
+| 11 | Is the agent's longest call set to 5 minutes in Sarvam? The highest cost assumes it. | Raise the reserved cost |
+| 12 | Are unanswered calls billed? | We already count one minute for each |
+| 13 | Is there a DND API, and does the list also stop instant outbound calls? The docs name it without describing it | Add numbers by hand before a campaign; our own gate protects our calls |
+| 14 | Does the model find opt-outs in real Hindi and Hinglish calls? Only invented answers were tested | Change the prompt; staff can stop a number at any time |
 
 **Seen on 25 Dec, in one 83-second browser call:**
 
@@ -352,6 +486,15 @@ Logs carry request, call and job IDs, never phone numbers or transcripts. `usage
 - An interaction ID holds a time with colons, as in `20260828/8448d531-12:47:17-0f1a2cb7`.
 - Before it confirms a call, Sarvam sends sound at 8 kHz even when 16 kHz was asked for. The relay drops it. In two recordings the agent starts speaking at 0.9 s or later, and two other calls were confirmed within 0.8 s, so no words seem to be lost.
 
+**The assistant, checked against the docs on 25 Dec but not run:** Sarvam documents `strict: true` with `type`, `properties`, `items`, `enum`, `required` and `additionalProperties`, and does not list what else it accepts. So `sarvam/strict.py` sends only these, with every field required and nothing nullable, and checks limits afterwards. Still open: whether two requests fit in 30 seconds, and how well the model chooses in Hindi and Hinglish.
+
+**Run against the real models on 26 Dec, with made-up conversations:**
+
+- `sarvam-105b` often broke our JSON shapes: it ended answers in line breaks until the limit was reached, and called clear orders `refused` when `status` came first. `sarvam-105b-conversations` costs the same and fitted the order shape in 12 of 12 tries, against 9 to 11 of 12. So we use it, ask for the items before the status, and send no `$ref` or `anyOf`.
+- A `frequency_penalty` stops answers that run on, but makes the model misquote. It is used in the assistant and never where words are quoted.
+- Sarvam bills input that repeats an earlier request's start at ₹0.25 instead of ₹10 for a million tokens. Our instructions come first in every request, so about 85% of the input was billed that way: 50 questions cost ₹0.44.
+- Six made-up Hindi and Hinglish calls went through reading, checking and opt-out search for ₹0.22. Every quantity was right, including a correction; a vague amount and a missing unit went to review; "do not call again" was found; and a claim that the owner had already approved 500 changed nothing. **Six calls are no accuracy figure.** Real recordings, real speech errors and the 0.80 threshold are still to be measured.
+
 ## 15. Repository layout
 
 ```text
@@ -359,12 +502,17 @@ backend/
   app/
     api/            routes, auth, request and response models
     playbooks/      schema, drafting, publishing, versions
-    calls/          inbound, outbound gate, browser proxy, webhooks
+    calls/          inbound calls, outcomes, browser proxy
+    runs/           planning, launch, the gate, dialling
     evidence/       audio, transcript, extraction, verification
+    opt_outs/       finds "do not call me again" in a transcript, stops the number
     actions/        registry, proposals, approval
+    files/          reads uploaded Excel, CSV and PDF files; never saves
     commerce/       products, stock ledger, orders
     notifications/  WhatsApp templates and delivery
     consultant/     metric and quote tools, answer rendering
+    assistant/      chat: intents, read-only lookups, cards
+    dashboard/      figures for the Dashboard, from saved records
     sarvam/         the only code that calls Sarvam
     jobs/  core/
   prompts/  migrations/  tests/
@@ -373,6 +521,8 @@ frontend/src/       features/, components/, api/
 eval/               personas/, splits.json, report.md
 deploy/  docs/
 ```
+
+`files` only turns a file into columns and rows. Contacts and products keep their own import, with the rules in `core/imports.py`, so a file, checked rows and a CSV request are all judged the same. Excel and PDF files are parsed in a child process: a thread cannot be stopped when a hostile file keeps it busy.
 
 `playbooks`, `evidence` and `actions` never import `commerce`. Actions register themselves at startup, which keeps the core free of business specifics.
 

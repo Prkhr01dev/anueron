@@ -1,24 +1,24 @@
 """Sends one queued message, at most once unless WhatsApp clearly refused it for now."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import partial
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.contacts.models import Contact
 from app.core.config import Settings
 from app.core.deps import SessionFactory
-from app.core.external import ExternalFailure, TryAgainLater
+from app.core.external import ExternalFailure, TryAgainLater, UnclearResult
 from app.core.language import Language
 from app.core.logging import log_event
 from app.core.phone import open_phone
+from app.identity.repository import may_reach_people
 from app.jobs.runner import JobKind
 from app.notifications import repository
 from app.notifications.models import Notification, NotificationStatus
 from app.notifications.service import SEND_WHATSAPP
 from app.notifications.templates import LANGUAGE_CODES
-from app.notifications.whatsapp import UnclearResult, WhatsApp
+from app.notifications.whatsapp import WhatsApp
 
 
 def message_jobs(
@@ -42,8 +42,12 @@ async def send(
         if whatsapp is None:
             _close(message, NotificationStatus.FAILED, "messages_off")
             return
-        if refusal := await _refusal(session, recipient):
+        refusals = await repository.refusals(session, [recipient.id])
+        if refusal := refusals.get(recipient.id):
             _close(message, NotificationStatus.FAILED, refusal)
+            return
+        if not await may_reach_people(session):
+            _close(message, NotificationStatus.FAILED, "not_allowed")
             return
         phone = open_phone(recipient.phone_encrypted, recipient.phone_hash, settings)
         message.status = NotificationStatus.SENDING
@@ -65,6 +69,11 @@ async def send(
         await _save(sessions, message_id, NotificationStatus.SENT, provider_message_id=provider_id)
 
 
+async def businesses_to_settle(session: AsyncSession) -> Sequence[UUID]:
+    """Across businesses."""
+    return await repository.businesses_with_unfinished(session, SEND_WHATSAPP)
+
+
 async def settle_unfinished(session: AsyncSession) -> None:
     """Closes messages whose job gave up, so none looks as if it were still on its way."""
     for was, becomes in (
@@ -75,14 +84,6 @@ async def settle_unfinished(session: AsyncSession) -> None:
             session, SEND_WHATSAPP, was, becomes, "worker_stopped"
         ):
             log_event("message.closed", message_id=message_id, status=becomes)
-
-
-async def _refusal(session: AsyncSession, recipient: Contact) -> str | None:
-    if await repository.is_suppressed(session, recipient.phone_hash):
-        return "suppressed"
-    if not await repository.has_consent(session, recipient.id):
-        return "no_consent"
-    return None
 
 
 def _close(message: Notification, status: NotificationStatus, reason: str) -> None:

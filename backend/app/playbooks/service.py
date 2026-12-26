@@ -10,6 +10,7 @@ from app.audit.service import record
 from app.core.db import JsonObject
 from app.core.errors import Conflict, InvalidInput, StaleVersion, found
 from app.core.ids import new_id
+from app.core.quotas import require_room
 from app.core.transactions import add_first, begin_unique
 from app.playbooks import repository
 from app.playbooks.models import Playbook, PlaybookVersion
@@ -43,6 +44,7 @@ async def create_playbook(
     playbook = Playbook(id=new_id(), key=spec.key, name=spec.name)
     draft = PlaybookVersion(playbook_id=playbook.id, version=1, revision=1, spec=_stored(spec))
     async with begin_unique(session, Conflict("A playbook with this key already exists.")):
+        await require_room(session, Playbook)
         await add_first(session, playbook)
         session.add(draft)
         _record(session, "playbook.created", draft, owner_id)
@@ -71,6 +73,7 @@ async def save_draft(
             latest.revision += 1
             draft = latest
         else:
+            await require_room(session, PlaybookVersion)
             draft = PlaybookVersion(
                 playbook_id=playbook_id,
                 version=latest.version + 1,

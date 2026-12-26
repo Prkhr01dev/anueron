@@ -9,12 +9,14 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.deps import SessionFactory
-from app.core.external import ExternalFailure, OutOfCredits, TryAgainLater
+from app.core.external import ExternalFailure, NotYet, OutOfCredits, TryAgainLater
 from app.core.ids import new_id
+from app.core.tenancy import acting_for
 from app.jobs import runner
 from app.jobs.models import Job, JobStatus
 from app.jobs.queue import enqueue
 from app.jobs.runner import JobKind, run_next
+from tests.conftest import BUSINESS_ID
 
 QUEUED, RUNNING, DONE, FAILED = JobStatus
 
@@ -63,9 +65,10 @@ def test_a_job_runs_once(db: DbSession, session_factory: SessionFactory) -> None
 
 def test_asking_twice_adds_one_job(db: DbSession, session_factory: SessionFactory) -> None:
     async def ask_twice() -> None:
-        async with session_factory() as session, session.begin():
-            for _ in range(2):
-                await enqueue(session, "work", subject)
+        with acting_for(BUSINESS_ID):
+            async with session_factory() as session, session.begin():
+                for _ in range(2):
+                    await enqueue(session, "work", subject)
 
     subject = new_id()
     asyncio.run(ask_twice())
@@ -215,3 +218,19 @@ def test_a_job_that_hangs_is_stopped(
     asyncio.run(run_next(session_factory, {"work": JobKind(hang, attempts=3)}))
     job = read(db, job_id)
     assert (job.status, job.error) == (QUEUED, "job_timeout")
+
+
+def test_a_job_told_to_wait_keeps_its_only_attempt(
+    db: DbSession, session_factory: SessionFactory
+) -> None:
+    until = datetime.now(UTC) + timedelta(hours=1)
+    job_id, work = add(db), Work(NotYet("too_early", until), NotYet("too_early", until))
+    kinds = {"work": JobKind(work, attempts=1)}
+    for _ in range(2):
+        assert asyncio.run(run_next(session_factory, kinds))
+        assert not asyncio.run(run_next(session_factory, kinds))
+        job = read(db, job_id)
+        assert (job.status, job.attempts, job.run_after) == (QUEUED, 0, until)
+        make_due(db)
+    assert asyncio.run(run_next(session_factory, kinds))
+    assert read(db, job_id).status is DONE

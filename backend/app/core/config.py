@@ -2,6 +2,7 @@ from base64 import b64decode
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import (
     BeforeValidator,
@@ -46,9 +47,31 @@ class SarvamAccount:
 
 
 @dataclass(frozen=True)
+class OutboundLine:
+    """The number our agent calls from, and Sarvam's connection to its telecom provider."""
+
+    connection_id: str
+    phone_number: str
+
+
+@dataclass(frozen=True)
 class WhatsAppAccount:
     access_token: SecretStr
     phone_number_id: str
+
+
+@dataclass(frozen=True)
+class SpendCaps:
+    """In paise. The last two are None where nobody can sign up and no limit was set."""
+
+    total: int
+    daily: int | None = None
+    business: int | None = None
+
+    @property
+    def for_one_business(self) -> int:
+        """The most that a business can ever spend."""
+        return self.total if self.business is None else min(self.business, self.total)
 
 
 class Settings(BaseSettings):
@@ -74,11 +97,17 @@ class Settings(BaseSettings):
     sarvam_agent_id: PathId | None = None
     # Without it, Sarvam picks the version, so a change in its dashboard could reach live calls.
     sarvam_agent_version: PositiveInt | None = None
+    # The number we call from. Browser calls do not need it.
+    sarvam_connection_id: PathId | None = None
+    sarvam_phone_number: Annotated[str, Field(pattern=r"^\+[1-9][0-9]{7,14}$")] | None = None
     # Without it, Sarvam's webhooks are refused.
     sarvam_webhook_secret: SecretStr | None = None
     speech_model: str = "saaras:v4"
-    chat_model: str = "sarvam-105b"
+    # Fits our answer shapes far better than `sarvam-105b`, at the same price.
+    chat_model: str = "sarvam-105b-conversations"
     decision_model: str = "sarvam-prism"
+    # A change makes every call indexed so far unsearchable, because vectors would not compare.
+    embedding_model: str = "embeddinggemma-2"
     # How sure Prism must be. Changed only on tuning calls, never on held-out ones.
     evidence_threshold: Annotated[float, Field(ge=0.5, le=1)] = 0.8
 
@@ -90,8 +119,18 @@ class Settings(BaseSettings):
 
     messages_enabled: bool = False
     calls_enabled: bool = False
+    # Someone has the telecom provider's written word that automated calls from it are declared.
+    outbound_number_declared: bool = False
     # Without a cap set, nothing may be spent.
     spend_cap_paise: NonNegativeInt = 0
+    # Deletes audio, transcripts and contacts 45 days after the event. Nothing brings them back.
+    purge_enabled: bool = False
+    # The one business whose public calls visitors may see. Without it there is no public demo.
+    demo_business_id: UUID | None = None
+    daily_spend_cap_paise: NonNegativeInt | None = None
+    business_spend_cap_paise: NonNegativeInt | None = None
+    # Lets anyone open a business here, so it needs both caps above.
+    sign_up_enabled: bool = False
     data_dir: Path = REPO_ROOT / "data"
     # Built by `npm run build`. During development Vite serves the screens instead.
     web_dir: Path = REPO_ROOT / "frontend" / "dist"
@@ -102,6 +141,20 @@ class Settings(BaseSettings):
         if value == info.data.get("phone_encryption_key"):
             raise ValueError("must differ from PHONE_ENCRYPTION_KEY")
         return value
+
+    @field_validator("sign_up_enabled")
+    @classmethod
+    def _strangers_have_caps(cls, value: bool, info: ValidationInfo) -> bool:
+        caps = ("daily_spend_cap_paise", "business_spend_cap_paise")
+        if value and any(info.data.get(cap) is None for cap in caps):
+            raise ValueError("needs DAILY_SPEND_CAP_PAISE and BUSINESS_SPEND_CAP_PAISE")
+        return value
+
+    @property
+    def spend_caps(self) -> SpendCaps:
+        return SpendCaps(
+            self.spend_cap_paise, self.daily_spend_cap_paise, self.business_spend_cap_paise
+        )
 
     @property
     def sarvam(self) -> SarvamAccount | None:
@@ -116,6 +169,18 @@ class Settings(BaseSettings):
         if not (speech and agents and org and workspace and agent):
             return None
         return SarvamAccount(speech, agents, org, workspace, agent, self.sarvam_agent_version)
+
+    @property
+    def outbound_line(self) -> OutboundLine | None:
+        """Absent while incomplete. An outbound call must name the agent's version.
+
+        Sarvam sends each call's secret nonce back to our address, so that must be HTTPS.
+        """
+        connection, number = self.sarvam_connection_id, self.sarvam_phone_number
+        is_complete = self.sarvam and self.sarvam_agent_version
+        if not (connection and number and is_complete and self.app_origin.startswith("https://")):
+            return None
+        return OutboundLine(connection, number)
 
     @property
     def whatsapp(self) -> WhatsAppAccount | None:

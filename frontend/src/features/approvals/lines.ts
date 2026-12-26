@@ -1,0 +1,153 @@
+import type { Schemas } from "../../api/client.ts";
+import { formatAmount, formatChange } from "../../format.ts";
+import { isJsonObject, type Json, type JsonObject } from "../../json.ts";
+import { strings } from "../../strings/index.ts";
+import { originalPayloadOf, payloadOf } from "./payload.ts";
+
+type Value = Schemas["CheckedValue"];
+type Proposal = Pick<Schemas["ProposalDetail"], "payload" | "original_payload" | "values">;
+
+/** Orders name a quantity. A stock change can also be below zero. */
+export type AmountKey = "quantity" | "change";
+
+export interface Line {
+  productId: string | null;
+  /** Null while nobody knows it. */
+  amount: number | null;
+  /** What was said about it. Null for a line that a person added. */
+  evidence: Value | null;
+  /** The amount from the call, if a person has changed the line since. */
+  before: { amount: number | null } | null;
+}
+
+export interface Lines {
+  amountKey: AmountKey;
+  lines: Line[];
+}
+
+/** The lines of an action that is about products, with the words behind each. Null for others. */
+export function linesOf(proposal: Proposal): Lines | null {
+  const items = itemsOf(payloadOf(proposal));
+  const originals = itemsOf(originalPayloadOf(proposal));
+  if (!items || !originals) return null;
+  const amountKey = [...items, ...originals].some((item) => "change" in item)
+    ? "change"
+    : "quantity";
+  const spoken = proposal.values
+    .filter(({ value }) => isLineItem(value as Json))
+    .sort((one, other) => one.item_index - other.item_index);
+  const lines = items.map((item, index): Line => {
+    const from = sourceOf(item, index, items, originals);
+    const original = from === null ? undefined : originals[from];
+    const amount = numberOf(item[amountKey]);
+    const isSame =
+      original?.product_id === item.product_id && numberOf(original?.[amountKey]) === amount;
+    return {
+      productId: textOf(item.product_id),
+      amount,
+      evidence: from === null ? null : (spoken[from] ?? null),
+      before: original && !isSame ? { amount: numberOf(original[amountKey]) } : null,
+    };
+  });
+  return { amountKey, lines };
+}
+
+/** Which line of the call this one came from. A person can add, remove and change lines. */
+function sourceOf(
+  item: JsonObject,
+  index: number,
+  items: readonly JsonObject[],
+  originals: readonly JsonObject[],
+): number | null {
+  const same = originals.findIndex(({ product_id }) => product_id === item.product_id);
+  if (same >= 0) return same;
+  // Another product in the same place. The line it was may also have moved up or down.
+  const replaced = originals[index];
+  const hasGone = replaced && !items.some(({ product_id }) => product_id === replaced.product_id);
+  return hasGone && items.length === originals.length ? index : null;
+}
+
+function itemsOf(payload: JsonObject): JsonObject[] | null {
+  const { items } = payload;
+  if (!Array.isArray(items) || !items.every(isJsonObject)) return null;
+  return items.every((item) => "product_id" in item) ? items : null;
+}
+
+function isLineItem(value: Json): boolean {
+  return isJsonObject(value) && "quantity" in value;
+}
+
+function numberOf(value: Json | undefined): number | null {
+  return typeof value === "number" ? value : null;
+}
+
+function textOf(value: Json | undefined): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+/** A line while a person edits it. Everything is still text. */
+export interface Draft {
+  key: number;
+  productId: string;
+  amount: string;
+}
+
+export interface DraftProblem {
+  product?: string;
+  amount?: string;
+}
+
+/** What the server accepts too. It checks again. */
+const MOST = 1_000_000;
+
+export function draftsOf({ lines }: Lines): Draft[] {
+  return lines.map(({ productId, amount }, key) => ({
+    key,
+    productId: productId ?? "",
+    amount: amount === null ? "" : String(amount),
+  }));
+}
+
+/** What is wrong with each line, by its key. Empty when all can be sent. */
+export function problemsOf(
+  drafts: readonly Draft[],
+  amountKey: AmountKey,
+): Map<number, DraftProblem> {
+  const { problems } = strings.approvals;
+  const found = new Map<number, DraftProblem>();
+  for (const { key, productId, amount } of drafts) {
+    const isTwice = drafts.some((other) => other.key < key && other.productId === productId);
+    const number = numberFrom(amount);
+    const isAllowed =
+      number !== null && Math.abs(number) <= MOST && (amountKey === "change" ? number : number > 0);
+    const problem: DraftProblem = {
+      ...(!productId && { product: problems.noProduct }),
+      ...(productId && isTwice && { product: problems.twice }),
+      ...(!isAllowed && { amount: problems[amountKey] }),
+    };
+    if (problem.product || problem.amount) found.set(key, problem);
+  }
+  return found;
+}
+
+/** Only for drafts without a problem. */
+export function payloadFrom(drafts: readonly Draft[], amountKey: AmountKey): JsonObject {
+  return {
+    items: drafts.map(({ productId, amount }) => ({
+      product_id: productId,
+      [amountKey]: numberFrom(amount),
+    })),
+  };
+}
+
+function numberFrom(text: string): number | null {
+  const plain = text.trim().replace("−", "-");
+  return /^[+-]?\d{1,7}$/.test(plain) ? Number(plain) : null;
+}
+
+/** "4 pieces", or "+4 pieces" for a change. Null while nobody knows it. */
+export function amountText(amount: number | null, unit: string, amountKey: AmountKey) {
+  if (amount === null) return null;
+  const text = formatAmount(amount, unit);
+  return amountKey === "quantity" ? text : text.replace(/^\S+/, formatChange(amount));
+}

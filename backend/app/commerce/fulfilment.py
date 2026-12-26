@@ -1,6 +1,6 @@
 """What approving an order or a stock change does. Runs inside the approval's transaction."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Annotated, Protocol
 from uuid import UUID
 
@@ -67,20 +67,32 @@ class AdjustStockInput(Schema):
         return {item.product_id: item.change for item in self.items}
 
 
-async def describe_order(session: AsyncSession, order: CreateOrderInput) -> str:
-    products = await _products(session, order.changes)
-    return ", ".join(
-        f"{products[item.product_id].name} × {item.quantity} {products[item.product_id].unit}"
-        for item in order.items
-    )
+async def describe_orders(
+    session: AsyncSession, orders: Sequence[CreateOrderInput]
+) -> list[str | None]:
+    return await _describe(session, [order.changes for order in orders], lambda n: f"× {-n}")
 
 
-async def describe_adjustment(session: AsyncSession, adjustment: AdjustStockInput) -> str:
-    products = await _products(session, adjustment.changes)
-    return ", ".join(
-        f"{products[item.product_id].name} {item.change:+} {products[item.product_id].unit}"
-        for item in adjustment.items
-    )
+async def describe_adjustments(
+    session: AsyncSession, adjustments: Sequence[AdjustStockInput]
+) -> list[str | None]:
+    return await _describe(session, [item.changes for item in adjustments], lambda n: f"{n:+}")
+
+
+async def _describe(
+    session: AsyncSession, every: Sequence[dict[UUID, int]], amount: Callable[[int], str]
+) -> list[str | None]:
+    wanted = {product_id for changes in every for product_id in changes}
+    products = await repository.products_by_id(session, wanted)
+    return [
+        ", ".join(
+            f"{products[product_id].name} {amount(change)} {products[product_id].unit}"
+            for product_id, change in changes.items()
+        )
+        if changes.keys() <= products.keys()
+        else None
+        for changes in every
+    ]
 
 
 def propose_order(values: Sequence[object]) -> JsonObject:
@@ -141,12 +153,13 @@ async def _preview(session: AsyncSession, changes: dict[UUID, int]) -> Preview:
     return Preview(
         effects=[
             Effect(
-                label=product.name,
-                unit=product.unit,
-                before=product.available,
-                after=product.available + changes[product.id],
+                item_id=product_id,
+                label=products[product_id].name,
+                unit=products[product_id].unit,
+                before=products[product_id].available,
+                after=products[product_id].available + change,
             )
-            for product in products.values()
+            for product_id, change in changes.items()
         ],
         warnings=_shortages(products, changes),
     )

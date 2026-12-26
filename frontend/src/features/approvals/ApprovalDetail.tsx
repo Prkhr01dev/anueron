@@ -1,0 +1,205 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import type { Schemas } from "../../api/client.ts";
+import { useMedia } from "../../app/useIsPhone.ts";
+import { useKeys } from "../../app/useKeys.ts";
+import { useLeaveGuard } from "../../app/useLeaveGuard.tsx";
+import { Bones } from "../../components/Bones.tsx";
+import { QueryView } from "../../components/QueryView.tsx";
+import { toast } from "../../components/toast.ts";
+import type { Json } from "../../json.ts";
+import { strings } from "../../strings/index.ts";
+import { callQuery } from "../calls/queries.ts";
+import { CaseDetails } from "./CaseDetails.tsx";
+import { CaseHead, useHeading } from "./CaseHead.tsx";
+import { Context } from "./Context.tsx";
+import { DecisionBar, SettledBar } from "./DecisionBar.tsx";
+import { Exchange } from "./Exchange.tsx";
+import { nameOf } from "./Inbox.tsx";
+import { Ledger } from "./Ledger.tsx";
+import { LedgerEditor } from "./LedgerEditor.tsx";
+import { amountText, linesOf, problemsOf } from "./lines.ts";
+import { originalPayloadOf } from "./payload.ts";
+import { Proof } from "./Proof.tsx";
+import { proposalQuery, REQUEST_ID } from "./queries.ts";
+import { Sentence } from "./Sentence.tsx";
+import { STEP_FORM } from "./StepForm.tsx";
+import { ApproveStep, DeclineStep, EditLinesStep, EditPayloadStep } from "./steps.tsx";
+import { spokenAmount, useNamedLines } from "./useNamedLines.ts";
+import { useStep } from "./useStep.ts";
+import { Warnings } from "./Warnings.tsx";
+
+const { approvals } = strings;
+
+type Proposal = Schemas["ProposalDetail"];
+
+interface ApprovalDetailProps {
+  id: string;
+  /** Back to the list, on phones. */
+  listHref: string;
+  /** Another request that waits, for when this one is decided. */
+  nextHref: string | undefined;
+  /** While a step is open, the keys of the list are off. */
+  onStep: (isOpen: boolean) => void;
+  onDecided: (decided: Proposal) => void;
+}
+
+export function ApprovalDetail({ id, ...rest }: ApprovalDetailProps) {
+  const query = useQuery(proposalQuery(id));
+  const loading = (
+    <div className="case">
+      <div className="case-body">
+        <Bones lines={9} />
+      </div>
+    </div>
+  );
+  return (
+    <QueryView query={query} loading={loading}>
+      {(proposal) => <Case current={proposal} {...rest} />}
+    </QueryView>
+  );
+}
+
+type CaseProps = Omit<ApprovalDetailProps, "id"> & { current: Proposal };
+
+function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
+  const { step, change, begin, end } = useStep(current, onStep);
+  const proposal = step?.proposal ?? current;
+  const { call_id: callId, decision } = proposal;
+  const call = useQuery(callQuery(callId));
+  const heading = useHeading(nameOf(proposal));
+  const guard = useLeaveGuard(step?.hasChanged ?? false);
+  const { subject, lines, amountKey, catalogue, selected, select, hear } = useSubject(
+    proposal,
+    step === null,
+  );
+  const hasColumn = useMedia("(min-width: 1241px)");
+  const context = (
+    <aside className="context" aria-label={approvals.context}>
+      <Context proposal={proposal} />
+    </aside>
+  );
+  const stepProps = {
+    proposal,
+    onReload: (newest: Proposal) => step && begin(step.kind, newest),
+    onCancel: end,
+    onSaved: (saved: Proposal) => {
+      end();
+      if (saved.decision) onDecided(saved);
+      else toast(approvals.saved, REQUEST_ID);
+    },
+  };
+  // A new version starts its step again, without the error of the one before.
+  const key = proposal.version;
+
+  return (
+    <>
+      <div
+        className="case"
+        onKeyDown={(event) => {
+          // Also from inside a field, where the keys of the page are silent.
+          if (event.key !== "Escape" || !step) return;
+          event.preventDefault();
+          end();
+        }}
+      >
+        <div className="case-scroll">
+          <article className="case-body">
+            <CaseHead proposal={proposal} call={call.data} listHref={listHref} />
+            <Sentence {...{ heading, proposal, lines, amountKey }} onHear={hear} />
+            {!decision && <Warnings proposal={proposal} />}
+            {subject && <Proof {...subject} callId={callId} lines={call.data?.transcript} />}
+            {lines && step?.kind === "edit" && (
+              <LedgerEditor
+                form={STEP_FORM}
+                drafts={step.drafts}
+                problems={step.isMarked ? problemsOf(step.drafts, amountKey) : new Map()}
+                {...{ amountKey, catalogue, selected }}
+                onChange={(drafts) => change({ drafts, hasChanged: true })}
+              />
+            )}
+            {lines && step?.kind !== "edit" && (
+              <Ledger
+                {...{ proposal, lines, amountKey, selected }}
+                onSelect={select}
+                onHear={hear}
+              />
+            )}
+            <Exchange call={call} quotes={subject?.evidence?.quotes ?? []} />
+            <CaseDetails
+              proposal={proposal}
+              shown={[subject, ...(lines ?? [])].flatMap((each) => each?.evidence?.id ?? [])}
+            />
+          </article>
+          {!hasColumn && context}
+        </div>
+        {decision && <SettledBar decision={decision} nextHref={nextHref} />}
+        {!decision && !step && (
+          <DecisionBar proposal={proposal} onStart={(kind) => begin(kind, proposal)} />
+        )}
+        {step?.kind === "approve" && <ApproveStep key={key} {...stepProps} />}
+        {step?.kind === "decline" && <DeclineStep key={key} {...stepProps} />}
+        {step?.kind === "edit" && !lines && <EditPayloadStep key={key} {...stepProps} />}
+        {step?.kind === "edit" && lines && (
+          <EditLinesStep
+            key={key}
+            {...stepProps}
+            drafts={step.drafts}
+            amountKey={amountKey}
+            isMarked={step.isMarked}
+            onMark={() => change({ isMarked: true })}
+          />
+        )}
+      </div>
+      {hasColumn && context}
+      {guard}
+    </>
+  );
+}
+
+/** What the voice strip is about: the chosen line, or the one answer that the action saves. */
+function useSubject(proposal: Proposal, hasKeys: boolean) {
+  const found = linesOf(proposal);
+  const { named, catalogue } = useNamedLines(found?.lines ?? []);
+  const [chosen, setChosen] = useState(() => ({
+    // The line that needs a person comes first.
+    line: Math.max(0, found?.lines.findIndex(({ amount }) => amount === null) ?? 0),
+    plays: 0,
+  }));
+  const selected = Math.max(0, Math.min(chosen.line, named.length - 1));
+  const select = (line: number) => setChosen({ line, plays: 0 });
+  const moveBy = (by: number) => () =>
+    select(Math.max(0, Math.min(named.length - 1, selected + by)));
+  useKeys(hasKeys && named.length > 1 ? { ArrowDown: moveBy(1), ArrowUp: moveBy(-1) } : {});
+
+  const amountKey = found?.amountKey ?? "quantity";
+  const { plays } = chosen;
+  const line = named[selected];
+  return {
+    subject: line
+      ? {
+          evidence: line.evidence,
+          name: `${amountText(line.amount, line.unit, amountKey) ?? approvals.lines.unclear}, ${line.name ?? approvals.lines.unknown}`,
+          ...spokenAmount(line),
+          plays,
+        }
+      : answerOf(proposal, plays),
+    lines: found && named,
+    amountKey,
+    catalogue,
+    selected,
+    select,
+    hear: (at: number) => setChosen(({ plays: before }) => ({ line: at, plays: before + 1 })),
+  };
+}
+
+/** For an action that saves one answer: the value that it came from, if there is one. */
+function answerOf(proposal: Proposal, plays: number) {
+  const parts = Object.values(originalPayloadOf(proposal));
+  const evidence = proposal.values.find(
+    ({ value }) => value !== null && parts.includes(value as Json),
+  );
+  if (!evidence) return null;
+  const value = evidence.value as Json;
+  return { evidence, name: nameOf(proposal), value, unit: null, plays };
+}

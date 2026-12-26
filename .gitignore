@@ -32,3 +32,4 @@ playwright-report/
 .DS_Store
 .idea/
 .vscode/
+*.tsbuildinfo

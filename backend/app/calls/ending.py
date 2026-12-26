@@ -1,5 +1,6 @@
 """The only place that ends a call, so its state, cost and next job always agree."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from math import ceil
 from uuid import UUID
@@ -48,18 +49,31 @@ async def end_phone_call(session: AsyncSession, call: Call, *, ended_at: datetim
     await _end(session, call, ended_at=ended_at, cost_paise=_billed(length))
 
 
+async def close_unheard(session: AsyncSession, call: Call) -> None:
+    """Joins the transaction. Somebody may have talked, but nobody can say in which conversation.
+
+    So the person counts as reached, and the full reservation stays.
+    """
+    call.ended_at, call.state = call.started_at, CallState.ENDED_EARLY
+    log_event("call.unheard", call_id=call.id)
+
+
+async def businesses_to_settle(session: AsyncSession) -> Sequence[UUID]:
+    """Across businesses."""
+    return await repository.businesses_with_abandoned(session, **_too_old())
+
+
+def _too_old() -> dict[str, datetime]:
+    now = datetime.now(UTC)
+    return {"queued_before": now - TICKET_LIFE, "started_before": now - CALL_LIMIT - _MARGIN}
+
+
 async def settle_abandoned(session: AsyncSession, *, new_call_by: UUID | None = None) -> None:
     """Ends calls whose browser never came, or whose server stopped. Joins the transaction.
 
     A tester who starts a new call has given up on one that never connected.
     """
-    now = datetime.now(UTC)
-    for call in await repository.lock_abandoned(
-        session,
-        queued_before=now - TICKET_LIFE,
-        started_before=now - CALL_LIMIT - _MARGIN,
-        new_call_by=new_call_by,
-    ):
+    for call in await repository.lock_abandoned(session, **_too_old(), new_call_by=new_call_by):
         if call.started_at:
             # Nobody knows when it really ended, so the full reservation stays.
             await _end(

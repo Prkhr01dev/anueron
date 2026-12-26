@@ -1,13 +1,14 @@
 import re
 from collections.abc import Iterable, Mapping
 from http import HTTPStatus
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Self
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.core.external import ExternalFailure, OutOfCredits
 from app.core.logging import request_id
 
 
@@ -53,6 +54,21 @@ class StaleVersion(Conflict):
 class RateLimited(DomainError):
     status = HTTPStatus.TOO_MANY_REQUESTS
     code = "rate_limited"
+
+
+class Unavailable(DomainError):
+    """A service we depend on cannot help now. Nothing was saved. The rest still works."""
+
+    status = HTTPStatus.SERVICE_UNAVAILABLE
+    code = "unavailable"
+
+    @classmethod
+    def because(cls, failure: ExternalFailure) -> Self:
+        if isinstance(failure, OutOfCredits):
+            return cls(
+                "The spending limit is reached, so this is paused. Everything else keeps working."
+            )
+        return cls("This is not available right now. Try again in a minute.")
 
 
 def found[T](item: T | None, what: str) -> T:

@@ -4,29 +4,63 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import ColumnElement, Select, cast, column, exists, func, or_, select, true
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.actions.models import Approval, Proposal, ProposalStatus
 from app.calls.models import Call
+from app.calls.selection import CallSelection, between, on_day, selected
 from app.commerce.models import Order, OrderLine, Product, StockMovement
-from app.commerce.schemas import OrderDetail, OrderLineDetail
+from app.commerce.schemas import OrderDetail, OrderFilter, OrderLineDetail, ProductFilter
 from app.contacts.models import Contact
 from app.core.paging import AnyRow, PageRequest, Slice, paginate
+from app.core.search import mentions
+from app.core.tenancy import lock_for_business
+from app.notifications.models import Notification
 from app.notifications.repository import by_proposal
 
 
 async def lock_catalogue(session: AsyncSession) -> None:
     """One import at a time. Names must be unique across aliases, which no index can check."""
-    await session.execute(select(func.pg_advisory_xact_lock(func.hashtext("catalogue"))))
+    await lock_for_business(session, "catalogue")
 
 
 async def catalogue(session: AsyncSession) -> Sequence[Product]:
     return (await session.scalars(select(Product).order_by(Product.name))).all()
 
 
-async def products(session: AsyncSession, page: PageRequest) -> Slice[AnyRow]:
-    return await paginate(session, select(Product.__table__), Product.id, page)
+async def products(session: AsyncSession, query: ProductFilter) -> Slice[AnyRow]:
+    statement = select(Product.__table__).where(*_named(query.q))
+    if query.id:
+        statement = statement.where(Product.id.in_(query.id))
+    if query.in_stock is not None:
+        statement = statement.where((Product.available > 0) == query.in_stock)
+    return await paginate(session, statement, Product.id, query)
+
+
+def _named(q: str | None) -> Sequence[ColumnElement[bool]]:
+    return mentions(q, Product.name, func.array_to_string(Product.aliases, "\n"))
+
+
+def asks_for(q: str) -> ColumnElement[bool]:
+    """Requests for a product with this name or alias.
+
+    Goes through the requests once. Asking for each of them in turn takes seconds on long lists.
+    """
+    request = aliased(Proposal)
+    path = cast("$.items[*].product_id", JSONPATH)
+    # PostgreSQL gives no rows for a payload of another form, or with a product still unknown.
+    asked = func.jsonb_path_query(request.payload, path).table_valued(column("id", JSONB))
+    asked = asked.render_derived()
+    found = (
+        select(request.id)
+        .join(asked, true())
+        .join(Product, func.to_jsonb(Product.id) == asked.c.id)
+        .where(*_named(q))
+    )
+    return Proposal.id.in_(found)
 
 
 async def product(session: AsyncSession, product_id: UUID) -> Product | None:
@@ -85,8 +119,31 @@ async def has_similar_proposal(
     return await session.scalar(statement) is not None
 
 
-async def orders(session: AsyncSession, page: PageRequest) -> Slice[OrderDetail]:
-    found = await paginate(session, _orders(), Order.id, page)
+async def orders(session: AsyncSession, query: OrderFilter) -> Slice[OrderDetail]:
+    statement = _orders().where(
+        *between(Order.created_at, query.first, query.last),
+        *selected(CallSelection(playbook=query.playbook, direction=query.direction)),
+    )
+    if query.q:
+        lines = select(OrderLine.order_id).join(Product, Product.id == OrderLine.product_id)
+        ordered = Order.id.in_(lines.where(*_named(query.q)))
+        statement = statement.where(or_(*mentions(query.q, Contact.name), ordered))
+    if query.date:
+        statement = statement.where(on_day(Order.created_at, query.date))
+    if query.product:
+        statement = statement.where(
+            exists().where(OrderLine.order_id == Order.id, OrderLine.product_id == query.product)
+        )
+    if query.contact:
+        statement = statement.where(Call.contact_id == query.contact)
+    if query.message_status:
+        statement = statement.where(
+            exists().where(
+                Notification.approval_id == Order.approval_id,
+                Notification.status == query.message_status,
+            )
+        )
+    found = await paginate(session, statement, Order.id, query)
     return Slice(await _with_lines(session, found.items), found.next_before)
 
 

@@ -1,6 +1,7 @@
+from typing import Self
 from uuid import UUID
 
-from app.calls.models import Speaker
+from app.calls.models import Speaker, Utterance
 from app.core.schemas import Schema
 from app.evidence.models import ReviewReason, ValueStatus
 
@@ -9,6 +10,18 @@ class Quote(Schema):
     utterance_id: UUID
     speaker: Speaker
     text: str
+    start_ms: int
+    end_ms: int
+
+    @classmethod
+    def of(cls, said: Utterance) -> Self:
+        return cls(
+            utterance_id=said.id,
+            speaker=said.speaker,
+            text=said.text,
+            start_ms=said.start_ms,
+            end_ms=said.end_ms,
+        )
 
 
 class CapturedValue(Schema):

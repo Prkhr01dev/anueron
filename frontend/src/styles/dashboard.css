@@ -1,0 +1,657 @@
+/* What needs a person now, before anything about the past. */
+.needs-now {
+  border-bottom: 1px solid var(--line);
+  background: var(--wash);
+}
+
+.needs-now ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  /* The first line of each row is cut off, so that lines are only between things. */
+  overflow: hidden;
+}
+
+.needs-now li {
+  margin: -1px 0 0 -1px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.needs-now a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 0 12px;
+  height: 100%;
+  padding: 11px 16px 12px 19px;
+  text-decoration: none;
+}
+
+.needs-now li:first-child a {
+  padding-left: var(--pad);
+}
+
+.needs-now a:focus-visible {
+  outline-offset: -3px;
+}
+
+.needs-now a strong {
+  grid-row: 1 / 3;
+  min-width: 1ch;
+  font: 400 2rem/1.15 var(--serif);
+  letter-spacing: -0.03em;
+}
+
+.needs-what {
+  font-weight: 600;
+}
+
+.pressing {
+  color: var(--plum);
+  font-weight: 500;
+}
+
+.needs-none {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem var(--pad);
+}
+
+.needs-none .icon {
+  color: var(--green);
+}
+
+.needs-now :is(.bones, .part-failed) {
+  margin: 0.5rem var(--pad);
+}
+
+.dash {
+  max-width: 1280px;
+  padding: 20px var(--pad) 56px;
+}
+
+.dash-sentence {
+  font-size: 2.125rem;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+}
+
+.dash-sentence a {
+  text-decoration-color: var(--edge);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.14em;
+}
+
+.dash-sentence + p {
+  margin-top: 8px;
+}
+
+/* The numbers of the choice before, while the new ones load. */
+.part {
+  transition: opacity 0.15s ease;
+}
+
+.part[aria-busy="true"] {
+  opacity: 0.55;
+}
+
+.part-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 4px 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-box);
+  background: var(--rose-tint);
+  color: var(--rose-ink);
+}
+
+.part-failed > div {
+  flex: 1 1 240px;
+}
+
+.part-failed .notice {
+  padding: 0;
+  background: none;
+}
+
+.part-failed .notice > .icon {
+  display: none;
+}
+
+.part-failed .button {
+  color: var(--ink);
+}
+
+.dash-section {
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ink);
+}
+
+.dash-section > h2 {
+  margin-bottom: 14px;
+}
+
+.dash-section :is(.actions, p + p) {
+  margin-top: 10px;
+}
+
+.dash-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 14px;
+  min-height: var(--small-control);
+  margin-bottom: 8px;
+}
+
+/* Two or three columns with a line between them. Below 1080 px they are under each other. */
+.dash-pair,
+.dash-thirds {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 0 36px;
+}
+
+.dash-pair.even {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  margin-top: 22px;
+}
+
+.dash-thirds {
+  grid-template-columns: 1.5fr 1fr 1fr;
+}
+
+:is(.dash-pair, .dash-thirds) > * + * {
+  position: relative;
+}
+
+:is(.dash-pair, .dash-thirds) > * + *::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -18px;
+  width: 1px;
+  background: var(--line);
+}
+
+.dash-figure {
+  font: 400 1.75rem/1.2 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.dash-figure a {
+  text-decoration-color: var(--edge);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.14em;
+}
+
+.dash-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+  margin-top: 18px;
+}
+
+.dash-duo dt {
+  color: var(--soft);
+}
+
+.that-day {
+  margin-top: 22px;
+}
+
+.that-day h3 {
+  margin-top: 10px;
+}
+
+.problems {
+  margin-block: 4px 10px;
+}
+
+.problems a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 42px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+/* The more calls in an hour, the darker. The number says the same. */
+.hours-scroll {
+  overflow-x: auto;
+  /* The outline of the busiest hour and of the focus must not be cut. */
+  margin: -4px;
+  padding: 4px;
+}
+
+.hours {
+  width: 100%;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+
+.hours th {
+  padding: 0 0 4px;
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.hours :is(tbody th, thead th:first-child) {
+  width: 38px;
+  padding: 0;
+  text-align: left;
+}
+
+.hours thead span:not(.visually-hidden) {
+  /* It has the room of the empty column beside it. */
+  display: inline-block;
+  margin-inline: -100%;
+}
+
+.hours abbr {
+  text-decoration: none;
+}
+
+.hours td {
+  height: 26px;
+  padding: 0;
+  border-radius: 4px;
+  background: #f3f3f8;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.hours td a {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  border-radius: inherit;
+  text-decoration: none;
+}
+
+.hours .busiest {
+  outline: 2px solid var(--ink);
+}
+
+.hours .shade-1 {
+  background: #dadcf5;
+}
+
+.hours .shade-2 {
+  background: #b5b9ec;
+}
+
+.hours .shade-3 {
+  background: #9a9ee2;
+}
+
+.hours .shade-4 {
+  background: #5a5dcb;
+  color: #fff;
+}
+
+.hours .shade-5 {
+  background: #3435a6;
+  color: #fff;
+}
+
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.dash-table thead th {
+  padding: 0 10px 6px 0;
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dash-table tbody :is(th, td) {
+  height: 42px;
+  padding: 4px 10px 4px 0;
+  border-top: 1px solid var(--line);
+}
+
+.dash-table tbody th {
+  font-weight: 600;
+}
+
+.dash-table .number {
+  padding-right: 18px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dash-table a {
+  text-decoration: none;
+}
+
+.runway {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.runway .meter {
+  flex: none;
+  width: 88px;
+  height: 6px;
+}
+
+.findings > li + li {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.findings + .button {
+  margin-top: 14px;
+}
+
+.finding-choices {
+  margin-block: 8px;
+}
+
+.finding-row {
+  min-height: 0;
+  padding-block: 4px;
+  color: inherit;
+}
+
+.finding-choices .finding-row {
+  display: grid;
+  grid-template-columns: minmax(78px, 0.8fr) minmax(0, 1.4fr) 22px;
+  align-items: center;
+  gap: 10px;
+}
+
+.finding-choices .finding-row > :last-child {
+  text-align: right;
+}
+
+.finding-calls ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.finding-said {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 8px;
+  font-size: 1rem;
+}
+
+.finding-said > p:only-child,
+.finding-said > .notice {
+  grid-column: 1 / -1;
+}
+
+.quiet li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 290px 108px;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 52px;
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.quiet li:first-child {
+  border-top: 0;
+}
+
+.quiet li > :last-child {
+  justify-self: end;
+}
+
+/* The box is small, and what can be pressed around it is not. */
+.quiet-check {
+  position: relative;
+  cursor: pointer;
+}
+
+.quiet-check::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+.person {
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.rank li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  border-top: 1px solid var(--line);
+}
+
+.rank li:first-child {
+  border-top: 0;
+}
+
+.dash-changes {
+  margin-top: 14px;
+}
+
+.value-bar {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 10px 0 4px;
+  border-radius: 3px;
+}
+
+.value-parts a {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--small-control);
+  text-decoration: none;
+}
+
+.dash-starter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-color: var(--line);
+}
+
+.dash-starter h2 {
+  margin: 0;
+}
+
+/* One row in the bar of the screen. */
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.scope .choose {
+  max-width: 11rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .needs-now a:hover {
+    background: var(--frame);
+  }
+
+  :is(.dash-table a, .person, .value-parts a, .problems strong):hover {
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 3px;
+  }
+
+  .dash :is(.dash-sentence, .dash-figure) a:hover {
+    text-decoration-color: currentcolor;
+  }
+
+  .hours td a:hover {
+    outline: 2px solid var(--indigo);
+  }
+}
+
+@media (max-width: 1080px) {
+  .dash-pair,
+  .dash-pair.even,
+  .dash-thirds {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  :is(.dash-pair, .dash-thirds) > * + *::before {
+    inset: -14px 0 auto;
+    width: auto;
+    height: 1px;
+  }
+}
+
+@media (max-width: 760px) {
+  .needs-now ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .needs-now a,
+  .needs-now li:first-child a {
+    grid-template-columns: 38px minmax(0, 1fr);
+    padding: 9px var(--pad);
+  }
+
+  .needs-now a strong {
+    font-size: 1.625rem;
+  }
+
+  .dash {
+    padding: 18px var(--pad) calc(var(--phone-bar) + 3rem);
+  }
+
+  .dash-sentence {
+    font-size: 1.75rem;
+  }
+
+  /* One row from edge to edge, which scrolls sideways. */
+  .screen-bar :is(.bar-end, .page-aside):has(.scope) {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .scope {
+    flex-wrap: nowrap;
+    width: calc(100% + 2 * var(--pad));
+    margin-inline: calc(-1 * var(--pad));
+    padding: 2px var(--pad) 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scope > * {
+    flex: none;
+  }
+
+  .problems a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 10px;
+  }
+
+  .problems a > .small {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  /* Wide enough for a finger, so it scrolls sideways. */
+  .hours {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .hours td {
+    min-width: 40px;
+  }
+
+  .hours td,
+  .hours td a {
+    height: 40px;
+  }
+
+  .dash-table,
+  .dash-table tbody {
+    display: block;
+  }
+
+  .dash-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .dash-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding-block: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .dash-table tbody :is(th, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .dash-table .lasts {
+    grid-column: 1 / -1;
+  }
+
+  .quiet li {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 2px 12px;
+    padding-block: 12px;
+  }
+
+  .quiet li > :nth-child(n + 3) {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .value-parts a,
+  .rank li,
+  .finding-row {
+    min-height: 44px;
+  }
+
+  .finding-row {
+    padding-block: 10px;
+  }
+}

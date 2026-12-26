@@ -31,6 +31,7 @@ from app.jobs.runner import JobKind
 from app.playbooks.spec import PlaybookSpec
 from app.sarvam.chat import LanguageModels
 from app.sarvam.usage import Purpose
+from app.themes.service import request_themes
 
 VERIFY = "verify"
 
@@ -102,6 +103,10 @@ class EvidenceJobs:
             for value_id, result in results.items():
                 await repository.settle(session, value_id, **result)
             await self._propose(session, call)
+            if not failure:
+                await request_themes(
+                    session, call.id, call.spec, call.called_on, self.models.chat_model
+                )
         if failure:
             raise failure
 

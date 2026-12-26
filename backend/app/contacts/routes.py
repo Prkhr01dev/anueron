@@ -1,20 +1,32 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, Response, status
 
-from app.contacts import service
-from app.contacts.schemas import ContactSummary
-from app.core.csv_import import CsvBody, ImportReport
+from app.contacts import export, service
+from app.contacts.schemas import ContactExport, ContactFilter, ContactRow, ContactSummary
+from app.core.csv_import import CsvBody, read_csv
 from app.core.deps import SessionDep, SettingsDep
-from app.core.paging import AnyRow, Page, PageQuery, Slice
+from app.core.imports import ImportReport, RowsToImport, check_given
+from app.core.paging import AnyRow, Page, Slice
+from app.core.spreadsheets import XLSX_RESPONSE, download
 from app.identity.access import Owner, Staff
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
 
 
 @router.get("", response_model=Page[ContactSummary])
-async def list_contacts(_: Staff, session: SessionDep, page: PageQuery) -> Slice[AnyRow]:
-    return await service.list_contacts(session, page)
+async def list_contacts(
+    _: Staff, session: SessionDep, query: Annotated[ContactFilter, Query()]
+) -> Slice[AnyRow]:
+    return await service.list_contacts(session, query)
+
+
+@router.get("/export.xlsx", response_class=Response, responses=XLSX_RESPONSE)
+async def export_contacts(
+    staff: Staff, session: SessionDep, query: Annotated[ContactExport, Query()]
+) -> Response:
+    return await download(await export.export_contacts(session, query, staff.id))
 
 
 @router.post("/import")
@@ -25,7 +37,20 @@ async def import_contacts(
     settings: SettingsDep,
     dry_run: bool = False,
 ) -> ImportReport:
-    return await service.import_contacts(session, settings, body, owner.id, dry_run=dry_run)
+    sheet = read_csv(body, ContactRow)
+    return await service.import_contacts(session, settings, sheet, owner.id, dry_run=dry_run)
+
+
+@router.post("/import/rows")
+async def import_contact_rows(
+    owner: Owner,
+    sent: RowsToImport,
+    session: SessionDep,
+    settings: SettingsDep,
+    dry_run: bool = False,
+) -> ImportReport:
+    sheet = check_given(sent, ContactRow)
+    return await service.import_contacts(session, settings, sheet, owner.id, dry_run=dry_run)
 
 
 @router.post("/{contact_id}/suppress", status_code=status.HTTP_204_NO_CONTENT)

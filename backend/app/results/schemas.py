@@ -9,8 +9,10 @@ from app.calls.selection import CallDay, CallOutcome, CallSelection
 from app.core.fields import FieldType
 from app.core.paging import Page, PageRequest
 from app.core.schemas import Schema, UtcDatetime
+from app.core.spreadsheets import ChosenRows
 from app.evidence.schemas import CheckedValue, Quote
 from app.notifications.models import NotificationStatus
+from app.themes.schemas import QuestionThemes
 
 # Nothing here holds a contact's name or phone, or a recording, so demo visitors get the same
 # models as staff (SECURITY A5). Think of them before adding a field.
@@ -25,6 +27,10 @@ class Labelled(Schema):
 
 
 class ResultFilter(CallSelection, PageRequest):
+    pass
+
+
+class ResultExport(CallSelection, ChosenRows):
     pass
 
 
@@ -150,4 +156,6 @@ class DailySummary(Labelled):
     """The newest saved change, so a correction made after the day shows its own time."""
     calls: CallCounts
     findings: list[Finding]
+    themes: list[QuestionThemes]
+    """What came up in open answers. Empty until a model has grouped at least five."""
     waiting: Waiting

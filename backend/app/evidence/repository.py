@@ -104,7 +104,7 @@ async def _with_quotes(session: AsyncSession, chosen: ColumnElement[bool]) -> li
     )
     quotes = defaultdict(list)
     for value_id, said in await session.execute(evidence):
-        quotes[value_id].append(Quote(utterance_id=said.id, speaker=said.speaker, text=said.text))
+        quotes[value_id].append(Quote.of(said))
     values = select(FieldValue).where(chosen).order_by(FieldValue.field_key, FieldValue.item_index)
     return [
         CheckedValue(

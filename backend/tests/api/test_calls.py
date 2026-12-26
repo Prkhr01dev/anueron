@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, update
 from sqlalchemy.orm import Session as DbSession
 
-from app.calls.jobs import EXTRACT, call_jobs
+from app.calls.jobs import EMBED, EXTRACT, FIND_OPT_OUT, call_jobs
 from app.calls.models import Call, CallSource, CallState
 from app.core.deps import SessionFactory
 from app.core.ids import new_id
@@ -64,7 +64,9 @@ class Desk:
 
         kinds = {
             **call_jobs(self.sessions, agents, speech, self.data),
+            FIND_OPT_OUT: JobKind(not_this_test, attempts=1),
             EXTRACT: JobKind(not_this_test, attempts=1),
+            EMBED: JobKind(not_this_test, attempts=1),
         }
 
         async def run_all() -> None:

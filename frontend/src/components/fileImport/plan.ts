@@ -1,0 +1,132 @@
+import type { Schemas } from "../../api/client.ts";
+import { strings } from "../../strings/index.ts";
+
+export type Kind = Schemas["FileKind"];
+export type FieldName = keyof typeof strings.files.fields;
+export type Values = Partial<Record<FieldName, string>>;
+
+/** The same fields as `ContactRow` and `ProductRow` in the backend. */
+const FIELDS: Record<Kind, readonly FieldName[]> = {
+  contacts: [
+    ...(["name", "phone", "kind", "language"] as const),
+    ...(["consent_calling", "consent_whatsapp", "consent_date", "consent_method"] as const),
+  ],
+  products: ["name", "unit", "stock", "aliases"],
+};
+/** Without a column for it there is nothing to import. */
+const KEY = { contacts: "phone", products: "name" } as const;
+/** Needed too, but one answer can hold for the whole file. */
+const SHARED: Record<Kind, readonly FieldName[]> = {
+  contacts: ["kind"],
+  products: ["unit", "stock"],
+};
+
+export interface Consent {
+  calls: boolean;
+  whatsapp: boolean;
+  date: string;
+  method: string;
+}
+
+/** Everything a person decided about one file. */
+export interface Choices {
+  /** For each column, in order. No field is there twice. */
+  fields: readonly (FieldName | null)[];
+  forAll: Values;
+  /** By row number. */
+  edits: ReadonlyMap<number, Values>;
+  leftOut: ReadonlySet<number>;
+  consent: Consent;
+}
+
+export function firstChoices(kind: Kind, reading: Schemas["FileReading"]): Choices {
+  return {
+    fields: reading.columns.map(({ field }) => FIELDS[kind].find((it) => it === field) ?? null),
+    forAll: {},
+    edits: new Map(),
+    leftOut: new Set(),
+    // Never filled in from the file or a model: a person says it, or nobody does.
+    consent: { calls: false, whatsapp: false, date: "", method: "" },
+  };
+}
+
+/** Gives a column its field. Another column that had it is left out. */
+export function match(
+  fields: Choices["fields"],
+  index: number,
+  field: FieldName | null,
+): Choices["fields"] {
+  return fields.map((old, at) => (at === index ? field : old === field ? null : old));
+}
+
+export function fieldsOf(kind: Kind): readonly FieldName[] {
+  return FIELDS[kind];
+}
+
+export function missingKey(kind: Kind, { fields }: Choices): "phone" | "name" | null {
+  return fields.includes(KEY[kind]) ? null : KEY[kind];
+}
+
+export function askedForAll(kind: Kind, { fields }: Choices): readonly FieldName[] {
+  return SHARED[kind].filter((field) => !fields.includes(field));
+}
+
+/** Only when the file has no word on consent. Otherwise each row speaks for itself. */
+export function asksConsent(kind: Kind, { fields }: Choices): boolean {
+  return (
+    kind === "contacts" &&
+    !fields.includes("consent_calling") &&
+    !fields.includes("consent_whatsapp")
+  );
+}
+
+export function isConsentIncomplete(kind: Kind, choices: Choices): boolean {
+  const { calls, whatsapp, date, method } = choices.consent;
+  return asksConsent(kind, choices) && (calls || whatsapp) && !(date && method.trim());
+}
+
+/**
+ * A row's own edits after its dialog: what was changed there, now or earlier. A field that nobody
+ * touched keeps following the file and the answers for all.
+ */
+export function editsAfter(earlier: Values | undefined, shown: Values, saved: Values): Values {
+  const edits: Values = { ...earlier };
+  for (const field of Object.keys(saved) as FieldName[]) {
+    if (saved[field] !== (shown[field] ?? "")) edits[field] = saved[field] ?? "";
+  }
+  return edits;
+}
+
+/** What would be saved for one row: its cells, then the answers for all, then its own edits. */
+export function valuesOf(kind: Kind, { row, cells }: Schemas["ReadRow"], choices: Choices): Values {
+  const values: Values = {};
+  choices.fields.forEach((field, index) => {
+    if (field) values[field] = cells[index] ?? "";
+  });
+  for (const field of askedForAll(kind, choices)) values[field] = choices.forAll[field] ?? "";
+  const edits = choices.edits.get(row) ?? {};
+  const isAsked = asksConsent(kind, choices);
+  for (const field of FIELDS[kind]) {
+    // Once one statement is asked for everyone, a row's own words on consent are out with the column.
+    if (isAsked && field.startsWith("consent_")) continue;
+    if (edits[field] !== undefined) values[field] = edits[field];
+  }
+  const { calls, whatsapp, date, method } = choices.consent;
+  if (isAsked && (calls || whatsapp)) {
+    if (calls) values.consent_calling = "yes";
+    if (whatsapp) values.consent_whatsapp = "yes";
+    values.consent_date ||= date;
+    values.consent_method ||= method;
+  }
+  return values;
+}
+
+/** The server names fields as the API does. People know them by the names on this page. */
+export function explain(reason: string): string {
+  const { fields } = strings.files;
+  const nameOf = (field: string) =>
+    Object.hasOwn(fields, field) ? fields[field as FieldName] : field;
+  return reason
+    .replace(/(^|; )(\w+)(?=: )/g, (_, start: string, field: string) => start + nameOf(field))
+    .replace(/\bconsent_\w+/g, nameOf);
+}

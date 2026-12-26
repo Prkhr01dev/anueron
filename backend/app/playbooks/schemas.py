@@ -1,6 +1,13 @@
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import PositiveInt, computed_field
+from pydantic import (
+    PositiveInt,
+    ValidationError,
+    ValidatorFunctionWrapHandler,
+    WrapValidator,
+    computed_field,
+)
 
 from app.core.schemas import Schema, UtcDatetime
 from app.playbooks.disclosure import spoken_opening
@@ -18,12 +25,22 @@ class DraftEdit(SeenVersion):
     spec: PlaybookSpec
 
 
+def _or_none(value: object, validate: ValidatorFunctionWrapHandler) -> object:
+    try:
+        return validate(value)
+    except ValidationError:
+        return None
+
+
 class PlaybookSummary(Schema):
     id: UUID
     key: PlaybookKey
     name: str
     published_version: int | None
     has_draft: bool
+    spec: Annotated[PlaybookSpec | None, WrapValidator(_or_none)]
+    """The live version, or the draft while nothing is live. Null when it no longer validates,
+    so that one outdated playbook does not hide the others."""
 
 
 class VersionDetail(SeenVersion):

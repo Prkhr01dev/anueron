@@ -9,8 +9,9 @@ from app.core.db import Base, Entity, JsonObject
 
 class Playbook(Entity, Base):
     __tablename__ = "playbooks"
+    __table_args__ = (UniqueConstraint("business_id", "key"),)
 
-    key: Mapped[str] = mapped_column(unique=True)
+    key: Mapped[str]
     name: Mapped[str]
 
 

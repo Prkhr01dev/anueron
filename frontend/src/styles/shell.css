@@ -1,0 +1,366 @@
+.shell {
+  --side: 212px;
+
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.shell.slim {
+  --side: 53px;
+}
+
+.workspace,
+main {
+  min-width: 0;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 8px;
+  background: var(--frame);
+  border-right: 1px solid var(--line);
+}
+
+.sidebar-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--bar);
+  padding-left: 8px;
+}
+
+.sidebar-top .button {
+  width: 28px;
+  min-height: 28px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font: 400 1.25rem/1 var(--serif);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 22px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.navigation-group h2 {
+  padding: 12px 9px 4px;
+  color: var(--faint);
+  font: 500 0.75rem/1.4 var(--sans);
+  letter-spacing: 0;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: var(--r);
+  color: var(--soft);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav-link[aria-current] {
+  background: #e6e7f0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* How many things wait behind a link. */
+.count {
+  margin-left: auto;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.sidebar .account {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.account .notice {
+  grid-column: 1 / -1;
+}
+
+.account-name {
+  display: grid;
+  padding: 4px 9px;
+  border-radius: var(--r);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.account-name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar .account-name > * {
+  white-space: nowrap;
+}
+
+/* Only icons. Their names stay for screen readers, and show under the pointer. */
+@media (min-width: 761px) {
+  .slim .sidebar-top {
+    flex-direction: column;
+    justify-content: flex-start;
+    height: auto;
+    padding: 9px 0 0;
+    gap: 4px;
+  }
+
+  .slim :is(.brand-name, .nav-label, .navigation-group h2) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .slim .navigation-group ul {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .slim .nav-link {
+    position: relative;
+    padding: 0 7px;
+  }
+
+  .slim .count {
+    position: absolute;
+    top: -2px;
+    right: -5px;
+    font-size: 0.6875rem;
+  }
+
+  .slim .account {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .slim .account-name {
+    display: none;
+  }
+}
+
+/* The name of the screen, then its views, then its actions and filters. */
+.screen-bar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: var(--bar);
+  padding: 0 var(--pad);
+  /* Filters that need a second row must not push the title against the edge. */
+  row-gap: 4px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.screen-bar h1 {
+  padding-block: 8px;
+  font: 600 0.9375rem/1.4 var(--sans);
+  letter-spacing: 0;
+}
+
+.screen-bar .page-aside {
+  padding-block: 4px;
+}
+
+.bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.simulated {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+main > .page {
+  max-width: 1280px;
+  padding: 20px var(--pad) 56px;
+}
+
+.bottom-bar {
+  display: none;
+}
+
+.skip {
+  position: fixed;
+  top: -5rem;
+  left: 1rem;
+  z-index: 50;
+  padding: 0.6rem 1rem;
+  border-radius: var(--r);
+  background: var(--night);
+  color: #fff;
+}
+
+.skip:focus {
+  top: 0.75rem;
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 4.5rem;
+}
+
+.password button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: 4rem;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--soft);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .shell {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .screen-bar {
+    min-height: 50px;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .screen-bar h1 {
+    padding-block: 12px;
+    font-size: 1.0625rem;
+  }
+
+  .shell main > .page {
+    padding: 16px var(--pad) calc(var(--phone-bar) + 3rem);
+  }
+
+  .nav-link {
+    min-height: var(--control);
+  }
+
+  .bottom-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 15;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+  }
+
+  .bottom-bar .nav-link {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 57px;
+    padding: 0;
+    border-radius: 0;
+    color: var(--faint);
+    font-size: 0.6875rem;
+  }
+
+  .bottom-bar .icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .bottom-bar .nav-link:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .bottom-bar .nav-link[aria-current] {
+    background: none;
+    color: var(--ink);
+  }
+
+  .bottom-bar .nav-link[aria-current]::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    width: 28px;
+    height: 2px;
+    background: var(--ink);
+  }
+
+  .bottom-bar .count {
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 10px);
+    font-size: 0.6875rem;
+    font-weight: 700;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:not([aria-current]):hover,
+  a.account-name:hover {
+    background: #ececf2;
+    color: var(--ink);
+  }
+}
+
+/* A page that divides the room itself has its own scrolling. */
+@media (min-width: 761px) {
+  main:has(> .full-page > .triage) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .full-page:has(> .triage) {
+    flex: 1;
+    min-height: 0;
+  }
+}

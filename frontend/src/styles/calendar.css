@@ -1,0 +1,196 @@
+/* Grows out of its button. Changing the days does not play that again. */
+.calendar {
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-inline;
+  width: min(588px, 100vw - 24px);
+  margin: 6px 0;
+  padding: 14px 18px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--r-box);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
+  transform-origin: top right;
+  transition:
+    opacity 0.17s var(--ease-out),
+    transform 0.17s var(--ease-out);
+}
+
+@starting-style {
+  .calendar:popover-open {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.months {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+
+.month-top {
+  display: grid;
+  grid-template-columns: var(--control) 1fr var(--control);
+  align-items: center;
+  height: var(--control);
+  text-align: center;
+}
+
+.month-top h3 {
+  grid-column: 2;
+}
+
+.month table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.month th {
+  height: 26px;
+  padding: 0;
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.month td {
+  height: 36px;
+  padding: 1px 0;
+  text-align: center;
+}
+
+.month td button {
+  display: block;
+  width: 100%;
+  height: 34px;
+  border-radius: var(--r);
+  text-align: center;
+}
+
+.month td button:focus-visible {
+  position: relative;
+}
+
+.month .in button {
+  border-radius: 0;
+  background: var(--selected);
+}
+
+.month :is(.first, .last) button {
+  background: var(--night);
+  color: #fff;
+  font-weight: 600;
+}
+
+.month .first button {
+  border-radius: var(--r) 0 0 var(--r);
+}
+
+.month .last button {
+  border-radius: 0 var(--r) var(--r) 0;
+}
+
+.month .first.last button {
+  border-radius: var(--r);
+}
+
+.month [aria-current="date"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.month td [aria-disabled] {
+  color: #a2a5b8;
+  cursor: default;
+}
+
+.calendar-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.calendar-foot > div {
+  flex: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .month td button:not([aria-disabled]):hover {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+}
+
+@media (max-width: 760px) {
+  .calendar {
+    position-area: none;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 90dvh;
+    margin: 0;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0;
+    transition: transform 0.32s var(--ease-sheet);
+  }
+
+  .calendar::backdrop {
+    background: var(--veil);
+  }
+
+  @starting-style {
+    .calendar:popover-open {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
+
+  .months {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .months > .earlier {
+    display: none;
+  }
+
+  .month td {
+    height: 46px;
+  }
+
+  .month td button {
+    height: 44px;
+  }
+
+  .calendar-foot {
+    flex-wrap: wrap;
+  }
+
+  .calendar-foot > div {
+    flex-basis: 100%;
+  }
+
+  .calendar-foot .button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar {
+    transition-property: opacity;
+  }
+
+  @starting-style {
+    .calendar:popover-open {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}

@@ -1,0 +1,161 @@
+.captured .item-main {
+  font-weight: 600;
+}
+
+.captured :is(h3, .small) {
+  font-weight: 400;
+}
+
+.captured > .notice {
+  width: 100%;
+}
+
+.speech-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+/* The agent on the left, the caller on the right, as in any messenger. */
+.speech-list > li {
+  justify-self: end;
+  max-width: 80%;
+}
+
+.speech-list > .agent {
+  justify-self: start;
+}
+
+.speech {
+  display: grid;
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--r-box) var(--r-box) 4px;
+  background: var(--selected);
+  overflow-wrap: anywhere;
+}
+
+.speech.agent {
+  border-radius: var(--r-box) var(--r-box) var(--r-box) 4px;
+  background: var(--wash);
+}
+
+[aria-current] > .speech,
+[aria-current] > .speech-button > .speech {
+  box-shadow: 0 0 0 2px var(--indigo);
+}
+
+.speech-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+
+.speech-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.speech-time .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.speech-button {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-box);
+  text-align: start;
+}
+
+.captions {
+  max-height: 55dvh;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.live-call {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-block: 1rem;
+  text-align: center;
+}
+
+.call-mark {
+  width: 180px;
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+/* Somebody can speak now. */
+.call-mark.on {
+  stroke: var(--voice);
+}
+
+.call-phase {
+  font: 400 1.35rem/1.35 var(--serif);
+}
+
+.call-buttons {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.call-buttons button {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  min-width: 5rem;
+  font-weight: 600;
+}
+
+.call-buttons .icon {
+  width: 54px;
+  height: 54px;
+  padding: 15px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-box);
+  background: var(--paper);
+  transition: transform 0.16s var(--ease-out);
+}
+
+.call-buttons button:active .icon {
+  transform: scale(0.97);
+}
+
+.call-buttons .hang-up {
+  color: var(--rose);
+}
+
+.call-buttons .hang-up .icon {
+  border-color: transparent;
+  background: var(--rose-tint);
+}
+
+@media (max-width: 760px) {
+  .speech-list > li {
+    max-width: 92%;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .speech-button:hover > .speech {
+    box-shadow: 0 0 0 1px var(--edge);
+  }
+
+  [aria-current] > .speech-button:hover > .speech {
+    box-shadow: 0 0 0 2px var(--indigo);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-buttons .icon {
+    transform: none !important;
+  }
+}

@@ -1,0 +1,524 @@
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.small-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.icon-dots {
+  stroke-width: 2.6;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: var(--control);
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: var(--paper);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    background-color 0.12s ease,
+    transform 0.16s var(--ease-out);
+}
+
+.button.dark {
+  background: var(--night);
+  border-color: var(--night);
+  color: #fff;
+}
+
+.button.dark kbd {
+  border-color: rgb(255 255 255 / 0.35);
+  color: #fff;
+}
+
+.button.danger {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: #fff;
+}
+
+.button.bare {
+  border-color: transparent;
+  background: none;
+  color: var(--soft);
+}
+
+.button.small-button {
+  min-height: var(--small-control);
+  padding-block: 0;
+  font-size: 0.8125rem;
+}
+
+.button.icon-only {
+  flex: none;
+  width: var(--control);
+  padding: 0;
+}
+
+.button.icon-only.small-button {
+  width: var(--small-control);
+}
+
+.button:is(:disabled, [aria-disabled]) {
+  background: var(--frame);
+  border-color: transparent;
+  color: var(--faint);
+  cursor: default;
+}
+
+.button:active:not(:disabled, [aria-disabled]) {
+  transform: scale(0.97);
+}
+
+/* An icon and a word. The colour only repeats what they say. */
+.status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.status.good {
+  color: var(--green);
+}
+
+.status.attention {
+  color: var(--plum);
+}
+
+.status.danger {
+  color: var(--rose);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.page-intro {
+  max-width: 65ch;
+  color: var(--soft);
+}
+
+.page-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: var(--small-control);
+  color: var(--soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--paper);
+}
+
+/* A white card without padding, for a table or a list. */
+.panel {
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--paper);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.facts dt {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--r);
+  background: var(--wash);
+  overflow-wrap: anywhere;
+}
+
+.notice > .icon {
+  margin-top: 1px;
+}
+
+.notice > div {
+  min-width: 0;
+}
+
+.notice.attention {
+  background: var(--plum-tint);
+  color: var(--plum-ink);
+}
+
+.notice.danger {
+  background: var(--rose-tint);
+  color: var(--rose-ink);
+}
+
+.notice.danger .muted {
+  color: inherit;
+}
+
+/* What will be here, and the one step that starts it. */
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 3rem var(--pad);
+  color: var(--soft);
+}
+
+.empty h2 {
+  color: var(--ink);
+}
+
+/* Grey lines where the text will be. Quick answers never flash them. */
+.bones {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 0.9rem;
+}
+
+.bones i {
+  height: 13px;
+  border-radius: 4px;
+  background: var(--data-rest);
+  animation: breathe 1.1s 0.2s ease-in-out infinite alternate both;
+}
+
+.bones i:nth-child(3n) {
+  width: 62%;
+}
+
+.bones i:nth-child(3n + 1) {
+  width: 86%;
+}
+
+.bones i:nth-child(3n + 2) {
+  width: 44%;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.list {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--paper);
+}
+
+.list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.list .nav-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.list-main {
+  display: grid;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field :is(input, select, textarea) {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0.25rem 0.65rem;
+  background: var(--paper);
+  border: 1px solid var(--control-line);
+  border-radius: var(--r);
+}
+
+/* One arrow for every list of choices. */
+:is(.field, .choose) select {
+  appearance: none;
+  padding-right: 1.9rem;
+  background: var(--paper) url("../images/down.svg") right 8px center / 14px no-repeat;
+  text-overflow: ellipsis;
+}
+
+/* A choice without a label above it, such as a filter. Its first option says what it is about. */
+.choose select {
+  min-height: var(--control);
+  max-width: 100%;
+  padding-left: 0.7rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choose .in-use {
+  border-color: var(--indigo);
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--control-line);
+  border-radius: 4px;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--night);
+  background: var(--night) url("../images/tick.svg") center / 12px no-repeat;
+}
+
+input[type="checkbox"]:indeterminate {
+  border-color: var(--night);
+  background: var(--night) url("../images/dash.svg") center / 12px no-repeat;
+}
+
+.field textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button.dark:not(:disabled, [aria-disabled]):hover {
+    background: #34374e;
+  }
+
+  .button.danger:not(:disabled, [aria-disabled]):hover {
+    background: #7f1b41;
+  }
+
+  .button:is(.quiet, .bare):not(:disabled, [aria-disabled]):hover {
+    background: var(--wash);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transform: none !important;
+  }
+
+  .bones i {
+    animation: none;
+  }
+}
+
+/* Items inside a card, divided by lines. */
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--line);
+}
+
+.rows > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.rows > li:last-child {
+  padding-bottom: 0;
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.columns > * {
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border-radius: var(--r);
+  background: var(--wash);
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+blockquote {
+  overflow-wrap: anywhere;
+}
+
+/* A list in which each line leads somewhere, inside a card. */
+.items {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-height: 48px;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.items > :last-child > .item,
+.items > .item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.item-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-part {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+/* A tinted strip that asks for something, with its button. */
+.callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--r);
+  background: var(--plum-tint);
+}
+
+.payload {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.payload :is(th, td) {
+  padding: 0.55rem 1rem 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.payload th {
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.payload .quantity {
+  font: 400 1.5rem/1.2 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 760px) {
+  .card {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 760px) {
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+}

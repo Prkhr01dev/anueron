@@ -1,0 +1,136 @@
+import type { Schemas } from "../api/client.ts";
+
+type Question = Schemas["PlaybookSpec-Output"]["fields"][number];
+type Direction = Schemas["PlaybookSpec-Output"]["direction"];
+
+const directions: Record<Direction, string> = {
+  inbound: "People call us",
+  outbound: "We call people",
+  both: "Both ways",
+};
+
+const languages: Record<Schemas["Language"], string> = {
+  "hi-IN": "Hindi (and Hinglish)",
+  "en-IN": "English",
+};
+
+const types: Record<Question["type"], string> = {
+  text: "Text",
+  number: "Number",
+  choice: "One of a list",
+  date: "Date",
+  line_items: "Products and quantities",
+};
+
+const approvers: Record<Schemas["StaffRole"], string> = {
+  manager: "A manager or an owner",
+  owner: "Only an owner",
+};
+
+const recipients: Record<Schemas["Recipient"], string> = {
+  owner: "The owner",
+  contact: "The person on the call",
+};
+
+export const playbooks = {
+  filter: "Playbook",
+  chosen: "Chosen playbook",
+  title: "Playbooks",
+  intro: "Each one tells Anueron who to talk to, what to find out and what it may propose.",
+  empty: "No playbooks yet.",
+  published: (version: number) => `Published, version ${version}`,
+  unpublished: "Not published",
+  hasDraft: "Draft",
+  open: "Open",
+  openDraft: "Open the draft",
+  mayPropose: (actions: string) => `May propose: ${actions}`,
+  collectsOnly: "Only collects answers",
+  versionsNote: "Published versions never change. Editing creates a new version.",
+
+  version: "Version",
+  versionName: (version: number, isPublished: boolean) =>
+    `Version ${version}, ${isPublished ? "published" : "draft"}`,
+  publishedAt: (when: string) => `Published ${when}`,
+  notPublished: "Not published. Calls do not use it.",
+  edit: "Edit",
+  publish: "Publish",
+  publishTitle: (version: number) => `Publish version ${version}?`,
+  publishText:
+    "New calls will use it. A published version can never be changed or deleted. Any later edit becomes a new version.",
+  publishConfirm: (version: number) => `Publish version ${version}`,
+  publishStale:
+    "This changed after you opened it, so nothing was published. The current draft is shown below. Read it before you publish.",
+
+  directions,
+  languages,
+  types,
+  approvers,
+  recipients,
+
+  about: "The job",
+  direction: "Direction",
+  goal: "Goal",
+  spokenLanguages: "Languages",
+  opening: "First words of every call",
+  openingNote: "The notice that this is an AI and a recorded call cannot be removed.",
+  handOver: "Hand over to a person when",
+  questions: "Questions",
+  required: "Answer needed",
+  limits: (question: Question): string => {
+    switch (question.type) {
+      case "text":
+        return `Up to ${question.max_length} characters`;
+      case "number":
+        return `From ${question.min} to ${question.max}`;
+      case "choice":
+        return question.options.join(", ");
+      case "date":
+        return `Up to ${question.within_days} days after the call`;
+      case "line_items":
+        return `Up to ${question.max_items} products, ${question.max_quantity} of each`;
+    }
+  },
+  actions: "What it may propose",
+  noActions: "Nothing. This playbook only collects answers.",
+  basedOn: "Based on the answer to",
+  approvedBy: "Who approves",
+  messages: "WhatsApp messages after approval",
+  noMessages: "Nobody is messaged.",
+  sentTo: "Sent to",
+  template: "Template",
+
+  editTitle: (name: string) => `Edit ${name}`,
+  newVersion: (current: number) =>
+    `Version ${current} is published and stays as it is. Saving starts version ${current + 1} as a draft.`,
+  sameDraft: (version: number) => `You are editing the draft of version ${version}.`,
+  stale:
+    "The version on the server is newer than the one you opened, so this save was refused. It may be someone else's, or your own last attempt if its answer never arrived. Copy anything you want to keep, then load the latest version.",
+  loadLatest: "Discard my changes and load the latest",
+  save: "Save draft",
+  name: "Name",
+  businessName: "Business name",
+  businessNameHint: "Spoken in the opening notice. No punctuation.",
+  openingLine: "Opening line",
+  openingHint:
+    "Spoken after the notice that this is an AI and a recorded call. Write it in the opening language.",
+  openingLanguage: "Opening language",
+  onePerLine: "One on each line.",
+  question: (position: number) => `Question ${position}`,
+  ask: "What to ask",
+  key: "Short name",
+  keyHint: "Small letters, digits and underscores, such as needed_by.",
+  keyPattern: "Start with a small letter. Use only small letters, digits and underscores.",
+  type: "Kind of answer",
+  usedByAction: (action: string) =>
+    `"${action}" uses this answer, so its kind cannot change and it cannot be removed.`,
+  maxLength: "Most characters",
+  min: "Lowest",
+  max: "Highest",
+  options: "Options",
+  withinDays: "Latest date, in days after the call",
+  maxItems: "Most products",
+  maxQuantity: "Most of one product",
+  addQuestion: "Add a question",
+  removeQuestion: "Remove this question",
+  actionsFixed: "Actions and messages cannot be added or removed here.",
+};

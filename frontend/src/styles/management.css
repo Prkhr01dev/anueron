@@ -1,0 +1,457 @@
+/* Orders, stock, contacts, playbooks, team and imports. */
+.narrow {
+  width: min(760px, 100%);
+}
+
+.no-wrap {
+  white-space: nowrap;
+}
+
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
+.block {
+  display: block;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+
+.figure {
+  font: 400 2rem/1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.stock-count {
+  font: 400 1.35rem/1 var(--serif);
+}
+
+/* What one drawer or page says about one thing. */
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.details > section > h3 {
+  margin-bottom: 0.6rem;
+  font: 400 1.25rem/1.3 var(--serif);
+}
+
+/* A fact on the left and its value on the right, divided by lines. */
+.lines > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 42px;
+  padding-block: 0.35rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lines > :last-child {
+  border-bottom: 0;
+}
+
+.lines > * > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stack > .lines {
+  width: 100%;
+}
+
+.lines dd {
+  text-align: right;
+}
+
+.message {
+  max-width: 34rem;
+  padding: 0.7rem 1rem;
+  border-radius: var(--r-box) var(--r-box) var(--r-box) 4px;
+  background: var(--wash);
+  overflow-wrap: anywhere;
+}
+
+/* What it is on the left, and what can be done on the right. */
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.setting > :first-child {
+  min-width: 0;
+}
+
+.setting > .button {
+  flex: none;
+}
+
+.setting-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settings > li {
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings:not(.card) > li:first-child {
+  padding-top: 0;
+}
+
+.settings > li:last-child {
+  border-bottom: 0;
+}
+
+.card.settings {
+  gap: 0;
+  padding-block: 0.4rem;
+}
+
+.card.settings > li {
+  align-items: flex-start;
+  padding-block: 1.2rem;
+}
+
+.plain-link {
+  text-decoration: none;
+}
+
+.plain-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.playbook-goal {
+  margin-block: 0.35rem;
+  font: 400 1.15rem/1.4 var(--serif);
+}
+
+.numbered {
+  counter-reset: question;
+}
+
+.numbered > li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  counter-increment: question;
+}
+
+.numbered > li::before {
+  content: counter(question) ".";
+  color: var(--faint);
+}
+
+.version-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+}
+
+.version-bar > .muted {
+  flex: 1 1 14rem;
+  padding-bottom: 0.6rem;
+}
+
+.bullets {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.field-group {
+  display: grid;
+  gap: 1rem;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--control);
+}
+
+.stack > .card {
+  width: 100%;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  color: var(--soft);
+  font-weight: 500;
+}
+
+.steps [aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 2.4rem 1rem;
+  border: 1.5px dashed var(--edge);
+  border-radius: var(--r-box);
+  background: var(--wash);
+  text-align: center;
+  transition: background-color 0.15s ease;
+}
+
+.drop.over {
+  border-color: var(--indigo);
+  background: var(--selected);
+}
+
+.drop.compact {
+  padding-block: 1.2rem;
+}
+
+.drop-title {
+  font: 400 1.35rem/1.3 var(--serif);
+}
+
+.drop p {
+  max-width: 44rem;
+}
+
+.file-button {
+  position: relative;
+}
+
+.file-button:has(:focus-visible) {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+.file-name {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.file-name strong {
+  min-width: 0;
+}
+
+.import-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+}
+
+.file-import,
+.file-import-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.file-import .panel {
+  min-width: 0;
+}
+
+.stack-tight {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.column-match > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: var(--control);
+  cursor: pointer;
+}
+
+.column-match[open] > summary .icon {
+  transform: rotate(180deg);
+}
+
+.column-match-title {
+  font: 400 1.25rem/1.3 var(--serif);
+}
+
+.column-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 1.25rem 1rem;
+  margin-top: 1rem;
+}
+
+.column-list > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.column-list .field {
+  width: 100%;
+}
+
+/* Relative, so that text hidden inside it scrolls along and does not widen the page. */
+.import-rows {
+  position: relative;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.import-rows :is(th, td) {
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-rows tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.import-rows th {
+  background: var(--wash);
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.import-rows .cell-check {
+  width: 44px;
+  min-width: 0;
+  padding: 0;
+}
+
+.import-rows td:not(.cell-check) {
+  min-width: 6rem;
+  max-width: 18rem;
+  overflow-wrap: anywhere;
+}
+
+.import-rows .left-out {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
+.row-problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 11rem;
+  color: var(--rose);
+}
+
+.row-problem .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.15rem;
+}
+
+.import-problems {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.simple-table {
+  width: 100%;
+  overflow: hidden;
+  border-collapse: collapse;
+  border-radius: var(--r-box);
+  box-shadow: 0 0 0 1px var(--line);
+  text-align: left;
+}
+
+.simple-table :is(th, td) {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.simple-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.simple-table th {
+  background: var(--wash);
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.simple-table :is(th, td):first-child {
+  width: 5rem;
+}
+
+/* Everyone chosen for a run. A long list scrolls by itself. */
+.chosen-people {
+  max-height: 11rem;
+  overflow-y: auto;
+}
+
+.people-list {
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.people-list summary {
+  min-height: var(--control);
+  padding-block: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.people-list summary > .status {
+  margin-left: 0.6rem;
+}
+
+.people-list > .lines {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+@media (max-width: 760px) {
+  .drop {
+    padding-block: 1.6rem;
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .version-bar .actions {
+    width: 100%;
+  }
+
+  .version-bar .actions > .button {
+    flex: 1;
+  }
+}

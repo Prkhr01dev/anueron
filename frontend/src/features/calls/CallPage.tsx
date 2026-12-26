@@ -1,0 +1,127 @@
+import { useQuery } from "@tanstack/react-query";
+import type { Schemas } from "../../api/client.ts";
+import { href } from "../../app/match.ts";
+import { Link } from "../../app/router.tsx";
+import { Facts } from "../../components/Facts.tsx";
+import { Notice } from "../../components/Notice.tsx";
+import { Page } from "../../components/Page.tsx";
+import { QueryView } from "../../components/QueryView.tsx";
+import { Section } from "../../components/Section.tsx";
+import { formatDateTime, formatPaise, humanise } from "../../format.ts";
+import { strings } from "../../strings/index.ts";
+import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
+import { CapturedValues } from "../evidence/CapturedValues.tsx";
+import { isBeingRead, isLive, isSettling } from "./callState.ts";
+import { CallStateTag } from "./CallStateTag.tsx";
+import { Conversation } from "./Conversation.tsx";
+import { Headline } from "./Headline.tsx";
+import { callerOf, callQuery } from "./queries.ts";
+
+const { approvals, calls, evidence } = strings;
+const REFRESH_MS = 4_000;
+
+type Call = Schemas["CallDetail"];
+
+export function CallPage({ id }: { id: string }) {
+  const query = useQuery({
+    ...callQuery(id),
+    refetchInterval: ({ state }) => (state.data && isUnfinished(state.data) ? REFRESH_MS : false),
+  });
+  return <QueryView query={query}>{(call) => <CallView call={call} />}</QueryView>;
+}
+
+function isUnfinished(call: Call): boolean {
+  return isSettling(call) || isBeingRead(call);
+}
+
+function CallView({ call }: { call: Call }) {
+  const { id, proposals, state, failed_job, values } = call;
+  return (
+    <Page
+      title={call.contact_name ? calls.with(call.contact_name) : callerOf(call)}
+      back={{ href: "/calls", label: calls.title }}
+      aside={<CallStateTag state={state} />}
+    >
+      <Headline call={call} isUnfinished={isUnfinished(call)} />
+      {isUnfinished(call) && <Notice>{calls.settling}</Notice>}
+      {state === "dial_unknown" && <Notice tone="danger">{calls.outcomeUnknown}</Notice>}
+      {failed_job && (
+        <Notice tone="danger">
+          <p>{calls.failed(failed_job.kind, failed_job.error)}</p>
+          <p className="small">{calls.failureCode(failed_job.error)}</p>
+        </Notice>
+      )}
+      {call.opt_out && <OptOut {...call.opt_out} />}
+      {proposals.map((proposal) => (
+        <Request key={proposal.id} {...proposal} />
+      ))}
+      <div className="two-columns">
+        <Conversation call={call} isSettling={isSettling(call)} />
+        <div className="column">
+          <Section title={evidence.title}>
+            {isUnfinished(call) && values.length === 0 ? (
+              <p className="muted">{evidence.later}</p>
+            ) : (
+              <CapturedValues callId={id} values={values} />
+            )}
+          </Section>
+          <Section title={calls.about}>
+            <About call={call} />
+          </Section>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+/** The contact asked for no more calls. The words can be heard in the conversation below. */
+function OptOut({ effect, is_certain, quotes }: Schemas["CallOptOut"]) {
+  return (
+    <Notice tone="attention">
+      <p>
+        <strong>{is_certain ? calls.optOut.asked : calls.optOut.unsure}</strong>{" "}
+        {calls.optOut.effects[effect]}
+      </p>
+      {quotes.map(({ utterance_id, text }) => (
+        <p key={utterance_id}>“{text}”</p>
+      ))}
+    </Notice>
+  );
+}
+
+/** What the call led to. One that still waits for a person stands out. */
+function Request({ id, action, status }: Schemas["CallProposal"]) {
+  const isOpen = status === "ready" || status === "needs_review";
+  return (
+    <div className="callout">
+      <span className="item-main">
+        <strong>{isOpen ? calls.needsDecision : calls.ledTo}</strong>
+        <span>{humanise(action)}</span>
+      </span>
+      <ProposalStatusTag status={status} />
+      <Link
+        className={isOpen ? "button dark" : "button quiet"}
+        href={href("/approvals/:id", { id })}
+      >
+        {isOpen ? approvals.review : calls.openRequest}
+      </Link>
+    </div>
+  );
+}
+
+function About({ call }: { call: Call }) {
+  const { started_at, cost_paise } = call;
+  const cost = cost_paise === null ? null : formatPaise(cost_paise);
+  return (
+    <Facts
+      facts={{
+        [calls.playbookLabel]: calls.playbook(call.playbook, call.playbook_version),
+        [calls.direction]: calls.directions[call.direction],
+        [calls.source]: calls.sources[call.source],
+        [calls.started]: started_at ? formatDateTime(started_at) : calls.notStarted,
+        // Until a call ends, the server keeps the most it could cost.
+        [calls.cost]: cost && (isLive(call.state) ? calls.upTo(cost) : cost),
+      }}
+    />
+  );
+}

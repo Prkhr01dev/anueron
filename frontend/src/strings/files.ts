@@ -1,0 +1,100 @@
+import type { Schemas } from "../api/client.ts";
+
+function rows(count: number): string {
+  return count === 1 ? "1 row" : `${count} rows`;
+}
+
+const fields = {
+  phone: "Phone number",
+  name: "Name",
+  kind: "Type",
+  language: "Language",
+  consent_calling: "Agreed to AI calls",
+  consent_whatsapp: "Agreed to WhatsApp",
+  consent_date: "Date of consent",
+  consent_method: "How they agreed",
+  aliases: "Other names",
+  unit: "Unit",
+  stock: "In stock",
+};
+
+const how: Record<Schemas["MatchedBy"], string> = {
+  name: "Matched by its name",
+  cells: "Holds phone numbers",
+  model: "Suggested by AI. Check it.",
+};
+
+export const files = {
+  steps: ["Choose a file", "Check what we read", "Finish"],
+  drop: "Drop an Excel, CSV or PDF file here",
+  choose: "Choose a file",
+  replace: "Replace file",
+  tooLarge: "The file is larger than 2 MB. Remove pictures or split it.",
+  unsupported: "That file cannot be read. Choose an Excel, CSV or PDF file.",
+  reading: "Reading the file",
+  unread: "This file could not be read as a table.",
+
+  fields,
+  how,
+  whatWeRead: "What we read",
+  columnsHint: "Each column of your file, and what Anueron takes it for. Change any that is wrong.",
+  leaveColumn: "Leave out",
+  example: (text: string) => `For example: ${text}`,
+  noExample: "This column is empty.",
+  columnsMatched: (used: number, all: number) => `${used} of ${all} columns are used`,
+  missing: {
+    phone: "Choose which column holds the phone numbers.",
+    name: "Choose which column holds the product names.",
+  },
+  sameForAll: "The same for every row",
+  sameForAllHint: "Your file has no column for this.",
+  chooseOne: "Choose",
+
+  consent: "Did these people agree?",
+  consentNone:
+    "Your file does not say who agreed. Without consent they are saved, but Anueron cannot call or message them.",
+  consentCalls: "Every person in this file agreed to AI calls that are recorded.",
+  consentWhatsapp: "Every person in this file agreed to WhatsApp messages.",
+  consentDate: "When they agreed",
+  consentMethod: "How they agreed",
+  consentMethodHint: "For example: signed form at the shop",
+  consentIncomplete: "Say when and how they agreed before you import.",
+
+  /** Under the name of a field: the file's own name for it. */
+  from: (column: string) => `from “${column}”`,
+  fromGuess: (column: string) => `please check: “${column}”`,
+  counts: (ready: number, problems: number, leftOut: number) =>
+    [
+      `${rows(ready)} ready to save.`,
+      problems > 0 && `${rows(problems)} ${problems === 1 ? "needs" : "need"} a correction.`,
+      leftOut > 0 && `${rows(leftOut)} left out by you.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+
+  rows: "Rows",
+  include: "Import",
+  includeAll: "Import all rows",
+  includeRow: (row: number) => `Import row ${row}`,
+  row: "Row",
+  problem: "What to fix",
+  edit: "Edit",
+  editRow: (row: number) => `Edit row ${row}`,
+  save: "Save changes",
+  editHint: "This changes only what is imported, not your file.",
+  notGiven: "Not given",
+
+  checking: "Checking rows",
+  checkAgain: "Check again",
+  ready: "Ready",
+  needsFix: "Need a fix",
+  leftOut: "Left out",
+  nothingReady: "No row can be imported yet. Fix the problems above, or choose another file.",
+  import: (count: number) => `Import ${rows(count)}`,
+  nothingSaved: "Nothing is saved yet.",
+  fixNote: "Rows that need a fix are not imported.",
+  unreadRows: "Rows that could not be read",
+  done: (count: number) => `${rows(count)} imported.`,
+  skipped: (count: number) => `${rows(count)} left out.`,
+  startAgain: "Import another file",
+};

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey
+from sqlalchemy import CheckConstraint, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, Entity
@@ -14,6 +14,7 @@ class UsageEvent(Entity, Base):
         CheckConstraint("cost_paise >= 0", name="cost_not_negative"),
         CheckConstraint("input_tokens >= 0 AND output_tokens >= 0", name="tokens_not_negative"),
         CheckConstraint("latency_ms >= 0", name="latency_not_negative"),
+        Index(None, "created_at"),
     )
 
     call_id: Mapped[UUID | None] = mapped_column(ForeignKey("calls.id"), index=True)

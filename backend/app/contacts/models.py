@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, Entity, enum_type
@@ -28,6 +28,7 @@ class ConsentPurpose(StrEnum):
 class Contact(Entity, Base):
     __tablename__ = "contacts"
     __table_args__ = (
+        UniqueConstraint("business_id", "phone_hash"),
         CheckConstraint(PHONE_HASH_IS_HMAC, name="phone_hash_length"),
         # AES-GCM output is a 12-byte nonce, the ciphertext and a 16-byte tag.
         CheckConstraint("octet_length(phone_encrypted) > 28", name="phone_encrypted_length"),
@@ -38,7 +39,8 @@ class Contact(Entity, Base):
     name: Mapped[str | None]
     language: Mapped[str | None]
     phone_encrypted: Mapped[bytes]
-    phone_hash: Mapped[bytes] = mapped_column(unique=True)
+    # Its own index too: before a phone rings, the gate looks for calls of every business.
+    phone_hash: Mapped[bytes] = mapped_column(index=True)
     phone_last4: Mapped[str]
 
 
@@ -63,10 +65,17 @@ class Consent(Entity, Base):
 
 
 class Suppression(Entity, Base):
-    """Keyed by phone hash, not contact, because it must outlive a deleted contact."""
+    """Keyed by phone hash, not contact, because it must outlive a deleted contact.
+
+    It protects the person from every business here, so all of them can read it. It names nobody.
+    """
 
     __tablename__ = "suppressions"
-    __table_args__ = (CheckConstraint(PHONE_HASH_IS_HMAC, name="phone_hash_length"),)
+    __table_args__ = (
+        UniqueConstraint("business_id", "phone_hash"),
+        CheckConstraint(PHONE_HASH_IS_HMAC, name="phone_hash_length"),
+    )
 
-    phone_hash: Mapped[bytes] = mapped_column(unique=True)
+    # Its own index too, because the question is asked across businesses.
+    phone_hash: Mapped[bytes] = mapped_column(index=True)
     method: Mapped[str]

@@ -6,16 +6,12 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.core.config import WhatsAppAccount
-from app.core.external import ExternalFailure, TryAgainLater
+from app.core.external import ExternalFailure, TryAgainLater, UnclearResult
 
 _API = "https://graph.facebook.com/v27.0"
 _TIMEOUT = httpx.Timeout(20, connect=10)
 # Meta's rate limits: for the app, the account, the number, and one recipient.
 _TEMPORARY_CODES = frozenset({4, 80007, 130429, 131056})
-
-
-class UnclearResult(ExternalFailure):
-    """The message may have been sent, so it must never be sent again."""
 
 
 class _Message(BaseModel):

@@ -4,10 +4,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response, WebSocket, status
 from fastapi.responses import FileResponse
 
-from app.calls import browser, relay, service
+from app.calls import browser, export, relay, service
 from app.calls.browser import LiveCall, VoiceAgentsDep
 from app.calls.schemas import (
     CallDetail,
+    CallExport,
     CallFilter,
     CallSummary,
     ConnectUrl,
@@ -16,6 +17,7 @@ from app.calls.schemas import (
 )
 from app.core.deps import SessionDep, SessionFactoryDep, SettingsDep
 from app.core.paging import AnyRow, Page, Slice
+from app.core.spreadsheets import XLSX_RESPONSE, download
 from app.identity.access import Owner, Staff
 
 router = APIRouter(tags=["calls"])
@@ -69,6 +71,17 @@ async def list_calls(
     _: Staff, session: SessionDep, query: Annotated[CallFilter, Query()]
 ) -> Slice[AnyRow]:
     return await service.list_calls(session, query)
+
+
+# Before the route below, which would take the name for an ID.
+@router.get("/calls/export.xlsx", response_class=Response, responses=XLSX_RESPONSE)
+async def export_calls(
+    staff: Staff,
+    session: SessionDep,
+    settings: SettingsDep,
+    query: Annotated[CallExport, Query()],
+) -> Response:
+    return await download(await export.export_calls(session, query, staff.id, settings.app_origin))
 
 
 @router.get("/calls/{call_id}")

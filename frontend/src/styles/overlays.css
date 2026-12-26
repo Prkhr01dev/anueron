@@ -1,0 +1,363 @@
+/* Everything that opens over a page: dialogs, drawers, menus, the selection bar and toasts. */
+.dialog,
+.drawer {
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  background: var(--paper);
+  color: inherit;
+}
+
+.dialog {
+  width: min(520px, 100% - 24px);
+  max-width: none;
+  max-height: min(86dvh, 760px);
+  margin: auto;
+  border-radius: var(--r-box);
+  box-shadow: var(--shadow-raised);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out);
+}
+
+.drawer {
+  width: min(500px, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  transition: transform 0.3s var(--ease-sheet);
+}
+
+:is(.dialog, .drawer)::backdrop {
+  background: var(--veil);
+  transition: opacity 0.22s var(--ease-out);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  .drawer[open] {
+    transform: translateX(100%);
+  }
+
+  :is(.dialog, .drawer)[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 14px 12px 8px 20px;
+  background: var(--paper);
+}
+
+.dialog-head h2 {
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.dialog-body {
+  padding: 2px 20px 16px;
+}
+
+/* The buttons that end a dialog stay in sight. */
+.dialog-body > .stack > .actions:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-self: stretch;
+  justify-content: flex-end;
+  max-width: none;
+  margin: 0 -20px -16px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+
+/* The dots that open a menu are its anchor. */
+.menu {
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block;
+  min-width: 220px;
+  max-width: 300px;
+  margin: 6px 0;
+  padding: 0.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--r-box);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
+  font-size: 0.875rem;
+  text-align: left;
+  opacity: 0;
+  transform: scale(0.95);
+  transform-origin: top right;
+  transition:
+    opacity 0.16s var(--ease-out),
+    transform 0.16s var(--ease-out),
+    overlay 0.16s allow-discrete,
+    display 0.16s allow-discrete;
+}
+
+.menu:popover-open {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: var(--control);
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--r);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu [role="menuitem"]:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: -2px;
+  background: var(--selected);
+}
+
+.menu [aria-disabled] {
+  color: var(--soft);
+  cursor: default;
+}
+
+.menu small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.menu .icon {
+  color: var(--soft);
+}
+
+.menu .danger,
+.menu .danger .icon {
+  color: var(--rose);
+}
+
+/* At the foot of its list, and at the foot of the window while the list goes on below. */
+.bulk {
+  position: sticky;
+  bottom: var(--phone-bar);
+  z-index: 11;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--r-box);
+  background: var(--night);
+  color: #fff;
+  transition:
+    opacity 0.2s ease,
+    transform 0.24s var(--ease-out);
+}
+
+@starting-style {
+  .bulk {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.bulk b {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bulk .button {
+  border-color: transparent;
+  background: none;
+  color: #fff;
+}
+
+.bulk .button.dark {
+  background: #fff;
+  color: var(--ink);
+}
+
+.bulk :focus-visible {
+  outline-color: #fff;
+}
+
+.toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(420px, 100vw - 2rem);
+  padding: 10px 14px;
+  border-radius: var(--r-box);
+  background: var(--paper);
+  box-shadow: var(--shadow-raised);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation:
+    toast-in 0.4s ease,
+    toast-out 0.3s 4.7s ease forwards;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu [role="menuitem"]:not([aria-disabled]):hover {
+    background: var(--selected);
+  }
+
+  .bulk .button:not([aria-disabled]):hover {
+    background: var(--night-2);
+  }
+
+  .bulk .button.dark:not([aria-disabled]):hover {
+    background: #ececf4;
+  }
+}
+
+@media (max-width: 760px) {
+  .dialog,
+  .drawer {
+    width: 100%;
+    height: fit-content;
+    max-height: 90dvh;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+    transition: transform 0.32s var(--ease-sheet);
+  }
+
+  @starting-style {
+    :is(.dialog, .drawer)[open] {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
+
+  .dialog-body > .stack > .actions:last-child > .button {
+    flex: 1;
+  }
+
+  .menu {
+    position-area: none;
+    inset: auto 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0.5rem;
+    border-radius: 16px;
+    opacity: 1;
+    transform: translateY(105%);
+    transition:
+      transform 0.3s var(--ease-sheet),
+      overlay 0.3s allow-discrete,
+      display 0.3s allow-discrete;
+  }
+
+  .menu::backdrop {
+    background: var(--veil);
+  }
+
+  .menu [role="menuitem"] {
+    min-height: 50px;
+  }
+
+  @starting-style {
+    .menu:popover-open {
+      opacity: 1;
+      transform: translateY(105%);
+    }
+  }
+
+  .bulk {
+    margin-inline: calc(-1 * var(--pad));
+    border-radius: 0;
+  }
+
+  .toast {
+    right: 1rem;
+    bottom: calc(var(--phone-bar) + 1rem);
+    left: 1rem;
+    max-width: none;
+  }
+
+  /* Above the buttons that sit on the bar. */
+  body:has(.bulk, .decide) .toast {
+    bottom: calc(var(--phone-bar) + 5rem);
+  }
+}
+
+/* Things still fade, but nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .drawer,
+  .menu,
+  .bulk,
+  .toast {
+    transition-property: opacity, overlay, display;
+  }
+
+  .dialog,
+  .drawer,
+  .menu {
+    transform: none !important;
+  }
+
+  @starting-style {
+    :is(.dialog, .drawer)[open],
+    .menu:popover-open,
+    .bulk {
+      opacity: 0;
+    }
+
+    .bulk {
+      transform: none;
+    }
+  }
+
+  .toast {
+    animation-name: none, toast-out;
+  }
+}

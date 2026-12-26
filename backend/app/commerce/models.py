@@ -17,9 +17,12 @@ class StockReason(StrEnum):
 
 class Product(Entity, Base):
     __tablename__ = "products"
-    __table_args__ = (CheckConstraint("available >= 0", name="available_not_negative"),)
+    __table_args__ = (
+        UniqueConstraint("business_id", "name"),
+        CheckConstraint("available >= 0", name="available_not_negative"),
+    )
 
-    name: Mapped[str] = mapped_column(unique=True)
+    name: Mapped[str]
     aliases: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     unit: Mapped[str]
     # Read-only: a trigger adds each stock movement and rejects any other write.
@@ -31,7 +34,7 @@ class Order(Entity, Base):
     """Append-only, like its lines: changing an order needs a new approval."""
 
     __tablename__ = "orders"
-    __table_args__ = (approved_foreign_key(),)
+    __table_args__ = (approved_foreign_key(), Index(None, "created_at"))
 
     approval_id: Mapped[UUID] = mapped_column(unique=True)
     approval_decision: Mapped[str] = approved_decision()
