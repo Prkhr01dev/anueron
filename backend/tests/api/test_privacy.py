@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session as DbSession
 from app.actions.models import Approval, Decision, Proposal, ProposalEdit, ProposalStatus
 from app.assistant.models import AssistantMessage
 from app.audit.models import AuditEvent
+from app.callers.models import Named, SaidName
 from app.calls.models import Call, CallSource, CallState, OptOut, Run, RunPerson, Utterance
 from app.calls.recording import recording_path
 from app.commerce.models import Order
@@ -314,6 +315,20 @@ def test_chats_that_show_a_nameless_person_by_their_number_go_too(
     assert person.phone_last4 != "4321"
     assert erase(shop.person) == 204
     assert db.scalars(select(AssistantMessage.id)).all() == [other]
+
+
+def test_chats_with_the_name_that_a_caller_gave_go_too(
+    db: DbSession, shop: Shop, erase: Erase
+) -> None:
+    call = shop.new_call(shop.person)
+    line = save(db, new_utterance(call, seq=1, text="मैं रमेश"))
+    save(db, SaidName(call_id=call, kind=Named.PERSON, utterance_id=line.id, name="रमेश"))
+    db.commit()
+    shop.chat(reply="रमेश, 26 Dec, 11:20: 10 pieces")
+    other = shop.chat()
+    assert erase(shop.person) == 204
+    assert db.scalars(select(AssistantMessage.id)).all() == [other]
+    assert not db.scalars(select(SaidName)).all()
 
 
 WITH_NUMBER = "ask my brother at 9876543210 behind the temple"

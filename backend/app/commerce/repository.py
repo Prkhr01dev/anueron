@@ -12,7 +12,7 @@ from sqlalchemy.orm import aliased
 from app.actions.models import Approval, Proposal, ProposalStatus
 from app.calls.models import Call
 from app.calls.selection import CallSelection, between, on_day, selected
-from app.calls.who import who
+from app.calls.who import said_name, who
 from app.commerce.models import Order, OrderLine, Product, StockMovement
 from app.commerce.schemas import (
     OrderDetail,
@@ -189,7 +189,7 @@ async def orders(session: AsyncSession, query: OrderFilter) -> Slice[OrderDetail
     if query.q:
         lines = select(OrderLine.order_id).join(Product, Product.id == OrderLine.product_id)
         ordered = Order.id.in_(lines.where(*_named(query.q)))
-        statement = statement.where(or_(*mentions(query.q, Contact.name), ordered))
+        statement = statement.where(or_(*mentions(query.q, Contact.name, said_name), ordered))
     if query.date:
         statement = statement.where(on_day(Order.created_at, query.date))
     if query.product:

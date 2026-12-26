@@ -18,7 +18,7 @@ from sqlalchemy import Delete, Engine, Update, delete, func, select, update
 from sqlalchemy.orm import Session as DbSession
 
 from app.actions.models import Proposal
-from app.calls.jobs import EXTRACT, FIND_OPT_OUT, call_jobs
+from app.calls.jobs import EXTRACT, FIND_NAME, FIND_OPT_OUT, call_jobs
 from app.calls.models import Call, CallSource, CallState, Speaker, Utterance
 from app.calls.repository import spent_paise
 from app.commerce.models import Order, Product, StockMovement, StockReason
@@ -159,6 +159,7 @@ class Desk:
 
         kinds = {
             **call_jobs(self.sessions, agents, speech, self.data),
+            FIND_NAME: JobKind(not_this_test, attempts=1),
             FIND_OPT_OUT: JobKind(not_this_test, attempts=1),
             **self.evidence_jobs().kinds,
             **quote_jobs(self.sessions, self.models()),

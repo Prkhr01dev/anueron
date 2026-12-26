@@ -175,6 +175,8 @@ Any failure means `needs_review`. For line items, every line is checked separate
 
 **"Do not call me again"** is looked for in every transcript by a job of its own, `find_opt_out`, so a playbook cannot forget it and a failed extraction does not hide it. Its answer and the suppression are one commit (SECURITY C5).
 
+**What a caller calls themselves** is found by `find_name`, for calls whose contact has no saved name. The model points at a line and copies the name; the code keeps it only if the caller said it there, word for word. It is a claim, so it never changes the contact and is always shown with the line it came from: "Ramesh, Gupta Store (number ending 0177)". It is deleted with the transcript.
+
 ## 6. Proposals, approval and stock
 
 ```mermaid
@@ -418,6 +420,7 @@ The worker finds out which businesses have a due job, picks one of them at rando
 | `place_call` | **0**; waiting for calling hours or a free line is not an attempt |
 | `fetch_recording` | 6; the recording may arrive after the webhook |
 | `transcribe`, `extract`, `verify`, `embed` | 4; each replaces its earlier output. A failed `embed` only leaves a call out of the search |
+| `find_name` | 4; read once. If it fails, the number is shown |
 | `find_opt_out` | 8, over about two hours; read once, never again. If it fails, the person is not dialled |
 | `group_answers` | 4; skipped once later answers have replaced it |
 | `send_whatsapp` | 4, only after a definite temporary rejection |
@@ -544,6 +547,7 @@ backend/
     calls/          inbound calls, outcomes, browser proxy
     runs/           planning, launch, the gate, dialling
     evidence/       audio, transcript, extraction, verification
+    callers/        finds what a caller without a saved name calls themselves
     opt_outs/       finds "do not call me again" in a transcript, stops the number
     actions/        registry, proposals, approval
     files/          reads uploaded Excel, CSV and PDF files; never saves

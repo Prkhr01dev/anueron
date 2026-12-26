@@ -12,7 +12,7 @@ from app.jobs.models import Job, JobStatus
 
 # Extra work on a call. Its results are complete without it, so it holds nothing up and is no
 # problem that a person must look at.
-SIDE_JOBS = ("embed",)
+SIDE_JOBS = ("embed", "find_name")
 
 Subjects = Collection[UUID] | Select[UUID]
 

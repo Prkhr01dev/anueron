@@ -551,7 +551,7 @@ def test_from_the_recording_to_the_stopped_number(
             tmp_path,
         ),
         **phone.jobs.kinds,
-        **{kind: JobKind(skip, attempts=1) for kind in ("extract", "embed")},
+        **{kind: JobKind(skip, attempts=1) for kind in ("extract", "find_name", "embed")},
     }
 
     async def run_all() -> None:
