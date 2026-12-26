@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://anueron.amplify.app/sitemap.xml

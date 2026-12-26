@@ -1,0 +1,6 @@
+# Only the landing page is needed there.
+/*
+!/amplify.jsonc
+!/design/
+/design/*
+!/design/landing/
