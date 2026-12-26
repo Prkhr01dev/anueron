@@ -125,6 +125,7 @@ export const home = {
       products: (count: number) => counted(count, "product", "products"),
     } satisfies Record<FileKind, (count: number) => string>,
     from: (name: string) => `saved from ${name}`,
+    savedOnly: "saved",
     leftOut: (count: number) => `, ${count} left out`,
   },
 

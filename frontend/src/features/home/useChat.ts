@@ -31,8 +31,6 @@ const FILES_KEY = ["assistant", "files"] as const;
 /** A file that went with a message. Only this browser tab has it, until it is reloaded. */
 export interface GivenFile extends ReadFile {
   kind: FileKind;
-  /** How many rows a person saved from it. */
-  saved: number | null;
 }
 
 interface Outgoing {
@@ -82,7 +80,7 @@ export function useChat() {
       const text = `${strings.files.unread} ${reading.unread_reason}`;
       throw new ApiError("unread_file", 0, text);
     }
-    lastRead.current = { file, kind, reading, saved: null };
+    lastRead.current = { file, kind, reading };
     return lastRead.current;
   }
 
@@ -141,10 +139,6 @@ export function useChat() {
     submit: () => submit(box.draft, box.attached, true),
     say: (text: string) => submit(text, null, false),
     fileOf: (id: string) => client.getQueryData<GivenFile>([...FILES_KEY, id]) ?? null,
-    markSaved: (id: string, saved: number) => {
-      const given = client.getQueryData<GivenFile>([...FILES_KEY, id]);
-      if (given) keepFile(client, id, { ...given, saved });
-    },
   };
 }
 
