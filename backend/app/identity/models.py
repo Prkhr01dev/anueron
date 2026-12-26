@@ -25,10 +25,15 @@ class Business(Base):
 
 class User(Entity, Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("email = lower(email)", name="email_lower_case"),)
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="email_lower_case"),
+        CheckConstraint("btrim(name) <> ''", name="name_not_blank"),
+    )
 
     # Unique across businesses: signing in has nothing else to tell people apart.
     email: Mapped[str] = mapped_column(unique=True)
+    # What the person wants to be called. Nothing checks it, so it never says who someone is.
+    name: Mapped[str | None]
     password_hash: Mapped[str]
     role: Mapped[Role] = mapped_column(enum_type(Role))
     is_active: Mapped[bool] = mapped_column(default=True)

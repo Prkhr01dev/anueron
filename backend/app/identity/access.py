@@ -37,7 +37,11 @@ class Access:
             raise Forbidden("Your role does not allow this.")
         with acting_for(business.id):
             yield CurrentUser(
-                id=user.id, email=user.email, role=user.role, business_name=business.name
+                id=user.id,
+                email=user.email,
+                name=user.name,
+                role=user.role,
+                business_name=business.name,
             )
 
 

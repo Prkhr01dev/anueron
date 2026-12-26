@@ -74,8 +74,18 @@ class PasswordChange(Schema):
 class CurrentUser(Schema):
     id: UUID
     email: str
+    name: str | None
     role: Role
     business_name: str
+
+
+class ProfileChange(Schema):
+    name: Annotated[OneLine, StringConstraints(max_length=80)] | None
+    """Null takes the name away."""
+
+
+class BusinessChange(Schema):
+    name: BusinessName
 
 
 class NewInvitation(Schema):
@@ -97,6 +107,7 @@ class IssuedInvitation(InvitationDetail):
 class UserDetail(Schema):
     id: UUID
     email: str
+    name: str | None
     role: Role
     is_active: bool
 

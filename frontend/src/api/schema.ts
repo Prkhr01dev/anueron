@@ -75,6 +75,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/session/profile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change Profile
+     * @description Always one's own: the request cannot name anyone else.
+     */
+    put: operations["change_profile_api_v1_session_profile_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/business": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Rename Business
+     * @description Always one's own business, which the session decides.
+     */
+    put: operations["rename_business_api_v1_business_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/session/all": {
     parameters: {
       query?: never;
@@ -1481,6 +1521,11 @@ export interface components {
       /** Why Not */
       why_not: string | null;
     };
+    /** BusinessChange */
+    BusinessChange: {
+      /** Name */
+      name: string;
+    };
     /** BusinessSignUp */
     BusinessSignUp: {
       /** Is Open */
@@ -1878,6 +1923,8 @@ export interface components {
       id: string;
       /** Email */
       email: string;
+      /** Name */
+      name: string | null;
       role: components["schemas"]["Role"];
       /** Business Name */
       business_name: string;
@@ -3026,6 +3073,11 @@ export interface components {
       /** In Stock */
       in_stock: boolean;
     };
+    /** ProfileChange */
+    ProfileChange: {
+      /** Name */
+      name: string | null;
+    };
     /** Progress */
     Progress: {
       /** Steps */
@@ -3683,6 +3735,8 @@ export interface components {
       id: string;
       /** Email */
       email: string;
+      /** Name */
+      name: string | null;
       role: components["schemas"]["Role"];
       /** Is Active */
       is_active: boolean;
@@ -4040,6 +4094,68 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["CurrentUser"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  change_profile_api_v1_session_profile_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProfileChange"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  rename_business_api_v1_business_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BusinessChange"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

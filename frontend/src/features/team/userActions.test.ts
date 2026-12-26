@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { actionsFor } from "./userActions.ts";
 
-const person = { id: "1", email: "a@example.test", is_active: true };
+const person = { id: "1", email: "a@example.test", name: null, is_active: true };
 
 function changes(user: Parameters<typeof actionsFor>[0]) {
   return actionsFor(user).map((action) => action.change);

@@ -81,6 +81,15 @@ async def change_password(
         record(session, user.id, "user.password_changed", user.id)
 
 
+async def change_name(session: AsyncSession, user_id: UUID, name: str | None) -> None:
+    async with session.begin():
+        user = await repository.lock_user(session, user_id)
+        if user is None or user.name == name:
+            return
+        user.name = name
+        record(session, user_id, "user.name_changed", user_id)
+
+
 async def _unchanged_since(
     session: AsyncSession, user_id: UUID, checked_hash: str | None
 ) -> User | None:

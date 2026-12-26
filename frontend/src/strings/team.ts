@@ -50,7 +50,25 @@ export const team = {
   revokeTitle: (email: string) => `Revoke the invitation for ${email}?`,
   revokeText: "The link stops working at once. You can invite this person again later.",
 
-  account: "Your account",
+  profile: {
+    title: "Your profile",
+    you: "About you",
+    name: "Your name",
+    nameHint: "Your team sees it. Leave it empty to show only your email.",
+    emailNote: "You sign in with this email. It cannot be changed here.",
+    role: "Role",
+    roleNote: "Only another owner can change your role, on the Team page.",
+    save: "Save",
+    saved: "Saved.",
+    business: "Business",
+    businessName: "Business name",
+    businessHint:
+      "Shown in this app, and used for new playbooks. For Hindi calls, write it as it sounds in Hindi letters.",
+    businessNote:
+      "Playbooks you already have keep the name they say in calls. Change it in each playbook.",
+    openPlaybooks: "Open Playbooks",
+    askOwner: "Only an owner can change it.",
+  },
   password: "Change password",
   currentPassword: "Current password",
   passwordChanged: "Password changed. Your other sessions were signed out.",

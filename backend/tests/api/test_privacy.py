@@ -302,6 +302,20 @@ def test_chats_that_name_the_person_go_too(db: DbSession, shop: Shop, erase: Era
     assert db.scalars(select(AssistantMessage.id)).all() == [other]
 
 
+def test_chats_that_show_a_nameless_person_by_their_number_go_too(
+    db: DbSession, shop: Shop, erase: Erase
+) -> None:
+    """The assistant tells of a call with someone unnamed as "Number ending 1234"."""
+    person = db.get_one(Contact, shop.person)
+    person.name = None
+    db.commit()
+    shop.chat(reply=f"Number ending {person.phone_last4}, 26 Dec, 11:20: 10 pieces")
+    other = shop.chat(reply="Number ending 4321, 26 Dec, 11:20: 10 pieces")
+    assert person.phone_last4 != "4321"
+    assert erase(shop.person) == 204
+    assert db.scalars(select(AssistantMessage.id)).all() == [other]
+
+
 WITH_NUMBER = "ask my brother at 9876543210 behind the temple"
 [FEEDBACK] = [
     each

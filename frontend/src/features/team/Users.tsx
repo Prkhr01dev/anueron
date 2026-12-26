@@ -41,7 +41,8 @@ function MemberRow({ member }: { member: TeamMember }) {
   return (
     <div className="setting">
       <div>
-        <strong className="wrap-anywhere">{member.email}</strong>
+        <strong className="wrap-anywhere">{member.name ?? member.email}</strong>
+        {member.name !== null && <p className="muted small wrap-anywhere">{member.email}</p>}
         <p className="muted small">{session.roles[member.role]}</p>
       </div>
       <div className="setting-side">

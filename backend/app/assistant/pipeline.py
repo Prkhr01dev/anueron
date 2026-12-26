@@ -67,7 +67,7 @@ class Pipeline:
     reading: SessionFactory
     """Read-only: the pipeline has no way to change a record."""
     drafter: Drafter
-    choose: Prompt = field(default_factory=lambda: read_prompt("assistant_choose.v4"))
+    choose: Prompt = field(default_factory=lambda: read_prompt("assistant_choose.v3"))
     word: Prompt = field(default_factory=lambda: read_prompt("assistant_answer.v2"))
 
     async def answer(

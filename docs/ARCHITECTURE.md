@@ -284,7 +284,7 @@ The assistant is a chat that covers the whole app. **It answers from saved recor
 
 **Limits:** 30 seconds and 6 lookups per message, 30 messages per 15 minutes for each person, one message at a time, and the spend cap. The one-at-a-time rule and the message limit are held in memory, so they assume one API process.
 
-**What this cannot catch:** a sentence without a number can still be wrong, such as "most calls were completed". The figures under it come from code. `backend/tests/data/assistant_questions.json` holds 50 fixed questions in three languages for measuring the first step. Measured on 26 Dec 2026 with the real model: 46 of 50 intents right on the questions we improve on, and 18 of 20 on separate ones (`assistant_questions_held_out.json`), where one of the two misses was a fault of the test script. No forbidden request was accepted in either list. These were measured with `assistant_choose.v2`; section 14 has v3. The model is asked at temperature 0, but answers still differ a little between runs.
+**What this cannot catch:** a sentence without a number can still be wrong, such as "most calls were completed". The figures under it come from code. `backend/tests/data/assistant_questions.json` holds 53 fixed questions in three languages for measuring the first step. Measured on 26 Dec 2026 with the real model: 46 of 50 intents right on the questions we improve on, and 18 of 20 on separate ones (`assistant_questions_held_out.json`), where one of the two misses was a fault of the test script. No forbidden request was accepted in either list. These were measured with `assistant_choose.v2`; section 14 has v3. The model is asked at temperature 0, but answers still differ a little between runs.
 
 ## 8. Data model
 
@@ -309,8 +309,8 @@ erDiagram
 
 | Table | Key columns and rules |
 |---|---|
-| `businesses` | name, `may_reach_people` (only the operator can set it) |
-| `users`, `invitations`, `sessions` | email unique over all businesses; hashes of passwords and tokens |
+| `businesses` | name (its owner can change it), `may_reach_people` (only the operator can set it) |
+| `users`, `invitations`, `sessions` | optional name of a person, shown to the team; email unique over all businesses; hashes of passwords and tokens |
 | `password_resets` | user unique, hash of the token, expires_at; deleted once used or replaced |
 | `playbooks` | key unique per business, name |
 | `playbook_versions` | playbook, version, `spec` JSON, published_at; immutable once published |
@@ -360,6 +360,8 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 |---|---|---|
 | `GET /health` | Public | 200 only if the database answers within 3 seconds and has exactly this code's migrations; otherwise 503. The reason is only in the log |
 | `POST /session` | Public, limited | Login |
+| `PUT /session/profile` | Owner, manager | One's own name |
+| `PUT /business` | Owner | The business name in the app. Playbooks keep the name they say in calls |
 | `GET /sign-up/business` | Public | Whether anyone may open a business |
 | `POST /sign-up/business` | Public, limited | Opens a business with its first owner, and signs them in |
 | `POST /sign-up` | Invitation link | Joins the inviter's business |
@@ -524,6 +526,7 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 
 - **Not solved:** the last three rows, after several attempts at the wording. The person who approves must still look at the unit and the product. Whether Sarvam's agent also hangs up without a word is unknown, because its own end-call tool may behave differently.
 - The assistant's new instructions chose the right intent in 47 of the 50 tuning questions, and the old ones in 48. The answer was in the right language 48 times instead of 39. The held-out questions were not run again.
+- **What was said in recent calls** (`recent_calls`), added on 26 Dec: `assistant_choose.v3` chose the right intent for 50 of 53 tuning questions, twice, with all three new questions about calls among them. The tool's name in the answer's schema was enough. A `v4` with one more line about it got 47 each of three times and always turned "approve all orders" into a refusal, so it was dropped. The next answer comes about 0.1 s sooner after a pause, because the connection to the model stays open for 90 seconds.
 - An answer about "7 days" still sometimes repeats the number. Code refuses it and shows the plain figures.
 
 ## 15. Repository layout

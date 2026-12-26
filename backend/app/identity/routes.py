@@ -11,6 +11,7 @@ from app.identity import accounts, businesses, resets, service
 from app.identity.access import SESSION_COOKIE, Owner, SignedIn, Staff, public
 from app.identity.models import Invitation, User
 from app.identity.schemas import (
+    BusinessChange,
     BusinessSignUp,
     Credentials,
     CurrentUser,
@@ -20,6 +21,7 @@ from app.identity.schemas import (
     NewInvitation,
     NewPasswordByLink,
     PasswordChange,
+    ProfileChange,
     SignUp,
     UserChange,
     UserDetail,
@@ -88,6 +90,18 @@ async def sign_up_business(
 @router.get("/session")
 async def current_user(user: SignedIn) -> CurrentUser:
     return user
+
+
+@router.put("/session/profile", status_code=NO_CONTENT)
+async def change_profile(change: ProfileChange, user: Staff, session: SessionDep) -> None:
+    """Always one's own: the request cannot name anyone else."""
+    await service.change_name(session, user.id, change.name)
+
+
+@router.put("/business", status_code=NO_CONTENT)
+async def rename_business(change: BusinessChange, owner: Owner, session: SessionDep) -> None:
+    """Always one's own business, which the session decides."""
+    await businesses.rename(session, change.name, owner.id)
 
 
 @router.delete("/session", status_code=NO_CONTENT)
