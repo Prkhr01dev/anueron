@@ -92,3 +92,29 @@ jobs:
       - run: docker run --rm --env SITE_HOST=localhost --env FRONT_SECRET=check anueron-proxy:check caddy validate --config /etc/caddy/Caddyfile
       # The server's own scripts, from first release to restore. It deletes everything afterwards.
       - run: deploy/try-server.sh
+
+  # Temporary: finds out what holds port 443 on the runner. Not for merging.
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6] } }
+    steps:
+      - run: |
+          held() { sudo ss -Htanp '( sport = :80 or sport = :443 )' | awk '{print $1, $4, $NF}'; }
+          echo "range $(cat /proc/sys/net/ipv4/ip_local_port_range) reserved $(cat /proc/sys/net/ipv4/ip_local_reserved_ports) unprivileged $(cat /proc/sys/net/ipv4/ip_unprivileged_port_start)"
+          docker version --format '{{.Server.Version}}'; cat /etc/docker/daemon.json || true
+          echo "listening:"; sudo ss -Hltnp | awk '{print $4, $NF}'
+          echo "held now:"; held
+          docker pull -q caddy:2-alpine
+          (while sleep 0.1; do held | sed "s/^/$(date +%T.%N) /" ; done > held.txt) & watcher=$!
+          failed=0
+          for n in $(seq 1 250); do
+            if ! docker run -d --name p -p 80:80 -p 443:443 caddy:2-alpine > /dev/null 2> err; then
+              failed=$((failed+1)); echo "start $n failed"; cat err; held
+            fi
+            docker rm -f p > /dev/null
+          done
+          kill $watcher
+          echo "failed $failed of 250"
+          echo "holders seen:"; awk '{print $2, $4, $3}' held.txt | sed 's/pid=[0-9]*,fd=[0-9]*//g' | sort | uniq -c | sort -rn | head -20
+          sudo journalctl -u docker --no-pager | grep -iE 'bind|in use' | tail -20 || true
