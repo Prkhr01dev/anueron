@@ -24,6 +24,8 @@ export function createHistory(browser: Browser) {
   let position = positionOf(history.state) ?? 0;
   let ask: AskToLeave | null = null;
   let allowed: number | null = null;
+  /** By history entry and name. Only in memory, as a name can hold what somebody searched for. */
+  const kept = new Map<number, Map<string, unknown>>();
 
   history.replaceState({ position }, "");
   browser.addEventListener("popstate", onPopState);
@@ -44,6 +46,7 @@ export function createHistory(browser: Browser) {
     if (target === null) {
       // A link within the page, such as "Skip to content", added an entry of its own.
       history.replaceState({ position: position + 1 }, "");
+      forgetFrom(position + 1);
       show(position + 1);
       return;
     }
@@ -64,7 +67,14 @@ export function createHistory(browser: Browser) {
     const next = replace ? position : position + 1;
     if (replace) history.replaceState({ position: next }, "", to);
     else history.pushState({ position: next }, "", to);
+    if (replace) kept.delete(next);
+    else forgetFrom(next);
     show(next);
+  }
+
+  /** A new entry takes the place of all that came after the one before it. */
+  function forgetFrom(first: number): void {
+    for (const each of kept.keys()) if (each >= first) kept.delete(each);
   }
 
   return {
@@ -80,6 +90,16 @@ export function createHistory(browser: Browser) {
       if (ask && isLeaving) ask(() => open(to, replace));
       else open(to, replace);
     },
+
+    /** Something for the address on screen, until it is replaced. Back finds it again. */
+    keep: (name: string, value: unknown): void => {
+      const here = kept.get(position) ?? new Map<string, unknown>();
+      kept.set(position, here.set(name, value));
+    },
+
+    kept: (name: string): unknown => kept.get(position)?.get(name),
+
+    forget: (name: string): void => void kept.get(position)?.delete(name),
 
     /** Until the returned function is called, nobody leaves this page without being asked. */
     guard: (newAsk: AskToLeave): (() => void) => {

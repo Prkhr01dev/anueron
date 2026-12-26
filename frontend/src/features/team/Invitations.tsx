@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { InPages } from "../../components/InPages.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { Section } from "../../components/Section.tsx";
 import { formatDateTime } from "../../format.ts";
@@ -21,13 +22,17 @@ export function Invitations() {
           open.length === 0 ? (
             <p className="muted">{team.noInvitations}</p>
           ) : (
-            <ul className="settings">
-              {open.map((invitation) => (
-                <li key={invitation.id}>
-                  <InvitationRow {...invitation} />
-                </li>
-              ))}
-            </ul>
+            <InPages label={team.invitations} rows={open}>
+              {(shown) => (
+                <ul className="settings">
+                  {shown.map((invitation) => (
+                    <li key={invitation.id}>
+                      <InvitationRow {...invitation} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </InPages>
           )
         }
       </QueryView>

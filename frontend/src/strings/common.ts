@@ -2,7 +2,6 @@ export const common = {
   product: "Anueron",
   loading: "Loading",
   tryAgain: "Try again",
-  showMore: "Show more",
   all: "All",
   cancel: "Cancel",
   back: "Back",

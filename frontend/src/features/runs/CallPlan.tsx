@@ -3,6 +3,7 @@ import type { Schemas } from "../../api/client.ts";
 import { problemsOf } from "../../api/errors.ts";
 import { Button } from "../../components/Button.tsx";
 import { Facts } from "../../components/Facts.tsx";
+import { InPages } from "../../components/InPages.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { formatPaise } from "../../format.ts";
@@ -93,11 +94,15 @@ function PeopleList({ title, count, items }: Schemas["People"] & { title: string
         {title}
         <span className="muted">{count}</span>
       </summary>
-      <ul className="lines">
-        {items.map((person) => (
-          <li key={person.id}>{describe(person)}</li>
-        ))}
-      </ul>
+      <InPages label={title} rows={items}>
+        {(shown) => (
+          <ul className="lines">
+            {shown.map((person) => (
+              <li key={person.id}>{describe(person)}</li>
+            ))}
+          </ul>
+        )}
+      </InPages>
       {items.length < count && <p className="muted small">{review.first(items.length, count)}</p>}
     </details>
   );

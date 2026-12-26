@@ -152,3 +152,22 @@ test("after a reload, Back still finds its way", () => {
   assert.equal(questions.length, 1);
   assert.equal(browser.location.pathname, "/playbooks/1/edit");
 });
+
+test("Back finds what was kept for a page, and a new visit starts without it", () => {
+  const browser = fakeBrowser("/calls");
+  const app = createHistory(browser);
+  app.keep("list", 3);
+  app.navigate("/calls/1");
+  assert.equal(app.kept("list"), undefined);
+  browser.press(-1);
+  assert.equal(app.kept("list"), 3);
+  app.navigate("/orders");
+  app.keep("list", 2);
+  browser.press(-1);
+  // This takes the place of the orders, which came after it.
+  app.navigate("/calls");
+  assert.equal(app.kept("list"), undefined);
+  browser.press(-1);
+  app.navigate("/calls?state=completed", { replace: true });
+  assert.equal(app.kept("list"), undefined);
+});

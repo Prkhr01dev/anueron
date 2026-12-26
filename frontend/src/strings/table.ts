@@ -2,7 +2,21 @@
 export const table = {
   actions: "Actions",
   menuOf: (name: string) => `Actions for ${name}`,
-  count: (shown: number, hasMore: boolean) => (hasMore ? `First ${shown} shown` : `${shown} shown`),
+
+  pages: (label: string) => `Pages: ${label}`,
+  /** "Page 2, rows 26 to 50", and "Page 2 of 4, rows 26 to 50 of 90" where the total is known. */
+  page: (page: number, first: number, last: number, total?: { pages: number; rows: number }) =>
+    [
+      total ? `Page ${page} of ${total.pages}` : `Page ${page}`,
+      (first === last ? `row ${first}` : `rows ${first} to ${last}`) +
+        (total ? ` of ${total.rows}` : ""),
+    ].join(", "),
+  pageOnly: (page: number) => `Page ${page}`,
+  previous: "Previous",
+  previousPage: "Previous page",
+  next: "Next",
+  nextPage: "Next page",
+  pageSize: "Rows on each page",
 
   search: "Search",
   filter: "Filter",
@@ -14,9 +28,10 @@ export const table = {
   pick: "Select",
   stopPicking: "Done",
   select: (name: string) => `Select ${name}`,
-  selectAll: "Select all rows shown",
+  selectAll: "Select all rows on this page",
   selection: "Selected rows",
   selected: (count: number) => `${count} selected`,
+  onThisPage: "Only rows on this page. Another page or filter clears the selection.",
   clearSelection: "Clear selection",
 
   download: "Download Excel",

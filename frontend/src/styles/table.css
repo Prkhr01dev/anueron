@@ -100,11 +100,25 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+}
+
+.paged-rows {
+  /* Where another page starts to be read: below the bar with the name of the screen. */
+  scroll-margin-top: calc(var(--bar) + 8px);
   transition: opacity 0.15s ease;
 }
 
-[aria-busy="true"] .table {
+.paged-rows:focus-visible {
+  outline-offset: -2px;
+}
+
+.paged[aria-busy="true"] > .paged-rows {
   opacity: 0.55;
+}
+
+/* A refresh that failed is said above the rows. */
+.panel > .paged-rows > .stack {
+  padding: 1rem;
 }
 
 .table :is(th, td) {
@@ -229,6 +243,22 @@
   border-top: 1px solid var(--line);
   color: var(--soft);
   font-size: 0.8125rem;
+}
+
+/* Lists without a frame of their own. */
+.paged:not(.panel) > div > .table-foot {
+  padding-inline: 0;
+}
+
+.page-size,
+.page-turns {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.page-size {
+  margin-left: auto;
 }
 
 .dots {
@@ -399,7 +429,17 @@
   }
 
   .table-foot {
+    padding-block: 0.6rem;
     padding-left: 1rem;
+  }
+
+  /* Its own row, with the choice at one end and the buttons at the other. */
+  .table-foot [role="status"] {
+    flex: 1 0 100%;
+  }
+
+  .page-size {
+    margin-left: 0;
   }
 }
 
