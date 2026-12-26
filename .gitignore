@@ -36,3 +36,6 @@ playwright-report/
 
 # Built landing page
 /site/
+
+# Amplify build output
+.amplify/

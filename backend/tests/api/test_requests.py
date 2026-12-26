@@ -6,7 +6,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
 from app.core.middleware import MAX_BODY_BYTES, SECURITY_HEADERS
+from app.main import create_app
 from tests.api.conftest import Headers
 
 PLAYBOOKS = "/api/v1/playbooks"
@@ -72,3 +74,17 @@ def test_invalid_input_is_explained_but_not_repeated(api: TestClient, owner: Hea
     assert "goal: Field required" in message
     assert "unknown field" in message
     assert "SECRET" not in message and "leaked" not in message
+
+
+def test_no_answer_of_the_api_is_kept_on_the_way(api: TestClient, owner: Headers) -> None:
+    """A cache between us and people could hand one person's answer to the next."""
+    for path in ("/api/v1/session", "/api/v1/calls", "/api/v1/health", "/api/v1/nothing"):
+        assert api.get(path, headers=owner).headers["Cache-Control"] == "no-store"
+
+
+def test_calls_may_be_opened_at_another_address_and_nothing_else(settings: Settings) -> None:
+    elsewhere = settings.model_copy(update={"call_origin": "https://calls.anueron.test"})
+    with TestClient(create_app(elsewhere), base_url=settings.app_origin) as api:
+        policy = api.get("/api/v1/health").headers["Content-Security-Policy"]
+    assert policy.endswith("; connect-src 'self' wss://calls.anueron.test")
+    assert policy.startswith("default-src 'self'; base-uri 'none'")
