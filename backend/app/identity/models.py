@@ -42,6 +42,20 @@ class Session(Entity, Base):
     expires_at: Mapped[datetime]
 
 
+class PasswordReset(Entity, Base):
+    """The one link of a person who forgot their password. Deleted once used or replaced."""
+
+    __tablename__ = "password_resets"
+    __table_args__ = (
+        # SHA-256 is 32 bytes, so the token itself cannot be stored by mistake.
+        CheckConstraint("octet_length(token_hash) = 32", name="token_hash_length"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), unique=True)
+    token_hash: Mapped[bytes] = mapped_column(unique=True)
+    expires_at: Mapped[datetime]
+
+
 class Invitation(Entity, Base):
     """Open until accepted or revoked. An expired one stays open, so replace it by revoking it."""
 

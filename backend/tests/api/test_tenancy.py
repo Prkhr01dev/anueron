@@ -45,7 +45,7 @@ API = "/api/v1"
 LOOKUP = f"{API}/voice/products/lookup"
 AGENT = {"Authorization": f"Bearer {VOICE_TOKEN}"}
 # These need more than a session. Each has its own test, here or in its own file.
-WITHOUT_SESSION = re.compile(r"/(voice|webhooks|sign-up|session|demo|quotes)\b")
+WITHOUT_SESSION = re.compile(r"/(voice|webhooks|sign-up|password-reset|session|demo|quotes)\b")
 
 
 @pytest.fixture

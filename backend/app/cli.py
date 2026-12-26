@@ -17,6 +17,7 @@ from app.identity import repository as identity
 from app.identity.accounts import invite
 from app.identity.businesses import add_business, allow_reaching_people
 from app.identity.models import User
+from app.identity.resets import create_reset_link
 from app.identity.schemas import BusinessName, NewInvitation
 from app.playbooks.files import read_playbooks
 from app.playbooks.service import create_playbook
@@ -39,6 +40,15 @@ async def invite_owner(
                 raise NotFound("Business not found.")
         issued = await invite(session, app_origin, invitation, invited_by=None)
     print(f"Open this link within 48 hours to set a password. It works once:\n{issued.link}")
+
+
+async def reset_password(session: AsyncSession, app_origin: str, email: str) -> None:
+    link = await create_reset_link(session, app_origin, email.strip().lower())
+    print(
+        "Give this link only to the person themselves: it opens their account."
+        " It works once, within 1 hour, and replaces any earlier one."
+        f"\n{link}"
+    )
 
 
 async def _only_business(session: AsyncSession) -> UUID:
@@ -96,6 +106,10 @@ def _arguments() -> argparse.Namespace:
     business = owner.add_mutually_exclusive_group()
     business.add_argument("--business", metavar="NAME", help="add a new business with this name")
     business.add_argument("--business-id", type=UUID, help="an existing one, from `businesses`")
+    reset = commands.add_parser(
+        "reset-password", help="print a link for someone who forgot their password"
+    )
+    reset.add_argument("email", help="of the account")
     commands.add_parser("businesses", help="list the businesses on this deployment")
     reach = commands.add_parser(
         "reach-people", help="decide if a business may use phone lines, phone calls and WhatsApp"
@@ -122,6 +136,8 @@ async def _run(arguments: argparse.Namespace) -> None:
                         arguments.business_id,
                         arguments.business,
                     )
+                case "reset-password":
+                    await reset_password(session, settings.app_origin, arguments.email)
                 case "businesses":
                     await list_businesses(session)
                 case "reach-people":

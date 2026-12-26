@@ -32,6 +32,8 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("POST", "/api/v1/sign-up"): EVERYONE,
     ("GET", "/api/v1/sign-up/business"): EVERYONE,
     ("POST", "/api/v1/sign-up/business"): EVERYONE,
+    # Admits only the token of a link from the command line. Its tests are in `test_password_reset`.
+    ("POST", "/api/v1/password-reset"): EVERYONE,
     ("POST", "/api/v1/invitations"): {OWNER},
     ("GET", "/api/v1/invitations"): {OWNER},
     ("DELETE", "/api/v1/invitations/{invitation_id}"): {OWNER},

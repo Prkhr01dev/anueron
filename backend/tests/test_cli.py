@@ -1,5 +1,6 @@
 import sys
 from collections.abc import Callable
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -43,6 +44,45 @@ def test_the_first_owner_gets_a_link_not_a_password(
         [invitation] = connection.execute(text("SELECT * FROM invitations")).all()
     assert (invitation.email, invitation.role) == ("owner@example.test", "owner")
     assert invitation.invited_by is None
+
+
+def test_a_reset_link_is_printed_once_and_only_its_hash_is_saved(
+    run: Run, sync_engine: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    add_user(sync_engine, "asha@example.test", Role.MANAGER)
+    run("reset-password", " Asha@Example.test ")
+    link = capsys.readouterr().out.splitlines()[-1]
+    prefix = f"{VALID_SETTINGS['APP_ORIGIN']}/reset-password#token="
+    assert link.startswith(prefix)
+    with sync_engine.connect() as connection:
+        rows = "SELECT to_jsonb(r)::text, expires_at - created_at FROM password_resets r"
+        [(saved, lifetime)] = connection.execute(text(rows)).all()
+        [event] = connection.execute(
+            text("SELECT action, actor_id, to_jsonb(e)::text FROM audit_events e")
+        ).all()
+    token = link.removeprefix(prefix)
+    assert token not in saved + event[2]
+    assert timedelta(minutes=59) < lifetime <= timedelta(minutes=61)
+    assert (event.action, event.actor_id) == ("user.password_reset_link_created", None)
+    assert "asha" not in event[2]
+
+
+def test_no_reset_link_for_an_unknown_or_deactivated_account(
+    run: Run, sync_engine: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    add_user(sync_engine, "asha@example.test", Role.MANAGER)
+    with sync_engine.begin() as connection:
+        connection.execute(text("UPDATE users SET is_active = false"))
+    for email, why in (
+        ("nobody@example.test", "No account has this email"),
+        ("asha@example.test", "deactivated"),
+        ("not an email", "No account has this email"),
+    ):
+        with pytest.raises(SystemExit, match=why):
+            run("reset-password", email)
+    assert capsys.readouterr().out == ""
+    with sync_engine.connect() as connection:
+        assert connection.scalar(text("SELECT count(*) FROM password_resets")) == 0
 
 
 def test_a_new_business_starts_empty_and_may_reach_people(

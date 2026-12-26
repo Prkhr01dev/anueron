@@ -28,7 +28,7 @@ from app.core.db import Base
 from app.core.ids import new_id
 from app.core.roles import Role
 from app.evidence.models import FieldValue, ValueEvidence, ValueStatus
-from app.identity.models import Business, Invitation, User
+from app.identity.models import Business, Invitation, PasswordReset, User
 from app.identity.models import Session as UserSession
 from app.jobs.models import Job
 from app.notifications.models import Notification, NotificationStatus
@@ -59,6 +59,11 @@ def invitation(**changes: object) -> Invitation:
         "expires_at": NOW,
     }
     return Invitation(**defaults | changes)
+
+
+def password_reset(user_id: UUID, **changes: object) -> PasswordReset:
+    defaults: dict[str, object] = {"token_hash": new_id().bytes * 2, "expires_at": NOW}
+    return PasswordReset(user_id=user_id, **defaults | changes)
 
 
 def session_for(user_id: UUID) -> UserSession:
@@ -384,6 +389,7 @@ def build_world(
     save(db, world.notification())
     save(db, world.edit())
     save(db, invitation())
+    save(db, password_reset(world.owner))
     save(db, world.browser_call(nonce_hash=ticket_hash))
     save(db, world.job())
     message = AssistantMessage(

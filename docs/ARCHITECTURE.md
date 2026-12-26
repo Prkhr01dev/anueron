@@ -311,6 +311,7 @@ erDiagram
 |---|---|
 | `businesses` | name, `may_reach_people` (only the operator can set it) |
 | `users`, `invitations`, `sessions` | email unique over all businesses; hashes of passwords and tokens |
+| `password_resets` | user unique, hash of the token, expires_at; deleted once used or replaced |
 | `playbooks` | key unique per business, name |
 | `playbook_versions` | playbook, version, `spec` JSON, published_at; immutable once published |
 | `contacts` | kind, name, language, `phone_encrypted`, `phone_hash` unique per business |
@@ -362,6 +363,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET /sign-up/business` | Public | Whether anyone may open a business |
 | `POST /sign-up/business` | Public, limited | Opens a business with its first owner, and signs them in |
 | `POST /sign-up` | Invitation link | Joins the inviter's business |
+| `POST /password-reset` | Reset link, limited | Sets a forgotten password. The link comes only from the command line |
 | `GET /assistant/chats`, `DELETE /assistant/chats/{id}` | Owner, manager | The person's own chats, the one used last first |
 | `GET` · `POST /assistant/messages` | Owner, manager | Read one chat. Ask in it or in a new one, or have a card prepared. Drafts playbooks. A manager gets no card that needs an owner |
 | `POST /playbooks/{id}/publish` | Owner | Freeze a version |
@@ -464,7 +466,7 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 | 11 | The business comes from the context, not from arguments | A parameter on every function | New code is safe without thinking of it; a background task must start inside `acting_for` |
 | 12 | A second foreign key that includes the business | Triggers | The database refuses a foreign ID like an unknown one; more keys to maintain on each write |
 
-**After the hackathon:** verified email and password reset, accounting and stock-system connectors, object storage, and a full calling-compliance review.
+**After the hackathon:** verified email, password reset by email, accounting and stock-system connectors, object storage, and a full calling-compliance review.
 
 ## 14. Unproven: test on day 1
 
