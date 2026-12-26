@@ -8,6 +8,7 @@ import { useUser } from "../../app/user.ts";
 import { Button } from "../../components/Button.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
+import { InPages } from "../../components/InPages.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { toast } from "../../components/toast.ts";
 import { formatDateTime } from "../../format.ts";
@@ -88,13 +89,17 @@ export function WhoWaits({ product: { id, name, available, unit } }: { product: 
         const people = peopleToCall(requests);
         return (
           <div className="stack">
-            <ul className="lines">
-              {requests.map((request) => (
-                <li key={request.proposal_id}>
-                  <Request unit={unit} {...request} />
-                </li>
-              ))}
-            </ul>
+            <InPages label={waiting.title} rows={requests}>
+              {(shown) => (
+                <ul className="lines">
+                  {shown.map((request) => (
+                    <li key={request.proposal_id}>
+                      <Request unit={unit} {...request} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </InPages>
             {available > 0 && isOwner && people.length > 0 && (
               <Button look="dark" onClick={() => callPeople(people, waiting.message(name))}>
                 {waiting.call(people.length)}

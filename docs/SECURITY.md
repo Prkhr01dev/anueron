@@ -92,6 +92,8 @@ Startup fails with a clear message if a required secret is missing.
 | Add stock that arrived | Yes | Yes | No |
 | Publish playbooks, launch calls, import data | Yes | No | No |
 | Ask the consultant | Yes | Yes | Rate limited |
+| Change one's own name and password (needs the current one) | Yes | Yes | No |
+| Change the business name | Yes | No | No |
 | Use the assistant | Yes | Yes, without owner's cards | No |
 | View phone numbers | Last 4 digits | Last 4 digits | No |
 | Play a full recording | Yes | No | No |

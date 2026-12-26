@@ -12,6 +12,7 @@ from app.calls import conditions
 from app.calls.models import Call, CallSource, CallState, Run, Utterance
 from app.calls.schemas import CallCriteria, CallExport, CallFilter
 from app.calls.selection import selected
+from app.calls.who import who
 from app.contacts.models import Contact
 from app.core.db import JsonObject
 from app.core.paging import AnyRow, Slice, newest, paginate
@@ -140,7 +141,7 @@ async def calls_to_export(session: AsyncSession, query: CallExport) -> Slice[Any
 def _matching(query: CallCriteria) -> Select[*tuple[Any, ...]]:
     statement = select(
         Call.id,
-        Contact.name.label("contact_name"),
+        who.label("contact_name"),
         Call.playbook_spec["name"].astext.label("playbook"),
         Call.direction,
         Call.source,
@@ -172,8 +173,10 @@ def _matching(query: CallCriteria) -> Select[*tuple[Any, ...]]:
     return statement
 
 
-async def contact_name(session: AsyncSession, call: Call) -> str | None:
-    return await session.scalar(select(Contact.name).where(Contact.id == call.contact_id))
+async def contact_name(session: AsyncSession, call: Call) -> str:
+    statement = select(who).select_from(Call).outerjoin(Contact, Contact.id == Call.contact_id)
+    name: str = (await session.scalars(statement.where(Call.id == call.id))).one()
+    return name
 
 
 async def proposals(session: AsyncSession, call_id: UUID) -> Sequence[Proposal]:

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
 import { useUser } from "../../app/user.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { InPages } from "../../components/InPages.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { RowMenu } from "../../components/RowMenu.tsx";
 import { Section } from "../../components/Section.tsx";
@@ -22,13 +23,17 @@ export function Users() {
     <Section title={team.users}>
       <QueryView query={users}>
         {(people) => (
-          <ul className="settings">
-            {people.map((member) => (
-              <li key={member.id}>
-                <MemberRow member={member} />
-              </li>
-            ))}
-          </ul>
+          <InPages label={team.users} rows={people}>
+            {(shown) => (
+              <ul className="settings">
+                {shown.map((member) => (
+                  <li key={member.id}>
+                    <MemberRow member={member} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </InPages>
         )}
       </QueryView>
     </Section>
@@ -41,7 +46,8 @@ function MemberRow({ member }: { member: TeamMember }) {
   return (
     <div className="setting">
       <div>
-        <strong className="wrap-anywhere">{member.email}</strong>
+        <strong className="wrap-anywhere">{member.name ?? member.email}</strong>
+        {member.name !== null && <p className="muted small wrap-anywhere">{member.email}</p>}
         <p className="muted small">{session.roles[member.role]}</p>
       </div>
       <div className="setting-side">

@@ -17,9 +17,19 @@
   border-right: 1px solid var(--line);
 }
 
-.list-pane > .bones,
-.list-pane > .stack {
+.list-pane > .paged {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.list-pane .paged-rows > :is(.bones, .stack) {
   padding: 1rem 14px;
+}
+
+.list-pane .paged > .pager > .table-foot {
+  padding-inline: 14px;
 }
 
 .list-pane .bulk {
@@ -54,16 +64,11 @@
   width: 100%;
 }
 
-.list-scroll {
+.list-pane .paged-rows {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-.list-more {
-  padding: 12px;
-  text-align: center;
 }
 
 .day-label {
@@ -506,7 +511,7 @@
     margin: 0;
   }
 
-  .list-scroll,
+  .list-pane .paged-rows,
   .case-scroll,
   .context {
     overflow: visible;

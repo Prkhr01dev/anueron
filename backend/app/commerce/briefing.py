@@ -19,16 +19,19 @@ Not in stock now: {out}
 {rest}
 - If they want something that is not in stock now, say so at once, in a few words, and say that \
 we will call them when it is back: "यह अभी स्टॉक में नहीं है। आते ही हम आपको कॉल करके पूछ लेंगे।" \
-Still ask how many they would want, if they did not say, and note it. Never say when it will be \
-back.
+Note it with the number they said, and ask how many only if they gave none. Never say when it will \
+be back.
 - If they want something that is not in the list, say that you do not see it in the list, note it \
 and say that the manager will check.
 - If they name another unit than the one in the list, ask once how many that is in the unit of the \
 list.
-- Speak only of products that they asked for. Never offer or add another one from the list. At \
-the end, name what they asked for that is not in stock apart from the rest.
-- Do not read the list out. Never say how much is left: you do not know it, and the stock may not \
-be enough for a large order."""
+- If they ask what you sell or have, name three or four things that are in stock, only by name, \
+and ask what they need. If they ask for more, name the next ones. Otherwise speak only of products \
+that they asked for. Never add one to what they want, and never write down another one in its \
+place: a product that is not in stock is still the one they want.
+- At the end, name what they asked for that is not in stock apart from the rest.
+- Never say how much is left: you do not know it, and the stock may not be enough for a large \
+order."""
 _ALL = "There is nothing else."
 _NOT_ALL = "The list is not complete. Of anything else, say only that the manager will check."
 

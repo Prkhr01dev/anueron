@@ -180,7 +180,7 @@ function useProductName(id: string): string {
 }
 
 function nameOf({ contact_name }: Order): string {
-  return contact_name ?? orders.unknownContact;
+  return contact_name;
 }
 
 function itemsOf({ lines }: Order): string {

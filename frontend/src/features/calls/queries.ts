@@ -1,6 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { api, type Schemas } from "../../api/client.ts";
-import { strings } from "../../strings/index.ts";
+import { api } from "../../api/client.ts";
 
 export const CALLS_KEY = ["calls"] as const;
 
@@ -18,12 +17,3 @@ export const browserCallsQuery = queryOptions({
   queryFn: ({ signal }) => api("get", "/api/v1/browser-calls", { signal }),
   staleTime: 0,
 });
-
-/** Who was on the phone, as far as we know. */
-export function callerOf({
-  contact_name,
-  source,
-}: Pick<Schemas["CallSummary"], "contact_name" | "source">): string {
-  const { sources, unknownCaller } = strings.calls;
-  return contact_name ?? (source === "browser" ? sources.browser : unknownCaller);
-}

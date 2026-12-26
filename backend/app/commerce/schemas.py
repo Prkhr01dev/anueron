@@ -93,7 +93,7 @@ class OrderLineDetail(Schema):
 class OrderDetail(Schema):
     id: UUID
     proposal_id: UUID
-    contact_name: str | None
+    contact_name: str
     created_at: UtcDatetime
     lines: list[OrderLineDetail]
     notifications: list[NotificationDetail]

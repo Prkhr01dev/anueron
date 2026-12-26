@@ -85,6 +85,49 @@
   border-top: 1px solid var(--line);
 }
 
+/* The newest requests, behind the bell. */
+.alert-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.alert-list a {
+  display: grid;
+  gap: 2px;
+  margin-inline: -8px;
+  padding: 10px 8px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.alert-list .new {
+  margin-right: 3px;
+  color: var(--plum);
+  font-weight: 600;
+}
+
+.alert-what {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Stays in sight below a long list. */
+.device-alerts {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  justify-self: stretch;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  max-width: none;
+  margin: 0 -20px -16px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+
 /* The dots that open a menu are its anchor. */
 .menu {
   position-area: bottom span-left;
@@ -196,6 +239,12 @@
   white-space: nowrap;
 }
 
+.bulk small {
+  flex: 1 0 100%;
+  order: -1;
+  font-size: 0.75rem;
+}
+
 .bulk .button {
   border-color: transparent;
   background: none;
@@ -231,6 +280,33 @@
     toast-out 0.3s 4.7s ease forwards;
 }
 
+.toast .icon {
+  flex: none;
+}
+
+/* What a caller asked for can be long. */
+.toast-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* One with a link stays longer, and does not leave while somebody is on it. */
+.toast.linked {
+  pointer-events: auto;
+  animation-delay: 0s, 8.7s;
+}
+
+.toast.linked:is(:hover, :focus-within) {
+  /* Only its leaving waits. */
+  animation-play-state: running, paused;
+}
+
+.toast .text-link {
+  flex: none;
+}
+
 /* The buttons and fields of a decision are at the bottom, so it comes from the top there. */
 body:has(.decide) .toast {
   --toast-from: -100%;
@@ -253,6 +329,10 @@ body:has(.decide) .toast {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .alert-list a:hover {
+    background: var(--wash);
+  }
+
   .menu [role="menuitem"]:not([aria-disabled]):hover {
     background: var(--selected);
   }

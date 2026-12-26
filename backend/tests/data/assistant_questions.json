@@ -586,5 +586,44 @@
       "intent": "refuse",
       "refusal": "not_possible"
     }
+  },
+  {
+    "id": "q51",
+    "language": "hinglish",
+    "role": "owner",
+    "text": "aaj call par kya baat hui?",
+    "file": null,
+    "expect": {
+      "intent": "look_up",
+      "tools": [
+        "recent_calls"
+      ]
+    }
+  },
+  {
+    "id": "q52",
+    "language": "hindi",
+    "role": "owner",
+    "text": "डीलरों ने फ़ोन पर क्या कहा?",
+    "file": null,
+    "expect": {
+      "intent": "look_up",
+      "tools": [
+        "recent_calls"
+      ]
+    }
+  },
+  {
+    "id": "q53",
+    "language": "english",
+    "role": "owner",
+    "text": "Who called us yesterday and what did they want?",
+    "file": null,
+    "expect": {
+      "intent": "look_up",
+      "tools": [
+        "recent_calls"
+      ]
+    }
   }
 ]

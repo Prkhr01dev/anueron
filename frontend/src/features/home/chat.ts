@@ -118,8 +118,8 @@ export function workSoFar(
   return { done: all.slice(0, -1), now };
 }
 
-const EACH_WORD = 35;
-const LONGEST_ARRIVAL = 1200;
+const EACH_WORD = 15;
+const LONGEST_ARRIVAL = 500;
 
 /** How fast the words of a reply come in, in milliseconds. A long one must not keep people. */
 export function pace(words: number): { each: number; total: number } {

@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { Pages } from "../api/usePages.ts";
 import { Link } from "../app/router.tsx";
 import { strings } from "../strings/index.ts";
-import { Button } from "./Button.tsx";
 import { EmptyState } from "./EmptyState.tsx";
+import { Paged } from "./Paged.tsx";
 import { QueryView } from "./QueryView.tsx";
 import { RowMenu, type MenuItem } from "./RowMenu.tsx";
 
@@ -39,7 +39,7 @@ interface DataTableProps<Row> {
   selection?: Selection;
   /** A heading over each run of neighbours that share it, such as their day. */
   groupOf?: (row: Row) => string;
-  /** Puts the loaded rows in another order than the server's. */
+  /** Puts the rows of a page in another order than the server's. */
   compare?: (one: Row, other: Row) => number;
 }
 
@@ -50,29 +50,19 @@ export function DataTable<Row extends { id: string }>({
   compare,
   ...table
 }: DataTableProps<Row>) {
+  const hasRows = query.data !== undefined && query.data.length > 0;
   return (
-    <QueryView query={query}>
-      {(rows) =>
-        rows.length === 0 ? (
-          <EmptyState text={empty} />
-        ) : (
-          <div className="panel" aria-busy={query.isPlaceholderData}>
+    <Paged label={table.label} pages={query} className={hasRows ? "panel" : undefined}>
+      <QueryView query={query}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <EmptyState text={empty} />
+          ) : (
             <Table rows={compare ? rows.toSorted(compare) : rows} {...table} />
-            <div className="table-foot">
-              <span>{strings.table.count(rows.length, query.hasNextPage)}</span>
-              {query.hasNextPage && (
-                <Button
-                  isBusy={query.isFetchingNextPage}
-                  onClick={() => void query.fetchNextPage()}
-                >
-                  {strings.common.showMore}
-                </Button>
-              )}
-            </div>
-          </div>
-        )
-      }
-    </QueryView>
+          )
+        }
+      </QueryView>
+    </Paged>
   );
 }
 

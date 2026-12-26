@@ -32,6 +32,9 @@ _EMBEDDINGS = "https://api.sarvam.ai/v2/embeddings"
 _TEXTS_PER_REQUEST = 50
 # Doubled once if the answer is cut. 4096 is the most that Sarvam's Starter plan allows.
 _MAX_TOKENS = 2048
+# People write to the assistant many seconds apart. An open connection saved about 0.1 s of the
+# next answer (26 Dec 2026).
+_KEEP_OPEN = 90
 # Retrying is the job's decision, because only it knows how many attempts are left.
 _OPTIONS = RequestOptions(max_retries=0, timeout_in_seconds=120)
 
@@ -133,7 +136,7 @@ class LanguageModels:
         self.embedding_model = embedding_model
         self._decision_model = decision_model
         self._spending = spending
-        self._http = http_client(transport)
+        self._http = http_client(transport, keep_open=_KEEP_OPEN)
         self._key = account.speech_key
         self._sdk = AsyncSarvamAI(
             api_subscription_key=self._key.get_secret_value(), httpx_client=self._http

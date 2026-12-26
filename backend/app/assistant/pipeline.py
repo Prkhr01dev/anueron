@@ -1,6 +1,7 @@
 """One turn, step by step: the model picks from a fixed list, code does what was picked, and a
 second request words an answer or drafts a playbook. No database session is open meanwhile."""
 
+from asyncio import gather
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
@@ -12,12 +13,21 @@ from app.assistant.choice import (
     Choice,
     Intent,
     Refusal,
+    Tool,
     check_choice,
 )
 from app.assistant.context import KnownPlaybook, Turn, load_turn
 from app.assistant.figures import Fact, cites, fill, outline, problems_in
 from app.assistant.lookups import Reader, Result
-from app.assistant.plans import Outcome, Planner, Unclear, say, settle_playbook, upload_card
+from app.assistant.plans import (
+    CALLS_CARD,
+    Outcome,
+    Planner,
+    Unclear,
+    say,
+    settle_playbook,
+    upload_card,
+)
 from app.assistant.schemas import MAX_SUGGESTIONS, NewMessage, PlaybookDraftCard, Step, UploadCard
 from app.assistant.wording import Tongue, tongue_of
 from app.core.config import Settings
@@ -112,10 +122,9 @@ class Pipeline:
     async def _look_up(self, turn: Turn, choice: Choice, on_step: OnStep) -> Outcome:
         on_step(Step.LOOK_UP)
         reader = Reader(self.reading, self.settings, self.actions)
-        results = {
-            f"r{number}": await reader.look_up(lookup, turn)
-            for number, lookup in enumerate(choice.lookups, 1)
-        }
+        # Side by side, each with a session of its own.
+        read = await gather(*(reader.look_up(lookup, turn) for lookup in choice.lookups))
+        results = {f"r{number}": result for number, result in enumerate(read, 1)}
         facts = {
             f"{ref}.{name}": fact
             for ref, result in results.items()
@@ -148,9 +157,11 @@ class Pipeline:
             answer = await write_checked(self.models, Answer, self.word, data, check)
         except Rejected:
             return _plain_figures(results, facts, choice.language, self.word)
+        told_calls = any(lookup.tool is Tool.RECENT_CALLS for lookup in choice.lookups)
         return Outcome(
             f"{fill(answer.reply, facts)}\n\n{_sources(results)}",
             outline(answer.reply),
+            cards=[CALLS_CARD] if told_calls else [],
             suggestions=_usable(answer.suggestions),
             prompts=[self.word.version],
         )

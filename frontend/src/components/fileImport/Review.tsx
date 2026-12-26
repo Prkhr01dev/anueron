@@ -4,6 +4,7 @@ import { useSubmit } from "../../api/useSubmit.ts";
 import { strings } from "../../strings/index.ts";
 import { Button } from "../Button.tsx";
 import { ErrorNotice, Notice } from "../Notice.tsx";
+import { InPages } from "../InPages.tsx";
 import { ColumnMatch } from "./ColumnMatch.tsx";
 import { ConsentForAll } from "./ConsentForAll.tsx";
 import { ForAll } from "./ForAll.tsx";
@@ -88,7 +89,7 @@ export function Review({ kind, reading, compact, onSaved }: ReviewProps) {
             problems={problems}
             sources={sourcesOf(reading, choices.fields)}
             choices={choices}
-            pageSize={compact ? 5 : 25}
+            compact={compact}
             onChange={change}
           />
         </>
@@ -176,22 +177,26 @@ function Unread({ errors }: { errors: readonly Schemas["RowError"][] }) {
   return (
     <section className="import-problems">
       <h3>{files.unreadRows}</h3>
-      <table className="simple-table">
-        <thead>
-          <tr>
-            <th>{files.row}</th>
-            <th>{files.problem}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {errors.map(({ row, reason }, index) => (
-            <tr key={index}>
-              <td>{row}</td>
-              <td>{reason}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <InPages label={files.unreadRows} rows={errors}>
+        {(shown) => (
+          <table className="simple-table">
+            <thead>
+              <tr>
+                <th>{files.row}</th>
+                <th>{files.problem}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map(({ row, reason }, index) => (
+                <tr key={index}>
+                  <td>{row}</td>
+                  <td>{reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </InPages>
     </section>
   );
 }

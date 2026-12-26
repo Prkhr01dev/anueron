@@ -33,8 +33,25 @@ async def sign_up(session: AsyncSession, request: NewBusiness) -> tuple[str, Cur
             await add_first(session, owner)
             record(session, owner.id, "business.signed_up", business.id)
             token = open_session(session, owner.id)
-    user = CurrentUser(id=owner.id, email=owner.email, role=owner.role, business_name=business.name)
+    user = CurrentUser(
+        id=owner.id,
+        email=owner.email,
+        name=None,
+        role=owner.role,
+        business_name=business.name,
+    )
     return token, user
+
+
+async def rename(session: AsyncSession, name: str, owner_id: UUID) -> None:
+    """How the app shows it. What callers hear stays in each playbook."""
+    async with session.begin():
+        business = await repository.business(session)
+        if business.name == name:
+            return
+        business.name = name
+        # Without the name: the log is kept for longer than some data (SECURITY D3).
+        record(session, owner_id, "business.renamed", business.id)
 
 
 async def add_business(session: AsyncSession, name: str) -> UUID:

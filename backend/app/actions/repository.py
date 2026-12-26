@@ -11,6 +11,7 @@ from app.actions.schemas import ProposalCriteria, ProposalFilter
 from app.calls.conditions import OPEN
 from app.calls.models import Call
 from app.calls.selection import between, day_of, selected
+from app.calls.who import who
 from app.contacts.models import Contact
 from app.core.paging import AnyRow, Slice, paginate
 from app.core.search import mentions
@@ -35,7 +36,7 @@ async def proposals(
     session: AsyncSession, registry: ActionRegistry, query: ProposalFilter
 ) -> Slice[AnyRow]:
     statement = (
-        select(Proposal.id, Proposal, Call, Contact.name.label("contact_name"))
+        select(Proposal.id, Proposal, Call, who.label("contact_name"))
         .join(Call, Call.id == Proposal.call_id)
         .outerjoin(Contact, Contact.id == Call.contact_id)
         .where(*_chosen(registry, query))

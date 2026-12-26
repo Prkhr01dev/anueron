@@ -310,7 +310,9 @@ def test_two_messages_at_once_are_not_both_answered(
 ) -> None:
     sarvam.chat_answers = [HELLO]
     row = db.scalars(select(User)).one()
-    user = CurrentUser(id=row.id, email=row.email, role=row.role, business_name="Test Traders")
+    user = CurrentUser(
+        id=row.id, email=row.email, name=None, role=row.role, business_name="Test Traders"
+    )
     message = NewMessage(text="hello")
 
     async def send_both() -> list[object]:
@@ -411,7 +413,9 @@ def test_the_page_can_see_which_step_is_under_way(
     steps: list[str],
 ) -> None:
     row = db.scalars(select(User)).one()
-    user = CurrentUser(id=row.id, email=row.email, role=row.role, business_name="Test Traders")
+    user = CurrentUser(
+        id=row.id, email=row.email, name=None, role=row.role, business_name="Test Traders"
+    )
     seen: list[list[str]] = []
     answers = iter([picked, second])
 

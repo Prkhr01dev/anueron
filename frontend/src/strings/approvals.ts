@@ -76,7 +76,6 @@ export const approvals = {
   notComplete: (action: string) => `${action}, details unclear`,
   orderUnclear: "Order, amount unclear",
   callBackOn: (day: string) => `Call back on ${day}`,
-  unknownContact: "Unknown contact",
 
   sentence: {
     asksFor: " asks for ",

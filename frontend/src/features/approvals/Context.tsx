@@ -149,7 +149,7 @@ function Contact({ id }: { id: string }) {
           if (!contact) return <p className="muted">{approvals.notSaved}</p>;
           const hasAgreed = contact.consents.includes("ai_call");
           const facts: [string, string][] = [
-            [labels.name, contact.name ?? approvals.unknownContact],
+            [labels.name, contact.name ?? strings.contacts.unnamed],
             [labels.phone, approvals.phoneEnds(contact.phone_last4)],
             [
               labels.aiCalls,

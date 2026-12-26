@@ -367,12 +367,22 @@ def test_a_business_cannot_give_itself_permission_to_reach_people(
 ) -> None:
     for statement in (
         "UPDATE businesses SET may_reach_people = true",
-        "UPDATE businesses SET name = 'Someone Else'",
+        "UPDATE businesses SET name = 'Someone Else', may_reach_people = true",
         "INSERT INTO businesses (id, name, may_reach_people)"
         " VALUES (gen_random_uuid(), 'New', true)",
     ):
         with pytest.raises(DBAPIError, match="permission denied"):
             in_business(session_factory, BUSINESS_ID, partial(_run, statement=statement))
+
+
+def test_a_business_renames_only_itself(
+    session_factory: SessionFactory, other: tuple[UUID, World], db: DbSession
+) -> None:
+    statement = "UPDATE businesses SET name = 'Renamed'"
+    in_business(session_factory, BUSINESS_ID, partial(_run, statement=statement))
+    names = {row.id: row.name for row in db.execute(select(Business.id, Business.name))}
+    assert names[BUSINESS_ID] == "Renamed"
+    assert names[other[0]] != "Renamed"
 
 
 def test_without_permission_the_database_stops_calls_messages_and_lines(db: DbSession) -> None:

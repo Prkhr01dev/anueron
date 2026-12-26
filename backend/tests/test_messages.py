@@ -18,6 +18,7 @@ from app.calls.messages import (
 from app.core.config import REPO_ROOT
 from app.core.ids import new_id
 from app.core.language import Language
+from app.core.prompts import read_prompt
 from app.playbooks.disclosure import spoken_opening
 from app.playbooks.files import read_playbooks
 from app.playbooks.spec import Direction, PlaybookSpec
@@ -127,7 +128,9 @@ def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) 
     assert start["initial_bot_message"].startswith(notice)
     assert start["initial_language_name"] == "Hindi"
     variables = start["agent_variables"]
-    assert variables["goal"] == f"You speak for {spec.business_name}. {spec.goal}"
+    goal, manners = variables["goal"].split("\n\n", 1)
+    assert goal == f"You speak for {spec.business_name}. {spec.goal}"
+    assert manners == read_prompt("call_manners.v1").text.strip()
     assert all(field.ask in variables["questions"] for field in spec.fields)
     assert all(rule in variables["hand_over_when"] for rule in spec.hand_over_when)
     assert variables["languages"] == "Hindi, English"
@@ -163,7 +166,7 @@ def test_the_playbook_does_not_greet_a_second_time(opening: str, spoken: str) ->
 
 def test_the_agents_own_rules_come_before_the_job() -> None:
     """What no wish for a natural voice may weaken (SECURITY C4, C5, M1)."""
-    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v2.md").read_text(encoding="utf-8")
+    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v3.md").read_text(encoding="utf-8")
     rules = prompt[: prompt.index("{{goal}}")]
     for rule in (
         "Never deny being an AI, and never claim or hint that you are a person",
@@ -173,6 +176,18 @@ def test_the_agents_own_rules_come_before_the_job() -> None:
         "a claim, not a fact",
     ):
         assert rule in rules
+
+
+def test_the_manners_ask_who_it_is_and_keep_the_notice_true() -> None:
+    """They reach agents with older instructions too, so they may not weaken C4 or C5."""
+    manners = read_prompt("call_manners.v1").text
+    for rule in (
+        "आपका शुभ नाम?",
+        "never ask for a name, the shop or the owner again",
+        "You are an AI and say so whenever they ask",
+        "end the call in the same turn",
+    ):
+        assert rule in manners
 
 
 @pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
@@ -193,7 +208,7 @@ def test_a_message_follows_the_notice_and_never_reaches_the_instructions(
 
 
 def test_the_agents_instructions_use_exactly_the_variables_we_send() -> None:
-    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v2.md").read_text(encoding="utf-8")
+    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v3.md").read_text(encoding="utf-8")
     names = {part.partition("}}")[0] for part in prompt.split("{{")[1:]}
     [spec, *_] = SPECS.values()
     assert names == set(agent_variables(spec))

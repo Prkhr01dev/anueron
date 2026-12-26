@@ -12,6 +12,7 @@ from sqlalchemy.orm import aliased
 from app.actions.models import Approval, Proposal, ProposalStatus
 from app.calls.models import Call
 from app.calls.selection import CallSelection, between, on_day, selected
+from app.calls.who import who
 from app.commerce.models import Order, OrderLine, Product, StockMovement
 from app.commerce.schemas import (
     OrderDetail,
@@ -215,7 +216,7 @@ async def order(session: AsyncSession, order_id: UUID) -> OrderDetail | None:
 
 def _orders() -> Select[*tuple[Any, ...]]:
     return (
-        select(Order.id, Order.created_at, Approval.proposal_id, Contact.name.label("contact_name"))
+        select(Order.id, Order.created_at, Approval.proposal_id, who.label("contact_name"))
         .join(Approval, Approval.id == Order.approval_id)
         .join(Proposal, Proposal.id == Approval.proposal_id)
         .join(Call, Call.id == Proposal.call_id)

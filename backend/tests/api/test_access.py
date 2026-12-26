@@ -29,6 +29,8 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("DELETE", "/api/v1/session"): SIGNED_IN,
     ("DELETE", "/api/v1/session/all"): STAFF,
     ("PUT", "/api/v1/session/password"): STAFF,
+    ("PUT", "/api/v1/session/profile"): STAFF,
+    ("PUT", "/api/v1/business"): {OWNER},
     ("POST", "/api/v1/sign-up"): EVERYONE,
     ("GET", "/api/v1/sign-up/business"): EVERYONE,
     ("POST", "/api/v1/sign-up/business"): EVERYONE,

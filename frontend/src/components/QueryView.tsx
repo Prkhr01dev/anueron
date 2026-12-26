@@ -1,4 +1,3 @@
-import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { strings } from "../strings/index.ts";
 import { Bones } from "./Bones.tsx";
@@ -6,7 +5,12 @@ import { Button } from "./Button.tsx";
 import { ErrorNotice } from "./Notice.tsx";
 
 interface QueryViewProps<Data> {
-  query: Pick<UseQueryResult<Data>, "data" | "error" | "isFetching" | "refetch">;
+  query: {
+    data: Data | undefined;
+    error: Error | null;
+    isFetching: boolean;
+    refetch: () => unknown;
+  };
   /** Its shape while it loads. By default a few grey lines. */
   loading?: ReactNode;
   children: (data: Data) => ReactNode;

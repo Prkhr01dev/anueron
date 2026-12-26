@@ -6,6 +6,9 @@ let hasNavigated = false;
 
 export const askBeforeLeaving = appHistory.guard;
 
+/** What belongs to this visit of a page, such as how far down a list it is. Not in the address. */
+export const { keep: keepHere, kept: keptHere, forget: forgetHere } = appHistory;
+
 export function navigate(to: string, options?: { replace?: boolean }): void {
   hasNavigated = true;
   appHistory.navigate(to, options);

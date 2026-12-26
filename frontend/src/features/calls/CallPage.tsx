@@ -15,7 +15,7 @@ import { isBeingRead, isLive, isSettling } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { Headline } from "./Headline.tsx";
-import { callerOf, callQuery } from "./queries.ts";
+import { callQuery } from "./queries.ts";
 
 const { approvals, calls, evidence } = strings;
 const REFRESH_MS = 4_000;
@@ -38,7 +38,7 @@ function CallView({ call }: { call: Call }) {
   const { id, proposals, state, failed_job, values } = call;
   return (
     <Page
-      title={call.contact_name ? calls.with(call.contact_name) : callerOf(call)}
+      title={call.contact_name}
       back={{ href: "/calls", label: calls.title }}
       aside={<CallStateTag state={state} />}
     >

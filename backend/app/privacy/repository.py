@@ -28,6 +28,7 @@ from app.actions.models import Approval, Proposal, ProposalEdit
 from app.assistant.models import LONGEST_QUOTE, AssistantMessage
 from app.calls.conditions import OPEN, opt_out_unknown
 from app.calls.models import Call, RunPerson, Utterance
+from app.calls.who import number_ending
 from app.commerce.models import Order
 from app.contacts.models import Consent, Contact, ContactKind, Suppression
 from app.core.fields import FieldType
@@ -254,8 +255,8 @@ def _names(contact: Contact) -> ColumnElement[bool]:
         func.strpos(_written(), str(contact.id)) > 0,
         AssistantMessage.phones_hash.contains(cast([contact.phone_hash], ARRAY(LargeBinary))),
     ]
-    if contact.name:
-        about.append(func.strpos(func.lower(_written()), contact.name.lower()) > 0)
+    shown = contact.name or number_ending(contact.phone_last4)
+    about.append(func.strpos(func.lower(_written()), shown.lower()) > 0)
     return or_(*about)
 
 

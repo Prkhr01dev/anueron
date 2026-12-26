@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api, type Schemas } from "../../api/client.ts";
 
 export const RUNS_KEY = ["runs"] as const;
@@ -12,6 +12,33 @@ export function runQuery(id: string) {
     queryFn: ({ signal }) => api("get", "/api/v1/runs/{run_id}", { path: { run_id: id }, signal }),
     refetchInterval: ({ state }) => (state.data?.state === "live" ? REFRESH_MS : false),
   });
+}
+
+/** Whoever comes next in a run that is called in the browser, on whichever page they are. */
+export function nextPersonQuery({ id, source, state, counts }: Schemas["RunSummary"]) {
+  return queryOptions({
+    // The run is refreshed anyway. Nobody becomes the next one without a change in its counts.
+    queryKey: [...RUNS_KEY, "next", id, counts],
+    queryFn: ({ signal }) => findNext(id, signal),
+    enabled: source === "browser" && state === "live",
+    placeholderData: keepPreviousData,
+  });
+}
+
+async function findNext(id: string, signal: AbortSignal): Promise<Schemas["PersonInRun"] | null> {
+  let before: string | null = null;
+  do {
+    const query: { limit: number; before: string | null } = { limit: 100, before };
+    const page = await api("get", "/api/v1/runs/{run_id}/people", {
+      path: { run_id: id },
+      query,
+      signal,
+    });
+    const next = page.items.find(({ can_call }) => can_call);
+    if (next) return next;
+    before = page.next_before;
+  } while (before);
+  return null;
 }
 
 export function previewQuery(plan: Schemas["RunPlan"]) {

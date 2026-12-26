@@ -192,15 +192,46 @@ main {
   top: 0;
   z-index: 12;
   display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 var(--pad);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+/* What the screen itself puts there. It can take a second row, and the bell stays in the first. */
+.bar-screen {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 0.75rem;
+  min-width: 0;
   min-height: var(--bar);
-  padding: 0 var(--pad);
   /* Filters that need a second row must not push the title against the edge. */
   row-gap: 4px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+}
+
+.bell {
+  position: relative;
+  flex: none;
+  margin: calc((var(--bar) - var(--control)) / 2) -10px 0 0;
+}
+
+.bell-count {
+  position: absolute;
+  top: 0;
+  left: 52%;
+  pointer-events: none;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--plum);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
 }
 
 .screen-bar h1 {
@@ -282,8 +313,15 @@ main > .page {
   }
 
   .screen-bar {
-    min-height: 50px;
     padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .bar-screen {
+    min-height: 50px;
+  }
+
+  .bell {
+    margin-top: 3px;
   }
 
   .screen-bar h1 {

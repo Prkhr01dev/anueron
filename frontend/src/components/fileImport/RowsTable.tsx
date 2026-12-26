@@ -4,6 +4,7 @@ import { Button } from "../Button.tsx";
 import { Dialog } from "../Dialog.tsx";
 import { Form } from "../Form.tsx";
 import { Icon } from "../Icon.tsx";
+import { InPages } from "../InPages.tsx";
 import {
   asksConsent,
   editsAfter,
@@ -35,14 +36,14 @@ interface RowsTableProps {
   problems: ReadonlyMap<number, string>;
   sources: ReadonlyMap<FieldName, Source>;
   choices: Choices;
-  pageSize: number;
+  /** In a chat it starts with fewer rows. */
+  compact: boolean;
   onChange: (changes: Pick<Choices, "leftOut"> | Pick<Choices, "edits">) => void;
 }
 
 /** What would be saved, row by row. Rows with a problem come first. */
 export function RowsTable(props: RowsTableProps) {
-  const { kind, rows, problems, sources, choices, pageSize, onChange } = props;
-  const [limit, setLimit] = useState(pageSize);
+  const { kind, rows, problems, sources, choices, compact, onChange } = props;
   const [editing, setEditing] = useState<Row | null>(null);
   const { leftOut, edits } = choices;
   const columns = fieldsOf(kind).filter((field) => rows.some(({ values }) => values[field]));
@@ -59,89 +60,86 @@ export function RowsTable(props: RowsTableProps) {
   }
 
   return (
-    <div className="panel">
-      {/* It scrolls sideways, so the keyboard must be able to reach it. */}
-      <div className="table-scroll" role="region" aria-label={files.rows} tabIndex={0}>
-        <table className="import-rows file-table">
-          <thead>
-            <tr>
-              <th className="cell-check">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={isAll}
-                    ref={(input) => {
-                      if (input) input.indeterminate = !isAll && leftOut.size < rows.length;
-                    }}
-                    onChange={() =>
-                      onChange({ leftOut: new Set(isAll ? rows.map(({ row }) => row) : []) })
-                    }
-                  />
-                  <span className="visually-hidden">{files.includeAll}</span>
-                </label>
-              </th>
-              <th>{files.row}</th>
-              {columns.map((field) => (
-                <th key={field}>
-                  {files.fields[field]}
-                  <Origin source={sources.get(field)} />
-                </th>
-              ))}
-              <th>
-                <span className="visually-hidden">{table.actions}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {inOrder.slice(0, limit).map((each) => {
-              const { row, values } = each;
-              const problem = problems.get(row);
-              return (
-                <Fragment key={row}>
-                  <tr className={rowLook(leftOut.has(row), problem)}>
-                    <td className="cell-check">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={!leftOut.has(row)}
-                          onChange={() => toggle(row)}
-                        />
-                        <span className="visually-hidden">{files.includeRow(row)}</span>
-                      </label>
-                    </td>
-                    <td>{row}</td>
-                    {columns.map((field) => (
-                      <td key={field}>{values[field]}</td>
-                    ))}
-                    <td>
-                      <Button aria-label={files.editRow(row)} onClick={() => setEditing(each)}>
-                        {files.edit}
-                      </Button>
-                    </td>
-                  </tr>
-                  {problem && (
-                    <tr className="bad why">
-                      <td />
-                      <td colSpan={columns.length + 2}>
-                        <Icon name="warning" />
-                        {problem}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <div className="table-foot">
-        <span>{table.count(Math.min(limit, rows.length), limit < rows.length)}</span>
-        {limit < rows.length && (
-          <Button onClick={() => setLimit(limit + Math.max(pageSize, 25))}>
-            {common.showMore}
-          </Button>
+    <>
+      <InPages label={files.rows} rows={inOrder} className="panel" {...(compact && { size: 10 })}>
+        {(shown) => (
+          // It scrolls sideways, so the keyboard must be able to reach it.
+          <div className="table-scroll" role="region" aria-label={files.rows} tabIndex={0}>
+            <table className="import-rows file-table">
+              <thead>
+                <tr>
+                  <th className="cell-check">
+                    {/* Unlike a page of records: every row of the file, as the counts above it. */}
+                    <label title={files.includeAll}>
+                      <input
+                        type="checkbox"
+                        checked={isAll}
+                        ref={(input) => {
+                          if (input) input.indeterminate = !isAll && leftOut.size < rows.length;
+                        }}
+                        onChange={() =>
+                          onChange({ leftOut: new Set(isAll ? rows.map(({ row }) => row) : []) })
+                        }
+                      />
+                      <span className="visually-hidden">{files.includeAll}</span>
+                    </label>
+                  </th>
+                  <th>{files.row}</th>
+                  {columns.map((field) => (
+                    <th key={field}>
+                      {files.fields[field]}
+                      <Origin source={sources.get(field)} />
+                    </th>
+                  ))}
+                  <th>
+                    <span className="visually-hidden">{table.actions}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((each) => {
+                  const { row, values } = each;
+                  const problem = problems.get(row);
+                  return (
+                    <Fragment key={row}>
+                      <tr className={rowLook(leftOut.has(row), problem)}>
+                        <td className="cell-check">
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={!leftOut.has(row)}
+                              onChange={() => toggle(row)}
+                            />
+                            <span className="visually-hidden">{files.includeRow(row)}</span>
+                          </label>
+                        </td>
+                        <td>{row}</td>
+                        {columns.map((field) => (
+                          <td key={field}>{values[field]}</td>
+                        ))}
+                        <td>
+                          <Button aria-label={files.editRow(row)} onClick={() => setEditing(each)}>
+                            {files.edit}
+                          </Button>
+                        </td>
+                      </tr>
+                      {problem && (
+                        <tr className="bad why">
+                          <td />
+                          <td colSpan={columns.length + 2}>
+                            <Icon name="warning" />
+                            {problem}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
+      </InPages>
       {editing && (
         <EditRow
           kind={kind}
@@ -156,7 +154,7 @@ export function RowsTable(props: RowsTableProps) {
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 

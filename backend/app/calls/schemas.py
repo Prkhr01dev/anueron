@@ -71,7 +71,7 @@ class CallExport(CallCriteria, ChosenRows):
 
 class CallSummary(Schema):
     id: UUID
-    contact_name: str | None
+    contact_name: str
     playbook: str
     direction: Direction
     source: CallSource

@@ -74,7 +74,7 @@ export const files = {
 
   rows: "Rows",
   include: "Import",
-  includeAll: "Import all rows",
+  includeAll: "Import all rows, on every page",
   includeRow: (row: number) => `Import row ${row}`,
   row: "Row",
   problem: "What to fix",

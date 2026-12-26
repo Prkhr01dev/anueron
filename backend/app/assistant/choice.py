@@ -80,6 +80,7 @@ class Tool(StrEnum):
     """Everything the assistant can read. Each one only reads."""
 
     CALL_TOTALS = "call_totals"
+    RECENT_CALLS = "recent_calls"
     OPEN_APPROVALS = "open_approvals"
     RECENT_ORDERS = "recent_orders"
     PRODUCT_STOCK = "product_stock"

@@ -14,7 +14,6 @@ export const orders = {
   search: "Contact or product",
   day: "Day",
   order: "Order",
-  unknownContact: "Unknown contact",
   contact: "Contact",
   lines: "Items",
   oneContact: "One person",

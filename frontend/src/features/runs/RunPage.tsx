@@ -18,7 +18,7 @@ import { strings } from "../../strings/index.ts";
 import { browserCallsQuery } from "../calls/queries.ts";
 import { describe } from "../contacts/describe.ts";
 import { doneIn } from "./progress.ts";
-import { REFRESH_MS, runQuery, RUNS_KEY } from "./queries.ts";
+import { nextPersonQuery, REFRESH_MS, runQuery, RUNS_KEY } from "./queries.ts";
 import { RunCall } from "./RunCall.tsx";
 import { PersonStateTag, RunStateTag } from "./RunStateTag.tsx";
 
@@ -109,8 +109,9 @@ const COLUMNS: readonly Column<Person>[] = [
 function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void }) {
   const isLive = run.state === "live";
   const query = usePages({
-    // The state is part of it, so the last change is shown after the refreshing has stopped.
-    queryKey: [...RUNS_KEY, "people", run.id, run.state],
+    queryKey: [...RUNS_KEY, "people", run.id],
+    // So that the last change is shown after the refreshing has stopped.
+    revision: run.state,
     load: (cursor, signal) =>
       api("get", "/api/v1/runs/{run_id}/people", {
         path: { run_id: run.id },
@@ -119,8 +120,8 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
       }),
     refetchInterval: isLive ? REFRESH_MS : false,
   });
-  const next = query.data?.find(({ can_call }) => can_call);
-  const { data: browserCalls } = useQuery({ ...browserCallsQuery, enabled: next !== undefined });
+  const { data: next } = useQuery(nextPersonQuery(run));
+  const { data: browserCalls } = useQuery({ ...browserCallsQuery, enabled: Boolean(next) });
   const whyNot = browserCalls?.why_not;
   return (
     <>

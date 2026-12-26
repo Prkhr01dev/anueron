@@ -1,6 +1,6 @@
 """What both Sarvam clients share: HTTPS only, timeouts, and one mapping of failures."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 
 import httpx
@@ -11,11 +11,20 @@ _TIMEOUT = httpx.Timeout(30, connect=10)
 _WORTH_RETRYING = frozenset({429, 500, 502, 503})
 
 
-def http_client(transport: httpx.AsyncBaseTransport | None, **headers: str) -> httpx.AsyncClient:
+def http_client(
+    transport: httpx.AsyncBaseTransport | None,
+    headers: Mapping[str, str] | None = None,
+    *,
+    keep_open: float = 5,
+) -> httpx.AsyncClient:
+    """`keep_open` is how many seconds an idle connection waits for the next request."""
     return httpx.AsyncClient(
         transport=transport,
         headers=headers,
         timeout=_TIMEOUT,
+        limits=httpx.Limits(
+            max_connections=100, max_keepalive_connections=20, keepalive_expiry=keep_open
+        ),
         event_hooks={"request": [_require_https], "response": [_refuse_errors]},
     )
 

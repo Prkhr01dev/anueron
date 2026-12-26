@@ -128,8 +128,8 @@ void test("the last step is under way, and a file is read before the server hear
 
 void test("a short reply comes in word by word, and a long one takes no longer than a moment", () => {
   assert.deepEqual(pace(0), { each: 0, total: 0 });
-  assert.deepEqual(pace(10), { each: 35, total: 350 });
-  assert.deepEqual(pace(400), { each: 3, total: 1200 });
+  assert.deepEqual(pace(10), { each: 15, total: 150 });
+  assert.deepEqual(pace(400), { each: 1.25, total: 500 });
 });
 
 const inChats = (...changes: ChatsEvent[]) => changes.reduce<Chats>(chatsReducer, {});

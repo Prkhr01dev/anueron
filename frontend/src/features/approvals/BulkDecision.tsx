@@ -207,7 +207,7 @@ interface RequestProps {
 function Request({ proposal, note }: RequestProps) {
   return (
     <div className="item-main">
-      <strong>{proposal.contact_name ?? approvals.unknownContact}</strong>
+      <strong>{proposal.contact_name}</strong>
       <span className="muted small">
         {humanise(proposal.action)}, {approvals.versionShown(proposal.version).toLowerCase()}
       </span>

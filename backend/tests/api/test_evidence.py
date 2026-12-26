@@ -32,6 +32,7 @@ from app.evidence.jobs import VERIFY, EvidenceJobs
 from app.evidence.models import FieldValue, ValueStatus
 from app.jobs.models import Job, JobStatus
 from app.jobs.runner import JobKind, run_next
+from app.notifications.models import Notification
 from app.playbooks.files import read_playbooks
 from app.playbooks.models import Playbook, PlaybookVersion
 from app.privacy.erasure import Eraser
@@ -46,7 +47,15 @@ from app.sarvam.speech import SpeechToText
 from app.sarvam.usage import Purpose, Spending
 from tests.api.conftest import DATA, Headers, SignIn
 from tests.conftest import BUSINESS_ID
-from tests.db.world import NOW, contact, new_call, product, save, user
+from tests.db.world import (
+    NOW,
+    build_other_business,
+    contact,
+    new_call,
+    product,
+    save,
+    user,
+)
 from tests.fake_sarvam import ACCOUNT, INTERACTION, FakeSarvam, stereo, word
 
 Json = dict[str, Any]
@@ -201,9 +210,14 @@ def outcome(desk: Desk, call: UUID) -> list[tuple[str, str | None]]:
 
 
 def test_a_finished_call_becomes_a_proposal_with_a_clip(
-    api: TestClient, manager: Headers, desk: Desk
+    api: TestClient, manager: Headers, desk: Desk, db: DbSession
 ) -> None:
-    """The whole path: recording, transcript, values, checks, proposal, clip, approval."""
+    """The whole path: recording, transcript, values, checks, proposal, alert, clip, approval."""
+    _, elsewhere = build_other_business(db)
+    db.commit()
+    others = {"Cookie": f"anueron_session={elsewhere.owner}"}
+    shop = save(db, contact(name="Sample Stores")).id
+    db.commit()
     desk.sarvam.recording = stereo(20_000)
     desk.sarvam.words = {
         "agent.wav": [word("क्या", 1, 1.2), word("चाहिए?", 1.3, 2)],
@@ -214,17 +228,32 @@ def test_a_finished_call_becomes_a_proposal_with_a_clip(
     }
     desk.answers(order(POWDER))
     call = desk.call(
-        source=CallSource.BROWSER,
-        tester_id=desk.tester,
+        contact_id=shop,
         state=CallState.PROCESSING,
         interaction_id=INTERACTION,
         ended_at=NOW,
         recording_ms=None,
     )
-    desk.change(update(Job).values(kind="fetch_recording"))
+    desk.change(update(Job).where(Job.subject_id == call).values(kind="fetch_recording"))
+    # What the bell reads: the newest open requests, and how many there are.
+    newest = {"is_open": True, "limit": 20}
+    before = api.get("/api/v1/proposals", params=newest, headers=manager).json()
+    assert before["items"] == []
     desk.work()
 
     [proposal] = desk.proposals(call)
+    [told] = api.get("/api/v1/proposals", params=newest, headers=manager).json()["items"]
+    assert (told["id"], told["contact_name"]) == (str(proposal.id), "Sample Stores")
+    assert (told["action"], told["status"]) == ("create_order", "ready")
+    assert told["summary"] == "Washing powder 1 kg × 10 packet"
+    assert api.get("/api/v1/proposals/open", headers=manager).json()["count"] == 1
+    theirs = api.get("/api/v1/proposals", params=newest, headers=others)
+    assert theirs.status_code == 200
+    assert str(proposal.id) not in [each["id"] for each in theirs.json()["items"]]
+    assert "Sample Stores" not in theirs.text
+    # Telling the manager sends nobody a message.
+    assert db.scalar(select(func.count()).where(Notification.business_id == BUSINESS_ID)) == 0
+
     detail = api.get(f"/api/v1/proposals/{proposal.id}", headers=manager).json()
     assert (detail["status"], detail["warnings"]) == ("ready", [])
     assert detail["payload"] == {"items": [{"product_id": str(desk.powder), "quantity": 10}]}

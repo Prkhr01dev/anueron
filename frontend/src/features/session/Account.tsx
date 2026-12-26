@@ -20,14 +20,14 @@ export function Account() {
   const name = (
     <>
       <strong>{user.business_name}</strong>
-      <span className="muted small">{user.email}</span>
+      <span className="muted small">{user.name ?? user.email}</span>
       <span className="muted small">{strings.session.roles[user.role]}</span>
     </>
   );
   return (
     <div className="account">
       {STAFF.includes(user.role) ? (
-        <Link className="account-name" href="/account" title={strings.team.account}>
+        <Link className="account-name" href="/account" title={strings.team.profile.title}>
           <Icon name="account" />
           {name}
         </Link>
