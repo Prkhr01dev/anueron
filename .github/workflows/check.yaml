@@ -92,19 +92,3 @@ jobs:
       - run: docker run --rm --env SITE_HOST=localhost --env FRONT_SECRET=check anueron-proxy:check caddy validate --config /etc/caddy/Caddyfile
       # The server's own scripts, from first release to restore. It deletes everything afterwards.
       - run: deploy/try-server.sh
-
-  # Temporary: tries the fix on many machines. Not for merging.
-  probe:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] } }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: docker build --quiet --target app --tag anueron-app:check .
-      - run: docker build --quiet --target proxy --tag anueron-proxy:check .
-      - run: |
-          held=$(sudo ss -Hltnp 'sport = :443' | awk '{print $4, $NF}')
-          if deploy/try-server.sh > /tmp/try.txt 2>&1; then r=passed; else r=failed; grep -E 'FAILED|rror' /tmp/try.txt; fi
-          echo "RESULT $r; checks ok $(grep -c '^ok:' /tmp/try.txt); 443 before: ${held:-free}"
