@@ -594,7 +594,7 @@
 }
 
 /* Where the request has little room, also beside the list, each line takes two rows. */
-@container case (max-width: 560px) {
+@container case (max-width: 480px) {
   .ledger thead {
     display: none;
   }
