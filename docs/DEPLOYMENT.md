@@ -2,14 +2,14 @@
 
 How the live site runs, how to put it up the first time, and what to do when something breaks. Rules are in [SECURITY.md](SECURITY.md). Lightsail prices were read on **26 Dec 2026**, other prices and limits a day earlier, in US dollars, before tax.
 
-**Status: prepared, not deployed.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
+**Status: the server was created on 26 Dec 2026; the app is not live on it yet.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
 
 ## 1. The choice
 
 **One small server: AWS Lightsail, Mumbai, Ubuntu 24.04, 2 GB memory, $12 a month.** Docker Compose runs four parts on it. The free name comes from DuckDNS and the free HTTPS certificate from Let's Encrypt.
 
 - **Size:** 2 vCPUs, 60 GB disk and 1.5 TB of traffic (`small_3_1`). The app uses models over the network and runs none itself, so it needs little. 1 GB ($7) is too small to build a release beside a running site; 4 GB ($24) is there if 2 GB proves short: make a snapshot, start a larger server from it and move the static IP.
-- **Cost:** $12, plus about $0.30 to $1 for snapshots ($0.05 per GB), plus 18% GST: **about $14.50 to $15.50 a month**. The static IP is free while attached. DuckDNS and Let's Encrypt cost nothing.
+- **Cost:** $12 plus 18% GST: **about $14.20 a month**. Daily snapshots are optional and add about $0.30 to $1 before tax ($0.05 per GB). The static IP is free while attached. DuckDNS and Let's Encrypt cost nothing.
 - **Free credit:** AWS lists Lightsail among the services that credit pays for on its free plan. On that plan nothing is charged to a card: **the account closes, with this server in it, after 6 months or when the credit ends**, whichever is first. See what is left, and the end date:
   ```sh
   aws freetier get-account-plan-state --profile anueron --region us-east-1
@@ -113,12 +113,12 @@ ssh-add ~/.ssh/anueron_live
 deploy/create-server.sh ~/.ssh/anueron_live.pub
 ```
 
-It makes one server with daily snapshots at 22:00 UTC, attaches a static IP, turns IPv6 off, and opens only 80 and 443 to everyone and 22 to your address and Lightsail's browser window. The server then installs Docker, allows SSH keys only, adds spare memory, keeps logs for 14 days and restarts (`deploy/setup-server.sh`).
+It makes one server, attaches a static IP, turns IPv6 off, and opens only 80 and 443 to everyone and 22 to your address and Lightsail's browser window. The server then installs Docker, allows SSH keys only, adds spare memory, keeps logs for 14 days and restarts (`deploy/setup-server.sh`).
 
 *Worked if* it prints an address, and this lists only 22, 80 and 443:
 
 ```sh
-aws lightsail get-instance-port-states --instance-name anueron-live --profile anueron --region ap-south-1 \
+aws lightsail get-instance-port-states --instance-name anueron-server --profile anueron --region ap-south-1 \
   --query 'portStates[?state==`open`].[fromPort,cidrs,cidrListAliases]' --output json
 ```
 
@@ -132,7 +132,7 @@ If it stops half way, look in the Lightsail console before you run it again: a s
 
 ```sh
 HOST=your-name.duckdns.org
-aws lightsail get-instance-access-details --instance-name anueron-live --profile anueron --region ap-south-1 \
+aws lightsail get-instance-access-details --instance-name anueron-server --profile anueron --region ap-south-1 \
   --query 'accessDetails.hostKeys[].[algorithm,publicKey]' --output text | sed "s/^/$HOST /" >> ~/.ssh/known_hosts
 ssh ubuntu@$HOST
 ```
@@ -190,14 +190,21 @@ dc exec api python -m app.cli invite-owner --email you@example.com --business "Y
 
 Open the link within 48 hours and set a password. *Worked if* you see the empty dashboard, and `dc exec api python -m app.cli businesses` lists one business.
 
-**8. Operator: backups.** The second line repeats it daily at 2:45 AM IST, before the snapshot.
+**8. Operator: backups.** The second line repeats it daily at 2:45 AM IST.
 
 ```sh
 ~/anueron/deploy/backup.sh
 (crontab -l 2> /dev/null; echo '15 21 * * * $HOME/anueron/deploy/backup.sh >> $HOME/backup.log 2>&1') | crontab -
 ```
 
-*Worked if* it prints `Saved` and a folder name. Keep that name for step 9. The next day, `cat ~/backup.log` shows another, and the server's **Snapshots** tab in Lightsail shows one.
+*Worked if* it prints `Saved` and a folder name. Keep that name for step 9. The next day, `cat ~/backup.log` shows another.
+
+These backups are on the server itself, so they are lost with it. **Owner: decide about daily snapshots**, which cost extra (section 1). To turn them on, for 3:30 AM IST:
+
+```sh
+aws lightsail enable-add-on --resource-name anueron-server --profile anueron --region ap-south-1 \
+  --add-on-request 'addOnType=AutoSnapshot,autoSnapshotAddOnRequest={snapshotTimeOfDay=22:00}'
+```
 
 **9. Both: second business and practice restore.** Do this before there is real data.
 
@@ -268,10 +275,10 @@ Migrations are not undone with `downgrade` on the live site, because that delete
 ## 6. Backup, restore and logs
 
 - `deploy/backup.sh` writes the database and recordings to `~/anueron-backups` and keeps 7 days. They hold names and voices, so never commit or email them.
-- A backup on the same server does not survive losing the server. Keep Lightsail snapshots on, and before the demo download one copy to an encrypted laptop.
+- A backup on the same server does not survive losing the server. Turn on Lightsail snapshots (section 3, step 8), or download copies often. Before the demo, download one copy to an encrypted laptop.
 - `deploy/restore.sh ~/anueron-backups/<name>` replaces everything with that backup. Step 9 of section 3 practises it.
 - **After a restore, before turning on calls or messages:** opt-outs and privacy deletions made since that backup are undone. Enter them again. Calls and messages that were waiting are marked as failed, so nobody is contacted twice.
-- **The whole server is lost:** in Lightsail, open **Snapshots**, create a new server from the newest one with the same size and IPv4 only, set its firewall as in step 2, and move the static IP to it. The name keeps working.
+- **The whole server is lost:** if snapshots were on, in Lightsail, open **Snapshots**, create a new server from the newest one with the same size and IPv4 only, set its firewall as in step 2, and move the static IP to it. The name keeps working.
 - After a privacy deletion, that person's data stays in backups for up to 7 days, and in snapshots for as long as Lightsail keeps them. Delete those by hand if it must go at once.
 
 | To see | Command |
@@ -352,8 +359,8 @@ If `PHONE_ENCRYPTION_KEY` leaks, changing it makes saved numbers unreadable. The
 Submit by 8 PM IST on 29 Dec, and change nothing on the server after that. When judging ends: download what you need, remove the Sarvam webhook, revoke the live keys, and delete the server, its snapshots **and the static IP**, because an unattached one is charged. **This deletes everything:**
 
 ```sh
-aws lightsail delete-instance --instance-name anueron-live --force-delete-add-ons --profile anueron --region ap-south-1
-aws lightsail release-static-ip --static-ip-name anueron-live --profile anueron --region ap-south-1
+aws lightsail delete-instance --instance-name anueron-server --force-delete-add-ons --profile anueron --region ap-south-1
+aws lightsail release-static-ip --static-ip-name anueron-ip --profile anueron --region ap-south-1
 ```
 
 Then look at **Snapshots** in Lightsail and delete any that remain.
@@ -364,7 +371,9 @@ Then look at **Snapshots** in Lightsail and delete any that remain.
 
 **By hand on 25 Dec 2026**, on an Apple Silicon Mac: a WebSocket call to a fake Sarvam stayed open for the full 300 seconds, no part runs as root, and failed requests leave no address or cookie in Caddy's log.
 
-**Not tested:** creating the server and `setup-server.sh`, DuckDNS, a real Let's Encrypt certificate, the 14-day log setting, building with 2 GB of memory, webhooks or calls from the real Sarvam, and a rollback across a migration. AWS lists Lightsail for the free plan, but only creating the server proves it.
+**On the real Lightsail server, 26 Dec 2026:** creating it showed two faults, now fixed: Lightsail refuses one name for the key, server and static IP, and Ubuntu starts SSH through its socket, so `setup-server.sh` stopped there. Neither fixed script has been run from start to finish on a new server.
+
+**Not tested:** DuckDNS, a real Let's Encrypt certificate, the 14-day log setting, building with 2 GB of memory, webhooks or calls from the real Sarvam, and a rollback across a migration.
 
 ## Sources
 

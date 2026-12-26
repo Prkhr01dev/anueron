@@ -7,7 +7,8 @@ export DEBIAN_FRONTEND=noninteractive
 # SSH keys only.
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' \
   > /etc/ssh/sshd_config.d/00-anueron.conf
-systemctl reload ssh
+# Ubuntu starts ssh through its socket, so the service may not be running yet.
+systemctl try-reload-or-restart ssh
 
 # Spare memory for building the screens.
 fallocate -l 2G /swapfile
