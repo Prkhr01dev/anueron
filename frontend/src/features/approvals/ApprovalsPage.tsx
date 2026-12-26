@@ -12,6 +12,7 @@ import { Bones } from "../../components/Bones.tsx";
 import { BulkBar } from "../../components/BulkBar.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { Page } from "../../components/Page.tsx";
+import { Paged } from "../../components/Paged.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
 import { toast } from "../../components/toast.ts";
@@ -36,7 +37,6 @@ const COUNTS = {
 
 /** Takes the focus once several requests were decided: the bar with the buttons has gone. */
 const LIST_ID = "requests";
-const PAGE_SIZE = 100;
 const VIEWS = Object.keys(approvals.viewNames) as View[];
 
 /** The list, with the chosen request beside it. Without a choice, wide screens show the first. */
@@ -44,7 +44,7 @@ export function ApprovalsPage({ id }: { id?: string }) {
   const isPhone = useIsPhone();
   const { role } = useUser();
   // Stays with the one it showed first: after a decision that one may have left the list.
-  const [first, setFirst] = useState<string>();
+  const [first, setFirst] = useState<{ id: string; place: string }>();
   const open = useQuery(openCountQuery);
   // A new list starts again from its own first request.
   const asked = useFilters(() => setFirst(undefined), open.data?.decided_from);
@@ -53,24 +53,26 @@ export function ApprovalsPage({ id }: { id?: string }) {
     queryKey: [...PROPOSALS_KEY, "list", filters],
     load: (cursor, signal) =>
       api("get", "/api/v1/proposals", {
-        query: { ...cursor, ...filters, limit: PAGE_SIZE },
+        query: { ...cursor, ...filters },
         signal,
       }),
   });
   const rows = query.data ?? [];
 
   const selectable = rows.filter((row) => canSelect(role, row));
-  const { chosen, clear, table } = useSelection(selectable);
+  const { chosen, clear, table, hasOtherPages } = useSelection(selectable, query);
   const lastPicked = useRef<string>(undefined);
   // With the requests as they were chosen: the list changes while they are being decided.
   const [deciding, setDeciding] = useState<{ decision: Decision; ids: string[] } | null>(null);
 
-  const firstRow = query.isPlaceholderData ? undefined : rows[0]?.id;
-  if (!first && firstRow) setFirst(firstRow);
-  const shownId = id ?? (isPhone ? undefined : first);
-  const nextId = nextOpen(rows, shownId);
   /** The request whose step is open. Leaving it for another one ends the step. */
   const [stepOn, setStepOn] = useState<string | null>(null);
+  const firstRow = query.isPlaceholderData ? undefined : rows[0]?.id;
+  // Another page shows its own first request, but never in place of one that is being changed.
+  const isOver = !first || (first.place !== query.place && first.id !== stepOn);
+  if (isOver && firstRow) setFirst({ id: firstRow, place: query.place });
+  const shownId = id ?? (isPhone ? undefined : first?.id);
+  const nextId = nextOpen(rows, shownId);
   const isSaving = useIsMutating() > 0;
   useFocusOnReturn(id, isPhone);
 
@@ -154,24 +156,29 @@ export function ApprovalsPage({ id }: { id?: string }) {
             inert={isSaving}
           >
             <ListTools asked={asked} selectable={selectable} selection={table} />
-            <QueryView query={query} loading={<Bones lines={18} />}>
-              {(shown) =>
-                shown.length === 0 ? (
-                  <EmptyState text={isFiltered ? approvals.emptyFiltered : approvals.noneInView} />
-                ) : (
-                  <Inbox
-                    rows={shown}
-                    query={query}
-                    shownId={shownId}
-                    search={search}
-                    selected={table.ids}
-                    onPick={pick}
-                  />
-                )
-              }
-            </QueryView>
+            <Paged label={approvals.list} pages={query}>
+              <QueryView query={query} loading={<Bones lines={18} />}>
+                {(shown) =>
+                  shown.length === 0 ? (
+                    <EmptyState
+                      text={isFiltered ? approvals.emptyFiltered : approvals.noneInView}
+                    />
+                  ) : (
+                    <Inbox
+                      rows={shown}
+                      pages={query}
+                      shownId={shownId}
+                      search={search}
+                      selected={table.ids}
+                      onPick={pick}
+                    />
+                  )
+                }
+              </QueryView>
+            </Paged>
             <BulkBar
               count={chosen.length}
+              hasOtherPages={hasOtherPages}
               onClear={clear}
               listId={LIST_ID}
               actions={[

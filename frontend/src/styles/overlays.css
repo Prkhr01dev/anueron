@@ -239,6 +239,12 @@
   white-space: nowrap;
 }
 
+.bulk small {
+  flex: 1 0 100%;
+  order: -1;
+  font-size: 0.75rem;
+}
+
 .bulk .button {
   border-color: transparent;
   background: none;

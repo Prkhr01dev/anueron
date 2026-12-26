@@ -100,11 +100,25 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+}
+
+.paged-rows {
+  /* Where another page starts to be read: below the bar with the name of the screen. */
+  scroll-margin-top: calc(var(--bar) + 8px);
   transition: opacity 0.15s ease;
 }
 
-[aria-busy="true"] .table {
+.paged-rows:focus-visible {
+  outline-offset: -2px;
+}
+
+.paged[aria-busy="true"] > .paged-rows {
   opacity: 0.55;
+}
+
+/* A refresh that failed is said above the rows. */
+.panel > .paged-rows > .stack {
+  padding: 1rem;
 }
 
 .table :is(th, td) {
@@ -229,6 +243,26 @@
   border-top: 1px solid var(--line);
   color: var(--soft);
   font-size: 0.8125rem;
+}
+
+.pager {
+  container-type: inline-size;
+}
+
+/* Lists without a frame of their own. */
+.paged:not(.panel) > .pager > .table-foot {
+  padding-inline: 0;
+}
+
+.page-size,
+.page-turns {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.page-size {
+  margin-left: auto;
 }
 
 .dots {
@@ -398,8 +432,38 @@
     grid-area: 1 / 4 / span 2;
   }
 
+  /* The bar has its views on a second row. */
+  .paged-rows {
+    scroll-margin-top: 103px;
+  }
+}
+
+/* On a phone, in a drawer and beside a request: two rows. */
+@container (max-width: 480px) {
   .table-foot {
-    padding-left: 1rem;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .table-foot [role="status"] {
+    flex: 1 0 100%;
+  }
+
+  .page-size,
+  .page-turns {
+    gap: 0.35rem;
+  }
+
+  .page-size {
+    margin: 0;
+  }
+
+  .page-turns {
+    margin-left: auto;
+  }
+
+  .page-turns .button {
+    padding-inline: 0.6rem;
   }
 }
 

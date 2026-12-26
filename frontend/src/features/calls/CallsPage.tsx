@@ -104,7 +104,7 @@ export function CallsPage() {
     load: (cursor, signal) =>
       api("get", "/api/v1/calls", { query: { ...cursor, ...filters }, signal }),
   });
-  const selection = useSelection(query.data);
+  const selection = useSelection(query.data, query);
   const excel = useDownload("/api/v1/calls/export.xlsx");
   return (
     <Page
@@ -183,6 +183,7 @@ export function CallsPage() {
       <BulkBar
         count={selection.chosen.length}
         listId={LIST_ID}
+        hasOtherPages={selection.hasOtherPages}
         onClear={selection.clear}
         actions={[{ ...excel.actionFor(selection.chosen), look: "main" }]}
       />

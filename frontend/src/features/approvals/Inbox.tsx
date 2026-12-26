@@ -3,7 +3,6 @@ import type { Pages } from "../../api/usePages.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
-import { Button } from "../../components/Button.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { formatShortDay, formatTime, todayInIndia } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
@@ -12,7 +11,7 @@ import { byDay, dayName, timeOf } from "./days.ts";
 import { ProposalStatusTag } from "./ProposalStatusTag.tsx";
 import { summaryOf } from "./summary.ts";
 
-const { common, table } = strings;
+const { table } = strings;
 type Proposal = Schemas["ProposalSummary"];
 
 /** The element that takes the focus again when a phone goes back from this request. */
@@ -26,7 +25,7 @@ export function nameOf({ contact_name }: Pick<Proposal, "contact_name">): string
 
 interface InboxProps {
   rows: readonly Proposal[];
-  query: Pick<Pages<Proposal>, "hasNextPage" | "isFetchingNextPage" | "fetchNextPage">;
+  pages: Pick<Pages<Proposal>, "page" | "hasNextPage">;
   shownId: string | undefined;
   /** The filters, so that opening a request keeps them. */
   search: string;
@@ -35,17 +34,19 @@ interface InboxProps {
   onPick: (id: string, isRange: boolean) => void;
 }
 
-export function Inbox({ rows, query, shownId, search, selected, onPick }: InboxProps) {
+export function Inbox({ rows, pages, shownId, search, selected, onPick }: InboxProps) {
   const today = todayInIndia();
   const days = byDay(rows);
   return (
-    <div className="list-scroll">
+    <>
       {days.map(({ day, rows: ofDay }, index) => (
         <section key={`${day} ${String(index)}`}>
           <h3 className="day-label">
             <span>{dayName(day, today)}</span>
-            {/* Only the last day can go on in rows that are not loaded yet. */}
-            {(index < days.length - 1 || !query.hasNextPage) && <span>{ofDay.length}</span>}
+            {/* The first and the last day can go on on the pages before and after. */}
+            {(index > 0 || pages.page === 1) && (index < days.length - 1 || !pages.hasNextPage) && (
+              <span>{ofDay.length}</span>
+            )}
           </h3>
           <ul>
             {ofDay.map((row) => (
@@ -62,14 +63,7 @@ export function Inbox({ rows, query, shownId, search, selected, onPick }: InboxP
           </ul>
         </section>
       ))}
-      {query.hasNextPage && (
-        <div className="list-more">
-          <Button isBusy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-            {common.showMore}
-          </Button>
-        </div>
-      )}
-    </div>
+    </>
   );
 }
 

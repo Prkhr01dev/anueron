@@ -2,9 +2,9 @@ import { api, type Schemas } from "../../api/client.ts";
 import { usePages } from "../../api/usePages.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
-import { Button } from "../../components/Button.tsx";
 import { Drawer } from "../../components/Drawer.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { Paged } from "../../components/Paged.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { formatChange, formatDateTime } from "../../format.ts";
 import { unitOf } from "../../strings/counted.ts";
@@ -15,7 +15,7 @@ import { StockTag } from "./StockTag.tsx";
 
 type Product = Schemas["ProductDetail"];
 
-const { products, common } = strings;
+const { products } = strings;
 
 interface StockHistoryProps {
   product: Product;
@@ -71,12 +71,12 @@ function Movements({ product: { id, unit } }: { product: Product }) {
       }),
   });
   return (
-    <QueryView query={query}>
-      {(movements) =>
-        movements.length === 0 ? (
-          <EmptyState text={products.noHistory} />
-        ) : (
-          <>
+    <Paged label={products.history} pages={query}>
+      <QueryView query={query}>
+        {(movements) =>
+          movements.length === 0 ? (
+            <EmptyState text={products.noHistory} />
+          ) : (
             <ul className="lines">
               {movements.map((movement) => (
                 <li key={movement.id}>
@@ -84,15 +84,10 @@ function Movements({ product: { id, unit } }: { product: Product }) {
                 </li>
               ))}
             </ul>
-            {query.hasNextPage && (
-              <Button isBusy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-                {common.showMore}
-              </Button>
-            )}
-          </>
-        )
-      }
-    </QueryView>
+          )
+        }
+      </QueryView>
+    </Paged>
   );
 }
 

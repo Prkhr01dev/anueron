@@ -94,7 +94,7 @@ export function ContactsPage() {
         signal,
       }),
   });
-  const selection = useSelection(query.data);
+  const selection = useSelection(query.data, query);
   const excel = useDownload("/api/v1/contacts/export.xlsx");
   const [first, ...others] = selection.chosen.filter(({ is_suppressed }) => !is_suppressed);
   return (
@@ -187,6 +187,7 @@ export function ContactsPage() {
       <BulkBar
         count={selection.chosen.length}
         listId={LIST_ID}
+        hasOtherPages={selection.hasOtherPages}
         onClear={selection.clear}
         actions={[
           excel.actionFor(selection.chosen),
