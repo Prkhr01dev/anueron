@@ -1,15 +1,20 @@
 # Anueron: Deployment
 
-How the live site runs, how to put it up the first time, and what to do when something breaks. Rules are in [SECURITY.md](SECURITY.md). Prices and limits were read on **25 Dec 2026**, in US dollars, before tax.
+How the live site runs, how to put it up the first time, and what to do when something breaks. Rules are in [SECURITY.md](SECURITY.md). Lightsail prices were read on **26 Dec 2026**, other prices and limits a day earlier, in US dollars, before tax.
 
-**Status: planned, not deployed.** The files were tested on a Mac with Docker. [Section 12](#12-what-was-tested) lists what only a real server can prove.
+**Status: the server was created on 26 Dec 2026; the app is not live on it yet.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
 
 ## 1. The choice
 
 **One small server: AWS Lightsail, Mumbai, Ubuntu 24.04, 2 GB memory, $12 a month.** Docker Compose runs four parts on it. The free name comes from DuckDNS and the free HTTPS certificate from Let's Encrypt.
 
-- **Cost:** $12 a month plus tax. A new AWS account gets $100 of credit, and AWS says it can be used for Lightsail, so the hackathon should cost **$0**. On AWS's free plan the account closes after 6 months or when the credit ends.
-- **Fallback:** the same files on a DigitalOcean Droplet with 2 GB, also **$12 a month**. Use it if AWS does not approve the account in time. Only steps 1 to 3 differ. Choose the region nearest India on its creation page.
+- **Size:** 2 vCPUs, 60 GB disk and 1.5 TB of traffic (`small_3_1`). The app uses models over the network and runs none itself, so it needs little. 1 GB ($7) is too small to build a release beside a running site; 4 GB ($24) is there if 2 GB proves short: make a snapshot, start a larger server from it and move the static IP.
+- **Cost:** $12 plus 18% GST: **about $14.20 a month**. Daily snapshots are optional and add about $0.30 to $1 before tax ($0.05 per GB). The static IP is free while attached. DuckDNS and Let's Encrypt cost nothing.
+- **Free credit:** AWS lists Lightsail among the services that credit pays for on its free plan. On that plan nothing is charged to a card: **the account closes, with this server in it, after 6 months or when the credit ends**, whichever is first. See what is left, and the end date:
+  ```sh
+  aws freetier get-account-plan-state --profile anueron --region us-east-1
+  ```
+- **Fallback:** a DigitalOcean Droplet with 2 GB, also $12 a month. `create-server.sh` and `setup-server.sh` are for Lightsail; the rest is the same.
 - Sarvam's charges are separate.
 
 ### Why not Vercel, Amplify or a container host
@@ -67,83 +72,176 @@ Only Caddy has open ports. The database has no route to the internet in either d
 | `deploy/compose.yaml` | The parts, their networks and limits |
 | `deploy/Caddyfile` | HTTPS and forwarding |
 | `deploy/create-app-role.sql` | Creates the app's database user, which is not a superuser |
+| `deploy/create-server.sh` | Creates the server in Lightsail. Costs money |
+| `deploy/setup-server.sh` | Prepares the new server: SSH, Docker, spare memory, logs |
+| `deploy/create-env.sh` | Makes `.env` with new random keys, without showing them |
 | `deploy/release.sh` | Puts a commit live, after a backup. Also rolls back |
 | `deploy/backup.sh`, `deploy/restore.sh` | Save and restore |
+| `deploy/try-server.sh` | Tries all of this in the check workflow. Never on the live server |
 | `.github/workflows/check.yaml` | Checks every pull request. Never deploys and holds no secret |
 
-## 3. First deploy
+## 3. Launch day
 
-Allow two hours, and do it by **27 Dec**, so that a day is left for problems. **Owner** marks steps that need your accounts, keys or payment; nobody else should do them.
+Allow two hours. **Owner** steps need your accounts, keys or password, and nobody else does them. **Operator** steps are commands that whoever helps you may run; none of them shows a secret. Run every step from the top folder of the repository. Calls, WhatsApp messages and sign-up stay off throughout.
 
-1. **Owner: AWS account.** Sign up at aws.amazon.com and turn on two-step login (MFA). Under **Billing → Budgets**, add a $5 alert.
-2. **Owner: server.** In Lightsail choose **Create instance → Mumbai → Linux → OS only → Ubuntu 24.04 → $12 (2 GB)**. Then, in **Networking**:
-   - Attach a **static IP**. It is free while attached.
-   - Turn **IPv6 off**. Otherwise all IPv6 visitors can look like one address to the login limits.
-   - Firewall: allow **HTTP 80** and **HTTPS 443** from anywhere. For **SSH 22**, allow only Lightsail's browser SSH and your own address. Delete everything else.
-   - In **Snapshots**, turn on automatic snapshots. They are charged by size; check the price shown.
-3. **Owner: name.** Sign in at duckdns.org, create a name and set its **current ip** to the static IP.
-4. **Prepare the server.** Click **Connect using SSH**, then:
-   ```sh
-   sudo apt-get update && sudo apt-get upgrade --yes
-   # Spare memory for building the screens
-   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
-   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-   # Delete logs after 14 days
-   sudo mkdir -p /etc/systemd/journald.conf.d
-   printf '[Journal]\nStorage=persistent\nMaxRetentionSec=14day\nMaxFileSec=1day\nSystemMaxUse=1G\n' | sudo tee /etc/systemd/journald.conf.d/anueron.conf
-   sudo systemctl restart systemd-journald
-   # Must print: passwordauthentication no
-   sudo sshd -T | grep '^passwordauthentication'
-   ```
-   Install Docker with the commands under "Install using the apt repository" at [docs.docker.com](https://docs.docker.com/engine/install/ubuntu/). Then run `sudo usermod -aG docker ubuntu`, `sudo reboot`, and connect again.
-5. **Owner: code access.** While the repository is private, give the server a read-only key:
-   ```sh
-   ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub
-   ```
-   Add the printed line in GitHub under **Settings → Deploy keys**, with write access **off**. Then:
-   ```sh
-   git clone git@github.com:Prkhr01dev/anueron.git ~/anueron && cd ~/anueron
-   ```
-6. **Owner: settings.** Make new keys for the live site; do not reuse the ones on your laptop (SECURITY S3). This fills in the generated ones without showing them:
-   ```sh
-   (umask 077 && cp .env.example .env)
-   for name in POSTGRES_PASSWORD APP_DATABASE_PASSWORD VOICE_TOOL_TOKEN WHATSAPP_VERIFY_TOKEN; do
-     sed -i "s|^$name=.*|$name=$(openssl rand -hex 32)|" .env; done
-   for name in PHONE_ENCRYPTION_KEY PHONE_HASH_KEY; do
-     sed -i "s|^$name=.*|$name=$(openssl rand -base64 32)|" .env; done
-   nano .env
-   ```
-   In `nano`, fill in the rest from section 4. **Copy `PHONE_ENCRYPTION_KEY` and `PHONE_HASH_KEY` into your password manager.** Without them, a backup's phone numbers can never be read. Run these commands once only: changing the database passwords later in `.env` does not change them in the database.
-7. **Go live.**
-   ```sh
-   deploy/release.sh origin/main
-   echo "alias dc='docker compose --file ~/anueron/deploy/compose.yaml --env-file ~/anueron/.env'" >> ~/.bashrc
-   source ~/.bashrc
-   dc ps --all
-   ```
-   `migrate` should say `Exited (0)`; the others `Up`. Open `https://your-name.duckdns.org`. The certificate can take a minute.
-8. **First account.**
-   ```sh
-   dc exec api python -m app.cli invite-owner --email you@example.com
-   ```
-   Open the printed link within 48 hours. Do not share it: it makes an owner.
-9. **Daily backup.** Run `crontab -e` and add this line. It runs at 2:45 AM IST.
-   ```text
-   15 21 * * * $HOME/anueron/deploy/backup.sh >> $HOME/backup.log 2>&1
-   ```
-10. **Owner: Sarvam.** Do section 7, then the checks in section 9.
+| # | Who | Step | Where |
+|---|---|---|---|
+| 1 | Owner | Say yes to the cost, and make an SSH key | Your computer |
+| 2 | Operator | Create the server | Your computer |
+| 3 | Owner | Point the free name at it | duckdns.org |
+| 4 | Operator | Connect, get the code, make the settings file | Server |
+| 5 | Owner | Fill in the live keys | Server |
+| 6 | Operator | Go live and check from outside | Both |
+| 7 | Owner | Open the first owner account | Server, browser |
+| 8 | Operator | First backup and the daily one | Server |
+| 9 | Both | Second business, then a practice restore | Server, browser |
+| 10 | Owner | Connect Sarvam and set its retention | Sarvam |
+| 11 | Both | Security checklist, then share the link | Section 9 |
+
+**1. Owner: yes and an SSH key.** Lightsail takes RSA keys only. Choose a passphrase when asked.
+
+```sh
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/anueron_live
+ssh-add ~/.ssh/anueron_live
+```
+
+*Worked if* `ssh-add -l` lists the key. The file without `.pub` never leaves your computer.
+
+**2. Operator: create the server.** This starts the monthly charge. The script shows the price and waits for the word `CREATE`.
+
+```sh
+deploy/create-server.sh ~/.ssh/anueron_live.pub
+```
+
+It makes one server, attaches a static IP, turns IPv6 off, and opens only 80 and 443 to everyone and 22 to your address and Lightsail's browser window. The server then installs Docker, allows SSH keys only, adds spare memory, keeps logs for 14 days and restarts (`deploy/setup-server.sh`).
+
+*Worked if* it prints an address, and this lists only 22, 80 and 443:
+
+```sh
+aws lightsail get-instance-port-states --instance-name anueron-server --profile anueron --region ap-south-1 \
+  --query 'portStates[?state==`open`].[fromPort,cidrs,cidrListAliases]' --output json
+```
+
+If it stops half way, look in the Lightsail console before you run it again: a server that exists is charged.
+
+**3. Owner: the name.** Sign in at duckdns.org, create a name and set its **current ip** to the address from step 2. Turn on two-step login for the account you sign in with.
+
+*Worked if* `dig +short your-name.duckdns.org` prints that address. Do not go on before it does, or the certificate will fail.
+
+**4. Operator: connect and prepare.** Wait 5 minutes after step 2. The first command saves the server's identity as AWS knows it, so nobody can pretend to be the server.
+
+```sh
+HOST=your-name.duckdns.org
+aws lightsail get-instance-access-details --instance-name anueron-server --profile anueron --region ap-south-1 \
+  --query 'accessDetails.hostKeys[].[algorithm,publicKey]' --output text | sed "s/^/$HOST /" >> ~/.ssh/known_hosts
+ssh ubuntu@$HOST
+```
+
+On the server:
+
+```sh
+ls /var/lib/anueron-ready && docker version --format '{{.Server.Version}}' && docker compose version
+sudo sshd -T | grep '^passwordauthentication'    # must print: no
+git clone https://github.com/Prkhr01dev/anueron.git ~/anueron && cd ~/anueron
+deploy/create-env.sh your-name.duckdns.org
+echo "alias dc='docker compose --file ~/anueron/deploy/compose.yaml --env-file ~/anueron/.env'" >> ~/.bashrc
+```
+
+*Worked if* the first line shows versions and the last script says `Made .env`. If `anueron-ready` is missing, read `/var/log/cloud-init-output.log`.
+
+The repository is public, so the server needs no key to read it, and a stolen server cannot change our code. Only if the repository becomes private: run `ssh-keygen -t ed25519` on the server, add the `.pub` line in GitHub under **Settings → Deploy keys** with write access **off**, and change the address with `git remote set-url origin git@github.com:Prkhr01dev/anueron.git`.
+
+**5. Owner: live keys.** Make **new** keys in Sarvam for this server; do not reuse the ones on your laptop (SECURITY S3). Connect to the server yourself, then:
+
+```sh
+nano ~/anueron/.env
+```
+
+Fill in the five Sarvam values, `SARVAM_AGENT_VERSION` and the spending caps (section 4). **Copy `PHONE_ENCRYPTION_KEY` and `PHONE_HASH_KEY` into your password manager**: without them, a backup's phone numbers can never be read. Leave the other filled-in values alone. Never paste any of them into chat.
+
+*Worked if* this prints only names that you mean to leave empty. It never prints a value:
+
+```sh
+grep -E '^[A-Z_]+=$' ~/anueron/.env
+```
+
+**6. Operator: go live.** On the server. The first build takes several minutes.
+
+```sh
+cd ~/anueron && deploy/release.sh origin/main
+source ~/.bashrc && dc ps --all
+```
+
+*Worked if* `migrate` says `Exited (0)` and the other four say `Up`. Then, from your computer:
+
+```sh
+curl -s https://$HOST/api/v1/health                                 # {"status":"ok"}
+curl -s -o /dev/null -w '%{http_code}\n' https://$HOST/openapi.json  # 404
+nc -vz -w 5 $HOST 5432; nc -vz -w 5 $HOST 8000                      # both must fail
+```
+
+The certificate can take a minute. If it does not come, read `dc logs proxy`.
+
+**7. Owner: first account.** Run this yourself, because the link it prints makes an owner:
+
+```sh
+dc exec api python -m app.cli invite-owner --email you@example.com --business "Your shop's name"
+```
+
+Open the link within 48 hours and set a password. *Worked if* you see the empty dashboard, and `dc exec api python -m app.cli businesses` lists one business.
+
+**8. Operator: backups.** The second line repeats it daily at 2:45 AM IST.
+
+```sh
+~/anueron/deploy/backup.sh
+(crontab -l 2> /dev/null; echo '15 21 * * * $HOME/anueron/deploy/backup.sh >> $HOME/backup.log 2>&1') | crontab -
+```
+
+*Worked if* it prints `Saved` and a folder name. Keep that name for step 9. The next day, `cat ~/backup.log` shows another.
+
+These backups are on the server itself, so they are lost with it. **Owner: decide about daily snapshots**, which cost extra (section 1). To turn them on, for 3:30 AM IST:
+
+```sh
+aws lightsail enable-add-on --resource-name anueron-server --profile anueron --region ap-south-1 \
+  --add-on-request 'addOnType=AutoSnapshot,autoSnapshotAddOnRequest={snapshotTimeOfDay=22:00}'
+```
+
+**9. Both: second business and practice restore.** Do this before there is real data.
+
+```sh
+dc exec api python -m app.cli invite-owner --email second@example.com --business "Test two"
+```
+
+The owner opens that link in a private window and adds a product. *Worked if* neither business sees the other's products, people or calls. Now go back to the backup from step 8:
+
+```sh
+~/anueron/deploy/restore.sh ~/anueron-backups/<name from step 8>
+dc exec api python -m app.cli businesses
+```
+
+*Worked if* only the first business is left, the site opens, and you are still signed in.
+
+**10. Owner: Sarvam.** First set its **retention**: 1 month for Voice Agents, 1 day for Model APIs, public signed URLs off. It does not apply to calls that already exist. Then do section 7. *Worked if* `dc ps worker` says `Up` and not `Restarting`.
+
+**11. Both: checklist.** Do section 9. Only then share the link, and add it to the landing page. Turning calls on is a separate decision of the owner: set the caps and `CALLS_ENABLED=true`, make one browser call, and check its cost.
+
+**If launch fails,** nothing public depends on this server yet. `dc stop proxy` takes the site offline. To stop paying, follow section 11.
 
 ## 4. Settings
 
-All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a value into chat, a screenshot or an issue.** After a change, run `dc up --detach`. This restarts the API and worker and ends live calls.
+All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a value into chat, a screenshot or an issue.** Do not change the two database passwords later: `.env` does not change them in the database. After a change, run `dc up --detach`. This restarts the API and worker and ends live calls.
 
 | Group | Names |
 |---|---|
 | This server | `SITE_HOST` (name only, without `https://`), `POSTGRES_PASSWORD`, `APP_DATABASE_PASSWORD`; `RELEASE` is filled in by the script |
 | Phone number protection | `PHONE_ENCRYPTION_KEY`, `PHONE_HASH_KEY` |
 | Sarvam | `SARVAM_API_KEY`, `SARVAM_AGENTS_API_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID`, `SARVAM_AGENT_ID`, `SARVAM_AGENT_VERSION`, `SARVAM_WEBHOOK_SECRET`, `VOICE_TOOL_TOKEN`. **The worker does not start without the first five** |
+| Phone calls, optional | `SARVAM_CONNECTION_ID`, `SARVAM_PHONE_NUMBER`, `OUTBOUND_NUMBER_DECLARED`, which stays `false` without the telecom provider's written word |
 | WhatsApp, optional | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `MESSAGES_ENABLED` |
-| Safety | `CALLS_ENABLED`, `SPEND_CAP_PAISE`, and the setting that declares our phone number, which stays `false` |
+| Safety | `CALLS_ENABLED`, `SPEND_CAP_PAISE` |
+| Models | `CHAT_MODEL`, `DECISION_MODEL`, `EMBEDDING_MODEL`, `EVIDENCE_THRESHOLD`: keep the values from `.env.example` |
+| Deletion after 45 days | `PURGE_ENABLED`. Turn it on once a restore has been practised; nothing brings the data back |
+| Public demo | `DEMO_BUSINESS_ID`, from `python -m app.cli businesses`. Empty means no demo |
 | Sign-up | `SIGN_UP_ENABLED`, `DAILY_SPEND_CAP_PAISE`, `BUSINESS_SPEND_CAP_PAISE`. **Sign-up does not start without both caps** |
 | Leave empty | `DATABASE_URL`, `APP_ORIGIN`, `DATA_DIR`: `compose.yaml` sets them |
 
@@ -151,7 +249,7 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 
 1. Set all three caps first. `SPEND_CAP_PAISE` limits the whole site, `DAILY_SPEND_CAP_PAISE` the whole site in a day, and `BUSINESS_SPEND_CAP_PAISE` one business. The first should be what you can afford to lose completely.
 2. Set `SIGN_UP_ENABLED=true` and run `dc up --detach`.
-3. Test with a second business: it must see none of the first one's data.
+3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people.
 4. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
 
 ## 5. New version, migration and rollback
@@ -160,7 +258,7 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 cd ~/anueron && git fetch && deploy/release.sh origin/main
 ```
 
-The script saves a backup, builds, runs the migration once, then starts the new version. If the build fails, the old version keeps running. If the migration fails, the new API and worker do not start: read `dc logs migrate`, then roll back. Expect less than a minute offline. Live calls end, so check that nobody is on one.
+The script saves a backup, even when the site is down, then builds, runs the migration once, then starts the new version. If the build fails, the old version keeps running. If the backup fails, nothing changes. If the migration fails, the new API and worker do not start: read `dc logs migrate`, then roll back. Expect less than a minute offline. Live calls end, so check that nobody is on one.
 
 **Roll back.** `docker images anueron-app` lists earlier commits.
 
@@ -177,8 +275,10 @@ Migrations are not undone with `downgrade` on the live site, because that delete
 ## 6. Backup, restore and logs
 
 - `deploy/backup.sh` writes the database and recordings to `~/anueron-backups` and keeps 7 days. They hold names and voices, so never commit or email them.
-- A backup on the same server does not survive losing the server. Keep Lightsail snapshots on, and before the demo download one copy to an encrypted laptop.
-- `deploy/restore.sh ~/anueron-backups/<name>` replaces everything with that backup. **Practise once before launch**, while there is only test data.
+- A backup on the same server does not survive losing the server. Turn on Lightsail snapshots (section 3, step 8), or download copies often. Before the demo, download one copy to an encrypted laptop.
+- `deploy/restore.sh ~/anueron-backups/<name>` replaces everything with that backup. Step 9 of section 3 practises it.
+- **After a restore, before turning on calls or messages:** opt-outs and privacy deletions made since that backup are undone. Enter them again. Calls and messages that were waiting are marked as failed, so nobody is contacted twice.
+- **The whole server is lost:** if snapshots were on, in Lightsail, open **Snapshots**, create a new server from the newest one with the same size and IPv4 only, set its firewall as in step 2, and move the static IP to it. The name keeps working.
 - After a privacy deletion, that person's data stays in backups for up to 7 days, and in snapshots for as long as Lightsail keeps them. Delete those by hand if it must go at once.
 
 | To see | Command |
@@ -227,7 +327,7 @@ Do this before sharing the link. "Built in" means that the files here do it.
 | S6, S7 Sarvam key stays on the server | Built in; restricted proxy | Search `dist/` as section 13 of SECURITY says |
 | P1 Locked installs, no scripts | Built in: `uv sync --locked`, `npm ci --ignore-scripts` | Check workflow is green |
 | P2 Dependency audits | Check workflow | Same |
-| P3 Not root, only 80 and 443, SSH keys | Built in, plus step 2 | From your laptop, `nc -vz HOST 5432` and `nc -vz HOST 8000` must fail |
+| P3 Not root, only 80 and 443, SSH keys | Built in, plus step 2 of section 3 | From your laptop, `nc -vz HOST 5432` and `nc -vz HOST 8000` must fail |
 | P4 Pinned actions, read-only token | Built in | |
 | P5 No API docs or debug mode | Built in | `https://HOST/openapi.json` gives 404 |
 | D2 HTTPS; database is private | Built in | `http://HOST` moves to `https://` |
@@ -245,7 +345,7 @@ Do this before sharing the link. "Built in" means that the files here do it.
 **Data or a key may have leaked.** Follow this order:
 
 1. **Stop:** `dc stop proxy`, and pause the inbound line in Sarvam.
-2. **Revoke** the key where it was made (Sarvam, Meta, GitHub), then make a new one. For a leaked server login, delete the key in Lightsail too.
+2. **Revoke** the key where it was made (Sarvam, Meta, GitHub), then make a new one. For a leaked server login, replace the key in `~/.ssh/authorized_keys` too.
 3. **Keep the evidence:** `dc logs > ~/incident.log`, and take a Lightsail snapshot. Do not delete anything yet.
 4. **Sign everyone out:** `dc exec db psql -U postgres anueron -c 'DELETE FROM sessions'`.
 5. **Check** usage in Sarvam's dashboard, and what data was reachable, whose and for how long.
@@ -256,16 +356,25 @@ If `PHONE_ENCRYPTION_KEY` leaks, changing it makes saved numbers unreadable. The
 
 ## 11. After the hackathon
 
-Submit by 8 PM IST on 29 Dec, and change nothing on the server after that. When judging ends: download what you need, delete the instance, its snapshots **and the static IP** (an unattached one is charged), remove the Sarvam webhook, and revoke the live keys.
+Submit by 8 PM IST on 29 Dec, and change nothing on the server after that. When judging ends: download what you need, remove the Sarvam webhook, revoke the live keys, and delete the server, its snapshots **and the static IP**, because an unattached one is charged. **This deletes everything:**
+
+```sh
+aws lightsail delete-instance --instance-name anueron-server --force-delete-add-ons --profile anueron --region ap-south-1
+aws lightsail release-static-ip --static-ip-name anueron-ip --profile anueron --region ap-south-1
+```
+
+Then look at **Snapshots** in Lightsail and delete any that remain.
 
 ## 12. What was tested
 
-On 25 Dec 2026, on an Apple Silicon Mac with Docker 29.8, with test keys and Sarvam's hosts blocked:
+**On every pull request**, on an Intel Ubuntu 24.04 machine with test keys and no way out to the internet (`deploy/try-server.sh`): both images build; the 14 migrations run with a login that may not create roles; health, screens, the move to HTTPS and no API docs; the database has no open port; a WebSocket from another site is refused; the worker starts; an Excel file is read and one over 2 MB is refused; two businesses do not see each other's people; a backup and a restore with a recording; a release while the site is down makes a backup first; a forged `X-Forwarded-For` does not avoid the login limit.
 
-- **Works:** both images build; the migration runs once and the API waits for it; security headers; `HttpOnly`, `Secure`, `SameSite=Lax` cookie; another site's request and WebSocket get 403; a WebSocket call to a fake Sarvam stayed open for the full 300 seconds; a forged `X-Forwarded-For` does not avoid the login limit; no part runs as root; the database has no port and no internet access; failed requests leave no address or cookie in Caddy's log; a release, a backup, a restore after damage, and a rollback without a migration.
-- **Not tested:** Lightsail, DuckDNS, a real Let's Encrypt certificate, an Intel server, the 14-day log setting, visitors' real addresses reaching the login limits, building with 2 GB of memory, the check workflow on GitHub, webhooks or calls from the real Sarvam, and rollback across a migration.
-- `/api/v1/health` comes from another branch. **Until it is merged, the API never becomes healthy and Caddy does not start.** For the test, an open port was checked instead.
+**By hand on 25 Dec 2026**, on an Apple Silicon Mac: a WebSocket call to a fake Sarvam stayed open for the full 300 seconds, no part runs as root, and failed requests leave no address or cookie in Caddy's log.
+
+**On the real Lightsail server, 26 Dec 2026:** creating it showed two faults, now fixed: Lightsail refuses one name for the key, server and static IP, and Ubuntu starts SSH through its socket, so `setup-server.sh` stopped there. Neither fixed script has been run from start to finish on a new server.
+
+**Not tested:** DuckDNS, a real Let's Encrypt certificate, the 14-day log setting, building with 2 GB of memory, webhooks or calls from the real Sarvam, and a rollback across a migration.
 
 ## Sources
 
-[Lightsail prices](https://aws.amazon.com/lightsail/pricing/) · [Lightsail billing and credit](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-frequently-asked-questions-faq-billing-and-account-management.html) · [AWS free plan](https://aws.amazon.com/free/) · [DigitalOcean prices](https://www.digitalocean.com/pricing/droplets) · [Vercel limits](https://vercel.com/docs/functions/limitations) · [Vercel WebSockets](https://vercel.com/docs/functions/websockets) · [Vercel rewrites](https://vercel.com/docs/routing/rewrites) · [Amplify rewrites](https://docs.aws.amazon.com/amplify/latest/userguide/redirects.html) · [Render prices](https://render.com/pricing) · [Render disks](https://render.com/docs/disks) · [Railway volumes](https://docs.railway.com/volumes/reference) · [Railway plans](https://docs.railway.com/pricing/plans) · [Fly.io volumes](https://fly.io/docs/volumes/overview/) · [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat) · [Let's Encrypt limits](https://letsencrypt.org/docs/rate-limits/) · [IP certificates](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability) · [Caddy TLS](https://caddyserver.com/docs/caddyfile/directives/tls) · [Sarvam webhooks](https://docs.sarvam.ai/voice-agents/settings/webhooks)
+[Lightsail prices](https://aws.amazon.com/lightsail/pricing/) · [Lightsail billing and credit](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-frequently-asked-questions-faq-billing-and-account-management.html) · [AWS free plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) · [Credit and Lightsail](https://aws.amazon.com/free/compute/) · [GST in India](https://aws.amazon.com/tax-help/india/) · [DigitalOcean prices](https://www.digitalocean.com/pricing/droplets) · [Vercel limits](https://vercel.com/docs/functions/limitations) · [Vercel WebSockets](https://vercel.com/docs/functions/websockets) · [Vercel rewrites](https://vercel.com/docs/routing/rewrites) · [Amplify rewrites](https://docs.aws.amazon.com/amplify/latest/userguide/redirects.html) · [Render prices](https://render.com/pricing) · [Render disks](https://render.com/docs/disks) · [Railway volumes](https://docs.railway.com/volumes/reference) · [Railway plans](https://docs.railway.com/pricing/plans) · [Fly.io volumes](https://fly.io/docs/volumes/overview/) · [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat) · [Let's Encrypt limits](https://letsencrypt.org/docs/rate-limits/) · [IP certificates](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability) · [Caddy TLS](https://caddyserver.com/docs/caddyfile/directives/tls) · [Sarvam webhooks](https://docs.sarvam.ai/voice-agents/settings/webhooks)

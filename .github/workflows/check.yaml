@@ -82,7 +82,7 @@ jobs:
 
   image:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,3 +90,5 @@ jobs:
       - run: docker build --target app --tag anueron-app:check .
       - run: docker build --target proxy --tag anueron-proxy:check .
       - run: docker run --rm --env SITE_HOST=localhost anueron-proxy:check caddy validate --config /etc/caddy/Caddyfile
+      # The server's own scripts, from first release to restore. It deletes everything afterwards.
+      - run: deploy/try-server.sh
