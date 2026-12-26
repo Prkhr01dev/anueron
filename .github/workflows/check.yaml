@@ -89,6 +89,6 @@ jobs:
           persist-credentials: false
       - run: docker build --target app --tag anueron-app:check .
       - run: docker build --target proxy --tag anueron-proxy:check .
-      - run: docker run --rm --env SITE_HOST=localhost anueron-proxy:check caddy validate --config /etc/caddy/Caddyfile
+      - run: docker run --rm --env SITE_HOST=localhost --env FRONT_SECRET=check anueron-proxy:check caddy validate --config /etc/caddy/Caddyfile
       # The server's own scripts, from first release to restore. It deletes everything afterwards.
       - run: deploy/try-server.sh
