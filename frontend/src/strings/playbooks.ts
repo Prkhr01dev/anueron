@@ -1,7 +1,7 @@
 import type { Schemas } from "../api/client.ts";
 
-type Question = Schemas["PlaybookSpec-Output"]["fields"][number];
-type Direction = Schemas["PlaybookSpec-Output"]["direction"];
+type Question = Schemas["PlaybookSpec"]["fields"][number];
+type Direction = Schemas["PlaybookSpec"]["direction"];
 
 const directions: Record<Direction, string> = {
   inbound: "People call us",

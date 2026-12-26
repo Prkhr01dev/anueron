@@ -2020,7 +2020,7 @@ export interface components {
       version: number;
       /** Revision */
       revision: number;
-      spec: components["schemas"]["PlaybookSpec-Input"];
+      spec: components["schemas"]["PlaybookSpec"];
     };
     /** EditDetail */
     EditDetail: {
@@ -2851,7 +2851,7 @@ export interface components {
        * @enum {string}
        */
       type: "playbook_draft";
-      spec: components["schemas"]["PlaybookSpec-Output"];
+      spec: components["schemas"]["PlaybookSpec"];
       /** Playbook Id */
       playbook_id: string | null;
       based_on: components["schemas"]["SeenVersion"] | null;
@@ -2859,37 +2859,7 @@ export interface components {
       problems: string[];
     };
     /** PlaybookSpec */
-    "PlaybookSpec-Input": {
-      /** Key */
-      key: string;
-      /** Name */
-      name: string;
-      /** Business Name */
-      business_name: string;
-      direction: components["schemas"]["app__playbooks__spec__Direction"];
-      /** Goal */
-      goal: string;
-      /** Languages */
-      languages: components["schemas"]["Language"][];
-      /** Opening */
-      opening: string;
-      /** Hand Over When */
-      hand_over_when: string[];
-      /** Fields */
-      fields: (
-        | components["schemas"]["TextField"]
-        | components["schemas"]["NumberField"]
-        | components["schemas"]["ChoiceField"]
-        | components["schemas"]["DateField"]
-        | components["schemas"]["LineItemsField"]
-      )[];
-      /** Actions */
-      actions?: components["schemas"]["ActionRule"][];
-      /** Notify */
-      notify?: components["schemas"]["NotifyRule"][];
-    };
-    /** PlaybookSpec */
-    "PlaybookSpec-Output": {
+    PlaybookSpec: {
       /** Key */
       key: string;
       /** Name */
@@ -2933,7 +2903,7 @@ export interface components {
       published_version: number | null;
       /** Has Draft */
       has_draft: boolean;
-      spec: components["schemas"]["PlaybookSpec-Output"] | null;
+      spec: components["schemas"]["PlaybookSpec"] | null;
     };
     /** Preview */
     Preview: {
@@ -3676,7 +3646,7 @@ export interface components {
       version: number;
       /** Revision */
       revision: number;
-      spec: components["schemas"]["PlaybookSpec-Output"];
+      spec: components["schemas"]["PlaybookSpec"];
       /** Published At */
       published_at: string | null;
       /** Spoken Opening */
@@ -4342,7 +4312,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["PlaybookSpec-Input"];
+        "application/json": components["schemas"]["PlaybookSpec"];
       };
     };
     responses: {

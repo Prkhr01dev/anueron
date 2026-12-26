@@ -4,7 +4,7 @@ import type { Schemas } from "../../api/client.ts";
 import { draftStateOf, isSame } from "./draftState.ts";
 
 const spec = (goal: string) => ({ goal, fields: [{ key: "a" }] }) as unknown as Spec;
-type Spec = Schemas["PlaybookSpec-Output"];
+type Spec = Schemas["PlaybookSpec"];
 const version = (number: number, goal: string, published_at: string | null, revision = 1) => ({
   version: number,
   revision,
