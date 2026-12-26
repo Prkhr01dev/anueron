@@ -109,7 +109,8 @@ export const playbooks = {
   save: "Save draft",
   name: "Name",
   businessName: "Business name",
-  businessNameHint: "Spoken in the opening notice. No punctuation.",
+  businessNameHint:
+    "Spoken in the opening notice. For calls in Hindi, write it as it sounds in Hindi letters, such as शर्मा ट्रेडर्स. Latin letters may be spelled out. No punctuation.",
   openingLine: "Opening line",
   openingHint:
     "Spoken after the notice that this is an AI and a recorded call. Write it in the opening language.",
