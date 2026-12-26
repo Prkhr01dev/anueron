@@ -3,7 +3,7 @@
   "name": "anueron-app",
   "deploy": {
     "install": "true",
-    "build": "npx --yes @aws-amplifygen3/adapter-nodejs build --entrypoint server.mjs",
+    "build": "npx --yes @aws-amplifygen3/adapter-nodejs@1.0.1 build --entrypoint server.mjs",
     "output_directory": ".amplify"
   },
   "env": {

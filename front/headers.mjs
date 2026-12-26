@@ -21,12 +21,16 @@ const NOT_PASSED = new Set([
 export function passed(headers) {
   return Object.fromEntries(
     Object.entries(headers).filter(
-      ([name]) => !NOT_PASSED.has(name) && !name.startsWith("x-forwarded-"),
+      ([name]) => !NOT_PASSED.has(name) && !/^(x-forwarded-|cloudfront-|x-amz)/.test(name),
     ),
   );
 }
 
-/** The last address is the one that Amazon's edge saw. A visitor can write the ones before it. */
+/**
+ * Amazon's edge writes this header itself, with a port at the end, and replaces one that a visitor
+ * sent (tried on 26 Dec 2026). `x-forwarded-for` is no use: a visitor can write its start, and it
+ * ends with addresses inside Amazon that all visitors share.
+ */
 export function visitorOf(headers) {
-  return String(headers["x-forwarded-for"] ?? "").split(",").at(-1).trim();
+  return String(headers["cloudfront-viewer-address"] ?? "").replace(/:\d+$/, "");
 }
