@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { Link, navigate } from "../../app/router.tsx";
@@ -9,12 +9,12 @@ import { QueryView } from "../../components/QueryView.tsx";
 import { strings } from "../../strings/index.ts";
 import { BusinessSignUpPage } from "./BusinessSignUpPage.tsx";
 import { EntryPage } from "./EntryPage.tsx";
-import { takeInvitation } from "./invitation.ts";
+import { useLinkToken, type LinkToken } from "./linkToken.ts";
 import { NewPasswordField } from "./NewPasswordField.tsx";
 import { businessSignUpQuery, useReloadSession } from "./session.ts";
 
-export function SignUpPage({ invitation }: { invitation: string | null }) {
-  const token = useInvitation(invitation);
+export function SignUpPage({ link }: { link: LinkToken | null }) {
+  const token = useLinkToken(link);
   if (!token) return <WithoutInvitation />;
   return (
     <EntryPage title={strings.session.signUp} intro={strings.session.signUpIntro}>
@@ -64,18 +64,4 @@ function PasswordForm({ token }: { token: string }) {
       </Button>
     </Form>
   );
-}
-
-/** A second link opened in the same tab changes only the fragment, so the page does not reload. */
-function useInvitation(first: string | null): string | null {
-  const [token, setToken] = useState(first);
-  useEffect(() => {
-    const takeNext = () => {
-      const next = takeInvitation();
-      if (next) setToken(next);
-    };
-    window.addEventListener("hashchange", takeNext);
-    return () => window.removeEventListener("hashchange", takeNext);
-  }, []);
-  return token;
 }

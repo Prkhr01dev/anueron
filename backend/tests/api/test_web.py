@@ -19,7 +19,7 @@ def web(settings: Settings, tmp_path: Path) -> TestClient:
     return TestClient(create_app(settings), base_url=ORIGIN)
 
 
-@pytest.mark.parametrize("path", ["/", "/calls", "/calls/1", "/sign-up"])
+@pytest.mark.parametrize("path", ["/", "/calls", "/calls/1", "/sign-up", "/reset-password"])
 def test_every_screen_gets_the_page(web: TestClient, path: str) -> None:
     response = web.get(path)
     assert (response.status_code, response.text) == (200, "<title>Anueron</title>")
