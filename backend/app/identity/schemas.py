@@ -61,6 +61,11 @@ class SignUp(Schema):
     password: NewPassword
 
 
+class NewPasswordByLink(Schema):
+    token: Annotated[SecretStr, Field(max_length=100)]
+    password: NewPassword
+
+
 class PasswordChange(Schema):
     current_password: Password
     new_password: NewPassword

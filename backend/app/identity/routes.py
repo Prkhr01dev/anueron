@@ -7,7 +7,7 @@ from fastapi import APIRouter, Cookie, Depends, Response, status
 from app.core.deps import SessionDep, SettingsDep
 from app.core.errors import Forbidden
 from app.core.limits import ClientIp, LimitsDep
-from app.identity import accounts, businesses, service
+from app.identity import accounts, businesses, resets, service
 from app.identity.access import SESSION_COOKIE, Owner, SignedIn, Staff, public
 from app.identity.models import Invitation, User
 from app.identity.schemas import (
@@ -18,6 +18,7 @@ from app.identity.schemas import (
     IssuedInvitation,
     NewBusiness,
     NewInvitation,
+    NewPasswordByLink,
     PasswordChange,
     SignUp,
     UserChange,
@@ -35,6 +36,10 @@ def limit_logins(ip: ClientIp, limits: LimitsDep) -> None:
 
 def limit_sign_ups(ip: ClientIp, limits: LimitsDep) -> None:
     limits.sign_up_by_ip.hit(ip)
+
+
+def limit_password_resets(ip: ClientIp, limits: LimitsDep) -> None:
+    limits.password_reset_by_ip.hit(ip)
 
 
 @router.post(
@@ -109,6 +114,18 @@ async def change_password(
 ) -> None:
     limits.password_change_by_email.hit(user.email)
     await service.change_password(session, user, token, change)
+
+
+# The link comes from the operator's command line. No route creates one, not even for an owner.
+@router.post(
+    "/password-reset",
+    status_code=NO_CONTENT,
+    dependencies=[Depends(public), Depends(limit_password_resets)],
+)
+async def reset_password(
+    request: NewPasswordByLink, response: Response, session: SessionDep
+) -> None:
+    _set_cookie(response, await resets.reset_password(session, request))
 
 
 @router.post("/invitations", status_code=status.HTTP_201_CREATED)

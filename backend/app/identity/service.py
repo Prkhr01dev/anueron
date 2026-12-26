@@ -77,6 +77,7 @@ async def change_password(
             raise refusal
         account.password_hash = new_hash
         await repository.delete_sessions_of(session, user.id, keep=digest(token))
+        await repository.delete_reset_of(session, user.id)
         record(session, user.id, "user.password_changed", user.id)
 
 

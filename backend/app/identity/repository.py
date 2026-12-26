@@ -5,7 +5,7 @@ from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.roles import Role
-from app.identity.models import Business, Invitation, Session, User
+from app.identity.models import Business, Invitation, PasswordReset, Session, User
 
 
 async def business(session: AsyncSession) -> Business:
@@ -48,6 +48,11 @@ async def businesses(session: AsyncSession) -> Sequence[Business]:
 
 async def active_user_by_email(session: AsyncSession, email: str) -> User | None:
     return await session.scalar(select(User).where(User.email == email, User.is_active))
+
+
+async def lock_active_user_by_email(session: AsyncSession, email: str) -> User | None:
+    statement = select(User).where(User.email == email, User.is_active).with_for_update()
+    return await session.scalar(statement)
 
 
 async def email_is_taken(session: AsyncSession, email: str) -> bool:
@@ -93,6 +98,22 @@ async def delete_sessions_of(
     if keep is not None:
         statement = statement.where(Session.token_hash != keep)
     await session.execute(statement)
+
+
+async def user_by_reset(session: AsyncSession, token_hash: bytes) -> User | None:
+    return await session.scalar(
+        select(User)
+        .join(PasswordReset, PasswordReset.user_id == User.id)
+        .where(
+            PasswordReset.token_hash == token_hash,
+            PasswordReset.expires_at > func.now(),
+            User.is_active,
+        )
+    )
+
+
+async def delete_reset_of(session: AsyncSession, user_id: UUID) -> None:
+    await session.execute(delete(PasswordReset).where(PasswordReset.user_id == user_id))
 
 
 def _is_open() -> ColumnElement[bool]:

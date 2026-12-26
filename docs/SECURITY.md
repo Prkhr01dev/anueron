@@ -75,7 +75,15 @@ Startup fails with a clear message if a required secret is missing.
 - With `SIGN_UP_ENABLED=true`, anyone may open a business and becomes its owner. It is off by default. Otherwise an invitation is the only way in, and it leads into the inviter's business.
 - **We send no email, so an address is not verified.** Someone can sign up with an address that is not theirs, and its real holder can then not use it. Never treat an address as proof of who someone is, and do not call it verified.
 - An email belongs to one account on the whole deployment. Sign-up refuses one that is in use. That does tell a stranger the email has an account here: without email, success and refusal cannot look alike. The message says no more than that, and the limits in B1 and B4 slow down anyone who tries a list. An owner who invites such an address is not told; the holder of the link is.
-- There is no password reset yet, and no way to delete a business.
+- There is no way to delete a business yet.
+
+### A forgotten password
+
+- **A12. MUST** create a reset link only on the server's command line (`python -m app.cli reset-password EMAIL`). No route makes one, so an owner cannot take over the account of someone else, and nobody can ask for one without an account.
+- **Whoever holds the link can open the account**, and we cannot verify an address. So the operator first makes sure who is asking, over a way to reach them that was known before, and gives the link only to that person.
+- The link holds a random 256-bit token. Only its hash is saved. It works once and for 1 hour. A newer link, a changed password, a changed role or a deactivated account ends it. Used, replaced, expired and invented links all get the same answer.
+- The token is in the address after `#`, which browsers send to no server, and the page removes it from the address and the history at once.
+- Setting the password ends all sessions of that person and signs in the one who used the link. The rules for a new password are the usual ones. The audit log keeps both steps, without the email or the token.
 
 | Action | Owner | Manager | Demo visitor |
 |---|---|---|---|
@@ -140,6 +148,7 @@ Startup fails with a clear message if a required secret is missing.
 ## 10. Abuse and cost
 
 - **B1. MUST** limit login to 5 attempts per 15 minutes per IP.
+  Trying reset links is limited to 10 attempts per 15 minutes per IP.
 - **B2. MUST** limit the demo consultant to 10 questions per hour per IP, with a global daily spend cap. At the cap, show saved example answers.
 - **B4. MUST** limit the assistant to 30 messages per 15 minutes and one at a time for each person, 30 seconds and 6 lookups per message.
 - **B3. MUST** stop placing calls at the configured spend cap.

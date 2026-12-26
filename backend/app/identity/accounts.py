@@ -126,6 +126,7 @@ async def change_user(
             raise Conflict("This is the last active owner. Make someone else an owner first.")
         user.role, user.is_active = role, is_active
         await repository.delete_sessions_of(session, user_id)
+        await repository.delete_reset_of(session, user_id)
         # Otherwise a removed owner could come back through a link they made beforehand.
         await repository.revoke_open_invitations(session, Invitation.invited_by == user_id)
         record(session, owner_id, "user.changed", user_id, role=role, is_active=is_active)
