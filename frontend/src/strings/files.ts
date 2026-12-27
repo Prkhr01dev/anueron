@@ -83,6 +83,7 @@ export const files = {
   save: "Save changes",
   editHint: "This changes only what is imported, not your file.",
   notGiven: "Not given",
+  keepPhone: (phone: string) => `${phone}. Leave this empty to keep it.`,
 
   checking: "Checking rows",
   checkAgain: "Check again",

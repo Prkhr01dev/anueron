@@ -99,6 +99,8 @@ Startup fails with a clear message if a required secret is missing.
 | View phone numbers | Last 4 digits | Last 4 digits | No |
 | Play a full recording | Yes | No | No |
 
+One exception for phone numbers: while an owner checks a file before importing it, the full number stands in the edit field of a row that they must correct. It comes from their own file and is not saved yet. Every other row shows the last 4 digits.
+
 ## 5. Approvals, orders and stock
 
 - **O1. MUST** require an approval record for every order and every call-driven stock change, enforced by foreign keys.

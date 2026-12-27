@@ -3,7 +3,7 @@ import { strings } from "../../strings/index.ts";
 import { SelectField } from "../Field.tsx";
 import { Icon } from "../Icon.tsx";
 import { Tag } from "../Tag.tsx";
-import { fieldsOf, match, type Choices, type FieldName, type Kind } from "./plan.ts";
+import { fieldsOf, masked, match, type Choices, type FieldName, type Kind } from "./plan.ts";
 
 const { files } = strings;
 
@@ -41,7 +41,11 @@ export function ColumnMatch({ kind, reading, fields, isOpen, onChange }: ColumnM
             <li key={index}>
               <SelectField
                 label={name}
-                hint={example ? files.example(example) : files.noExample}
+                hint={
+                  example
+                    ? files.example(masked(kind, fields[index] ?? null, example))
+                    : files.noExample
+                }
                 value={fields[index] ?? ""}
                 options={options}
                 onChange={(value) =>

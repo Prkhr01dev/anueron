@@ -9,6 +9,7 @@ import {
   asksConsent,
   editsAfter,
   fieldsOf,
+  masked,
   type Choices,
   type FieldName,
   type Kind,
@@ -115,7 +116,7 @@ export function RowsTable(props: RowsTableProps) {
                         </td>
                         <td>{row}</td>
                         {columns.map((field) => (
-                          <td key={field}>{values[field]}</td>
+                          <td key={field}>{masked(kind, field, values[field] ?? "")}</td>
                         ))}
                         <td>
                           <Button aria-label={files.editRow(row)} onClick={() => setEditing(each)}>
@@ -144,6 +145,7 @@ export function RowsTable(props: RowsTableProps) {
         <EditRow
           kind={kind}
           row={editing}
+          isToCorrect={problems.has(editing.row)}
           // One statement covers everyone here, so a single row cannot add its own.
           withConsent={!asksConsent(kind, choices)}
           onClose={() => setEditing(null)}
@@ -175,19 +177,26 @@ function rowLook(isLeftOut: boolean, problem: string | undefined): string | unde
 interface EditRowProps {
   kind: Kind;
   row: Row;
+  /** Only then its phone number is there in full. */
+  isToCorrect: boolean;
   withConsent: boolean;
   onSave: (values: Values) => void;
   onClose: () => void;
 }
 
-function EditRow({ kind, row, withConsent, onSave, onClose }: EditRowProps) {
+function EditRow({ kind, row, isToCorrect, withConsent, onSave, onClose }: EditRowProps) {
+  // As it was when the dialog opened. A check that ends meanwhile changes no field.
+  const [hidden] = useState(() => (isToCorrect ? "" : (row.values.phone ?? "")));
   const fields = fieldsOf(kind).filter((field) => withConsent || !field.startsWith("consent_"));
   const [values, setValues] = useState<Values>(() =>
-    Object.fromEntries(fields.map((field) => [field, row.values[field] ?? ""])),
+    Object.fromEntries(
+      fields.map((field) => [field, field === "phone" && hidden ? "" : (row.values[field] ?? "")]),
+    ),
   );
+  const save = () => onSave(values.phone ? values : { ...values, phone: hidden });
   return (
     <Dialog title={files.editRow(row.row)} onClose={onClose}>
-      <Form error={null} onSubmit={() => onSave(values)}>
+      <Form error={null} onSubmit={save}>
         <p className="muted small">{files.editHint}</p>
         {fields.map((field) => (
           <ValueField
@@ -195,6 +204,9 @@ function EditRow({ kind, row, withConsent, onSave, onClose }: EditRowProps) {
             field={field}
             value={values[field] ?? ""}
             empty={files.notGiven}
+            hint={
+              field === "phone" && hidden ? files.keepPhone(masked(kind, field, hidden)) : undefined
+            }
             onChange={(value) => setValues({ ...values, [field]: value })}
           />
         ))}

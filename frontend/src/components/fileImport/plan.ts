@@ -123,6 +123,21 @@ export function valuesOf(kind: Kind, { row, cells }: Schemas["ReadRow"], choices
   return values;
 }
 
+/** What the server takes for a phone number in the text of a contact: `without_phone`. */
+const PHONE_IN_CONTACT = /\+?(?:\d[ ().+/-]*){9,}\d/g;
+/** Only an Indian mobile number. A longer one in a product file is a barcode. */
+const PHONE_IN_PRODUCT = /(?<!\d)(?:\+?91[ -]?|0)?[6-9](?:[ -]?\d){9}(?!\d)/g;
+
+/**
+ * A cell as the page may show it: the last 4 digits of a phone number, in whatever column it
+ * stands. In full it is only in the field where a person corrects it.
+ */
+export function masked(kind: Kind, field: FieldName | null, cell: string): string {
+  const last = (text: string) => strings.contacts.phone(text.replace(/\D/g, "").slice(-4));
+  if (field === "phone" && cell.replace(/\D/g, "").length >= 4) return last(cell);
+  return cell.replace(kind === "contacts" ? PHONE_IN_CONTACT : PHONE_IN_PRODUCT, last);
+}
+
 /** The server names fields as the API does. People know them by the names on this page. */
 export function explain(reason: string): string {
   const { fields } = strings.files;
