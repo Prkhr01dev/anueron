@@ -56,6 +56,7 @@ class CallCriteria(CallSelection, SearchFilter):
     value_status: ValueStatus | None = None
     """Calls with at least one value in this state."""
     is_recorded: bool | None = None
+    contact: UUID | None = None
     weekday: Annotated[int, Field(ge=1, le=7)] | None = None
     """In India, from 1 for Monday to 7 for Sunday."""
     hour: Annotated[int, Field(ge=0, le=23)] | None = None
@@ -112,6 +113,7 @@ class CallProposal(Schema):
 
 
 class CallDetail(CallSummary):
+    contact_id: UUID | None
     playbook_version: int
     transcript: list[TranscriptLine]
     values: list[CheckedValue]

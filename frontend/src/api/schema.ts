@@ -1614,6 +1614,8 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Contact Id */
+      contact_id: string | null;
       /** Playbook Version */
       playbook_version: number;
       /** Transcript */
@@ -4883,6 +4885,7 @@ export interface operations {
         needs?: components["schemas"]["CallNeed"] | null;
         value_status?: components["schemas"]["ValueStatus"] | null;
         is_recorded?: boolean | null;
+        contact?: string | null;
         weekday?: number | null;
         hour?: number | null;
       };
@@ -4929,6 +4932,7 @@ export interface operations {
         needs?: components["schemas"]["CallNeed"] | null;
         value_status?: components["schemas"]["ValueStatus"] | null;
         is_recorded?: boolean | null;
+        contact?: string | null;
         weekday?: number | null;
         hour?: number | null;
       };
