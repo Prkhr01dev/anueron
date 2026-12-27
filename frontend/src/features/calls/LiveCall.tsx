@@ -8,6 +8,7 @@ import { Section } from "../../components/Section.tsx";
 import { Tag } from "../../components/Tag.tsx";
 import { formatPosition } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
+import { CallStage } from "./CallStage.tsx";
 import { Speech } from "./Speech.tsx";
 import type { Caption } from "./talk.ts";
 import { CALL_ID, type TestCall } from "./useTestCall.ts";
@@ -37,58 +38,63 @@ export function LiveCall({
   const focusOn = phase === "asking" || phase === "ended" ? CALL_ID : undefined;
   useEffect(() => announce(progress, focusOn), [progress, focusOn]);
   return (
-    <div className="two-columns">
-      <Section
-        title={test.call}
-        headingId={CALL_ID}
-        aside={isConnected ? <Elapsed /> : <Tag text={test.tags[phase]} />}
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      <CallStage
+        look={isConnected ? "on" : phase === "ended" ? "waiting" : "connecting"}
+        head={
+          <>
+            <h2
+              id={CALL_ID}
+              tabIndex={-1}
+              className="font-sans text-sm font-semibold tracking-normal"
+            >
+              {test.call}
+            </h2>
+            {/* The stage has the light colours of its words. */}
+            <span className="[&_.status]:text-night-soft">
+              {isConnected ? <Elapsed /> : <Tag text={test.tags[phase]} />}
+            </span>
+          </>
+        }
       >
-        <div className="live-call">
-          <CallMark isOn={isConnected} />
-          <p className="call-phase">{progress}</p>
-          {isConnected && <p role="status">{isMuted ? test.muted : test.unmuted}</p>}
-          {phase === "ended" ? (
-            <Ended call={call} another={another} onAnother={onAnother} />
-          ) : (
-            <>
-              <div className="call-buttons">
-                {isConnected && (
-                  <button type="button" onClick={() => onMute(!isMuted)}>
-                    <Icon name={isMuted ? "mic_off" : "mic"} />
-                    {isMuted ? test.unmute : test.mute}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="hang-up"
-                  aria-disabled={phase === "ending" || undefined}
-                  onClick={() => {
-                    if (phase !== "ending") onEnd();
-                  }}
-                >
-                  <Icon name="hang_up" />
-                  {test.end}
+        <p className="max-w-md font-heading text-2xl leading-snug">{progress}</p>
+        {isConnected && (
+          <p role="status" className="text-night-soft">
+            {isMuted ? test.muted : test.unmuted}
+          </p>
+        )}
+        {phase === "ended" ? (
+          <Ended call={call} another={another} onAnother={onAnother} />
+        ) : (
+          <>
+            <div className="call-buttons">
+              {isConnected && (
+                <button type="button" onClick={() => onMute(!isMuted)}>
+                  <Icon name={isMuted ? "mic_off" : "mic"} />
+                  {isMuted ? test.unmute : test.mute}
                 </button>
-              </div>
-              <p className="muted small">{test.leaving}</p>
-            </>
-          )}
-        </div>
-      </Section>
+              )}
+              <button
+                type="button"
+                className="hang-up"
+                aria-disabled={phase === "ending" || undefined}
+                onClick={() => {
+                  if (phase !== "ending") onEnd();
+                }}
+              >
+                <Icon name="hang_up" />
+                {test.end}
+              </button>
+            </div>
+            <p className="text-[0.8125rem] text-night-soft">{test.leaving}</p>
+          </>
+        )}
+      </CallStage>
       <Section title={test.captions}>
         <Captions captions={captions} />
         <p className="muted small">{test.captionsHint}</p>
       </Section>
     </div>
-  );
-}
-
-/** Shows only that a call is on. It does not follow the sound. */
-function CallMark({ isOn }: { isOn: boolean }) {
-  return (
-    <svg className={isOn ? "call-mark on" : "call-mark"} viewBox="0 0 120 64" aria-hidden="true">
-      <path d="M8 26v12M21 20v24M34 12v40M47 4v56M60 16v32M73 4v56M86 12v40M99 20v24M112 26v12" />
-    </svg>
   );
 }
 
@@ -102,13 +108,18 @@ function Ended({
   return (
     <>
       {mayHaveCost && <p>{test.reserved}</p>}
-      <div className="actions">
+      <div className="flex flex-wrap justify-center gap-2.5">
         {call.id && (
-          <Link className="button dark" href={href("/calls/:id", { id: call.id })}>
+          <Link className="button stage-start" href={href("/calls/:id", { id: call.id })}>
             {test.open}
           </Link>
         )}
-        <Button onClick={onAnother}>{another}</Button>
+        <Button
+          className={call.id ? "button stage-other" : "button stage-start"}
+          onClick={onAnother}
+        >
+          {another}
+        </Button>
       </div>
     </>
   );

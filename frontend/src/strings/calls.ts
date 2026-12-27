@@ -207,11 +207,11 @@ export const calls = {
   test: {
     title: "Test call",
     intro: "Talk to a playbook in this browser. You play the caller.",
-    cost: "This call is recorded and costs money: it uses paid voice credits for as long as it is connected.",
+    cost: "It is recorded, and uses paid voice credits for as long as it is connected.",
     microphone: "Your browser asks for the microphone first. Nothing starts until you allow it.",
-    before: "Before you start",
-    afterwards:
-      "Details are checked against the recording after the call. Nothing is ordered during a call.",
+    before: "Good to know",
+    willAsk: "It will ask you",
+    afterwards: "Nothing is ordered in a call. You see the result afterwards.",
     tags: {
       asking: "Not started",
       connecting: "Connecting",
@@ -219,13 +219,12 @@ export const calls = {
       ending: "Ending",
       ended: "Ended",
     },
-    choose: "Choose what to test",
+    choose: "Who should answer?",
     playbook: "Playbook",
     version: "Version",
     versionName: (version: number, isPublished: boolean) =>
       `Version ${version}, ${isPublished ? "published" : "draft"}`,
-    goal: "Goal",
-    opening: "The agent opens with",
+    opening: "You will first hear",
     noPlaybooks: "There are no playbooks yet, so there is nothing to test.",
     start: "Start the call",
     notLoaded:

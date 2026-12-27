@@ -1,21 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Schemas } from "../../api/client.ts";
-import { useSearchParam } from "../../app/router.tsx";
+import { Link, useSearchParam } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
-import { Facts } from "../../components/Facts.tsx";
 import { SelectField } from "../../components/Field.tsx";
-import { Form } from "../../components/Form.tsx";
-import { Notice } from "../../components/Notice.tsx";
+import { Icon } from "../../components/Icon.tsx";
+import { ErrorNotice } from "../../components/Notice.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
-import { Section } from "../../components/Section.tsx";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "../../components/ui/Frame.tsx";
+import { RadioCards } from "../../components/ui/RadioCards.tsx";
 import { strings } from "../../strings/index.ts";
+import type { Question } from "../playbooks/draft.ts";
+import { ANSWER_ICONS, DIRECTION_ICONS } from "../playbooks/looks.ts";
 import { playbookQuery, playbooksQuery } from "../playbooks/queries.ts";
+import { CallNotes } from "./CallNotes.tsx";
+import { CallStage } from "./CallStage.tsx";
 import { browserCallsQuery } from "./queries.ts";
 import { SETUP_ID } from "./useTestCall.ts";
 
-const { test } = strings.calls;
+const { calls, playbooks: words } = strings;
+const { test } = calls;
 
 interface SetupProps {
   /** Why the server refused the last attempt. */
@@ -28,67 +34,157 @@ export function TestCallSetup({ error, onStart }: SetupProps) {
   // In the address, so that a link can choose it.
   const [linked, setChosen] = useSearchParam("playbook");
   return (
-    <Section title={test.choose} headingId={SETUP_ID}>
-      <QueryView query={query}>
-        {(playbooks) => {
-          const id = (playbooks.find(({ id }) => id === linked) ?? playbooks[0])?.id;
-          if (!id) return <EmptyState text={test.noPlaybooks} />;
+    <QueryView query={query}>
+      {(playbooks) => {
+        const id = (playbooks.find(({ id }) => id === linked) ?? playbooks[0])?.id;
+        if (!id) {
           return (
-            <>
-              <SelectField
-                label={test.playbook}
-                options={playbooks.map(({ id, name }) => ({ value: id, label: name }))}
-                value={id}
-                onChange={setChosen}
-              />
-              <VersionForm key={id} playbookId={id} error={error} onStart={onStart} />
-            </>
+            <EmptyState icon="playbooks" title={words.empty} text={test.noPlaybooks}>
+              <Link className="button dark" href="/playbooks">
+                {strings.runs.plan.openPlaybooks}
+              </Link>
+            </EmptyState>
           );
-        }}
-      </QueryView>
-    </Section>
+        }
+        return (
+          <div className="grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
+            <Frame>
+              <FrameHeader>
+                <FrameTitle id={SETUP_ID} tabIndex={-1}>
+                  {test.choose}
+                </FrameTitle>
+              </FrameHeader>
+              <FramePanel className="p-3 max-sm:p-3">
+                <RadioCards
+                  label={test.playbook}
+                  isLabelHidden
+                  options={playbooks.map(({ id, name, spec }) => ({
+                    value: id,
+                    label: name,
+                    ...(spec && {
+                      text: words.directions[spec.direction],
+                      icon: DIRECTION_ICONS[spec.direction],
+                    }),
+                  }))}
+                  value={id}
+                  onChange={setChosen}
+                />
+              </FramePanel>
+            </Frame>
+            <Ready key={id} playbookId={id} error={error} onStart={onStart} />
+          </div>
+        );
+      }}
+    </QueryView>
   );
 }
 
-function VersionForm({ playbookId, error, onStart }: SetupProps & { playbookId: string }) {
+/** Everything about the call that comes next, and the button that starts it. */
+function Ready({ playbookId, error, onStart }: SetupProps & { playbookId: string }) {
   const query = useQuery(playbookQuery(playbookId));
   const { data: browserCalls } = useQuery(browserCallsQuery);
   const [chosen, setChosen] = useState("");
   return (
     <QueryView query={query}>
-      {({ versions }) => {
+      {({ name, versions }) => {
         const version =
           versions.find((each) => String(each.version) === chosen) ??
           versions.find((each) => each.published_at) ??
           versions[0];
         if (!version) return null;
+        const { spec, spoken_opening } = version;
+        const whyNot = browserCalls?.why_not;
         return (
-          <Form
-            error={error}
-            onSubmit={() => onStart({ playbook_id: playbookId, version: version.version })}
-          >
-            <SelectField
-              label={test.version}
-              options={versions.map((each) => ({
-                value: String(each.version),
-                label: test.versionName(each.version, each.published_at !== null),
-              }))}
-              value={String(version.version)}
-              onChange={setChosen}
-            />
-            <Facts
-              facts={{ [test.goal]: version.spec.goal, [test.opening]: version.spoken_opening }}
-            />
-            {browserCalls?.why_not ? (
-              <Notice>{browserCalls.why_not}</Notice>
-            ) : (
-              <Button type="submit" look="dark">
-                {test.start}
-              </Button>
-            )}
-          </Form>
+          <div className="grid min-w-0 gap-5">
+            <CallStage
+              look="waiting"
+              head={
+                <h2 className="font-sans text-sm font-semibold tracking-normal">
+                  <PlainText text={name} />
+                </h2>
+              }
+            >
+              <div className="grid max-w-xl gap-2">
+                <p className="text-[0.8125rem] text-night-soft">{test.opening}</p>
+                <blockquote
+                  lang={spec.languages[0]}
+                  className="text-xl leading-relaxed wrap-anywhere max-sm:text-lg"
+                >
+                  {spoken_opening}
+                </blockquote>
+              </div>
+              {whyNot ? (
+                <p className="flex max-w-md items-start gap-2.5 rounded-xl bg-night-raised px-4 py-3 text-left">
+                  <Icon name="info" />
+                  {whyNot}
+                </p>
+              ) : (
+                <Button
+                  className="button stage-start"
+                  onClick={() => onStart({ playbook_id: playbookId, version: version.version })}
+                >
+                  <Icon name="mic" />
+                  {test.start}
+                </Button>
+              )}
+              {!whyNot && <p className="text-[0.8125rem] text-night-soft">{test.microphone}</p>}
+            </CallStage>
+            <ErrorNotice error={error} />
+            <div className="grid items-start gap-5 sm:grid-cols-2">
+              <Frame>
+                <FrameHeader>
+                  <FrameTitle>{test.willAsk}</FrameTitle>
+                </FrameHeader>
+                <FramePanel>
+                  <WillAsk questions={spec.fields} />
+                </FramePanel>
+              </Frame>
+              <Frame>
+                <FrameHeader>
+                  <FrameTitle>{test.before}</FrameTitle>
+                </FrameHeader>
+                <FramePanel className="grid gap-5">
+                  <CallNotes
+                    notes={[
+                      { icon: "info", text: test.cost },
+                      { icon: "hang_up", text: test.leaving },
+                      { icon: "approvals", text: test.afterwards },
+                    ]}
+                  />
+                  {versions.length > 1 && (
+                    <SelectField
+                      label={test.version}
+                      options={versions.map((each) => ({
+                        value: String(each.version),
+                        label: test.versionName(each.version, each.published_at !== null),
+                      }))}
+                      value={String(version.version)}
+                      onChange={setChosen}
+                    />
+                  )}
+                </FramePanel>
+              </Frame>
+            </div>
+          </div>
         );
       }}
     </QueryView>
+  );
+}
+
+function WillAsk({ questions }: { questions: readonly Question[] }) {
+  return (
+    <ol className="grid gap-3">
+      {questions.map(({ key, ask, type }) => (
+        <li key={key} className="flex items-start gap-3">
+          <span className="mt-px text-faint">
+            <Icon name={ANSWER_ICONS[type]} />
+          </span>
+          <span className="min-w-0 wrap-anywhere">
+            <PlainText text={ask} />
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

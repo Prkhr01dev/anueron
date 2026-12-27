@@ -77,29 +77,23 @@
   overscroll-behavior: contain;
 }
 
-.live-call {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-  padding-block: 1rem;
-  text-align: center;
+/* On the dark stage the main button is the light one. */
+.button.stage-start {
+  min-height: 48px;
+  padding-inline: 1.4rem;
+  border-color: #fff;
+  background: #fff;
+  color: var(--night);
+  font-size: 1rem;
 }
 
-.call-mark {
-  width: 180px;
-  fill: none;
-  stroke: var(--edge);
-  stroke-width: 6;
-  stroke-linecap: round;
-}
-
-/* Somebody can speak now. */
-.call-mark.on {
-  stroke: var(--voice);
-}
-
-.call-phase {
-  font: 400 1.35rem/1.35 var(--serif);
+.button.stage-other {
+  min-height: 48px;
+  padding-inline: 1.2rem;
+  border-color: #5a5e7e;
+  background: none;
+  color: #fff;
+  font-size: 1rem;
 }
 
 .call-buttons {
@@ -116,12 +110,11 @@
 }
 
 .call-buttons .icon {
-  width: 54px;
-  height: 54px;
-  padding: 15px;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-box);
-  background: var(--paper);
+  width: 60px;
+  height: 60px;
+  padding: 18px;
+  border-radius: 50%;
+  background: var(--night-2);
   transition: transform 0.16s var(--ease-out);
 }
 
@@ -129,13 +122,8 @@
   transform: scale(0.97);
 }
 
-.call-buttons .hang-up {
-  color: var(--rose);
-}
-
 .call-buttons .hang-up .icon {
-  border-color: transparent;
-  background: var(--rose-tint);
+  background: #c2386b;
 }
 
 @media (max-width: 760px) {
@@ -145,6 +133,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .button.stage-start:hover {
+    background: #ececf5;
+  }
+
+  .button.stage-other:hover {
+    background: var(--night-2);
+  }
+
   .speech-button:hover > .speech {
     box-shadow: 0 0 0 1px var(--edge);
   }

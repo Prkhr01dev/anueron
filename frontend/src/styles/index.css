@@ -19,8 +19,9 @@
 @import "./dashboard.css" layer(components);
 @import "./home.css" layer(components);
 @import "./session.css" layer(components);
+@import "./ui.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 /* Only the files that use them, or an ordinary word in another file would become a class. */
-@source "../components/{ui/*,EmptyState,Steps,FileImport}.tsx";
+@source "../components/{ui/*,EmptyState,Steps,FileImport,fileImport/Review}.tsx";
 @source "../features/{playbooks,team,session,runs,calls}/*.tsx";
 @source "../app/MorePage.tsx";

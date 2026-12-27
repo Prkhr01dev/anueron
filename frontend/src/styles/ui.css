@@ -1,0 +1,77 @@
+/* What the shared components need beyond their classes. */
+
+/* The dashed edge of a place for a file. It runs while a file is read. */
+.upload-edge {
+  width: calc(100% - 1.5px);
+  height: calc(100% - 1.5px);
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-dasharray: 1.6 1.4;
+  transition: stroke 0.2s ease;
+}
+
+.upload-edge.over {
+  stroke: var(--indigo);
+}
+
+.upload-edge.running {
+  stroke: var(--indigo);
+  stroke-dasharray: 40 200;
+  animation: run-around 1.4s linear infinite;
+}
+
+@keyframes run-around {
+  to {
+    stroke-dashoffset: -240;
+  }
+}
+
+.stage-mark {
+  fill: none;
+  stroke: #6b6f96;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.stage-mark path {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+/* Somebody can speak now. */
+.stage-mark.on {
+  stroke: var(--voice);
+}
+
+/* Only while someone waits for it. A call that is on must not look as if it followed the sound. */
+.stage-mark.connecting path {
+  animation: ring 0.9s ease-in-out infinite alternate;
+}
+
+.stage-mark.connecting path:nth-child(2n) {
+  animation-delay: 0.15s;
+}
+
+.stage-mark.connecting path:nth-child(3n) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ring {
+  to {
+    transform: scaleY(0.4);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover > svg > .upload-edge:not(.running) {
+    stroke: var(--control-line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-mark path,
+  .upload-edge.running {
+    animation: none;
+  }
+}
