@@ -21,7 +21,7 @@ from app.actions.models import Proposal
 from app.calls.jobs import EXTRACT, FIND_NAME, FIND_OPT_OUT, call_jobs
 from app.calls.models import Call, CallSource, CallState, Speaker, Utterance
 from app.calls.repository import spent_paise
-from app.commerce.models import Order, Product, StockMovement, StockReason
+from app.commerce.models import Order, OrderLine, Product, StockMovement, StockReason
 from app.contacts.models import Consent, ConsentPurpose
 from app.core.config import REPO_ROOT, SpendCaps
 from app.core.deps import SessionFactory
@@ -30,6 +30,7 @@ from app.core.roles import Role
 from app.core.tenancy import acting_for
 from app.evidence.jobs import VERIFY, EvidenceJobs
 from app.evidence.models import FieldValue, ValueStatus
+from app.evidence.schemas import LineItem
 from app.jobs.models import Job, JobStatus
 from app.jobs.runner import JobKind, run_next
 from app.notifications.models import Notification
@@ -266,6 +267,7 @@ def test_a_finished_call_becomes_a_proposal_with_a_clip(
         "unit": "पैकेट",
         "item_id": str(desk.powder),
         "item": "Washing powder 1 kg",
+        "factor": 1,
     }
 
     evidence = api.get(f"/api/v1/values/{value['id']}/evidence", headers=manager)
@@ -333,10 +335,108 @@ def test_a_doubtful_line_goes_to_a_person(
     [proposal] = desk.proposals(call)
     assert (proposal.status, len(proposal.warnings)) == ("needs_review", 1)
     product_id = str(desk.powder) if product else None
-    quantity = items["quantity"]
-    assert proposal.payload == {"items": [{"product_id": product_id, "quantity": quantity}]}
+    # Ten cartons are not ten packets, so a person must say how many it is.
+    quantity = None if items["unit"] == "कार्टन" else items["quantity"]
+    asked = [{"product_id": product_id, "quantity": quantity}]
+    # What is not sold is told, but it is no line of the order.
+    assert proposal.payload == {"items": [] if reason == "no_match" else asked}
     # Nothing here was worth paying Prism for.
     assert desk.sarvam.count("/systemone") == 0
+
+
+def test_what_is_not_sold_is_told_and_never_ordered(
+    api: TestClient, manager: Headers, desk: Desk
+) -> None:
+    """From the call to the approval: it is seen and heard at every step, and never a line."""
+    # The agent said that it is not kept, so nobody asked how many.
+    lamp = line("लैंप", None, (2, "लैंप भी है"), unit=None)
+    desk.answers(order(POWDER, lamp))
+    call = desk.call(*ORDERED, "C: लैंप भी है?", "A: लैंप तो हम नहीं रखते जी।", "C: अच्छा, रहने दो")
+    desk.work()
+    assert outcome(desk, call) == [("verified", None), ("needs_review", "no_match")]
+    [proposal] = desk.proposals(call)
+    wanted = {"items": [{"product_id": str(desk.powder), "quantity": 10}]}
+    assert (proposal.status, proposal.payload) == ("needs_review", wanted)
+    [warning] = proposal.warnings
+    assert warning.startswith("लैंप: This is not in the catalogue, so it was left out.")
+
+    url = f"/api/v1/proposals/{proposal.id}"
+    shown = api.get(url, headers=manager).json()
+    assert shown["summary"] == "Washing powder 1 kg × 10 packet"
+    [_, asked] = [each for each in shown["values"] if each["field_key"] == "items"]
+    assert (asked["value"]["name"], asked["review_reason"]) == ("लैंप", "no_match")
+    assert [quote["text"] for quote in asked["quotes"]] == ["लैंप भी है?"]
+    # A person looks at it before the rest can be approved.
+    assert api.post(f"{url}/approve", json={"version": 1}, headers=manager).status_code == 409
+    saved = api.put(url, json={"version": 1, "payload": wanted}, headers=manager)
+    assert saved.json()["status"] == "ready"
+    done = api.post(f"{url}/approve", json={"version": 2}, headers=manager).json()
+    assert done["status"] == "approved"
+    # And it is still there afterwards.
+    assert asked in done["values"]
+    with DbSession(desk.engine) as db:
+        assert db.scalars(select(OrderLine.product_id)).all() == [desk.powder]
+
+
+def test_a_call_only_about_things_not_sold_is_still_told(
+    api: TestClient, manager: Headers, desk: Desk
+) -> None:
+    desk.answers(order(line("लैंप", 2, (1, "दो लैंप"), unit=None)))
+    call = desk.call("A: क्या चाहिए?", "C: दो लैंप")
+    desk.work()
+    [proposal] = desk.proposals(call)
+    assert (proposal.status, proposal.payload) == ("needs_review", {"items": []})
+    url = f"/api/v1/proposals/{proposal.id}"
+    empty = {"version": 1, "payload": {"items": []}}
+    assert api.put(url, json=empty, headers=manager).status_code == 422
+    refused = {"version": 1, "reason": "We do not sell it"}
+    assert api.post(f"{url}/decline", json=refused, headers=manager).json()["status"] == "declined"
+
+
+@pytest.mark.parametrize("written", [2, 24])
+def test_a_dozen_becomes_pieces(desk: Desk, written: int) -> None:
+    """Whether the model writes two dozen or already multiplied, the order is for 24."""
+    with DbSession(desk.engine) as db, db.begin():
+        cup = save(db, product(name="Tea cup", aliases=["कप"], unit="piece")).id
+    desk.answers(order(line("कप", written, (1, "दो दर्जन कप"), unit="दर्जन")))
+    call = desk.call("A: क्या चाहिए?", "C: दो दर्जन कप")
+    desk.work()
+    [value] = desk.values(call)
+    line_item = LineItem.model_validate(value.value)
+    assert (value.status, line_item.quantity, line_item.factor) == ("verified", 2, 12)
+    [proposal] = desk.proposals(call)
+    assert proposal.payload == {"items": [{"product_id": str(cup), "quantity": 24}]}
+    assert proposal.status == "ready"
+
+
+@pytest.mark.parametrize(
+    ("said", "quantity", "unit", "reason", "saved", "warning"),
+    [
+        ("ढाई मीटर कपड़ा", 2.5, "मीटर", "not_allowed", 2.5, "Only whole amounts can be saved."),
+        ("एक थान कपड़ा", 1, "थान", "unit_unclear", None, "They counted this in another unit"),
+        ("दस पैकेट कपड़ा", 10, "पैकेट", "unit_unclear", None, "They counted this in another unit"),
+        ("पाँच कपड़ा", 5, None, "unit_unclear", 5, "The unit was not said"),
+    ],
+)
+def test_an_amount_that_does_not_fit_the_unit_goes_to_a_person(
+    desk: Desk,
+    said: str,
+    quantity: float,
+    unit: str | None,
+    reason: str,
+    saved: float | None,
+    warning: str,
+) -> None:
+    with DbSession(desk.engine) as db, db.begin():
+        save(db, product(name="Plain cloth", aliases=["कपड़ा"], unit="metre"))
+    desk.answers(order(line("कपड़ा", quantity, (1, said), unit=unit)))
+    call = desk.call("A: क्या चाहिए?", f"C: {said}")
+    desk.work()
+    assert outcome(desk, call) == [("needs_review", reason)]
+    [proposal] = desk.proposals(call)
+    lines: Any = proposal.payload["items"]
+    assert [each["quantity"] for each in lines] == [saved]
+    assert warning in proposal.warnings[0]
 
 
 def test_every_line_is_checked_separately(desk: Desk) -> None:
@@ -520,7 +620,7 @@ def test_costs_are_recorded_and_count_towards_the_cap(desk: Desk) -> None:
         400,
     )
     assert (prism.model, prism.cost_paise) == ("sarvam-prism", 1)
-    assert (chat.prompt_version, prism.prompt_version) == ("extract_values.v2", "check_value.v1")
+    assert (chat.prompt_version, prism.prompt_version) == ("extract_values.v3", "check_value.v1")
     assert {chat.call_id, prism.call_id} == {call}
     assert chat.latency_ms is not None
 

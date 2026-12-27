@@ -12,15 +12,27 @@ _WARNINGS = {
     ReviewReason.NOT_HEARD: "The contact was not clearly heard saying this. Listen and correct it.",
     ReviewReason.NOT_ALLOWED: "This is outside what the playbook allows. Correct it.",
     ReviewReason.CHANGED_LATER: "The contact seems to have changed this. Listen and correct it.",
-    ReviewReason.NO_MATCH: "This is not in the catalogue. Choose the right item.",
+    ReviewReason.NO_MATCH: (
+        "This is not in the catalogue, so it was left out. "
+        "If you have it under another name, add it."
+    ),
     ReviewReason.SEVERAL_MATCHES: "More than one catalogue item fits. Choose the right one.",
     ReviewReason.UNIT_UNCLEAR: "The unit was not said, or differs from the catalogue. Check it.",
     ReviewReason.NOT_SURE: "We are not sure this is what the contact meant. Listen and confirm.",
 }
 
 
+_OTHER_UNIT = "They counted this in another unit than the catalogue. Ask how many, then set it."
+_NOT_WHOLE = "Only whole amounts can be saved. Ask what they want, then set it."
+
+
 def warning_for(value: FieldValue) -> str:
     text = _WARNINGS[value.review_reason or ReviewReason.NOT_CHECKED]
-    if isinstance(value.value, dict) and (name := LineItem.model_validate(value.value).name):
-        return f"{name}: {text}"
-    return text
+    if not isinstance(value.value, dict):
+        return text
+    line = LineItem.model_validate(value.value)
+    if value.review_reason is ReviewReason.UNIT_UNCLEAR and line.factor is None:
+        text = _OTHER_UNIT
+    elif value.review_reason is ReviewReason.NOT_ALLOWED and (line.item_quantity or 0) % 1:
+        text = _NOT_WHOLE
+    return f"{line.name}: {text}" if line.name else text

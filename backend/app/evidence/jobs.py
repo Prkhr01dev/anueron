@@ -53,7 +53,7 @@ class EvidenceJobs:
     actions: ActionRegistry
     match_item: MatchItem
     threshold: float
-    extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v2"))
+    extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v3"))
     check_prompt: Prompt = field(default_factory=lambda: read_prompt("check_value.v1"))
 
     @property
@@ -197,7 +197,12 @@ class EvidenceJobs:
                 self.actions,
                 call.id,
                 rule.use,
-                [value.value for value in values],
+                [
+                    value.value
+                    for value in values
+                    # Nobody can approve what the business does not have. The warning tells of it.
+                    if value.review_reason is not ReviewReason.NO_MATCH
+                ],
                 [
                     warning_for(value)
                     for value in values

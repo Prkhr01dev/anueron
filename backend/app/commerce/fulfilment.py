@@ -98,18 +98,22 @@ async def _describe(
 def propose_order(values: Sequence[object]) -> JsonObject:
     return {
         "items": [
-            {"product_id": line["item_id"], "quantity": line["quantity"]} for line in _lines(values)
+            {"product_id": _id(line), "quantity": line.item_quantity} for line in _lines(values)
         ]
     }
 
 
 def propose_adjustment(values: Sequence[object]) -> JsonObject:
     """People say how many, but not reliably whether stock went up or down. A person says that."""
-    return {"items": [{"product_id": line["item_id"], "change": None} for line in _lines(values)]}
+    return {"items": [{"product_id": _id(line), "change": None} for line in _lines(values)]}
 
 
-def _lines(values: Sequence[object]) -> list[JsonObject]:
-    return [LineItem.model_validate(value).model_dump(mode="json") for value in values]
+def _lines(values: Sequence[object]) -> list[LineItem]:
+    return [LineItem.model_validate(value) for value in values]
+
+
+def _id(line: LineItem) -> str | None:
+    return str(line.item_id) if line.item_id else None
 
 
 async def preview_order(

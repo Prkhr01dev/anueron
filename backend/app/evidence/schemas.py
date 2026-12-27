@@ -3,6 +3,7 @@ from uuid import UUID
 
 from app.calls.models import Speaker, Utterance
 from app.core.schemas import Schema
+from app.core.units import DOZEN, is_dozen
 from app.evidence.models import ReviewReason, ValueStatus
 
 
@@ -46,3 +47,20 @@ class LineItem(Schema):
     unit: str | None = None
     item_id: UUID | None = None
     item: str | None = None
+    factor: int | None = 1
+    """How many of the entry's own unit make one of the unit said. Null when it is not certain."""
+
+    @property
+    def item_quantity(self) -> float | None:
+        """In the unit of the catalogue entry. Null when a person must ask."""
+        if self.quantity is None or self.factor is None:
+            return None
+        amount = round(self.quantity * self.factor, 6)
+        return int(amount) if amount.is_integer() else amount
+
+    @property
+    def spoken_amount(self) -> float | None:
+        """As `numbers_in` reads it: "two dozen" is heard as 24."""
+        if self.quantity is None:
+            return None
+        return self.quantity * DOZEN if is_dozen(self.unit) else self.quantity

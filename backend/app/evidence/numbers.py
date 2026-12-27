@@ -116,7 +116,7 @@ _UNITS = """
 0.5 आधा आधी half aadha
 """
 _SCALES = """
-12 दर्जन डज़न dozen darjan
+12 दर्जन डज़न dozen dozens darjan
 100 सौ हंड्रेड hundred sau
 1000 हज़ार हजार थाउज़ेंड thousand hazar hazaar
 100000 लाख lakh lac
@@ -125,6 +125,10 @@ _ADDED = """
 0.5 साढ़े saadhe sadhe
 0.25 सवा sava
 -0.25 पौने paune
+"""
+_PARTS = """
+0.5 आधा आधी half aadha
+0.25 quarter
 """
 MARKS = "\u0900-\u0963\u0970-\u097f" + JOINERS
 _TOKEN = re.compile(rf"\d+(?:,\d{{2,3}})*(?:\.\d+)?|(?:[^\W\d_]|[{MARKS}])+|[^\s]")
@@ -161,7 +165,12 @@ def word_set(text: str) -> frozenset[str]:
     return frozenset(words_of(text))
 
 
-UNIT_WORDS, _SCALE_WORDS, _ADDED_WORDS = map(word_values, (_UNITS, _SCALES, _ADDED))
+UNIT_WORDS, _SCALE_WORDS, _ADDED_WORDS, _PART_WORDS = map(
+    word_values, (_UNITS, _SCALES, _ADDED, _PARTS)
+)
+_AND = word_set("and और aur")
+_ONE = word_set("a an एक ek")
+_POINT = word_set("point पॉइंट पॉइन्ट प्वाइंट दशमलव")
 ENGLISH_TENS = word_set("twenty thirty forty fifty sixty seventy eighty ninety")
 # "भेज दो" asks to send. It does not say two.
 _BEFORE_GIVE = word_set(
@@ -191,6 +200,10 @@ class _Number:
         self.current += value + self.added
         self.added, self.room, self.begun = 0, room, True
 
+    def add_part(self, part: float) -> None:
+        self.current += part
+        self.room = 0
+
     def multiply(self, scale: float) -> None:
         self.current = (self.current or 1) + self.added
         self.added, self.begun = 0, True
@@ -203,7 +216,14 @@ class _Number:
 
 def _numbers(words: list[str]) -> Iterator[float]:
     number = _Number()
+    read = 0
     for index, word in enumerate(words):
+        if index < read:
+            continue
+        if number.begun and (part := _part(words, index)):
+            size, read = part
+            number.add_part(size)
+            continue
         value = _value(words, index)
         if value is None and word in _SCALE_WORDS:
             number.multiply(_SCALE_WORDS[word])
@@ -219,6 +239,23 @@ def _numbers(words: list[str]) -> Iterator[float]:
             number.added = _ADDED_WORDS.get(word, 0)
     if number.begun:
         yield number.total + number.current
+
+
+def _part(words: list[str], index: int) -> tuple[float, int] | None:
+    """The rest of "two and a half" or "two point five", and where it ends.
+
+    Read as two numbers, the 2 would pass for what was said.
+    """
+    word, *after = words[index : index + 3]
+    if word in _POINT and after and 0 <= (digit := UNIT_WORDS.get(after[0], -1)) < 10:
+        return digit / 10, index + 2
+    if word in _POINT and after and re.fullmatch(r"\d", after[0]):
+        return int(after[0]) / 10, index + 2
+    if word in _AND:
+        skipped = 1 if after and after[0] in _ONE else 0
+        if len(after) > skipped and (size := _PART_WORDS.get(after[skipped])):
+            return size, index + skipped + 2
+    return None
 
 
 def _value(words: list[str], index: int) -> float | None:

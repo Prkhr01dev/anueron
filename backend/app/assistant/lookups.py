@@ -33,7 +33,7 @@ from app.core.deps import SessionFactory
 from app.core.fields import FieldType
 from app.core.schemas import IST
 from app.core.text import JOINERS
-from app.evidence.models import ValueStatus
+from app.evidence.models import ReviewReason, ValueStatus
 from app.evidence.repository import captured_values
 from app.evidence.schemas import CheckedValue, LineItem
 from app.playbooks.spec import PlaybookField, PlaybookSpec
@@ -292,6 +292,8 @@ def _noted(field: PlaybookField, value: CheckedValue) -> str:
         text = f"{field.ask} (answered, hear it in the call)"
     else:
         text = f"{field.ask} {value.value}"
+    if value.review_reason is ReviewReason.NO_MATCH:
+        return f"{text} (not in the catalogue)"
     return text if value.status is ValueStatus.VERIFIED else f"{text} (to check)"
 
 

@@ -11,6 +11,7 @@ from app.core.text import comparable
 from app.evaluation.inputs import InDays, Line, Persona, Refused
 from app.evaluation.saved import SavedCall
 from app.evidence.models import FieldValue, ValueStatus
+from app.evidence.schemas import LineItem
 from app.playbooks.spec import ChoiceField, PlaybookField
 
 _SHAPES: Mapping[FieldType, type | tuple[type, ...]] = {
@@ -150,10 +151,10 @@ def _line(product: str, quantity: object, unit: str) -> tuple[str, object, str]:
 
 
 def _saved_line(value: FieldValue, units: Mapping[str, str]) -> tuple[str, object, str]:
-    line = value.value if isinstance(value.value, dict) else {}
-    unit = units.get(str(line.get("item_id")), "")
+    line = LineItem.model_validate(value.value if isinstance(value.value, dict) else {})
+    unit = units.get(str(line.item_id), "")
     # Not the spoken name: the report is public, and a mishearing can be somebody's name.
-    return _line(line.get("item") or "an unknown product", line.get("quantity"), unit)
+    return _line(line.item or "an unknown product", line.item_quantity, unit)
 
 
 def _words(line: tuple[str, object, str]) -> str:

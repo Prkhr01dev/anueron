@@ -3,7 +3,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.commerce.catalogue import find_products
-from app.core.units import same_unit
+from app.core.units import units_in_one
 from app.evidence.extraction import ItemMatch
 from app.evidence.models import ReviewReason
 
@@ -15,5 +15,7 @@ async def match_product(session: AsyncSession, name: str, unit: str | None) -> I
     if len(found) > 1:
         return ItemMatch(problem=ReviewReason.SEVERAL_MATCHES)
     [product] = found
-    clear = unit is not None and same_unit(unit, product.unit)
-    return ItemMatch(product.id, product.name, None if clear else ReviewReason.UNIT_UNCLEAR)
+    factor = units_in_one(unit, product.unit) if unit else 1
+    clear = unit and factor
+    problem = None if clear else ReviewReason.UNIT_UNCLEAR
+    return ItemMatch(product.id, product.name, factor, problem)

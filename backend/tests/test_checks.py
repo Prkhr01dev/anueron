@@ -135,6 +135,32 @@ def test_the_last_quantity_wins(lines: list[str], quantity: int) -> None:
     assert problem(ITEMS, item(name, quantity), exchange, cited) is expected
 
 
+def dozens(quantity: float, factor: int | None = 12) -> dict[str, object]:
+    return item("सर्फ", quantity, "दर्जन") | {"factor": factor}
+
+
+def test_a_dozen_is_heard_as_twelve() -> None:
+    lines = said("C: सर्फ दो दर्जन")
+    assert problem(ITEMS, dozens(2), lines, [0]) is None
+    assert problem(ITEMS, dozens(1.5), said("C: सर्फ डेढ़ दर्जन"), [0]) is None
+    assert problem(ITEMS, dozens(3), lines, [0]) is Reason.NOT_HEARD
+    # Sold by the dozen, so nothing is converted.
+    assert problem(ITEMS, dozens(2, factor=1), lines, [0]) is None
+    corrected = said("C: सर्फ दो दर्जन", "C: नहीं, तीन दर्जन")
+    assert problem(ITEMS, dozens(2), corrected, [0, 1]) is Reason.CHANGED_LATER
+    assert problem(ITEMS, dozens(3), corrected, [0, 1]) is None
+
+
+def test_a_limit_holds_for_what_would_be_ordered() -> None:
+    assert problem(ITEMS, dozens(9), said("C: सर्फ नौ दर्जन"), [0]) is Reason.NOT_ALLOWED
+
+
+@pytest.mark.parametrize("heard", ["ढाई मीटर", "two and a half मीटर", "2.5 मीटर"])
+@pytest.mark.parametrize("quantity", [2, 2.5, 3])
+def test_a_part_is_never_rounded(heard: str, quantity: float) -> None:
+    assert problem(ITEMS, item("सर्फ", quantity, "मीटर"), said(f"C: सर्फ {heard}"), [0])
+
+
 def test_two_corrections_leave_only_the_last() -> None:
     lines = said("C: सर्फ 10, no 12, no 15")
     found = [problem(ITEMS, item("सर्फ", number), lines, [0]) for number in (10, 12, 15)]

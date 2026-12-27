@@ -14,8 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls.models import Utterance
 from app.core.db import JsonObject
 from app.core.schemas import Schema
-from app.core.units import names_no_thing, unit_in
+from app.core.units import DOZEN, is_dozen, names_no_thing, unit_in
 from app.evidence.models import ReviewReason, ValueStatus
+from app.evidence.numbers import numbers_in
 from app.evidence.phones import mask_lines
 from app.evidence.schemas import LineItem
 from app.playbooks.spec import (
@@ -85,6 +86,7 @@ class ItemMatch:
 
     item_id: UUID | None = None
     item: str | None = None
+    factor: int | None = 1
     problem: ReviewReason | None = None
 
 
@@ -187,7 +189,7 @@ def _drafts(asked: PlaybookField, answer: _Answer, ids: Mapping[str, UUID]) -> l
         quotes, _ = quotes_in(answer.evidence, ids)
         return [Draft(asked.key, ValueStatus.REFUSED, quotes=quotes)]
     if isinstance(answer, _Lines):
-        said = [_with_real_name(line) for line in answer.items] or [
+        said = [_with_real_amount(_with_real_name(line)) for line in answer.items] or [
             _Line(evidence=answer.evidence, name=None, quantity=None, unit=None)
         ]
         return [
@@ -214,6 +216,16 @@ def _with_real_name(line: _Line) -> _Line:
     """ "10 pieces" says how many, not of what. The name stays open, so a person must choose it."""
     if line.name and names_no_thing(line.name):
         return line.model_copy(update={"name": None, "unit": line.unit or unit_in(line.name)})
+    return line
+
+
+def _with_real_amount(line: _Line) -> _Line:
+    """The model sometimes writes "two dozen" as 24 dozen. The words it quotes settle it."""
+    if line.quantity is None or not is_dozen(line.unit):
+        return line
+    heard = numbers_in("\n".join(cited.quote for cited in line.evidence))
+    if line.quantity in heard and line.quantity * DOZEN not in heard:
+        return line.model_copy(update={"quantity": line.quantity / DOZEN})
     return line
 
 
@@ -254,5 +266,9 @@ async def _matched(
     if not line.name:
         return draft
     match = await match_item(session, line.name, line.unit)
-    value = line.model_copy(update={"item_id": match.item_id, "item": match.item})
-    return replace(draft, value=value, problem=draft.problem or match.problem)
+    found = {"item_id": match.item_id, "item": match.item, "factor": match.factor}
+    problem = draft.problem or match.problem
+    # Nobody is asked how many they want of a thing that is not sold.
+    if match.problem is ReviewReason.NO_MATCH and problem is ReviewReason.UNCLEAR:
+        problem = ReviewReason.NO_MATCH
+    return replace(draft, value=line.model_copy(update=found), problem=problem)

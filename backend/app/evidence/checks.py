@@ -125,7 +125,7 @@ def _is_allowed(asked: PlaybookField, value: object, called_on: date) -> bool:
             case DateField(), str():
                 asked.check(date.fromisoformat(value), called_on)
             case LineItemsField(), dict():
-                quantity = LineItem.model_validate(value).quantity
+                quantity = LineItem.model_validate(value).item_quantity
                 if quantity is None or quantity < 1 or quantity != int(quantity):
                     return False
                 asked.check([int(quantity)], called_on)
@@ -145,7 +145,7 @@ def _was_said(asked: PlaybookField, value: object, heard: str, called_on: date) 
         case LineItemsField(), dict():
             item = LineItem.model_validate(value)
             words = f"{item.name} {item.unit or ''}"
-            return item.quantity in numbers_in(heard) and _words_in(words, heard)
+            return item.spoken_amount in numbers_in(heard) and _words_in(words, heard)
         case TextField(), str():
             return _words_in(value, heard)
         case _:
@@ -160,7 +160,7 @@ def _changed_later(value: object, exchange: Exchange) -> bool:
     number: float | None = None
     if isinstance(value, dict):
         item = LineItem.model_validate(value)
-        number = item.quantity
+        number = item.spoken_amount
         if item.name and any(_is_refused(item.name, line.text) for line in exchange.later):
             return True
     elif isinstance(value, int | float):
