@@ -12,6 +12,8 @@ import type { Kind } from "./fileImport/plan.ts";
 import { Review } from "./fileImport/Review.tsx";
 import { Icon } from "./Icon.tsx";
 import { ErrorNotice, Notice } from "./Notice.tsx";
+import { Steps } from "./Steps.tsx";
+import { FileUpload } from "./ui/FileUpload.tsx";
 
 type ImportReport = Schemas["ImportReport"];
 
@@ -64,13 +66,31 @@ export function FileImport({ kind, compact = false, given = null, onImported }: 
   const unread = read?.reading.unread_reason;
   return (
     <div className={compact ? "file-import compact" : "file-import"}>
-      {!compact && <Steps current={saved ? 2 : read ? 1 : 0} />}
+      {!compact && <Steps steps={files.steps} current={saved ? 3 : read ? 1 : 0} />}
       <div className={compact ? "file-import-body" : "card"}>
         {refusal && <Notice tone="danger">{files[refusal]}</Notice>}
-        {file ? (
+        {!compact && (!file || upload.isBusy) ? (
+          <>
+            <FileUpload
+              title={files.drop}
+              hint={importHint}
+              choose={files.choose}
+              accept=".xlsx,.csv,.pdf"
+              onFile={choose}
+              reading={file ? { name: file.name, text: files.reading } : undefined}
+            />
+            <p className="muted small">{importRules}</p>
+          </>
+        ) : file ? (
           <div className="setting">
             <div className="file-name">
-              <Icon name="file" />
+              {compact ? (
+                <Icon name="file" />
+              ) : (
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-info text-info-foreground">
+                  <Icon name="file" />
+                </span>
+              )}
               <strong>{file.name}</strong>
             </div>
             {!saved && !upload.isBusy && (
@@ -83,7 +103,7 @@ export function FileImport({ kind, compact = false, given = null, onImported }: 
             <p className="muted small">{importRules}</p>
           </>
         )}
-        {upload.isBusy ? (
+        {upload.isBusy && compact ? (
           <p className="loading" role="status">
             {files.reading}
           </p>
@@ -107,7 +127,14 @@ export function FileImport({ kind, compact = false, given = null, onImported }: 
           />
         )}
         {saved && (
-          <>
+          <div
+            className={compact ? "contents" : "grid justify-items-center gap-4 py-8 text-center"}
+          >
+            {!compact && (
+              <span className="inline-flex size-14 items-center justify-center rounded-full bg-success text-success-foreground [&_svg]:size-7">
+                <Icon name="check" />
+              </span>
+            )}
             <h2 id={RESULT_ID} tabIndex={-1}>
               {files.done(saved.valid_rows)}{" "}
               {read && read.reading.rows.length > saved.valid_rows
@@ -130,21 +157,9 @@ export function FileImport({ kind, compact = false, given = null, onImported }: 
                 {files.startAgain}
               </Button>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>
-  );
-}
-
-function Steps({ current }: { current: number }) {
-  return (
-    <ol className="steps">
-      {files.steps.map((step, index) => (
-        <li key={step} aria-current={index === current ? "step" : undefined}>
-          {index + 1}. {step}
-        </li>
-      ))}
-    </ol>
   );
 }
