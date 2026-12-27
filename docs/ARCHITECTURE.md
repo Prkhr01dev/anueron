@@ -79,7 +79,8 @@ notify:
     template: order_confirmed
 ```
 
-- **Field types:** `text`, `number`, `choice`, `date`, `line_items`.
+- **Field types:** `text`, `number`, `choice`, `date`, `line_items`, `address`. An address is personal data (SECURITY D7). `create_order` takes the first address question of its playbook along by itself; if the answer is unclear, the order needs a person, who sets it or leaves it empty.
+- **An address, from the call to the order:** the question comes late and once (`prompts/address.v1.md`). `evidence/checks.py` accepts only words that name a place, so "same as last time" goes to a person. The proposal keeps it as the optional `address` beside `items`, the approval freezes it, and the order page reads it from there and plays the words behind it. No table holds it a second time.
 - **Actions** come from a registry in code. Each has an input schema, a preview and an executor. Version 1 has `create_order`, `adjust_stock`, `log_feedback` and `request_callback`.
 - **Approval:** `create_order` and `adjust_stock` always need approval. A playbook cannot switch this off; validation rejects it. Logging feedback changes nothing outside the call record, so it needs none.
 - **Versions:** publishing freezes a version. Each call stores the version it used, so old results stay explainable.
@@ -89,7 +90,7 @@ notify:
 
 **One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
 
-**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v3.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v2.md`, or `call_manners_english.v1.md` when the opening is English, is sent with every call as part of `goal`, so a release changes it: how to ask once for the name, the shop and the owner, to answer first, and to write names in Hindi letters. A name given that way is heard and transcribed but is no answer of the playbook.
+**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v4.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v3.md`, or `call_manners_english.v2.md` when the opening is English, is sent with every call as part of `goal`, with `prompts/last_check.v1.md` on the language at its end, so a release changes it: how to ask once for the name, the shop and the owner, to answer first, to say everything once at the end, and to write names in Hindi letters. `prompts/amounts.v1.md` goes with every question about goods. A name given that way is heard and transcribed but is no answer of the playbook.
 
 ## 5. Call pipeline
 
@@ -144,9 +145,25 @@ While phones are not dialled, a tester plays the people of a run here. The call 
 
 ### 5.4 Stock during a call
 
-When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list holds up to 100 products, those out of stock first, and does not change during the call. The order is still checked against the real stock at approval.
+When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list holds up to 100 products, those out of stock first, with the unit, the price and up to three other names of each, and does not change during the call. It is read when each call starts, for browser calls, phone calls and calls people make to us alike. If it cannot be read, the call goes on as if nothing had been imported: the agent says that it does not know. If the whole answer to `on_start` fails, no list arrives at all; `voice_agent.v4` then still says that only what the job names is sold. The order is still checked against the real stock at approval.
 
-**Live lookup.** The agent has one tool: `POST /api/v1/voice/products/lookup`. It uses its own bearer token, stored in Sarvam's Secrets, and returns matching names, units and whether stock is available. It cannot see customers or prices we have not approved for sharing, and cannot write. It answers within 1 second or the agent says the manager will check.
+**What is not sold.** The code decides which rule the agent gets, because it knows whether the list is whole:
+
+| The list | What the agent says about something that is not in it |
+|---|---|
+| Whole | We do not keep that. It names the closest one or two things that are sold, and leaves it out of the order |
+| Cut at 100 | The manager will check. For what is out of stock, the manager also tells when it is back: with our promise to call, the agent gave it for unknown things too |
+| Empty, or unreadable | It does not know what is sold, names nothing, and the manager will check |
+
+After the call such a thing is still written down (`extract_values.v3`). If the catalogue has no match, the value gets the reason `no_match` and is **no line** of the proposal, so nobody can approve it. The proposal carries a warning and waits for a person even if every other line is verified, because the name may be one that we do not know for something we do sell. The Approvals page shows it apart, with the words and the clip, before and after the decision. If nothing else was asked for, the proposal has no lines and can be declined, or a product can be added.
+
+**Names.** `core/words.py` treats one and several as the same word, in English and Hindi: "shawls" finds "Wool shawl", and "कटोरियाँ" finds "कटोरी". An exact name wins, and two products that fit stay a choice for a person. A name in another script than the list, such as "स्टील कटोरी" for "Steel katori", needs two things: `extract_values` gets the names of up to 200 products and may point at one, **and** the consonants of every spoken word must agree with it. Either alone would be a guess: "पेपर" sounds like "pepper" too. Otherwise a person picks the product, as before. The lookup during a call uses only the names.
+
+**Prices.** `products.price_paise` is for one unit, in whole paise, and empty until an owner says it, on import or in the product's panel. A change names the price that the person saw, so the later of two is refused, and the audit log keeps both amounts. The agent says a price only when asked and only from the list. It names no other price, gives no discount and works out no total: the manager does. Nothing about a price is saved with an order.
+
+**Units.** `core/units.py` knows the common ones in Hindi, Hinglish and English. Only what is true for every product is converted: a dozen to 12 pieces, a kilo to 1,000 grams, a litre to 1,000 ml. The value keeps what was said, "2 dozen", with the `factor` 12, and the proposal gets 24. For any other pair, such as packets of a thing sold by the piece, the amount stays open until a person sets it. Orders hold whole numbers only, so "two and a half metres" stays 2.5 and goes to a person; it is never rounded.
+
+**Live lookup.** The agent has one tool: `POST /api/v1/voice/products/lookup`. It uses its own bearer token, stored in Sarvam's Secrets, and returns matching names, units, the price the owner entered and whether stock is available. It cannot see customers, and cannot write. It answers within 1 second or the agent says the manager will check.
 
 Nobody is signed in, so the tool must say whose products it means. We set the agent variable `business` when a call starts, in the browser's start message and in the answer to `on_start`. The tool sends it back as `business` in its body, and an unknown one gets 404. Sarvam fills it in, so switch off sending it to the model. Without it, the lookup works only while the deployment has a single business. A caller cannot name another one, because the model never sees the variable. **Not yet done in Sarvam's dashboard, and not yet tried on a real call.**
 
@@ -337,7 +354,7 @@ erDiagram
 | `utterances` | call, seq, speaker, text, start_ms, end_ms |
 | `field_values` | call, field key, item index, status, review_reason, typed value, prism_score, model, prompt_version |
 | `value_evidence` | field value, utterance, exact quote |
-| `products` | name unique per business, aliases, unit, `available` with `CHECK (available >= 0)` |
+| `products` | name unique per business, aliases, unit, `price_paise` for one unit or empty, `available` with `CHECK (available >= 0)` |
 | `proposals` | call, action, payload, version, status, warnings; unique (call, action) |
 | `approvals` | proposal unique, decision, user, original and final payload, reason |
 | `orders`, `order_lines` | approval unique; product, quantity, unit |
@@ -423,7 +440,9 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 
 Jobs live in PostgreSQL, claimed with `FOR UPDATE SKIP LOCKED` and a lease. A job is created in the same transaction as the change that needs it.
 
-The worker finds out which businesses have a due job, picks one of them at random and runs its oldest job inside that business. A long queue in one therefore does not hold up the others. When credits run out, the paid jobs of that business wait; each other business finds out with its own next request.
+One worker process runs up to `WORKER_JOBS` jobs at once (4 by default), and several processes may run. Money is reserved and phones are dialled under a database lock, so the spend caps and the one phone line hold for all of them together. Each time a slot is free, the worker finds out which businesses have a due job, picks one of them at random and runs its oldest job inside that business. A long queue in one therefore does not hold up the others. When credits run out, the paid jobs of that business wait; each other business finds out with its own next request.
+
+When a release stops the worker, it takes no new job and gives those that run 25 seconds to finish. A job cut off after that runs again when its lease ends. A job of a kind that this release does not know, as after a rollback, waits until a release that knows it is back.
 
 | Job | Retries |
 |---|---|
@@ -527,6 +546,33 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 - Six made-up Hindi and Hinglish calls went through reading, checking and opt-out search for ₹0.22. Every quantity was right, including a correction; a vague amount and a missing unit went to review; "do not call again" was found; and a claim that the owner had already approved 500 changed nothing. **Six calls are no accuracy figure.** Real recordings, real speech errors and the 0.80 threshold are still to be measured.
 
 **The manners sent with each call, tried on 26 Dec in text only, with a made-up shop:** in the last wording, two calls gave a name and six refused to. Both were asked for the name, the shop and the owner, one at a time, and were told what is sold. None of the six was asked again. In earlier wordings most were, so the example in the prompt matters. Still seen: a product name in Latin letters, "कर रहा हूँ", and hanging up without a goodbye. How it sounds is not measured.
+
+**What is sold, prices, addresses, units and objections,** measured on 27 Dec with `sarvam-105b-conversations` as a stand-in for the voice agent's own model, in text only: single answers in made-up calls to a made-up household shop, each asked three times and checked by code. "Old" is the wording before this work, without prices or an address question. Four callers were never used for tuning. All runs together cost ₹6.35.
+
+| Answers with nothing wrong | Old | New |
+|---|---|---|
+| 34 callers that the wording was tuned on | 51 of 102 | 92 of 102 |
+| **4 callers kept aside** | **4 of 12** | **7 of 12** |
+| Reading six finished calls (`extract_values`) | 5 of 18 | 17 of 18 |
+
+| Of 3 answers | Old | New |
+|---|---|---|
+| Asked for a thing without any list: does not say yes, points to the manager | 0 | 3 |
+| Told "you do not even sell that": admits it in one sentence | 0 | 3 |
+| "Five packets" of a piece good, and a थान of cloth: asks how much that is | 0 and 0 | 3 and 3 |
+| Says a listed price with its unit; in English | 0; 0 | 3; 1 |
+| Bargaining, and the price of ten: names no other price and no total, points to the manager | 0 and 0 | 3 and 3 |
+| Asks where the goods should go, and for the house if only an area was named | 0 and 0 | 3 and 3 |
+| "And ten more pieces": asks of what | 0 | **0** |
+| One English sentence in the middle of a Hindi call: answers wholly in English | 0 | **0** (half English, half Hindi) |
+
+- **Kept aside, new against old:** something else not sold is refused kindly 3 against 0; another word for a product 3 and 3; "three bundles" in English 1 against 0; "and five more" **0 against 1**: it is taken for the last product. After the call, code reads the contact's own words and a person decides.
+- **Not shown by this test:** "listen to me", a number out of nowhere, a day word and a goodbye with more words behind it went wrong in a real call, but the old wording also passes them here, 3 of 3. So the test cannot say that they are fixed.
+- **Unsteady:** the price of ten named the manager in 0, 0, 1, 0 and 3 of 3 answers in five runs with nearly the same wording. No run worked out a total.
+- **Mistakes in the test itself, corrected:** "Five sheets. Anything else?" had passed as asking of what, and for one run the old side had got the new note on the language. The answers were scored again and the old side was run again. An earlier table here, with 6 of 12 on both sides, came from that loose check. Checks for a goodbye, a short echo before a question and the place of the address question were also widened while tuning, for both sides.
+- The tuned numbers flatter the new wording. The old side of "reading" also had to fill in the new `product` part, which its instructions do not explain.
+- One of 18 answers for a finished call did not fit our shape. The job asks again.
+- **Limits:** three tries say little about rare mistakes, no voice was heard, words that speech recognition gets wrong are not in it, and Sarvam's own agent may behave differently.
 
 **The wording, measured on 26 Dec with `sarvam-105b-conversations` as a stand-in for the voice agent's own model, in text only:** 11 made-up calls, each held twice with the old and the new instructions, 68 agent turns on each side.
 

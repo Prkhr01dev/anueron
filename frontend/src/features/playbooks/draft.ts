@@ -135,6 +135,8 @@ function limitsOf(question: Question): Partial<Limits> {
       return { withinDays: String(question.within_days) };
     case "line_items":
       return { maxItems: String(question.max_items), maxQuantity: String(question.max_quantity) };
+    case "address":
+      return {};
   }
 }
 
@@ -156,6 +158,8 @@ function questionFrom({ key, ask, required, type, limits }: QuestionDraft): Ques
         max_items: numberFrom(limits.maxItems),
         max_quantity: numberFrom(limits.maxQuantity),
       };
+    case "address":
+      return { ...base, type };
   }
 }
 

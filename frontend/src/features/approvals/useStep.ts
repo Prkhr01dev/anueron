@@ -6,7 +6,8 @@ import { refuse } from "../../components/toast.ts";
 import { strings } from "../../strings/index.ts";
 import { mayDecide } from "./bulk.ts";
 import type { StepKind } from "./DecisionBar.tsx";
-import { draftsOf, linesOf, type Draft } from "./lines.ts";
+import { addressOf, draftsOf, linesOf, type Draft } from "./lines.ts";
+import { payloadOf } from "./payload.ts";
 
 type Proposal = Schemas["ProposalDetail"];
 
@@ -15,6 +16,7 @@ export interface Step {
   /** As it was when the step began: that is what is shown and sent, whatever a refresh brings. */
   proposal: Proposal;
   drafts: readonly Draft[];
+  address: string;
   hasChanged: boolean;
   /** Saving was tried with a line that cannot be sent. */
   isMarked: boolean;
@@ -29,7 +31,14 @@ export function useStep(proposal: Proposal, onStep: (isOpen: boolean) => void) {
   function begin(kind: StepKind, from: Proposal): void {
     const found = linesOf(from);
     const drafts = found ? draftsOf(found) : [];
-    setOpen({ kind, proposal: from, drafts, hasChanged: false, isMarked: false });
+    setOpen({
+      kind,
+      proposal: from,
+      drafts,
+      address: addressOf(payloadOf(from)),
+      hasChanged: false,
+      isMarked: false,
+    });
     onStep(true);
   }
 

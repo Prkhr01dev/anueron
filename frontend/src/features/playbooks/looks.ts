@@ -13,4 +13,5 @@ export const ANSWER_ICONS: Record<Question["type"], IconName> = {
   choice: "approvals",
   date: "calendar",
   line_items: "products",
+  address: "place",
 };

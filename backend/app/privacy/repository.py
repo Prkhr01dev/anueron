@@ -2,6 +2,7 @@
 
 from collections.abc import Collection, Sequence
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -23,6 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.actions.models import Approval, Proposal, ProposalEdit
 from app.assistant.models import LONGEST_QUOTE, AssistantMessage
@@ -32,13 +34,12 @@ from app.calls.models import Call, RunPerson, Utterance
 from app.calls.who import number_ending
 from app.commerce.models import Order
 from app.contacts.models import Consent, Contact, ContactKind, Suppression
-from app.core.fields import FieldType
+from app.core.fields import PERSONAL, FieldType
 from app.core.paging import AnyRow
 from app.evidence.models import FieldValue
 from app.evidence.phones import phone_spans
 from app.jobs.models import Job, JobStatus
 from app.notifications.models import Notification, NotificationStatus
-from app.playbooks.spec import PlaybookSpec
 from app.quotes.models import IndexedExchange
 from app.themes.models import AnswerGrouping, GroupedAnswer
 from app.webhooks.models import WebhookEvent
@@ -46,6 +47,7 @@ from app.webhooks.models import WebhookEvent
 REMOVED = "Removed to protect privacy."
 # The fewest characters of an answer that can point at the person who gave it.
 _TELLING = 12
+_FREE = {FieldType.TEXT, *PERSONAL}
 
 # When the call took place, or was asked for if it never began.
 _happened_at = func.coalesce(Call.ended_at, Call.started_at, Call.created_at)
@@ -179,9 +181,15 @@ async def delete_undecided(session: AsyncSession, calls: Collection[UUID]) -> No
 
 
 async def strip_decisions(
-    session: AsyncSession, calls: Collection[UUID], structured_actions: Collection[str]
+    session: AsyncSession,
+    calls: Collection[UUID],
+    structured_actions: Collection[str],
+    personal: Collection[str],
 ) -> None:
-    """Quantities and dates stay. Everything that a person said or typed goes."""
+    """Quantities and dates stay. Everything that a person said or typed goes.
+
+    `personal` names the parts to clear also in what stays, such as an address.
+    """
     decided = Proposal.call_id.in_(calls)
     spoken = select(Proposal.id).where(decided, Proposal.action.not_in(structured_actions))
     empty: dict[str, object] = {}
@@ -204,11 +212,38 @@ async def strip_decisions(
         update(Proposal)
         .where(Proposal.id.in_(spoken))
         .values(original_payload=empty, payload=empty),
+        *_without(personal, decided),
         update(Proposal).where(decided).values(warnings=[]),
         update(Approval)
         .where(Approval.id.in_(_approvals_of(calls)), Approval.reason.is_not(None))
         .values(reason=REMOVED),
     )
+
+
+def _without(parts: Collection[str], decided: ColumnElement[bool]) -> list[Update]:
+    keys = cast(list(parts), ARRAY(TEXT))
+    proposals = select(Proposal.id).where(decided)
+
+    def cleared(payload: InstrumentedAttribute[Any]) -> ColumnElement[Any]:
+        return payload.op("-", return_type=JSONB)(keys)
+
+    return [
+        update(ProposalEdit)
+        .where(ProposalEdit.proposal_id.in_(proposals))
+        .values(before=cleared(ProposalEdit.before), after=cleared(ProposalEdit.after)),
+        update(Approval)
+        .where(Approval.proposal_id.in_(proposals))
+        .values(
+            original_payload=cleared(Approval.original_payload),
+            final_payload=cleared(Approval.final_payload),
+        ),
+        update(Proposal)
+        .where(decided)
+        .values(
+            original_payload=cleared(Proposal.original_payload),
+            payload=cleared(Proposal.payload),
+        ),
+    ]
 
 
 async def delete_contact(session: AsyncSession, contact_id: UUID) -> None:
@@ -294,8 +329,9 @@ async def _own_words(session: AsyncSession, calls: Collection[UUID]) -> set[str]
     )
     found = set()
     for key, said, spec in await session.execute(statement):
-        fields = PlaybookSpec.model_validate(spec).fields if spec else []
-        if any(each.key == key and each.type is FieldType.TEXT for each in fields):
+        # Read as it was saved: a rule that came later must never stop a deletion.
+        fields: Any = (spec or {}).get("fields", [])
+        if any(each["key"] == key and each["type"] in _FREE for each in fields):
             shown = str(said)[: LONGEST_QUOTE - 1]
             ends = [0, *(at for span in phone_spans(shown) for at in span), len(shown)]
             parts = [shown[a:b].strip() for a, b in zip(ends[::2], ends[1::2], strict=True)]

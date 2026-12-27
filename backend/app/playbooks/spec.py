@@ -47,6 +47,9 @@ class Recipient(StrEnum):
     CONTACT = "contact"
 
 
+MAX_ADDRESS = 500
+
+
 class _Question(Schema):
     key: Identifier
     ask: PlainText
@@ -111,8 +114,19 @@ class LineItemsField(_Question):
             raise InvalidInput(f"The playbook allows at most {self.max_quantity} of a product.")
 
 
+class AddressField(_Question):
+    """Where something should go. An action that delivers takes it without being told to."""
+
+    type: Literal[FieldType.ADDRESS]
+
+    def check(self, value: str, _: date) -> None:
+        if len(value) > MAX_ADDRESS:
+            raise InvalidInput(f"An address may have at most {MAX_ADDRESS} characters.")
+
+
 PlaybookField = Annotated[
-    TextField | NumberField | ChoiceField | DateField | LineItemsField, Field(discriminator="type")
+    TextField | NumberField | ChoiceField | DateField | LineItemsField | AddressField,
+    Field(discriminator="type"),
 ]
 
 

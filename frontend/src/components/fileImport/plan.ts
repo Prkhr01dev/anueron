@@ -11,7 +11,7 @@ const FIELDS: Record<Kind, readonly FieldName[]> = {
     ...(["name", "phone", "kind", "language"] as const),
     ...(["consent_calling", "consent_whatsapp", "consent_date", "consent_method"] as const),
   ],
-  products: ["name", "unit", "stock", "aliases"],
+  products: ["name", "unit", "stock", "price", "aliases"],
 };
 /** Without a column for it there is nothing to import. */
 const KEY = { contacts: "phone", products: "name" } as const;

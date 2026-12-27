@@ -12,6 +12,7 @@ from app.commerce.models import Product, StockMovement, StockReason
 from app.commerce.schemas import (
     LookupRequest,
     LookupResult,
+    NewPrice,
     ProductFilter,
     ProductMatch,
     ProductRow,
@@ -22,11 +23,13 @@ from app.commerce.schemas import (
 from app.core.errors import Conflict, found
 from app.core.ids import new_id
 from app.core.imports import CheckedRows, ImportReport, drop_duplicates, import_report
+from app.core.money import in_rupees
 from app.core.paging import AnyRow, PageRequest, Slice
 from app.core.quotas import require_room
 from app.core.tenancy import across_businesses, acting_for
 from app.core.text import comparable
 from app.core.transactions import add_first
+from app.core.words import sounds_like, word_forms
 from app.identity.repository import is_business, only_business
 
 MAX_MATCHES = 5
@@ -61,6 +64,28 @@ async def add_stock(
         record(session, staff_id, "product.stock_added", product_id, added=arrival.added)
         await session.flush()
         await session.refresh(product)
+    return product
+
+
+async def set_price(
+    session: AsyncSession, product_id: UUID, wanted: NewPrice, owner_id: UUID
+) -> Product:
+    async with session.begin():
+        products = await repository.products_by_id(session, [product_id], lock=True)
+        product = found(products.get(product_id), "Product")
+        before = product.price_paise
+        if before != wanted.seen_price_paise:
+            raise Conflict("The price changed. Look at it again before you set it.")
+        if before != wanted.price:
+            product.price_paise = wanted.price
+            record(
+                session,
+                owner_id,
+                "product.price_set",
+                product_id,
+                from_paise=before,
+                to_paise=wanted.price,
+            )
     return product
 
 
@@ -120,7 +145,12 @@ async def look_up(session: AsyncSession, spoken_names: Sequence[str]) -> list[Lo
         LookupResult(
             spoken=spoken,
             matches=[
-                ProductMatch(name=item.name, unit=item.unit, in_stock=item.available > 0)
+                ProductMatch(
+                    name=item.name,
+                    unit=item.unit,
+                    price=in_rupees(item.price_paise) if item.price_paise else None,
+                    in_stock=item.available > 0,
+                )
                 for item in items
             ],
         )
@@ -134,8 +164,24 @@ async def find_products(session: AsyncSession, spoken: str) -> list[Product]:
     return matches
 
 
+async def sounding_like(session: AsyncSession, spoken: str) -> list[Product]:
+    """Every product with a name in which each spoken word can be heard, in any script."""
+    products = await repository.catalogue(session)
+    words = spoken.split()
+    return await asyncio.to_thread(
+        lambda: [
+            item
+            for item in products
+            if any(
+                all(any(sounds_like(word, part) for part in name.split()) for word in words)
+                for name in (item.name, *item.aliases)
+            )
+        ]
+    )
+
+
 def _product(row: ProductRow) -> Product:
-    return Product(name=row.name, aliases=row.aliases, unit=row.unit)
+    return Product(name=row.name, aliases=row.aliases, unit=row.unit, price_paise=row.price)
 
 
 def _matches(products: Sequence[Product], spoken_names: Sequence[str]) -> list[list[Product]]:
@@ -145,12 +191,28 @@ def _matches(products: Sequence[Product], spoken_names: Sequence[str]) -> list[l
 
 
 def _matching(named: Sequence[tuple[Product, set[str]]], wanted: str) -> list[Product]:
-    """An exact name or alias, or else every product whose name contains all the words said."""
+    """An exact name or alias, also in the plural, or else every name with all the words said."""
     if exact := [item for item, names in named if wanted in names]:
         return exact
-    words = set(wanted.split())
-    close = [item for item, names in named if any(words <= set(name.split()) for name in names)]
-    return close[:MAX_MATCHES] if words else []
+    words = [word_forms(word) for word in wanted.split()]
+    if not words:
+        return []
+    forms = [
+        (item, [[word_forms(word) for word in name.split()] for name in names])
+        for item, names in named
+    ]
+    if same := [item for item, names in forms if any(_same(words, name) for name in names)]:
+        return same
+    close = [item for item, names in forms if any(_within(words, name) for name in names)]
+    return close[:MAX_MATCHES]
+
+
+def _same(words: Sequence[frozenset[str]], name: Sequence[frozenset[str]]) -> bool:
+    return len(words) == len(name) and all(map(frozenset.__and__, words, name))
+
+
+def _within(words: Sequence[frozenset[str]], name: Sequence[frozenset[str]]) -> bool:
+    return all(any(word & part for part in name) for word in words)
 
 
 def _names(item: Product | ProductRow) -> set[str]:

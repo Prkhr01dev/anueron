@@ -67,6 +67,9 @@ class Desk:
         playbooks = read_playbooks(REPO_ROOT / "playbooks").values()
         [spec] = [each for each in playbooks if each.key == "order-desk"]
         self.spec = spec.model_dump(mode="json", by_alias=True)
+        # Calls that may name an address are never shown, which `test_evidence` checks.
+        fields = self.spec["fields"]
+        self.spec["fields"] = [each for each in fields if each["type"] != "address"]
         playbook = save(db, Playbook(key="any", name="Any")).id
         self.version = save(db, PlaybookVersion(playbook_id=playbook, version=1, spec={})).id
         self.person = save(db, contact(name=PRIVATE, phone_last4="9876")).id

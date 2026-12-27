@@ -189,6 +189,7 @@ def _orders() -> Select[*tuple[Any, ...]]:
             _stage.label("stage"),
             _needed_by.label("needed_by"),
             _is_day_unclear.label("needed_by_unclear"),
+            Approval.final_payload["address"].astext.label("address"),
         )
         .join(Approval, Approval.id == Order.approval_id)
         .join(User, User.id == Approval.decided_by)

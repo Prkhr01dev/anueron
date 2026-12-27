@@ -28,11 +28,14 @@ class Product(Entity, Base):
     __table_args__ = (
         UniqueConstraint("business_id", "name"),
         CheckConstraint("available >= 0", name="available_not_negative"),
+        CheckConstraint("price_paise > 0", name="price_positive"),
     )
 
     name: Mapped[str]
     aliases: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     unit: Mapped[str]
+    # For one unit. Null when nobody has said it, which is never the same as free.
+    price_paise: Mapped[int | None]
     # Read-only: a trigger adds each stock movement and rejects any other write.
     available: Mapped[int] = mapped_column(server_default="0")
     is_public_demo: Mapped[bool] = mapped_column(default=False)

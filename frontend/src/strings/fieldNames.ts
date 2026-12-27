@@ -2,6 +2,7 @@ import { playbooks } from "./playbooks.ts";
 
 /** What the page calls the fields that the server names in a refusal. */
 export const fieldNames: Readonly<Record<string, string>> = {
+  price: "Price",
   q: "Search",
   message: "Your message",
   email: "Email",

@@ -14,11 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls.models import Utterance
 from app.core.db import JsonObject
 from app.core.schemas import Schema
-from app.core.units import names_no_thing, unit_in
+from app.core.units import DOZEN, is_dozen, names_no_thing, unit_in
 from app.evidence.models import ReviewReason, ValueStatus
+from app.evidence.numbers import numbers_in
 from app.evidence.phones import mask_lines
 from app.evidence.schemas import LineItem
 from app.playbooks.spec import (
+    AddressField,
     ChoiceField,
     DateField,
     LineItemsField,
@@ -57,6 +59,7 @@ _Evidence = Annotated[list[Cited], Field(max_length=20)]
 class _Line(Schema):
     evidence: _Evidence
     name: _Name | None
+    product: _Name | None
     quantity: FiniteFloat | None
     unit: _Name | None
 
@@ -85,11 +88,25 @@ class ItemMatch:
 
     item_id: UUID | None = None
     item: str | None = None
+    factor: int | None = 1
     problem: ReviewReason | None = None
 
 
-# Supplied at startup, because this package knows nothing about products.
-MatchItem = Callable[[AsyncSession, str, str | None], Awaitable[ItemMatch]]
+@dataclass(frozen=True)
+class Heard:
+    """An item as it was said, and the entry of the list that the model takes it for."""
+
+    name: str
+    unit: str | None
+    chosen: str | None
+
+
+@dataclass(frozen=True)
+class ItemList:
+    """The business's own list. Supplied at startup: this package knows nothing about products."""
+
+    names: Callable[[AsyncSession], Awaitable[Sequence[str]]]
+    match: Callable[[AsyncSession, Heard], Awaitable[ItemMatch]]
 
 
 @dataclass(frozen=True)
@@ -102,6 +119,8 @@ class Draft:
     value: object | None = None
     problem: ReviewReason | None = None
     quotes: Mapping[UUID, str] = field(default_factory=dict)
+    chosen: str | None = None
+    """Only a hint of the model. The list decides whether it holds."""
 
 
 def answer_shape(spec: PlaybookSpec) -> type[BaseModel]:
@@ -118,7 +137,7 @@ def _answer_type(asked: PlaybookField) -> type[_Single] | type[_Lines]:
     match asked:
         case LineItemsField():
             return _Lines
-        case TextField():
+        case TextField() | AddressField():
             value = _Text
         case NumberField():
             value = FiniteFloat
@@ -161,10 +180,10 @@ def read_answers(spec: PlaybookSpec, answers: BaseModel, lines: Sequence[Utteran
 
 
 async def match_items(
-    session: AsyncSession, drafts: Sequence[Draft], match_item: MatchItem
+    session: AsyncSession, drafts: Sequence[Draft], items: ItemList
 ) -> list[Draft]:
     return [
-        await _matched(session, draft, draft.value, match_item)
+        await _matched(session, draft, draft.value, items)
         if isinstance(draft.value, LineItem)
         else draft
         for draft in drafts
@@ -187,17 +206,20 @@ def _drafts(asked: PlaybookField, answer: _Answer, ids: Mapping[str, UUID]) -> l
         quotes, _ = quotes_in(answer.evidence, ids)
         return [Draft(asked.key, ValueStatus.REFUSED, quotes=quotes)]
     if isinstance(answer, _Lines):
-        said = [_with_real_name(line) for line in answer.items] or [
-            _Line(evidence=answer.evidence, name=None, quantity=None, unit=None)
+        said = [_with_real_amount(_with_real_name(line)) for line in answer.items] or [
+            _Line(evidence=answer.evidence, name=None, product=None, quantity=None, unit=None)
         ]
         return [
-            _draft(
-                asked.key,
-                LineItem(name=line.name, quantity=_whole(line.quantity), unit=line.unit),
-                line.evidence,
-                ids,
-                index=index,
-                clear=bool(line.name and line.quantity is not None),
+            replace(
+                _draft(
+                    asked.key,
+                    LineItem(name=line.name, quantity=_whole(line.quantity), unit=line.unit),
+                    line.evidence,
+                    ids,
+                    index=index,
+                    clear=bool(line.name and line.quantity is not None),
+                ),
+                chosen=line.product,
             )
             for index, line in enumerate(said)
         ]
@@ -214,6 +236,16 @@ def _with_real_name(line: _Line) -> _Line:
     """ "10 pieces" says how many, not of what. The name stays open, so a person must choose it."""
     if line.name and names_no_thing(line.name):
         return line.model_copy(update={"name": None, "unit": line.unit or unit_in(line.name)})
+    return line
+
+
+def _with_real_amount(line: _Line) -> _Line:
+    """The model sometimes writes "two dozen" as 24 dozen. The words it quotes settle it."""
+    if line.quantity is None or not is_dozen(line.unit):
+        return line
+    heard = numbers_in("\n".join(cited.quote for cited in line.evidence))
+    if line.quantity in heard and line.quantity * DOZEN not in heard:
+        return line.model_copy(update={"quantity": line.quantity / DOZEN})
     return line
 
 
@@ -248,11 +280,13 @@ def _whole(number: float | None) -> float | None:
     return int(number) if number is not None and number.is_integer() else number
 
 
-async def _matched(
-    session: AsyncSession, draft: Draft, line: LineItem, match_item: MatchItem
-) -> Draft:
+async def _matched(session: AsyncSession, draft: Draft, line: LineItem, items: ItemList) -> Draft:
     if not line.name:
         return draft
-    match = await match_item(session, line.name, line.unit)
-    value = line.model_copy(update={"item_id": match.item_id, "item": match.item})
-    return replace(draft, value=value, problem=draft.problem or match.problem)
+    match = await items.match(session, Heard(line.name, line.unit, draft.chosen))
+    found = {"item_id": match.item_id, "item": match.item, "factor": match.factor}
+    problem = draft.problem or match.problem
+    # Nobody is asked how many they want of a thing that is not sold.
+    if match.problem is ReviewReason.NO_MATCH and problem is ReviewReason.UNCLEAR:
+        problem = ReviewReason.NO_MATCH
+    return replace(draft, value=line.model_copy(update=found), problem=problem)

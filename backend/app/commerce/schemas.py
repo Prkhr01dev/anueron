@@ -9,6 +9,7 @@ from app.calls.models import Direction
 from app.calls.selection import CallDay, DayRange
 from app.commerce.models import OrderStage, StockReason
 from app.core.imports import SheetText
+from app.core.money import Paise, Rupees
 from app.core.schemas import Schema, UtcDatetime
 from app.core.search import SearchRequest
 from app.core.text import OneLine
@@ -30,6 +31,8 @@ class ProductRow(Schema):
     )
     unit: SheetText
     stock: Annotated[int, Field(ge=0, le=MAX_QUANTITY)]
+    price: Rupees | None = None
+    """For one unit."""
 
 
 class ProductFilter(SearchRequest):
@@ -66,6 +69,8 @@ class ProductDetail(Schema):
     name: str
     aliases: list[str]
     unit: str
+    price_paise: int | None
+    """For one unit. Null when nobody has said it."""
     available: int
 
 
@@ -73,6 +78,13 @@ class StockArrival(Schema):
     added: Annotated[int, Field(ge=1, le=MAX_QUANTITY)]
     seen_available: Annotated[int, Field(ge=0)]
     """The stock the person was looking at. If it changed since, or on a second click, it stops."""
+
+
+class NewPrice(Schema):
+    price: Rupees | None
+    """For one unit, as people write it: "450.50". Null takes the price away."""
+    seen_price_paise: Paise | None
+    """The price the person was looking at. If somebody changed it since, it stops."""
 
 
 class WaitingRequest(Schema):
@@ -144,6 +156,8 @@ class OrderDetail(Schema):
     """The checked day from the call. Null when nobody named one, or it is unclear or deleted."""
     needed_by_unclear: bool
     """Something was said about the day, but a person must listen."""
+    address: str | None
+    """Where it should go, as a person approved it. Null when nobody said, or it was deleted."""
     stage: OrderStage
     steps: list[OrderStepDetail]
     """What people said about its progress, the oldest first. Empty for a new order."""
@@ -161,10 +175,12 @@ class LookupRequest(Schema):
 
 
 class ProductMatch(Schema):
-    """All a caller may learn about stock: never a quantity, an ID or a price."""
+    """All a caller may learn about stock: never a quantity or an ID."""
 
     name: str
     unit: str
+    price: str | None
+    """For one unit, as the owner entered it. Null: only the manager can tell it."""
     in_stock: bool
 
 

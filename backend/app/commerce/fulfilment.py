@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from typing import Annotated, Protocol
 from uuid import UUID
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.models import Proposal
@@ -16,8 +16,10 @@ from app.core.db import JsonObject
 from app.core.errors import Conflict, InvalidInput
 from app.core.ids import new_id
 from app.core.schemas import Schema
+from app.core.text import OneLine
 from app.core.transactions import add_first
 from app.evidence.schemas import LineItem
+from app.playbooks.spec import MAX_ADDRESS
 
 
 class _ForProduct(Protocol):
@@ -51,6 +53,8 @@ class CreateOrderInput(Schema):
     items: Annotated[
         list[OrderItem], Field(min_length=1, max_length=50), AfterValidator(_one_line_per_product)
     ]
+    address: Annotated[OneLine, StringConstraints(max_length=MAX_ADDRESS)] | None = None
+    """Kept in the approved request, not with the order, so that a deletion can clear it."""
 
     @property
     def changes(self) -> dict[UUID, int]:
@@ -98,18 +102,22 @@ async def _describe(
 def propose_order(values: Sequence[object]) -> JsonObject:
     return {
         "items": [
-            {"product_id": line["item_id"], "quantity": line["quantity"]} for line in _lines(values)
+            {"product_id": _id(line), "quantity": line.item_quantity} for line in _lines(values)
         ]
     }
 
 
 def propose_adjustment(values: Sequence[object]) -> JsonObject:
     """People say how many, but not reliably whether stock went up or down. A person says that."""
-    return {"items": [{"product_id": line["item_id"], "change": None} for line in _lines(values)]}
+    return {"items": [{"product_id": _id(line), "change": None} for line in _lines(values)]}
 
 
-def _lines(values: Sequence[object]) -> list[JsonObject]:
-    return [LineItem.model_validate(value).model_dump(mode="json") for value in values]
+def _lines(values: Sequence[object]) -> list[LineItem]:
+    return [LineItem.model_validate(value) for value in values]
+
+
+def _id(line: LineItem) -> str | None:
+    return str(line.item_id) if line.item_id else None
 
 
 async def preview_order(

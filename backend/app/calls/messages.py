@@ -11,6 +11,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
+from app.core.fields import FieldType
 from app.core.language import Language
 from app.core.logging import log_event
 from app.core.prompts import read_prompt
@@ -20,8 +21,15 @@ from app.sarvam.agents import InteractionId
 
 # By the language of the opening. Hindi examples alone pulled an English call into Hindi.
 _MANNERS = {
-    Language.HINDI: read_prompt("call_manners.v2"),
-    Language.ENGLISH: read_prompt("call_manners_english.v1"),
+    Language.HINDI: read_prompt("call_manners.v3"),
+    Language.ENGLISH: read_prompt("call_manners_english.v2"),
+}
+_LAST_CHECK = read_prompt("last_check.v1")
+
+# Beside the question itself. Further up, in the goal, the agent did not follow it (27 Dec 2026).
+_BESIDE = {
+    FieldType.LINE_ITEMS: read_prompt("amounts.v1"),
+    FieldType.ADDRESS: read_prompt("address.v1"),
 }
 
 # About one and a half seconds of audio. The SDK sends far smaller pieces.
@@ -163,13 +171,16 @@ def _client_message(type_: str, **fields: object) -> str:
 
 
 def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
-    """The names used in `prompts/voice_agent.v3.md`.
+    """The names used in `prompts/voice_agent.v4.md`.
 
     How to talk and `stock` are part of the goal, so a release changes them for every call, whatever
     instructions the agent in Sarvam's dashboard has.
     """
     goal = f"You speak for {spec.business_name}. {spec.goal}"
     parts = [goal, _MANNERS[spec.languages[0]].text.strip(), stock]
+    if Language.ENGLISH in spec.languages and len(spec.languages) > 1:
+        # Last, because the Hindi lines about goods pulled an English answer back into Hindi.
+        parts.append(_LAST_CHECK.text.strip())
     return {
         "goal": "\n\n".join(part for part in parts if part),
         "questions": "\n".join(_questions(spec)),
@@ -187,4 +198,6 @@ def _questions(spec: PlaybookSpec) -> list[str]:
         need = "required" if field.required else "optional"
         choices = f" Choices: {'; '.join(field.options)}." if isinstance(field, ChoiceField) else ""
         lines.append(f"{number}. {field.ask} ({need}){choices}")
+        if rule := _BESIDE.get(field.type):
+            lines.append(rule.text.rstrip())
     return lines

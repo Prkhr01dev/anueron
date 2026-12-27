@@ -11,6 +11,7 @@ from app.core.text import comparable
 from app.evaluation.inputs import InDays, Line, Persona, Refused
 from app.evaluation.saved import SavedCall
 from app.evidence.models import FieldValue, ValueStatus
+from app.evidence.schemas import LineItem
 from app.playbooks.spec import ChoiceField, PlaybookField
 
 _SHAPES: Mapping[FieldType, type | tuple[type, ...]] = {
@@ -19,7 +20,9 @@ _SHAPES: Mapping[FieldType, type | tuple[type, ...]] = {
     FieldType.NUMBER: (int, float),
     FieldType.CHOICE: str,
     FieldType.TEXT: str,
+    FieldType.ADDRESS: str,
 }
+_FREE = (FieldType.TEXT, FieldType.ADDRESS)
 
 
 @dataclass
@@ -104,7 +107,7 @@ def _score_answer(
     result.found += 1
     # What a person says freely cannot be compared by a program, so it is only counted.
     expected = fact.on(called_on) if isinstance(fact, InDays) else fact
-    if asked.type is not FieldType.TEXT and verified[0].value != expected:
+    if asked.type not in _FREE and verified[0].value != expected:
         result.errors.append(f"{where}: expected {expected}, verified {verified[0].value}")
 
 
@@ -150,10 +153,10 @@ def _line(product: str, quantity: object, unit: str) -> tuple[str, object, str]:
 
 
 def _saved_line(value: FieldValue, units: Mapping[str, str]) -> tuple[str, object, str]:
-    line = value.value if isinstance(value.value, dict) else {}
-    unit = units.get(str(line.get("item_id")), "")
+    line = LineItem.model_validate(value.value if isinstance(value.value, dict) else {})
+    unit = units.get(str(line.item_id), "")
     # Not the spoken name: the report is public, and a mishearing can be somebody's name.
-    return _line(line.get("item") or "an unknown product", line.get("quantity"), unit)
+    return _line(line.item or "an unknown product", line.item_quantity, unit)
 
 
 def _words(line: tuple[str, object, str]) -> str:

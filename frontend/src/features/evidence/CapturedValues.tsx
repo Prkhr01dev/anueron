@@ -105,8 +105,10 @@ function nameOf({ field_key, item_index }: Value): string {
   return item_index > 0 ? evidence.valueNumber(label, item_index + 1) : label;
 }
 
-/** An item from the catalogue comes with its name, so its ID says nothing more. */
+/** An item from the catalogue comes with its name. Its ID and unit factor are for the server. */
 function readable(value: Json): Json {
   if (!isJsonObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== "item_id"));
+  return Object.fromEntries(
+    Object.entries(value).filter(([key]) => !["item_id", "factor"].includes(key)),
+  );
 }

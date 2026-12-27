@@ -16,6 +16,7 @@ COMMERCE_ACTIONS = (
         fulfilment.preview_order,
         fulfilment.create_order,
         asks_for,
+        {"address": FieldType.ADDRESS},
     ),
     ActionDefinition(
         "adjust_stock",

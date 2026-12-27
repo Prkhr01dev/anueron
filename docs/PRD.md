@@ -91,7 +91,7 @@ P0 is required to submit. P1 starts only after every P0 passes.
 |---|---|---|---|
 | FR-1 | P0 | Playbook engine | All three playbooks run from configuration. A test adds a fourth without changing application code. |
 | FR-2 | P0 | Playbook builder | Plain-language description in the assistant, in Hindi, Hinglish or English, becomes a valid draft. What no action can do is said plainly. Only a person can save or publish. Published versions never change; edits create a new version. |
-| FR-3 | P0 | Contacts and catalogue | Import from Excel, CSV or a PDF with a text table, for contacts (with consent) and products (name, aliases, unit, stock). The owner sees how each column was understood, changes it, edits or leaves out rows, and only then saves. Invalid rows are listed with reasons. If the file says nothing about consent, the owner may state one date and method for everyone in it; consent is never assumed. A scan or an unclear table is refused, not guessed. |
+| FR-3 | P0 | Contacts and catalogue | Import from Excel, CSV or a PDF with a text table, for contacts (with consent) and products (name, aliases, unit, stock, and a price if they want the agent to say it). The owner sees how each column was understood, changes it, edits or leaves out rows, and only then saves. Invalid rows are listed with reasons. If the file says nothing about consent, the owner may state one date and method for everyone in it; consent is never assumed. A scan or an unclear table is refused, not guessed. |
 | FR-4 | P0 | Incoming calls | Agent answers, discloses AI and recording, completes the playbook. Unknown callers are accepted and marked "new". The name and shop that such a caller gives are shown beside their number, until staff save a name. |
 | FR-5 | P0 | Outgoing calls | An owner chooses a playbook, whom to call (everyone, a filter or chosen people) and an optional message. The launch screen shows who will be called, who is left out and why, and the highest cost, and launches exactly that. A run can be stopped. No call without consent and explicit launch. Phone dialling also needs a confirmed telecom declaration; until then the playbook runs as a browser call. |
 | FR-6 | P0 | Browser calls | An authorised tester can talk to any playbook from the browser. The Sarvam key never reaches the browser. |
@@ -119,7 +119,7 @@ P0 is required to submit. P1 starts only after every P0 passes.
 1. A blank is acceptable. An invented value is a release blocker.
 2. The agent may say "I've noted it" but never "it's confirmed".
 3. If a product, quantity or unit is unclear, the agent asks once. If still unclear, the line needs review.
-4. A proposal cannot be approved while any line needs review. The manager must fix or remove it.
+4. A proposal cannot be approved while any line needs review. The manager must fix or remove it. Something that the business does not sell is never a line, but the manager sees that it was asked for.
 5. Two similar orders from one shop within 24 hours show a possible-duplicate warning.
 6. Edits keep the original value, the new value, and who changed it.
 7. The confirmation always shows the final approved quantities.

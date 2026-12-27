@@ -131,3 +131,12 @@ Comment on **why**: constraints, odd API behaviour, rejected options. Do not res
 - [ ] No personal data in code, logs or fixtures
 - [ ] Tried in the running app, not only in tests
 - [ ] Docs updated if behaviour or design changed
+
+## 13. Correct as it grows
+
+1. **Measure first.** Before a change for speed, time it with 10,000 calls in one business and 200 other businesses. Put the figures before and after in the pull request. No figures, no change.
+2. **One business never holds up another.** No loop, lock or failure may make the rest wait, except the lock on spending and on the one phone line.
+3. **Saved data outlives its rules.** Before a check gets stricter, ask what happens to rows saved under the old one. Reading them for display or deletion must still work.
+4. **Every job can stop and start again.** It may be cut off at any point and run twice, or at the same time as another job of the same call.
+5. **Releases overlap.** The old and the new version run side by side for a moment, and a rollback is possible. Neither may break on what the other one saved.
+6. **Prove a fix.** Its test fails without the change. For what a person sees, use it in the app too, also with nothing, too much and a failed request.

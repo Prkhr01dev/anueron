@@ -9,12 +9,15 @@ from uuid import UUID
 
 from pydantic import ConfigDict, Field
 from sqlalchemy import ColumnElement, Date, and_, case, cast, exists, func, or_, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.contacts.models import Consent, ConsentPurpose
+from app.core.fields import PERSONAL
 from app.core.roles import Role
 from app.core.schemas import IST, Schema
+from app.evidence.models import FieldValue, ValueStatus
 from app.playbooks.models import PlaybookVersion
 
 
@@ -127,4 +130,20 @@ def visible_to(role: Role) -> list[ColumnElement[bool]]:
         Consent.withdrawn_at.is_(None),
     )
     own_test = and_(Call.contact_id.is_(None), Call.source == CallSource.BROWSER)
-    return [Call.is_public_demo.is_(True), or_(agreed, own_test)]
+    return [Call.is_public_demo.is_(True), or_(agreed, own_test), ~_may_name_an_address()]
+
+
+def _may_name_an_address() -> ColumnElement[bool]:
+    """Then the whole call stays private: the same words stand in its transcript and recording.
+
+    So does a call that nobody has read yet.
+    """
+    fields = func.jsonb_array_elements(Call.playbook_spec["fields"], type_=JSONB)
+    asked = fields.column_valued("asked_for")
+    unsaid = exists().where(
+        FieldValue.call_id == Call.id,
+        FieldValue.field_key == asked["key"].astext,
+        FieldValue.status.in_([ValueStatus.NOT_STATED, ValueStatus.REFUSED]),
+    )
+    is_personal = asked["type"].astext.in_(sorted(PERSONAL))
+    return select(asked).where(is_personal, ~unsaid).exists()

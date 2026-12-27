@@ -16,6 +16,7 @@ from app.calls.messages import (
     start_message,
 )
 from app.core.config import REPO_ROOT
+from app.core.fields import FieldType
 from app.core.ids import new_id
 from app.core.language import Language
 from app.core.prompts import read_prompt
@@ -130,10 +131,22 @@ def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) 
     variables = start["agent_variables"]
     goal, manners = variables["goal"].split("\n\n", 1)
     assert goal == f"You speak for {spec.business_name}. {spec.goal}"
-    assert manners == read_prompt("call_manners.v2").text.strip()
+    assert manners.startswith(read_prompt("call_manners.v3").text.strip())
+    # The language comes last, after every Hindi line, and only where there is a choice.
+    last = read_prompt("last_check.v1").text.strip()
+    assert manners.endswith(last)
+    hindi = spec.model_copy(update={"languages": [Language.HINDI]})
+    assert last not in agent_variables(hindi)["goal"]
     assert all(field.ask in variables["questions"] for field in spec.fields)
     assert all(rule in variables["hand_over_when"] for rule in spec.hand_over_when)
     assert variables["languages"] == "Hindi, English"
+
+
+@pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
+def test_only_a_question_about_goods_brings_the_rule_about_units(spec: PlaybookSpec) -> None:
+    asks_for_goods = any(field.type == FieldType.LINE_ITEMS for field in spec.fields)
+    rule = "Never put the unit of the list in place of their word"
+    assert (rule in agent_variables(spec)["questions"]) is asks_for_goods
 
 
 def test_an_english_opening_brings_english_rules() -> None:
@@ -143,8 +156,8 @@ def test_an_english_opening_brings_english_rules() -> None:
     start = json.loads(start_message(spec.model_copy(update={"languages": both}), new_id()))
     variables = start["agent_variables"]
     assert start["initial_language_name"] == "English"
-    assert read_prompt("call_manners_english.v1").text.strip() in variables["goal"]
-    assert read_prompt("call_manners.v2").text.strip() not in variables["goal"]
+    assert read_prompt("call_manners_english.v2").text.strip() in variables["goal"]
+    assert read_prompt("call_manners.v3").text.strip() not in variables["goal"]
     assert "in the language they are speaking now" in variables["questions"]
     one = spec.model_copy(update={"languages": [Language.HINDI]})
     questions = json.loads(start_message(one, new_id()))["agent_variables"]["questions"]
@@ -181,7 +194,7 @@ def test_the_playbook_does_not_greet_a_second_time(opening: str, spoken: str) ->
 
 def test_the_agents_own_rules_come_before_the_job() -> None:
     """What no wish for a natural voice may weaken (SECURITY C4, C5, M1)."""
-    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v3.md").read_text(encoding="utf-8")
+    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v4.md").read_text(encoding="utf-8")
     rules = prompt[: prompt.index("{{goal}}")]
     for rule in (
         "Never deny being an AI, and never claim or hint that you are a person",
@@ -195,7 +208,7 @@ def test_the_agents_own_rules_come_before_the_job() -> None:
 
 @pytest.mark.parametrize(
     ("prompt", "name"),
-    [("call_manners.v2", "आपका शुभ नाम?"), ("call_manners_english.v1", "May I know your name?")],
+    [("call_manners.v3", "आपका शुभ नाम?"), ("call_manners_english.v2", "May I know your name?")],
 )
 def test_the_manners_ask_who_it_is_and_keep_the_notice_true(prompt: str, name: str) -> None:
     """They reach agents with older instructions too, so they may not weaken C4 or C5."""
@@ -227,7 +240,7 @@ def test_a_message_follows_the_notice_and_never_reaches_the_instructions(
 
 
 def test_the_agents_instructions_use_exactly_the_variables_we_send() -> None:
-    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v3.md").read_text(encoding="utf-8")
+    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v4.md").read_text(encoding="utf-8")
     names = {part.partition("}}")[0] for part in prompt.split("{{")[1:]}
     [spec, *_] = SPECS.values()
     assert names == set(agent_variables(spec))
@@ -242,3 +255,11 @@ def test_a_changed_message_is_logged_without_its_content(caplog: pytest.LogCaptu
     assert "call.message_unreadable" in caplog.text
     assert "interaction_id" in caplog.text
     assert "secret" not in caplog.text
+
+
+def test_the_address_rule_stands_beside_its_question_only() -> None:
+    rule = "Ask it only once, after the goods and the day"
+    for spec in SPECS.values():
+        asks = any(field.type == FieldType.ADDRESS for field in spec.fields)
+        assert (rule in agent_variables(spec)["questions"]) is asks
+    assert any(field.type == FieldType.ADDRESS for spec in SPECS.values() for field in spec.fields)

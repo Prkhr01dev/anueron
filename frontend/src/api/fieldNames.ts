@@ -2,7 +2,8 @@ import { fieldNames, inQuestion, onLine } from "../strings/fieldNames.ts";
 
 /** The server starts each reason with the field's path, such as `spec.fields.0.choice.options: `. */
 const PATH = /(^|; )(\w+(?:\.\w+)*): /g;
-const QUESTION = /^fields\.(\d+)(?:\.(?:text|number|choice|date|line_items)(?=\.|$))?(?:\.(.+))?$/;
+const QUESTION =
+  /^fields\.(\d+)(?:\.(?:text|number|choice|date|line_items|address)(?=\.|$))?(?:\.(.+))?$/;
 
 /** The reasons in a refusal, by the path of their field. */
 export function problemsIn(message: string): ReadonlyMap<string, string> {

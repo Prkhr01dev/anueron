@@ -15,6 +15,7 @@ from app.calls.models import CallState, Speaker, Utterance
 from app.core.db import JsonObject
 from app.core.deps import SessionFactory
 from app.core.external import ExternalFailure
+from app.core.fields import FieldType
 from app.core.ids import new_id
 from app.core.logging import log_event
 from app.core.prompts import Prompt, read_prompt
@@ -22,7 +23,7 @@ from app.core.schemas import IST, Schema
 from app.core.transactions import add_first
 from app.evidence import extraction, repository
 from app.evidence.checks import Exchange, find_problem
-from app.evidence.extraction import Draft, MatchItem
+from app.evidence.extraction import Draft, ItemList
 from app.evidence.models import FieldValue, ReviewReason, ValueEvidence, ValueStatus
 from app.evidence.schemas import LineItem
 from app.evidence.warnings import warning_for
@@ -51,9 +52,9 @@ class EvidenceJobs:
     sessions: SessionFactory
     models: LanguageModels
     actions: ActionRegistry
-    match_item: MatchItem
+    items: ItemList
     threshold: float
-    extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v2"))
+    extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v3"))
     check_prompt: Prompt = field(default_factory=lambda: read_prompt("check_value.v1"))
 
     @property
@@ -69,12 +70,14 @@ class EvidenceJobs:
             if await repository.has_values(session, call_id):
                 return
             call = await _heard(session, call_id)
-        drafts = await self._ask_for_values(call)
+            asks_for_items = any(each.type is FieldType.LINE_ITEMS for each in call.spec.fields)
+            names = await self.items.names(session) if asks_for_items else []
+        drafts = await self._ask_for_values(call, names)
         async with self.sessions() as session, session.begin():
             saved = await calls.lock_call(session, call_id)
             if saved is None or saved.erased_at or await repository.has_values(session, call_id):
                 return
-            drafts = await extraction.match_items(session, drafts, self.match_item)
+            drafts = await extraction.match_items(session, drafts, self.items)
             await self._save(session, call_id, drafts)
             await enqueue(session, VERIFY, call_id)
 
@@ -110,14 +113,14 @@ class EvidenceJobs:
         if failure:
             raise failure
 
-    async def _ask_for_values(self, call: _Heard) -> list[Draft]:
+    async def _ask_for_values(self, call: _Heard, products: Sequence[str]) -> list[Draft]:
         if not any(line.speaker is Speaker.CONTACT for line in call.lines):
             return extraction.nothing_stated(call.spec)
         answers = await self.models.write_json(
             extraction.answer_shape(call.spec),
             self.extract_prompt.text,
             extraction.call_data(call.lines, call.called_on)
-            | {"questions": extraction.questions(call.spec)},
+            | {"questions": extraction.questions(call.spec), "products": list(products)},
             Purpose(self.extract_prompt.version, call.id),
         )
         return extraction.read_answers(call.spec, answers, call.lines)
@@ -183,6 +186,7 @@ class EvidenceJobs:
 
     async def _propose(self, session: AsyncSession, call: _Heard) -> None:
         saved = await repository.values_of(session, call.id)
+        fields = {asked.key: asked for asked in call.spec.fields}
         for rule in call.spec.actions:
             values = [
                 value
@@ -192,18 +196,33 @@ class EvidenceJobs:
             ]
             if not values:
                 continue  # Nothing was asked for, so there is nothing to approve.
+            also = _also(call.spec, self.actions[rule.use].also, saved)
+            doubts = [value for value in values if value.status is not ValueStatus.VERIFIED]
+            doubts += [value for value in also.values() if value.status is ValueStatus.NEEDS_REVIEW]
             await propose(
                 session,
                 self.actions,
                 call.id,
                 rule.use,
-                [value.value for value in values],
                 [
-                    warning_for(value)
+                    value.value
                     for value in values
-                    if value.status is not ValueStatus.VERIFIED
+                    # Nobody can approve what the business does not have. The warning tells of it.
+                    if value.review_reason is not ReviewReason.NO_MATCH
                 ],
+                {part: value.value for part, value in also.items() if value.value is not None},
+                [warning_for(value, fields[value.field_key]) for value in doubts],
             )
+
+
+def _also(
+    spec: PlaybookSpec, parts: Mapping[str, FieldType], saved: Sequence[FieldValue]
+) -> dict[str, FieldValue]:
+    """The answers for the parts of an action that no rule in the playbook names."""
+    keys = {asked.type: asked.key for asked in reversed(spec.fields)}
+    answers = {value.field_key: value for value in saved}
+    found = {part: answers.get(keys.get(type_, "")) for part, type_ in parts.items()}
+    return {part: value for part, value in found.items() if value}
 
 
 async def _heard(session: AsyncSession, call_id: UUID) -> _Heard:

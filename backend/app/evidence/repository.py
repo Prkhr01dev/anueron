@@ -1,6 +1,7 @@
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, exists, select, update
@@ -8,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.calls.models import Call, Utterance
 from app.calls.selection import visible_to
+from app.core.db import JsonObject
+from app.core.fields import FieldType
 from app.core.roles import Role
 from app.evidence.models import FieldValue, ReviewReason, ValueEvidence, ValueStatus
 from app.evidence.schemas import CheckedValue, Quote
@@ -105,10 +108,16 @@ async def _with_quotes(session: AsyncSession, chosen: ColumnElement[bool]) -> li
     quotes = defaultdict(list)
     for value_id, said in await session.execute(evidence):
         quotes[value_id].append(Quote.of(said))
-    values = select(FieldValue).where(chosen).order_by(FieldValue.field_key, FieldValue.item_index)
+    values = (
+        select(FieldValue, Call.playbook_spec)
+        .join(Call, Call.id == FieldValue.call_id)
+        .where(chosen)
+        .order_by(FieldValue.field_key, FieldValue.item_index)
+    )
     return [
         CheckedValue(
             id=value.id,
+            type=_type_of(spec, value.field_key),
             field_key=value.field_key,
             item_index=value.item_index,
             status=value.status,
@@ -116,5 +125,12 @@ async def _with_quotes(session: AsyncSession, chosen: ColumnElement[bool]) -> li
             value=value.value,
             quotes=quotes[value.id],
         )
-        for value in await session.scalars(values)
+        for value, spec in await session.execute(values)
     ]
+
+
+def _type_of(spec: JsonObject, key: str) -> FieldType | None:
+    """From the saved spec as it is: rules that came later must not hide an old answer."""
+    fields = cast(list[dict[str, Any]], spec.get("fields") or [])
+    type_ = next((each.get("type") for each in fields if each.get("key") == key), None)
+    return FieldType(str(type_)) if type_ in FieldType else None
