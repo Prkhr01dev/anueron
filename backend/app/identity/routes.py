@@ -1,4 +1,3 @@
-from collections.abc import Sequence
 from typing import Annotated
 from uuid import UUID
 
@@ -7,9 +6,10 @@ from fastapi import APIRouter, Cookie, Depends, Response, status
 from app.core.deps import SessionDep, SettingsDep
 from app.core.errors import Forbidden
 from app.core.limits import ClientIp, LimitsDep
+from app.core.paging import AnyRow, CountedPage, CountedSlice, PageQuery
 from app.identity import accounts, businesses, resets, service
 from app.identity.access import SESSION_COOKIE, Owner, SignedIn, Staff, public
-from app.identity.models import Invitation, User
+from app.identity.models import User
 from app.identity.schemas import (
     BusinessChange,
     BusinessSignUp,
@@ -149,9 +149,9 @@ async def invite(
     return await accounts.invite(session, settings.app_origin, invitation, owner.id)
 
 
-@router.get("/invitations", response_model=list[InvitationDetail])
-async def list_invitations(_: Owner, session: SessionDep) -> Sequence[Invitation]:
-    return await accounts.list_invitations(session)
+@router.get("/invitations", response_model=CountedPage[InvitationDetail])
+async def list_invitations(_: Owner, session: SessionDep, page: PageQuery) -> CountedSlice[AnyRow]:
+    return await accounts.list_invitations(session, page)
 
 
 @router.delete("/invitations/{invitation_id}", status_code=NO_CONTENT)
@@ -159,9 +159,9 @@ async def revoke_invitation(invitation_id: UUID, owner: Owner, session: SessionD
     await accounts.revoke_invitation(session, invitation_id, owner.id)
 
 
-@router.get("/users", response_model=list[UserDetail])
-async def list_users(_: Owner, session: SessionDep) -> Sequence[User]:
-    return await accounts.list_users(session)
+@router.get("/users", response_model=CountedPage[UserDetail])
+async def list_users(_: Owner, session: SessionDep, page: PageQuery) -> CountedSlice[AnyRow]:
+    return await accounts.list_users(session, page)
 
 
 @router.patch("/users/{user_id}", response_model=UserDetail)

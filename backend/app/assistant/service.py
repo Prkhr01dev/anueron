@@ -34,7 +34,7 @@ from app.core.errors import Conflict, NotFound, Unavailable, found
 from app.core.external import ExternalFailure, OutOfCredits
 from app.core.ids import new_id
 from app.core.logging import log_event
-from app.core.paging import Slice
+from app.core.paging import PageRequest, Slice
 from app.core.prompts import read_prompt
 from app.core.roles import Role
 from app.core.text import change_text
@@ -46,7 +46,6 @@ SECONDS = 30
 _CARD: TypeAdapter[Card] = TypeAdapter(Card)
 
 
-MOST_CHATS = 100
 TITLE_LENGTH = 80
 
 
@@ -111,10 +110,10 @@ class Assistant:
         shown = [self._shown(row.AssistantMessage, user.role) for row in saved.items]
         return Slice(shown, saved.next_before)
 
-    async def chats(self, user: CurrentUser) -> list[Chat]:
+    async def chats(self, user: CurrentUser, page: PageRequest) -> Slice[Chat]:
         async with self._sessions() as session:
-            rows = await repository.chats(session, user.id, MOST_CHATS)
-        return [
+            saved = await repository.chats(session, user.id, page)
+        shown = [
             Chat(
                 id=row.chat_id,
                 title=unsealed(row.phones_encrypted, row.phones_hash, self._settings)
@@ -122,8 +121,9 @@ class Assistant:
                 .strip()[:TITLE_LENGTH],
                 last_at=row.last_at,
             )
-            for row in rows
+            for row in saved.items
         ]
+        return Slice(shown, saved.next_before)
 
     async def delete_chat(self, user: CurrentUser, chat_id: UUID) -> None:
         with self._only_one(user.id):

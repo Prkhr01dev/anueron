@@ -9,7 +9,7 @@ import { Form } from "../../components/Form.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { RadioCards } from "../../components/ui/RadioCards.tsx";
 import { strings } from "../../strings/index.ts";
-import { invitationsQuery } from "./queries.ts";
+import { INVITATIONS_KEY } from "./queries.ts";
 
 type StaffRole = Schemas["StaffRole"];
 type Issued = Schemas["IssuedInvitation"];
@@ -31,7 +31,7 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
     },
     onSuccess: () => {
       setEmail("");
-      return client.invalidateQueries(invitationsQuery);
+      return client.invalidateQueries({ queryKey: INVITATIONS_KEY });
     },
   });
   return (

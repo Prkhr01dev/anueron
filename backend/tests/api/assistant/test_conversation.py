@@ -68,7 +68,7 @@ def test_earlier_chats_stay_and_can_be_opened_and_continued(
     second = send("something else", None)["chat_id"]
     # A new chat starts from nothing, and an old one goes on where it was.
     assert asked(sarvam)[0]["conversation"] == []
-    listed = api.get(CHATS, headers=owner).json()
+    listed = api.get(CHATS, headers=owner).json()["items"]
     assert [(each["id"], each["title"]) for each in listed] == [
         (second, "something else"),
         (first, "Call 98111 43210 about soap"),
@@ -77,13 +77,13 @@ def test_earlier_chats_stay_and_can_be_opened_and_continued(
     assert [each["they_wrote"] for each in asked(sarvam)[0]["conversation"]] == [
         "Call [P1] about soap"
     ]
-    assert [each["id"] for each in api.get(CHATS, headers=owner).json()] == [first, second]
+    assert [each["id"] for each in api.get(CHATS, headers=owner).json()["items"]] == [first, second]
     texts = api.get(MESSAGES, headers=owner, params={"chat": second}).json()["items"]
     assert [each["text"] for each in texts] == ["something else"]
     # The one used last opens by itself.
     assert len(api.get(MESSAGES, headers=owner).json()["items"]) == 2
 
-    assert api.get(CHATS, headers=manager).json() == []
+    assert api.get(CHATS, headers=manager).json()["items"] == []
     assert api.get(MESSAGES, headers=manager, params={"chat": first}).json()["items"] == []
     refused = api.post(MESSAGES, json={"text": "hi", "chat": first}, headers=manager)
     assert refused.status_code == 404

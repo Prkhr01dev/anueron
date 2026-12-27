@@ -13,7 +13,7 @@ from app.assistant.schemas import (
 )
 from app.assistant.service import Assistant
 from app.core.limits import LimitsDep
-from app.core.paging import Page, Slice
+from app.core.paging import Page, PageQuery, Slice
 from app.identity.access import Staff
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
@@ -49,10 +49,10 @@ async def read_progress(staff: Staff, assistant: AssistantDep) -> Progress:
     return assistant.progress(staff)
 
 
-@router.get("/chats")
-async def list_chats(staff: Staff, assistant: AssistantDep) -> list[Chat]:
+@router.get("/chats", response_model=Page[Chat])
+async def list_chats(staff: Staff, assistant: AssistantDep, page: PageQuery) -> Slice[Chat]:
     """The person's own chats, the one used last first."""
-    return await assistant.chats(staff)
+    return await assistant.chats(staff, page)
 
 
 @router.delete("/chats/{chat_id}", status_code=status.HTTP_204_NO_CONTENT)

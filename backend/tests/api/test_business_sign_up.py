@@ -78,11 +78,11 @@ def test_a_new_business_starts_empty(api: TestClient, db: DbSession, join: Join)
     save(db, product(name="Not theirs"))
     db.commit()
     _, asha = join()
-    for path in ("products", "contacts", "calls", "orders", "proposals"):
+    for path in ("products", "contacts", "calls", "orders", "proposals", "invitations"):
         assert api.get(f"/api/v1/{path}", headers=asha).json()["items"] == []
-    for path in ("playbooks", "phone-lines", "invitations"):
+    for path in ("playbooks", "phone-lines"):
         assert api.get(f"/api/v1/{path}", headers=asha).json() == []
-    assert len(api.get("/api/v1/users", headers=asha).json()) == 1
+    assert api.get("/api/v1/users", headers=asha).json()["total"] == 1
 
 
 def test_opening_a_business_is_audited(api: TestClient, db: DbSession, audit: Any) -> None:  # noqa: ANN401

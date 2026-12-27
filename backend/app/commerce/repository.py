@@ -3,7 +3,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, cast, column, func, or_, select, true
+from sqlalchemy import ColumnElement, and_, cast, column, func, or_, select, true
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -11,7 +11,7 @@ from sqlalchemy.orm import aliased
 from app.actions.models import Approval, Proposal, ProposalStatus
 from app.calls.models import Call
 from app.commerce.models import Product, StockMovement
-from app.commerce.schemas import ProductFilter, WaitingRequest
+from app.commerce.schemas import ProductFilter, WaitingPeople, WaitingRequest
 from app.contacts.models import Contact
 from app.contacts.repository import may_be_called
 from app.core.paging import AnyRow, PageRequest, Slice, paginate
@@ -20,7 +20,7 @@ from app.core.tenancy import lock_for_business
 from app.runs.schemas import PlannedPerson
 
 # A run takes no more people than this.
-MOST_WAITING = 500
+MOST_IN_RUN = 500
 
 
 async def lock_catalogue(session: AsyncSession) -> None:
@@ -83,7 +83,17 @@ async def movements(session: AsyncSession, product_id: UUID, page: PageRequest) 
     return await paginate(session, statement, StockMovement.id, page)
 
 
-async def waiting(session: AsyncSession, product_id: UUID) -> list[WaitingRequest]:
+def _waits_for(product_id: UUID) -> ColumnElement[bool]:
+    return and_(
+        Proposal.action == "create_order",
+        Proposal.status.in_((ProposalStatus.READY, ProposalStatus.NEEDS_REVIEW)),
+        Proposal.payload.contains({"items": [{"product_id": str(product_id)}]}),
+    )
+
+
+async def waiting(
+    session: AsyncSession, product_id: UUID, page: PageRequest
+) -> Slice[WaitingRequest]:
     """The oldest first: they have waited longest."""
     statement = (
         select(
@@ -98,15 +108,10 @@ async def waiting(session: AsyncSession, product_id: UUID) -> list[WaitingReques
         )
         .join(Call, Call.id == Proposal.call_id)
         .outerjoin(Contact, Contact.id == Call.contact_id)
-        .where(
-            Proposal.action == "create_order",
-            Proposal.status.in_((ProposalStatus.READY, ProposalStatus.NEEDS_REVIEW)),
-            Proposal.payload.contains({"items": [{"product_id": str(product_id)}]}),
-        )
-        .order_by(Proposal.id)
-        .limit(MOST_WAITING)
+        .where(_waits_for(product_id))
     )
-    return [
+    saved = await paginate(session, statement, Proposal.id, page, oldest_first=True)
+    requests = [
         WaitingRequest(
             proposal_id=row.id,
             quantity=_asked(row.payload, product_id),
@@ -118,8 +123,38 @@ async def waiting(session: AsyncSession, product_id: UUID) -> list[WaitingReques
             can_call=bool(row.contact_id and row.can_call),
             created_at=row.created_at,
         )
-        for row in await session.execute(statement)
+        for row in saved.items
     ]
+    return Slice(requests, saved.next_before)
+
+
+async def waiting_to_call(session: AsyncSession, product_id: UUID) -> WaitingPeople:
+    """Each person once, however often they asked, and only those an AI may call."""
+    asked = (
+        select(Call.contact_id, func.min(Proposal.created_at).label("since"))
+        .join(Proposal, Proposal.call_id == Call.id)
+        .where(_waits_for(product_id))
+        .group_by(Call.contact_id)
+        .subquery()
+    )
+    statement = (
+        select(
+            Contact.id,
+            Contact.name,
+            Contact.kind,
+            Contact.phone_last4,
+            func.count().over().label("count"),
+        )
+        .join(asked, asked.c.contact_id == Contact.id)
+        .where(may_be_called)
+        .order_by(asked.c.since, Contact.id)
+        .limit(MOST_IN_RUN)
+    )
+    rows = (await session.execute(statement)).all()
+    return WaitingPeople(
+        count=rows[0].count if rows else 0,
+        items=[PlannedPerson.model_validate(row, from_attributes=True) for row in rows],
+    )
 
 
 def _asked(payload: dict[str, Any], product_id: UUID) -> int | None:

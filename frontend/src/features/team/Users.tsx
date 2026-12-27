@@ -1,9 +1,10 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
+import { usePages } from "../../api/usePages.ts";
 import { useUser } from "../../app/user.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { InPages } from "../../components/InPages.tsx";
+import { Paged } from "../../components/Paged.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { RowMenu } from "../../components/RowMenu.tsx";
 import { Avatar } from "../../components/ui/Avatar.tsx";
@@ -12,7 +13,7 @@ import { Frame, FrameHeader, FramePanel, FrameTitle } from "../../components/ui/
 import { Tag } from "../../components/Tag.tsx";
 import { toast } from "../../components/toast.ts";
 import { strings } from "../../strings/index.ts";
-import { invitationsQuery, usersQuery } from "./queries.ts";
+import { INVITATIONS_KEY, USERS_KEY } from "./queries.ts";
 import { actionsFor, type UserAction } from "./userActions.ts";
 
 type TeamMember = Schemas["UserDetail"];
@@ -20,27 +21,28 @@ type TeamMember = Schemas["UserDetail"];
 const { team, session } = strings;
 
 export function Users() {
-  const users = useQuery(usersQuery);
+  const users = usePages({
+    queryKey: USERS_KEY,
+    load: (query, signal) => api("get", "/api/v1/users", { query, signal }),
+  });
   return (
     <Frame>
       <FrameHeader>
         <FrameTitle>{team.users}</FrameTitle>
-        {users.data && <span className="text-muted-foreground">{users.data.length}</span>}
+        {users.total !== undefined && <span className="text-muted-foreground">{users.total}</span>}
       </FrameHeader>
       <FramePanel className="py-1">
         <QueryView query={users}>
           {(people) => (
-            <InPages label={team.users} rows={people}>
-              {(shown) => (
-                <ul className="divide-y">
-                  {shown.map((member) => (
-                    <li key={member.id}>
-                      <MemberRow member={member} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </InPages>
+            <Paged label={team.users} pages={users}>
+              <ul className="divide-y">
+                {people.map((member) => (
+                  <li key={member.id}>
+                    <MemberRow member={member} />
+                  </li>
+                ))}
+              </ul>
+            </Paged>
           )}
         </QueryView>
       </FramePanel>
@@ -114,8 +116,8 @@ function ChangeMember({ id, email, action, onClose }: ChangeMemberProps) {
       // The server also revokes the open invitations this person sent.
       onSuccess={async () => {
         await Promise.all([
-          client.invalidateQueries(usersQuery),
-          client.invalidateQueries(invitationsQuery),
+          client.invalidateQueries({ queryKey: USERS_KEY }),
+          client.invalidateQueries({ queryKey: INVITATIONS_KEY }),
         ]);
         toast(team.changed(email));
       }}

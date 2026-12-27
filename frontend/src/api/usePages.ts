@@ -20,6 +20,8 @@ import {
 export interface PageOf<Row> {
   items: Row[];
   next_before: string | null;
+  /** In the whole list, where the server counts it. */
+  total?: number;
 }
 
 /** Spread this into the endpoint's `query`. */
@@ -65,7 +67,7 @@ export interface Pages<Row> extends PageControl {
   place: string;
 }
 
-/** Newest first, a page at a time. The old rows stay while another page or filter loads. */
+/** In the server's order, a page at a time. The old rows stay while another page or filter loads. */
 export function usePages<Row>(options: PagesOptions<Row>): Pages<Row> {
   const { queryKey, revision, load, refetchInterval = false } = options;
   const list = hashKey(queryKey);
@@ -105,6 +107,7 @@ export function usePages<Row>(options: PagesOptions<Row>): Pages<Row> {
     page: data?.page ?? page,
     size: place.size,
     count: data?.items.length,
+    ...(data?.total !== undefined && { total: data.total }),
     hasNextPage: Boolean(data?.next_before),
     isTurning: isPlaceholderData,
     next: () => {

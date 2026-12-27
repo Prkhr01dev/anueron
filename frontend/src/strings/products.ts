@@ -54,6 +54,8 @@ export const products = {
     noneCallable:
       "No AI call is possible: they did not agree to one, asked us to stop, or it was a test call.",
     call: (count: number) => `Plan calls to ${counted(count, "person", "people")}`,
+    oneRun: (listed: number, all: number) =>
+      `One run takes ${listed} people. ${all} wait and may be called.`,
     /** Spoken after the opening line. The owner can change it before anyone is called. */
     message: (name: string) => ({
       "hi-IN": `आपने ${name} के लिए पूछा था, वह अब स्टॉक में आ गया है।`,

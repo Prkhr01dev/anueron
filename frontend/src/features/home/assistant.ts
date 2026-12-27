@@ -33,10 +33,8 @@ export function hrefOf(chat: string): string {
   return `/home?chat=${chat}`;
 }
 
-export const chatsQuery = queryOptions({
-  queryKey: [...ASSISTANT_KEY, "chats"],
-  queryFn: ({ signal }) => api("get", "/api/v1/assistant/chats", { signal }),
-});
+/** Every page of the person's own chats starts with this. */
+export const CHATS_KEY = [...ASSISTANT_KEY, "chats"] as const;
 
 export type Step = Schemas["Step"];
 
@@ -118,7 +116,7 @@ export function addExchange(
 
 /** Loads a chat again, because a message may have been saved in it. Null is none so far. */
 export async function reloadChat(client: QueryClient, chat: string | null): Promise<void> {
-  const keys = [chatsQuery.queryKey, ...keysOf(client, chat)];
+  const keys = [CHATS_KEY, ...keysOf(client, chat)];
   await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
 }
 

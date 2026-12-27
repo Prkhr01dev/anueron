@@ -1046,8 +1046,31 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List Waiting */
+    /**
+     * List Waiting
+     * @description The oldest first.
+     */
     get: operations["list_waiting_api_v1_products__product_id__waiting_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/products/{product_id}/waiting/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Waiting People
+     * @description Whom an AI may call back about it, as many as one run takes.
+     */
+    get: operations["list_waiting_people_api_v1_products__product_id__waiting_people_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1944,6 +1967,24 @@ export interface components {
       spent_paise: number;
       /** Cap Paise */
       cap_paise: number;
+    };
+    /** CountedPage[InvitationDetail] */
+    CountedPage_InvitationDetail_: {
+      /** Items */
+      items: components["schemas"]["InvitationDetail"][];
+      /** Next Before */
+      next_before: string | null;
+      /** Total */
+      total: number;
+    };
+    /** CountedPage[UserDetail] */
+    CountedPage_UserDetail_: {
+      /** Items */
+      items: components["schemas"]["UserDetail"][];
+      /** Next Before */
+      next_before: string | null;
+      /** Total */
+      total: number;
     };
     /** Credentials */
     Credentials: {
@@ -2868,6 +2909,13 @@ export interface components {
       /** Next Before */
       next_before: string | null;
     };
+    /** Page[Chat] */
+    Page_Chat_: {
+      /** Items */
+      items: components["schemas"]["Chat"][];
+      /** Next Before */
+      next_before: string | null;
+    };
     /** Page[ContactSummary] */
     Page_ContactSummary_: {
       /** Items */
@@ -2914,6 +2962,13 @@ export interface components {
     Page_RunSummary_: {
       /** Items */
       items: components["schemas"]["RunSummary"][];
+      /** Next Before */
+      next_before: string | null;
+    };
+    /** Page[WaitingRequest] */
+    Page_WaitingRequest_: {
+      /** Items */
+      items: components["schemas"]["WaitingRequest"][];
       /** Next Before */
       next_before: string | null;
     };
@@ -3941,6 +3996,16 @@ export interface components {
       /** Reason */
       reason: string;
     };
+    /**
+     * WaitingPeople
+     * @description All of them counted, and as many listed as one run takes.
+     */
+    WaitingPeople: {
+      /** Count */
+      count: number;
+      /** Items */
+      items: components["schemas"]["PlannedPerson"][];
+    };
     /** WaitingProposal */
     WaitingProposal: {
       /**
@@ -4359,7 +4424,10 @@ export interface operations {
   };
   list_invitations_api_v1_invitations_get: {
     parameters: {
-      query?: never;
+      query?: {
+        limit?: number;
+        before?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -4372,7 +4440,16 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["InvitationDetail"][];
+          "application/json": components["schemas"]["CountedPage_InvitationDetail_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -4441,7 +4518,10 @@ export interface operations {
   };
   list_users_api_v1_users_get: {
     parameters: {
-      query?: never;
+      query?: {
+        limit?: number;
+        before?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -4454,7 +4534,16 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["UserDetail"][];
+          "application/json": components["schemas"]["CountedPage_UserDetail_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -4582,7 +4671,10 @@ export interface operations {
   };
   list_chats_api_v1_assistant_chats_get: {
     parameters: {
-      query?: never;
+      query?: {
+        limit?: number;
+        before?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -4595,7 +4687,16 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Chat"][];
+          "application/json": components["schemas"]["Page_Chat_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -6203,6 +6304,40 @@ export interface operations {
   };
   list_waiting_api_v1_products__product_id__waiting_get: {
     parameters: {
+      query?: {
+        limit?: number;
+        before?: string | null;
+      };
+      header?: never;
+      path: {
+        product_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_WaitingRequest_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_waiting_people_api_v1_products__product_id__waiting_people_get: {
+    parameters: {
       query?: never;
       header?: never;
       path: {
@@ -6218,7 +6353,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["WaitingRequest"][];
+          "application/json": components["schemas"]["WaitingPeople"];
         };
       };
       /** @description Validation Error */

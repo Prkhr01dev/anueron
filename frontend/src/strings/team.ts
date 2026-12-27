@@ -48,7 +48,6 @@ export const team = {
   reactivateText: "This person can sign in again with the same role and password.",
   changed: (email: string) => `Account changed: ${email}.`,
   revoked: (email: string) => `Invitation revoked: ${email}.`,
-  actionFor: (action: string, email: string) => `${action}: ${email}`,
 
   invite: "Invite someone",
   inviteAnother: "Invite another",

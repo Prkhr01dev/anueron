@@ -1,29 +1,32 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
-import { Button } from "../../components/Button.tsx";
+import { usePages } from "../../api/usePages.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { InPages } from "../../components/InPages.tsx";
+import { Paged } from "../../components/Paged.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
+import { RowMenu } from "../../components/RowMenu.tsx";
 import { Avatar } from "../../components/ui/Avatar.tsx";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "../../components/ui/Frame.tsx";
 import { formatDateTime } from "../../format.ts";
 import { toast } from "../../components/toast.ts";
 import { strings } from "../../strings/index.ts";
-import { invitationsQuery } from "./queries.ts";
+import { INVITATIONS_KEY } from "./queries.ts";
 
 const { team, session } = strings;
 
 export function Invitations() {
-  const invitations = useQuery(invitationsQuery);
+  const invitations = usePages({
+    queryKey: INVITATIONS_KEY,
+    load: (query, signal) => api("get", "/api/v1/invitations", { query, signal }),
+  });
+  const { total = 0 } = invitations;
   return (
     <Frame>
       <FrameHeader>
         <FrameTitle>{team.invitations}</FrameTitle>
-        {invitations.data && invitations.data.length > 0 && (
-          <span className="text-muted-foreground">{invitations.data.length}</span>
-        )}
+        {total > 0 && <span className="text-muted-foreground">{total}</span>}
       </FrameHeader>
       <FramePanel className="py-1">
         <QueryView query={invitations}>
@@ -31,17 +34,15 @@ export function Invitations() {
             open.length === 0 ? (
               <p className="py-4 text-muted-foreground">{team.noInvitations}</p>
             ) : (
-              <InPages label={team.invitations} rows={open}>
-                {(shown) => (
-                  <ul className="divide-y">
-                    {shown.map((invitation) => (
-                      <li key={invitation.id}>
-                        <InvitationRow {...invitation} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </InPages>
+              <Paged label={team.invitations} pages={invitations}>
+                <ul className="divide-y">
+                  {open.map((invitation) => (
+                    <li key={invitation.id}>
+                      <InvitationRow {...invitation} />
+                    </li>
+                  ))}
+                </ul>
+              </Paged>
             )
           }
         </QueryView>
@@ -54,18 +55,21 @@ function InvitationRow({ id, email, role, expires_at }: Schemas["InvitationDetai
   const [isRevoking, setIsRevoking] = useState(false);
   const client = useQueryClient();
   return (
-    <div className="flex min-h-16 flex-wrap items-center gap-x-3.5 gap-y-2 py-2.5">
+    <div className="flex min-h-16 items-center gap-3.5 py-2.5">
       <Avatar name={email} isPale />
-      <div className="min-w-0 flex-1 basis-40">
-        <strong className="font-semibold wrap-anywhere">{email}</strong>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {team.expires(formatDateTime(expires_at))}
-        </p>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
+          <strong className="font-semibold wrap-anywhere">{email}</strong>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {team.expires(formatDateTime(expires_at))}
+          </p>
+        </div>
+        <Badge variant={role === "owner" ? "info" : "muted"}>{session.roles[role]}</Badge>
       </div>
-      <Badge variant={role === "owner" ? "info" : "muted"}>{session.roles[role]}</Badge>
-      <Button aria-label={team.actionFor(team.revoke, email)} onClick={() => setIsRevoking(true)}>
-        {team.revoke}
-      </Button>
+      <RowMenu
+        name={email}
+        items={[{ label: team.revoke, tone: "danger", onSelect: () => setIsRevoking(true) }]}
+      />
       {isRevoking && (
         <ConfirmDialog
           title={team.revokeTitle(email)}
@@ -75,7 +79,7 @@ function InvitationRow({ id, email, role, expires_at }: Schemas["InvitationDetai
             api("delete", "/api/v1/invitations/{invitation_id}", { path: { invitation_id: id } })
           }
           onSuccess={async () => {
-            await client.invalidateQueries(invitationsQuery);
+            await client.invalidateQueries({ queryKey: INVITATIONS_KEY });
             toast(team.revoked(email));
           }}
           onClose={() => setIsRevoking(false)}

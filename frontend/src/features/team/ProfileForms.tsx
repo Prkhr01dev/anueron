@@ -12,7 +12,7 @@ import { Form } from "../../components/Form.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { toast } from "../../components/toast.ts";
 import { strings } from "../../strings/index.ts";
-import { usersQuery } from "./queries.ts";
+import { USERS_KEY } from "./queries.ts";
 import { SettingsPart } from "./SettingsPart.tsx";
 
 const { profile } = strings.team;
@@ -112,7 +112,7 @@ function NameForm({ saved, send, change, ...field }: NameFormProps) {
       // The menu shows it too. The server is asked again in case it was changed elsewhere.
       client.setQueryData<User | null>(SESSION_KEY, (user) => user && { ...user, ...change(name) });
       void client.invalidateQueries({ queryKey: SESSION_KEY });
-      void client.invalidateQueries({ queryKey: usersQuery.queryKey });
+      void client.invalidateQueries({ queryKey: USERS_KEY });
       setTyped(name);
       toast(profile.saved);
     },

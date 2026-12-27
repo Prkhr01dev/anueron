@@ -22,7 +22,10 @@ def test_a_person_sets_and_removes_only_their_own_name(
     assert named.status_code == 204, named.text
     assert api.get(SESSION, headers=manager).json()["name"] == "आशा Verma"
     assert api.get(SESSION, headers=owner).json()["name"] is None
-    team = {each["role"]: each["name"] for each in api.get("/api/v1/users", headers=owner).json()}
+    team = {
+        each["role"]: each["name"]
+        for each in api.get("/api/v1/users", headers=owner).json()["items"]
+    }
     assert team == {"owner": None, "manager": "आशा Verma"}
     assert api.put(PROFILE, json={"name": None}, headers=manager).status_code == 204
     assert api.get(SESSION, headers=manager).json()["name"] is None

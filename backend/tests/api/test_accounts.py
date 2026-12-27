@@ -43,7 +43,7 @@ def test_an_invited_person_signs_up_once(
     session = {"Cookie": accepted.headers["set-cookie"].partition(";")[0]}
     me = api.get("/api/v1/session", headers=session).json()
     assert (me["email"], me["role"]) == (EMAIL, "manager")
-    assert api.get(INVITATIONS, headers=owner).json() == []
+    assert api.get(INVITATIONS, headers=owner).json()["items"] == []
 
     assert sign_up(api, token).status_code == 422
     assert api.post(INVITATIONS, headers=owner, json={"email": EMAIL, "role": "owner"}).is_error
@@ -74,7 +74,7 @@ def test_every_unusable_link_gets_the_same_answer(
     # JSON can carry half a character, which has no bytes to hash.
     broken = b'{"token": "\\ud800", "password": "purple tractor 42"}'
     assert api.post(SIGN_UP, content=broken).status_code == 422
-    listed = {item["email"] for item in api.get(INVITATIONS, headers=owner).json()}
+    listed = {item["email"] for item in api.get(INVITATIONS, headers=owner).json()["items"]}
     assert listed == {"replaced@example.test", "expired@example.test"}
 
 
@@ -131,7 +131,7 @@ def test_changing_a_user_ends_their_sessions(
 
 @pytest.mark.parametrize("change", [{"role": "manager"}, {"is_active": False}])
 def test_the_last_owner_stays(api: TestClient, owner: Headers, change: dict[str, object]) -> None:
-    [me] = api.get(USERS, headers=owner).json()
+    [me] = api.get(USERS, headers=owner).json()["items"]
     assert api.patch(f"{USERS}/{me['id']}", headers=owner, json=change).status_code == 409
 
 

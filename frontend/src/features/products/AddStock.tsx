@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
+import { usePages } from "../../api/usePages.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
@@ -8,7 +9,7 @@ import { useUser } from "../../app/user.ts";
 import { Button } from "../../components/Button.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
-import { InPages } from "../../components/InPages.tsx";
+import { Paged } from "../../components/Paged.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { toast } from "../../components/toast.ts";
 import { formatDateTime } from "../../format.ts";
@@ -16,7 +17,6 @@ import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 import { callPeople } from "../runs/handOver.ts";
 import { PRODUCTS_KEY } from "./queries.ts";
-import { peopleToCall } from "./waiting.ts";
 
 type Product = Schemas["ProductDetail"];
 type Waiting = Schemas["WaitingRequest"];
@@ -77,38 +77,52 @@ export function AddStock({ product, onAdded }: AddStockProps) {
 /** Whoever asked for it on a call and has no answer yet. */
 export function WhoWaits({ product: { id, name, available, unit } }: { product: Product }) {
   const isOwner = useUser().role === "owner";
-  const query = useQuery({
+  const path = { product_id: id };
+  const pages = usePages({
     queryKey: [...PRODUCTS_KEY, "waiting", id],
+    load: (query, signal) =>
+      api("get", "/api/v1/products/{product_id}/waiting", { path, query, signal }),
+  });
+  // Everyone on every page, each once. The server knows who may be called.
+  const toCall = useQuery({
+    queryKey: [...PRODUCTS_KEY, "waiting-people", id],
     queryFn: ({ signal }) =>
-      api("get", "/api/v1/products/{product_id}/waiting", { path: { product_id: id }, signal }),
+      api("get", "/api/v1/products/{product_id}/waiting/people", { path, signal }),
   });
   return (
-    <QueryView query={query}>
-      {(requests) => {
-        if (requests.length === 0) return <p className="muted">{waiting.nobody}</p>;
-        const people = peopleToCall(requests);
-        return (
+    <QueryView query={pages}>
+      {(requests) =>
+        requests.length === 0 ? (
+          <p className="muted">{waiting.nobody}</p>
+        ) : (
           <div className="stack">
-            <InPages label={waiting.title} rows={requests}>
-              {(shown) => (
-                <ul className="lines">
-                  {shown.map((request) => (
-                    <li key={request.proposal_id}>
-                      <Request unit={unit} {...request} />
-                    </li>
-                  ))}
-                </ul>
+            <Paged label={waiting.title} pages={pages}>
+              <ul className="lines">
+                {requests.map((request) => (
+                  <li key={request.proposal_id}>
+                    <Request unit={unit} {...request} />
+                  </li>
+                ))}
+              </ul>
+            </Paged>
+            <QueryView query={toCall}>
+              {({ count, items }) => (
+                <>
+                  {available > 0 && isOwner && count > 0 && (
+                    <Button look="dark" onClick={() => callPeople(items, waiting.message(name))}>
+                      {waiting.call(items.length)}
+                    </Button>
+                  )}
+                  {count > items.length && (
+                    <p className="muted">{waiting.oneRun(items.length, count)}</p>
+                  )}
+                  <p className="muted">{hintFor(available, isOwner, count)}</p>
+                </>
               )}
-            </InPages>
-            {available > 0 && isOwner && people.length > 0 && (
-              <Button look="dark" onClick={() => callPeople(people, waiting.message(name))}>
-                {waiting.call(people.length)}
-              </Button>
-            )}
-            <p className="muted">{hintFor(available, isOwner, people.length)}</p>
+            </QueryView>
           </div>
-        );
-      }}
+        )
+      }
     </QueryView>
   );
 }

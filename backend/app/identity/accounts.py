@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.audit.service import record
 from app.core.errors import Conflict, Forbidden, InvalidInput, NotFound, found
 from app.core.ids import new_id
+from app.core.paging import AnyRow, CountedSlice, PageRequest
 from app.core.quotas import require_room
 from app.core.roles import Role
 from app.core.tenancy import acting_for, business_with
@@ -54,8 +55,8 @@ async def invite(
     )
 
 
-async def list_invitations(session: AsyncSession) -> Sequence[Invitation]:
-    return await repository.open_invitations(session)
+async def list_invitations(session: AsyncSession, page: PageRequest) -> CountedSlice[AnyRow]:
+    return await repository.open_invitations(session, page)
 
 
 async def revoke_invitation(session: AsyncSession, invitation_id: UUID, owner_id: UUID) -> None:
@@ -108,8 +109,8 @@ async def _lock_owners(session: AsyncSession, acting: UUID) -> Sequence[User]:
     return owners
 
 
-async def list_users(session: AsyncSession) -> Sequence[User]:
-    return await repository.users(session)
+async def list_users(session: AsyncSession, page: PageRequest) -> CountedSlice[AnyRow]:
+    return await repository.users(session, page)
 
 
 async def change_user(

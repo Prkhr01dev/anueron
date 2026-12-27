@@ -12,6 +12,7 @@ from app.core.tenancy import lock_for_business
 MAX_ROWS = {
     "contacts": 10_000,
     "products": 5_000,
+    # `GET /playbooks` answers with all of them. A higher limit here needs pages there.
     "playbooks": 50,
     "playbook_versions": 1_000,
     "invitations": 500,
