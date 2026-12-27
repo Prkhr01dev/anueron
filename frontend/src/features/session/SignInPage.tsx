@@ -6,6 +6,7 @@ import { Link } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
+import { Collapsible } from "../../components/ui/Collapsible.tsx";
 import { strings } from "../../strings/index.ts";
 import { EntryPage } from "./EntryPage.tsx";
 import { PasswordField } from "./PasswordField.tsx";
@@ -46,7 +47,9 @@ export function SignInPage() {
           {strings.session.signIn}
         </Button>
       </Form>
-      <p className="muted small">{strings.session.forgot}</p>
+      <Collapsible title={strings.session.forgot}>
+        <p className="pb-2 text-muted-foreground">{strings.session.forgotHelp}</p>
+      </Collapsible>
     </EntryPage>
   );
 }

@@ -1,9 +1,9 @@
-from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select, true
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.assistant.models import AssistantMessage
 from app.core.paging import AnyRow, PageRequest, Slice, paginate
@@ -31,29 +31,30 @@ async def has_chat(session: AsyncSession, user_id: UUID, chat_id: UUID) -> bool:
     return await session.scalar(statement.limit(1)) is not None
 
 
-async def chats(session: AsyncSession, user_id: UUID, limit: int) -> Sequence[AnyRow]:
-    """The first message of each chat, and when it was last used. The newest first."""
-    mine = AssistantMessage.user_id == user_id
-    used = (
-        select(AssistantMessage.chat_id, func.max(AssistantMessage.created_at).label("last_at"))
-        .where(mine)
-        .group_by(AssistantMessage.chat_id)
-        .subquery()
+async def chats(session: AsyncSession, user_id: UUID, page: PageRequest) -> Slice[AnyRow]:
+    """The first message of each chat, and when it was last used. The one used last first.
+
+    A chat's last message stands for it, so its ID marks where to continue.
+    """
+    mine = select(AssistantMessage).where(AssistantMessage.user_id == user_id)
+    chat = AssistantMessage.chat_id
+    last = aliased(
+        AssistantMessage,
+        mine.ext(distinct_on(chat)).order_by(chat, AssistantMessage.id.desc()).subquery(),
     )
-    first = (
-        select(AssistantMessage)
-        .where(mine)
-        .ext(distinct_on(AssistantMessage.chat_id))
-        .order_by(AssistantMessage.chat_id, AssistantMessage.id)
-        .subquery()
+    first = aliased(
+        AssistantMessage,
+        mine.where(chat == last.chat_id).order_by(AssistantMessage.id).limit(1).lateral(),
     )
-    statement = (
-        select(first.c.text, first.c.phones_encrypted, first.c.phones_hash, used)
-        .join(used, used.c.chat_id == first.c.chat_id)
-        .order_by(used.c.last_at.desc())
-        .limit(limit)
-    )
-    return (await session.execute(statement)).all()
+    statement = select(
+        last.id,
+        last.chat_id,
+        last.created_at.label("last_at"),
+        first.text,
+        first.phones_encrypted,
+        first.phones_hash,
+    ).join(first, true())
+    return await paginate(session, statement, last.id, page)
 
 
 async def delete_chat(session: AsyncSession, user_id: UUID, chat_id: UUID) -> bool:

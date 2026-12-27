@@ -1,4 +1,5 @@
 import { FileImport } from "../../components/FileImport.tsx";
+import { Icon } from "../../components/Icon.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Section } from "../../components/Section.tsx";
 import { strings } from "../../strings/index.ts";
@@ -14,9 +15,12 @@ export function ImportContactsPage() {
     >
       <FileImport kind="contacts" />
       <Section title={contacts.consentTitle}>
-        <ul className="bullets">
+        <ul className="consent-rules">
           {contacts.consentRules.map((rule) => (
-            <li key={rule}>{rule}</li>
+            <li key={rule}>
+              <Icon name="check" />
+              {rule}
+            </li>
           ))}
         </ul>
       </Section>

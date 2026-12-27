@@ -17,6 +17,7 @@ from app.commerce.schemas import (
     ProductMatch,
     ProductRow,
     StockArrival,
+    WaitingPeople,
     WaitingRequest,
 )
 from app.core.errors import Conflict, found
@@ -88,9 +89,16 @@ async def set_price(
     return product
 
 
-async def list_waiting(session: AsyncSession, product_id: UUID) -> list[WaitingRequest]:
+async def list_waiting(
+    session: AsyncSession, product_id: UUID, page: PageRequest
+) -> Slice[WaitingRequest]:
     found(await repository.product(session, product_id), "Product")
-    return await repository.waiting(session, product_id)
+    return await repository.waiting(session, product_id, page)
+
+
+async def waiting_to_call(session: AsyncSession, product_id: UUID) -> WaitingPeople:
+    found(await repository.product(session, product_id), "Product")
+    return await repository.waiting_to_call(session, product_id)
 
 
 async def import_products(

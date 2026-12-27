@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../../api/client.ts";
 import { Link } from "../../../app/router.tsx";
 import { Button } from "../../../components/Button.tsx";
 import { QueryView } from "../../../components/QueryView.tsx";
 import { strings } from "../../../strings/index.ts";
 import { BulkDecision } from "../../approvals/BulkDecision.tsx";
-import { PROPOSALS_KEY } from "../../approvals/queries.ts";
+import { isOpen, requestsQuery } from "../../approvals/queries.ts";
 import type { CardOf } from "../assistant.ts";
 import { RequestList } from "../Requests.tsx";
 import { CardFoot, CardFrame } from "./CardFrame.tsx";
@@ -14,7 +13,6 @@ import { CardFoot, CardFrame } from "./CardFrame.tsx";
 const { cards } = strings.home;
 
 const DECISIONS = { approve: "approved", decline: "declined" } as const;
-const MOST = 100;
 
 interface ApprovalsCardProps {
   card: CardOf<"approvals">;
@@ -24,41 +22,43 @@ interface ApprovalsCardProps {
 /** The dialog reads every request again and leaves out those that were decided meanwhile. */
 export function ApprovalsCard({ card, onDone }: ApprovalsCardProps) {
   const { proposal_ids: ids, decision } = card;
-  const [isDeciding, setIsDeciding] = useState(false);
-  const query = useQuery({
-    queryKey: [...PROPOSALS_KEY, "still-open"],
-    queryFn: ({ signal }) =>
-      api("get", "/api/v1/proposals", { query: { is_open: true, limit: MOST }, signal }),
-  });
-  const open = query.data?.items.filter(({ id }) => ids.includes(id));
-  // On a longer list, a request that is not on its first page may still wait.
-  const isDecided = open?.length === 0 && query.data?.next_before === null;
+  // Kept while the dialog is open: what it decides must not change underneath.
+  const [deciding, setDeciding] = useState<readonly string[] | null>(null);
+  const query = useQuery(requestsQuery(ids));
+  // The rows, the number on the button and what it acts on are all of these, and nothing else.
+  const open = query.data?.filter(isOpen);
+  const found = query.data?.length ?? 0;
   return (
     <>
       <CardFrame
         icon="approvals"
         title={card.title}
-        done={isDecided && <strong>{cards.decided(ids.length)}</strong>}
+        done={found > 0 && open?.length === 0 && <strong>{cards.decided(found)}</strong>}
+        over={query.data && found === 0 ? cards.requestsGone : undefined}
       >
         <div className="tool-body">
-          <QueryView query={query}>{() => <RequestList requests={open ?? []} />}</QueryView>
+          <QueryView query={query}>
+            {(requests) => <RequestList requests={requests.filter(isOpen)} />}
+          </QueryView>
         </div>
         <CardFoot note={cards.readBefore}>
           <Link className="button quiet" href="/approvals">
             {cards.oneByOne}
           </Link>
-          <Button look="dark" onClick={() => setIsDeciding(true)}>
-            {cards[decision](open?.length || ids.length)}
-          </Button>
+          {open && (
+            <Button look="dark" onClick={() => setDeciding(open.map(({ id }) => id))}>
+              {cards[decision](open.length)}
+            </Button>
+          )}
         </CardFoot>
       </CardFrame>
-      {isDeciding && (
+      {deciding && (
         <BulkDecision
           decision={DECISIONS[decision]}
-          ids={ids}
-          onCancel={() => setIsDeciding(false)}
+          ids={deciding}
+          onCancel={() => setDeciding(null)}
           onDone={() => {
-            setIsDeciding(false);
+            setDeciding(null);
             onDone(cards.decidedDone);
           }}
         />

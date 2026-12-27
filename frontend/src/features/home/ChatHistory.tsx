@@ -1,16 +1,19 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { api } from "../../api/client.ts";
+import { usePages } from "../../api/usePages.ts";
 import { announce } from "../../app/announce.ts";
 import { Link } from "../../app/router.tsx";
 import { Bones } from "../../components/Bones.tsx";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Drawer } from "../../components/Drawer.tsx";
+import { Paged } from "../../components/Paged.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { formatDayTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
-import { chatsQuery, deleteChat, hrefOf, messagesKey, NEW, type Chat } from "./assistant.ts";
+import { CHATS_KEY, deleteChat, hrefOf, messagesKey, NEW, type Chat } from "./assistant.ts";
 
 const { home } = strings;
 
@@ -25,7 +28,10 @@ interface ChatHistoryProps {
 /** The person's own chats. Each opens where it ended, and can be continued. */
 export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryProps) {
   const client = useQueryClient();
-  const query = useQuery(chatsQuery);
+  const query = usePages({
+    queryKey: CHATS_KEY,
+    load: (query, signal) => api("get", "/api/v1/assistant/chats", { query, signal }),
+  });
   const [deleting, setDeleting] = useState<Chat | null>(null);
   return (
     <Drawer title={home.history.title} onClose={onClose}>
@@ -34,29 +40,31 @@ export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryP
           chats.length === 0 ? (
             <p className="muted">{home.history.none}</p>
           ) : (
-            <ul className="chat-list">
-              {chats.map((chat) => (
-                <li key={chat.id}>
-                  <Link
-                    className="chat-link"
-                    href={hrefOf(chat.id)}
-                    aria-current={chat.id === current ? "true" : undefined}
-                    onClick={onClose}
-                  >
-                    <PlainText text={chat.title} />
-                    <span className="muted small">{formatDayTime(chat.last_at)}</span>
-                  </Link>
-                  <Button
-                    look="bare"
-                    size="small"
-                    aria-label={home.history.deleteOne(chat.title)}
-                    onClick={() => setDeleting(chat)}
-                  >
-                    {home.history.delete}
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <Paged label={home.history.title} pages={query}>
+              <ul className="chat-list">
+                {chats.map((chat) => (
+                  <li key={chat.id}>
+                    <Link
+                      className="chat-link"
+                      href={hrefOf(chat.id)}
+                      aria-current={chat.id === current ? "true" : undefined}
+                      onClick={onClose}
+                    >
+                      <PlainText text={chat.title} />
+                      <span className="muted small">{formatDayTime(chat.last_at)}</span>
+                    </Link>
+                    <Button
+                      look="bare"
+                      size="small"
+                      aria-label={home.history.deleteOne(chat.title)}
+                      onClick={() => setDeleting(chat)}
+                    >
+                      {home.history.delete}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </Paged>
           )
         }
       </QueryView>
@@ -71,7 +79,7 @@ export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryP
             setDeleting(null);
             client.removeQueries({ queryKey: messagesKey(deleting.id) });
             client.removeQueries({ queryKey: messagesKey("") });
-            await client.invalidateQueries(chatsQuery);
+            await client.invalidateQueries({ queryKey: CHATS_KEY });
             if (deleting.id === current) onCurrentDeleted();
           }}
           onClose={() => setDeleting(null)}

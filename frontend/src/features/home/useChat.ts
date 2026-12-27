@@ -8,7 +8,7 @@ import { readFile, type ReadFile } from "../../components/fileImport/file.ts";
 import { strings } from "../../strings/index.ts";
 import {
   addExchange,
-  chatsQuery,
+  CHATS_KEY,
   hrefOf,
   messagesQuery,
   reloadChat,
@@ -102,7 +102,7 @@ export function useChat() {
     onSuccess: ({ message, given, reply }, from) => {
       if (given) keepFile(client, reply.id, given);
       addExchange(client, from.chat, message, reply);
-      void client.invalidateQueries(chatsQuery);
+      void client.invalidateQueries({ queryKey: CHATS_KEY });
       dispatch({ type: "in", place: from.place, event: { type: "answered" } });
       const isHere = shown.current === from.place;
       if (from.chat === null) {

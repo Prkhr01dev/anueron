@@ -18,6 +18,7 @@ from app.commerce.schemas import (
     ProductFilter,
     ProductRow,
     StockArrival,
+    WaitingPeople,
     WaitingRequest,
 )
 from app.core.csv_import import CsvBody, read_csv
@@ -78,9 +79,18 @@ async def set_price(
     return await catalogue.set_price(session, product_id, wanted, owner.id)
 
 
-@router.get("/products/{product_id}/waiting")
-async def list_waiting(product_id: UUID, _: Staff, session: SessionDep) -> list[WaitingRequest]:
-    return await catalogue.list_waiting(session, product_id)
+@router.get("/products/{product_id}/waiting", response_model=Page[WaitingRequest])
+async def list_waiting(
+    product_id: UUID, _: Staff, session: SessionDep, page: PageQuery
+) -> Slice[WaitingRequest]:
+    """The oldest first."""
+    return await catalogue.list_waiting(session, product_id, page)
+
+
+@router.get("/products/{product_id}/waiting/people")
+async def list_waiting_people(product_id: UUID, _: Staff, session: SessionDep) -> WaitingPeople:
+    """Whom an AI may call back about it, as many as one run takes."""
+    return await catalogue.waiting_to_call(session, product_id)
 
 
 @router.get("/orders", response_model=Page[OrderDetail])

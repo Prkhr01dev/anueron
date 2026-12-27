@@ -26,7 +26,12 @@ export function OrderPage({ id }: { id: string }) {
   const query = useQuery(orderQuery(id));
   return (
     <Page title={orders.order} back={{ href: "/orders", label: orders.title }}>
-      <QueryView query={query}>{(order) => <OrderView order={order} />}</QueryView>
+      <QueryView
+        query={query}
+        missing={{ name: orders.order, list: { href: "/orders", label: orders.title } }}
+      >
+        {(order) => <OrderView order={order} />}
+      </QueryView>
     </Page>
   );
 }

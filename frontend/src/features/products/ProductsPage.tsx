@@ -13,15 +13,14 @@ import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 import { daysOf } from "../../components/period.ts";
 import { attentionQuery, productsQuery } from "../dashboard/queries.ts";
-import { PRODUCTS_KEY } from "./queries.ts";
+import { NeedsStock } from "./NeedsStock.tsx";
+import { MOST_IDS, PRODUCTS_KEY } from "./queries.ts";
 import { StockHistory } from "./StockHistory.tsx";
 import { StockTag } from "./StockTag.tsx";
 
 type Product = Schemas["ProductDetail"];
 
 const { products } = strings;
-/** The server takes no more. */
-const MOST_IDS = 100;
 
 /** `daysLeft` is known only for what was ordered lately, and `soon` has what runs out next. */
 function columnsFor(
@@ -69,12 +68,6 @@ function columnsFor(
   ];
 }
 
-/** What has nothing left comes first, then what runs out soon. */
-function urgencyOf({ id, available }: Product, soon: ReadonlySet<string>): number {
-  if (available === 0) return 0;
-  return soon.has(id) ? 1 : 2;
-}
-
 /** From the dashboard's estimate, at the pace of the last 7 days. */
 function useDaysLeft(): ReadonlyMap<string, number> {
   const { data } = useQuery(productsQuery({ days: daysOf("7d"), playbook: null, direction: null }));
@@ -93,6 +86,7 @@ export function ProductsPage() {
   const daysLeft = useDaysLeft();
   const { data: attention } = useQuery(attentionQuery());
   const soon = new Set(attention?.running_out.map(({ id }) => id));
+  const isNarrowed = Boolean(q || stock || ids.length > 0);
   const query = usePages({
     queryKey: [...PRODUCTS_KEY, "list", { q, stock, ids }],
     load: (cursor, signal) =>
@@ -141,15 +135,27 @@ export function ProductsPage() {
           },
         ]}
       />
+      {!isNarrowed && attention && <NeedsStock attention={attention} onOpen={setShown} />}
       <DataTable
         label={products.title}
         columns={columnsFor(daysLeft, soon)}
-        compare={(one, other) =>
-          urgencyOf(one, soon) - urgencyOf(other, soon) ||
-          one.name.localeCompare(other.name, undefined, { numeric: true })
-        }
         query={query}
-        empty={q || stock || ids.length > 0 ? products.noMatch : products.empty}
+        empty={
+          isNarrowed
+            ? { icon: "search", title: products.noMatch, text: strings.common.noMatchHint }
+            : {
+                icon: "products",
+                ...products.empty,
+                ...(isOwner && {
+                  text: products.emptyForOwner,
+                  children: (
+                    <Link className="button" href="/products/import">
+                      {products.import}
+                    </Link>
+                  ),
+                }),
+              }
+        }
         rowName={({ name }) => name}
         onOpen={setShown}
         menu={(product) => [

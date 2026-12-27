@@ -3,7 +3,9 @@ import type { Schemas } from "../../api/client.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { strings } from "../../strings/index.ts";
 import { Button } from "../Button.tsx";
+import { Icon, type IconName } from "../Icon.tsx";
 import { ErrorNotice, Notice } from "../Notice.tsx";
+import { cn } from "../ui/cn.ts";
 import { InPages } from "../InPages.tsx";
 import { ColumnMatch } from "./ColumnMatch.tsx";
 import { ConsentForAll } from "./ConsentForAll.tsx";
@@ -156,19 +158,43 @@ function Counts({ compact, ready, problems, leftOut }: CountsProps) {
     );
   }
   return (
-    <div className="import-counts" role="status">
-      <p>
-        <span className="figure">{ready ?? "–"}</span> {files.ready}
-      </p>
-      <p>
-        <span className="figure">{ready === null ? "–" : problems}</span> {files.needsFix}
-      </p>
-      {leftOut > 0 && (
-        <p>
-          <span className="figure">{leftOut}</span> {files.leftOut}
-        </p>
-      )}
+    <div className="grid grid-cols-3 gap-2.5" role="status">
+      <Count icon="verified" name={files.ready} count={ready} />
+      <Count
+        icon="warning"
+        name={files.needsFix}
+        count={ready === null ? null : problems}
+        isUrgent={problems > 0}
+      />
+      <Count icon="refused" name={files.leftOut} count={leftOut} />
     </div>
+  );
+}
+
+interface CountProps {
+  icon: IconName;
+  name: string;
+  count: number | null;
+  /** Somebody has to do something about it. */
+  isUrgent?: boolean;
+}
+
+function Count({ icon, name, count, isUrgent = false }: CountProps) {
+  return (
+    <p
+      className={cn(
+        "grid gap-1 rounded-xl border px-4 py-3 max-sm:px-3",
+        isUrgent && "border-transparent bg-info text-info-foreground",
+      )}
+    >
+      <span className="font-heading text-3xl leading-none">{count ?? "–"}</span>
+      <span className="flex items-center gap-1.5 text-[0.8125rem] font-medium">
+        <span className="max-sm:hidden">
+          <Icon name={icon} look="small" />
+        </span>
+        {name}
+      </span>
+    </p>
   );
 }
 

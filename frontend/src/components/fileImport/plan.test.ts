@@ -6,6 +6,7 @@ import {
   explain,
   firstChoices,
   isConsentIncomplete,
+  masked,
   match,
   missingKey,
   valuesOf,
@@ -116,4 +117,16 @@ test("problems use the names on the page", () => {
   );
   assert.equal(explain("needs consent_date"), "needs Date of consent");
   assert.equal(explain("is already saved"), "is already saved");
+});
+
+void test("only the last 4 digits of a phone number are shown, in whatever column it stands", () => {
+  const ending = "Number ending 3210";
+  assert.equal(masked("contacts", "phone", "+91 98765-43210"), ending);
+  assert.equal(masked("contacts", "phone", "543210"), ending);
+  assert.equal(masked("contacts", "phone", "none"), "none");
+  assert.equal(masked("contacts", "name", "Asha 98765 43210"), `Asha ${ending}`);
+  assert.equal(masked("contacts", null, "+971 50 987 3210"), ending);
+  assert.equal(masked("contacts", "consent_date", "2026-12-01"), "2026-12-01");
+  assert.equal(masked("products", null, "Ravi, +919876543210"), `Ravi, ${ending}`);
+  assert.equal(masked("products", null, "8901234567890"), "8901234567890");
 });

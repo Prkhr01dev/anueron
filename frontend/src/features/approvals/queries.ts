@@ -1,5 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client.ts";
+import { api, type Schemas } from "../../api/client.ts";
+import { isMissing } from "../../api/errors.ts";
 
 /** The heading that takes the focus once a decision has been made. */
 export const DECISION_ID = "decision";
@@ -54,4 +55,27 @@ export function proposalQuery(id: string) {
     queryFn: ({ signal }) =>
       api("get", "/api/v1/proposals/{proposal_id}", { path: { proposal_id: id }, signal }),
   });
+}
+
+/**
+ * Exactly these requests, in this order, each read by its ID. A list of open ones would leave out
+ * whatever is not on its first page. One that was deleted meanwhile is not among them.
+ */
+export function requestsQuery(ids: readonly string[]) {
+  return queryOptions({
+    queryKey: [...PROPOSALS_KEY, DETAIL, "each", ...ids],
+    queryFn: async ({ client }) => {
+      const read = ids.map((id) =>
+        client.query({ ...proposalQuery(id), staleTime: 0 }).catch((error: unknown) => {
+          if (isMissing(error)) return null;
+          throw error;
+        }),
+      );
+      return (await Promise.all(read)).filter((proposal) => proposal !== null);
+    },
+  });
+}
+
+export function isOpen({ status }: Pick<Schemas["ProposalDetail"], "status">): boolean {
+  return status === "ready" || status === "needs_review";
 }

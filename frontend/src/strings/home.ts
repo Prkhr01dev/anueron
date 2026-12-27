@@ -173,6 +173,7 @@ export const home = {
     stopped: (count: number) => `${people(count)} not contacted any more`,
     stoppedDone: "They will not be contacted again.",
     noneFound: "These contacts no longer exist.",
+    requestsGone: "These requests no longer exist.",
     openRun: "Open the calls",
     runNote: "You can stop them there. Calls that have started go on.",
     invite: "Open Team",

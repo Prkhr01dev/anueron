@@ -99,6 +99,13 @@ class WaitingRequest(Schema):
     created_at: UtcDatetime
 
 
+class WaitingPeople(Schema):
+    """All of them counted, and as many listed as one run takes."""
+
+    count: int
+    items: list[PlannedPerson]
+
+
 class MovementDetail(Schema):
     id: UUID
     change: int

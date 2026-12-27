@@ -1,0 +1,49 @@
+/* The names the shared components use, each bound to one of our own tokens. */
+@theme inline {
+  --breakpoint-sm: 761px;
+  --breakpoint-lg: 1081px;
+
+  --font-sans: var(--sans);
+  --font-heading: var(--serif);
+
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--paper);
+  --color-popover: var(--paper);
+  --color-popover-foreground: var(--ink);
+  --color-muted: var(--wash);
+  --color-muted-foreground: var(--soft);
+  --color-faint: var(--faint);
+  --color-primary: var(--night);
+  --color-primary-foreground: #fff;
+  --color-accent: var(--indigo);
+  --color-selected: var(--selected);
+  --color-border: var(--line);
+  --color-edge: var(--edge);
+  --color-input: var(--control-line);
+  --color-ring: var(--indigo);
+  --color-night: var(--night);
+  --color-night-raised: var(--night-2);
+  --color-night-soft: var(--night-soft);
+  --color-voice: var(--voice);
+  --color-info: var(--plum-tint);
+  --color-info-foreground: var(--plum-ink);
+  --color-success: var(--green-tint);
+  --color-success-foreground: var(--green);
+  --color-destructive: var(--rose);
+  --color-destructive-foreground: var(--rose-ink);
+
+  --radius-md: 6px;
+  --radius-lg: var(--r);
+  --radius-xl: var(--r-box);
+  --radius-2xl: 16px;
+}
+
+/* Borders are drawn only where a class asks for one, and then in the colour of our lines. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border: 0 solid var(--line);
+  }
+}

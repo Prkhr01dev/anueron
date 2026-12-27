@@ -97,7 +97,7 @@ def test_who_waits_is_whoever_has_an_open_order_for_it(
         shelf.waiting("Stopped Shop", stopped=True),
         shelf.waiting(None, status=ProposalStatus.NEEDS_REVIEW, quantity=None),
     ]
-    listed = api.get(f"{PRODUCTS}/{shelf.shawl}/waiting", headers=manager).json()
+    listed = api.get(f"{PRODUCTS}/{shelf.shawl}/waiting", headers=manager).json()["items"]
     assert [each["proposal_id"] for each in listed] == [str(proposal) for proposal in asked]
     assert [each["can_call"] for each in listed] == [True, False, False, False]
     assert [each["quantity"] for each in listed] == [20, 20, 20, None]
@@ -110,7 +110,7 @@ def test_other_products_and_unknown_ones_have_nobody_waiting(
     with DbSession(sync_engine) as db, db.begin():
         other = save(db, product(name="Cotton towel")).id
     shelf.waiting("Asha Stores")
-    assert api.get(f"{PRODUCTS}/{other}/waiting", headers=manager).json() == []
+    assert api.get(f"{PRODUCTS}/{other}/waiting", headers=manager).json()["items"] == []
     assert api.get(f"{PRODUCTS}/{UUID(int=1)}/waiting", headers=manager).status_code == 404
 
 

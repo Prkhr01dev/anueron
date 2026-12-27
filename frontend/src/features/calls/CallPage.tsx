@@ -5,7 +5,7 @@ import { Link } from "../../app/router.tsx";
 import { Facts } from "../../components/Facts.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
-import { QueryView } from "../../components/QueryView.tsx";
+import { RecordPage } from "../../components/RecordPage.tsx";
 import { Section } from "../../components/Section.tsx";
 import { formatDateTime, formatPaise, humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
@@ -28,7 +28,14 @@ export function CallPage({ id }: { id: string }) {
     ...callQuery(id),
     refetchInterval: ({ state }) => (state.data && isUnfinished(state.data) ? REFRESH_MS : false),
   });
-  return <QueryView query={query}>{(call) => <CallView call={call} />}</QueryView>;
+  return (
+    <RecordPage
+      query={query}
+      missing={{ name: calls.call, list: { href: "/calls", label: calls.title } }}
+    >
+      {(call) => <CallView call={call} />}
+    </RecordPage>
+  );
 }
 
 function isUnfinished(call: Call): boolean {

@@ -55,7 +55,14 @@ export function ApprovalDetail({ id, ...rest }: ApprovalDetailProps) {
     </div>
   );
   return (
-    <QueryView query={query} loading={loading}>
+    <QueryView
+      query={query}
+      loading={loading}
+      missing={{
+        name: approvals.oneRequest,
+        list: { href: rest.listHref, label: approvals.title },
+      }}
+    >
       {(proposal) => <Case current={proposal} {...rest} />}
     </QueryView>
   );

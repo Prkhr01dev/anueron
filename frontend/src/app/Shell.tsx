@@ -12,9 +12,10 @@ import { Account } from "../features/session/Account.tsx";
 import { remember, remembered } from "../remembered.ts";
 import { strings } from "../strings/index.ts";
 import { ANNOUNCER } from "./announce.ts";
-import { groupsFor, startPageOf, tabsFor } from "./navigation.ts";
-import { Link, usePath } from "./router.tsx";
+import { groupsFor, homeOf, startPageOf, tabsFor } from "./navigation.ts";
+import { Link, useAddress, usePath } from "./router.tsx";
 import { STAFF } from "./roles.ts";
+import { ScreenBoundary } from "./ScreenBoundary.tsx";
 import { ScreenBar } from "./screenBar.ts";
 import { SCREENS } from "./screens.tsx";
 import { useKeys } from "./useKeys.ts";
@@ -23,6 +24,7 @@ import { useUser } from "./user.ts";
 export function Shell() {
   const { id, role } = useUser();
   const path = useScreenPath();
+  const address = useAddress();
   const [isNarrow, setIsNarrow] = useState(() => remembered("menu") === "narrow");
   const [bar, setBar] = useState<HTMLElement | null>(null);
 
@@ -74,7 +76,9 @@ export function Shell() {
         </header>
         {bar && (
           <ScreenBar value={bar}>
-            <CurrentScreen path={path} />
+            <ScreenBoundary address={address}>
+              <CurrentScreen path={path} />
+            </ScreenBoundary>
           </ScreenBar>
         )}
       </main>
@@ -103,9 +107,15 @@ function CurrentScreen({ path }: { path: string }) {
 }
 
 function Refusal({ title, text }: { title: string; text: string }) {
+  const { role } = useUser();
+  const start = homeOf(role);
   return (
     <Page title={title}>
-      <EmptyState text={text} />
+      <EmptyState icon="search" text={text}>
+        <Link className="button" href={start}>
+          {start === "/more" ? strings.shell.goToMenu : strings.shell.goHome}
+        </Link>
+      </EmptyState>
     </Page>
   );
 }

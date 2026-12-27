@@ -479,6 +479,32 @@
   vertical-align: -3px;
 }
 
+/* On a phone the reason stays in sight, and so does the button that puts it right. */
+@media (max-width: 760px) {
+  .table-scroll:has(> .file-table) {
+    container-type: inline-size;
+  }
+
+  .file-table .why-text {
+    position: sticky;
+    left: 0.75rem;
+    display: block;
+    width: calc(100cqi - 44px - 1.5rem);
+  }
+
+  .file-table tr:not(.why) :is(th, td):last-child {
+    position: sticky;
+    right: 0;
+    width: 1%;
+    min-width: 0;
+    padding-left: 0.4rem;
+  }
+
+  .file-table tbody tr:not(.bad) td:last-child {
+    background: var(--paper);
+  }
+}
+
 /* ---- The message box. */
 .dock {
   position: sticky;

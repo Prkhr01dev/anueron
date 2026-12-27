@@ -20,7 +20,12 @@ export function EditPlaybookPage({ id }: { id: string }) {
       title={query.data ? playbooks.editTitle(query.data.name) : playbooks.edit}
       back={{ href: href("/playbooks/:id", { id }), label: strings.common.back }}
     >
-      <QueryView query={query}>{(playbook) => <Editor loaded={playbook} />}</QueryView>
+      <QueryView
+        query={query}
+        missing={{ name: playbooks.playbook, list: { href: "/playbooks", label: playbooks.title } }}
+      >
+        {(playbook) => <Editor loaded={playbook} />}
+      </QueryView>
     </Page>
   );
 }

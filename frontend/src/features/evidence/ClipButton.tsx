@@ -1,7 +1,7 @@
 import { Button } from "../../components/Button.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
-import { useClip } from "./useClip.ts";
+import { useClip, type Clip } from "./useClip.ts";
 
 interface ClipButtonProps {
   valueId: string;
@@ -11,7 +11,11 @@ interface ClipButtonProps {
 
 /** Only the button, where the words are already on the page. */
 export function ClipButton({ valueId, name }: ClipButtonProps) {
-  const { label, isPlaying, isBusy, error, toggle, sound } = useClip(valueId);
+  return <PlayButton clip={useClip(valueId)} name={name} />;
+}
+
+export function PlayButton({ clip, name }: { clip: Clip; name: string }) {
+  const { label, isPlaying, isBusy, error, toggle, sound } = clip;
   return (
     <>
       <Button isIcon aria-label={`${label}: ${name}`} isBusy={isBusy} onClick={toggle}>

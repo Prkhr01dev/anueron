@@ -15,7 +15,7 @@ import { strings } from "../../strings/index.ts";
 import { decideEach, reasonToLeaveOut, totalsOf, type Decision, type Outcome } from "./bulk.ts";
 import { StockChange } from "./Ledger.tsx";
 import { payloadOf } from "./payload.ts";
-import { proposalQuery } from "./queries.ts";
+import { requestsQuery } from "./queries.ts";
 import { summaryOf } from "./summary.ts";
 
 const { approvals, common } = strings;
@@ -42,14 +42,12 @@ interface BulkDecisionProps {
 
 /** Reads every request first, so that people see exactly what they decide about. */
 export function BulkDecision({ decision, ids, onCancel, onDone }: BulkDecisionProps) {
-  const client = useQueryClient();
   const [isBusy, setIsBusy] = useState(false);
   const [hasSent, setHasSent] = useState(false);
   const onClose = hasSent ? onDone : onCancel;
   const query = useQuery({
+    ...requestsQuery(ids),
     queryKey: ["bulk-decision", ...ids],
-    queryFn: () =>
-      Promise.all(ids.map((id) => client.query({ ...proposalQuery(id), staleTime: 0 }))),
     // What is on the screen is what gets sent, so it never changes underneath.
     staleTime: "static",
     gcTime: 0,

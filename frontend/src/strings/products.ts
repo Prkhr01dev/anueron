@@ -10,9 +10,13 @@ const reasons: Record<Schemas["StockReason"], string> = {
 export const products = {
   title: "Stock",
   intro: "Orders lower stock only after approval. Open a product to add what arrived.",
-  empty: "No products yet. An owner can import them from an Excel, CSV or PDF file.",
+  empty: {
+    title: "No products yet",
+    text: "An owner can import them from an Excel, CSV or PDF file.",
+  },
+  emptyForOwner: "Bring your stock list as an Excel, CSV or PDF file. You check every row first.",
   someOf: (count: number) => (count === 1 ? "1 product" : `${count} products`),
-  noMatch: "No products match. Try another search.",
+  noMatch: "No products match",
   show: "Show",
   tabs: [
     { value: "", label: "All products" },
@@ -27,6 +31,16 @@ export const products = {
   runsOut: "Runs out soon",
   inStock: "In stock",
   outOfStock: "Out of stock",
+  needsStock: {
+    title: "Needs stock",
+    none: "None left",
+    left: (amount: string) => `${amount} left`,
+    allEmpty: (count: number) => `See all ${count} out of stock`,
+    allSoon: (count: number) => `See all ${count} that run out soon`,
+    someSoon: (shown: number, count: number) =>
+      `See the first ${shown} of ${count} that run out soon`,
+    add: (name: string) => `Add stock: ${name}`,
+  },
   history: "Stock history",
   noHistory: "No stock movements yet.",
   byHand: "Added by hand",
@@ -59,6 +73,8 @@ export const products = {
     noneCallable:
       "No AI call is possible: they did not agree to one, asked us to stop, or it was a test call.",
     call: (count: number) => `Plan calls to ${counted(count, "person", "people")}`,
+    oneRun: (listed: number, all: number) =>
+      `One run takes ${listed} people. ${all} wait and may be called.`,
     /** Spoken after the opening line. The owner can change it before anyone is called. */
     message: (name: string) => ({
       "hi-IN": `आपने ${name} के लिए पूछा था, वह अब स्टॉक में आ गया है।`,

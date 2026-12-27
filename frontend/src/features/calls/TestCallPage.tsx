@@ -1,5 +1,4 @@
 import { Page } from "../../components/Page.tsx";
-import { Section } from "../../components/Section.tsx";
 import { strings } from "../../strings/index.ts";
 import { LiveCall } from "./LiveCall.tsx";
 import { TestCallSetup } from "./TestCallSetup.tsx";
@@ -18,17 +17,7 @@ export function TestCallPage() {
       {call ? (
         <LiveCall call={call} onEnd={end} onMute={setMuted} onAnother={reset} />
       ) : (
-        <div className="two-columns">
-          <TestCallSetup error={error} onStart={(chosen) => void start(chosen)} />
-          <Section title={calls.test.before}>
-            <ul className="items">
-              <li className="item">{calls.test.cost}</li>
-              <li className="item">{calls.test.microphone}</li>
-              <li className="item">{calls.test.leaving}</li>
-              <li className="item">{calls.test.afterwards}</li>
-            </ul>
-          </Section>
-        </div>
+        <TestCallSetup error={error} onStart={(chosen) => void start(chosen)} />
       )}
     </Page>
   );

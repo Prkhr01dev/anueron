@@ -5,17 +5,22 @@ import { forgetUser } from "../../api/queryClient.ts";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Page } from "../../components/Page.tsx";
-import { Section } from "../../components/Section.tsx";
+import { Avatar } from "../../components/ui/Avatar.tsx";
+import { Badge } from "../../components/ui/Badge.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
+import { useUser } from "../../app/user.ts";
 import { strings } from "../../strings/index.ts";
 import { PasswordForm } from "./PasswordForm.tsx";
 import { AboutYou, BusinessSection } from "./ProfileForms.tsx";
+import { SettingsPart } from "./SettingsPart.tsx";
 
 const { team } = strings;
 
 export function AccountPage() {
   return (
     <Page title={team.profile.title}>
-      <div className="column narrow">
+      <div className="grid max-w-4xl gap-7">
+        <Who />
         <AboutYou />
         <BusinessSection />
         <PasswordForm />
@@ -25,16 +30,30 @@ export function AccountPage() {
   );
 }
 
+function Who() {
+  const { name, email, role, business_name } = useUser();
+  return (
+    <header className="flex items-center gap-4">
+      <Avatar name={name ?? email} size="lg" />
+      <div className="grid min-w-0 gap-1">
+        <p className="font-heading text-2xl leading-tight wrap-anywhere">
+          <PlainText text={name ?? email} />
+        </p>
+        <p className="flex flex-wrap items-center gap-2 wrap-anywhere text-muted-foreground">
+          <Badge variant="info">{strings.session.roles[role]}</Badge>
+          <PlainText text={business_name} />
+        </p>
+      </div>
+    </header>
+  );
+}
+
 function SignOutEverywhere() {
   const [isAsking, setIsAsking] = useState(false);
   const client = useQueryClient();
   return (
-    <Section title={team.sessions}>
-      <div className="setting">
-        <div>
-          <strong>{team.everywhere}</strong>
-          <p className="muted small">{team.everywhereIntro}</p>
-        </div>
+    <SettingsPart title={team.sessions} note={team.everywhereIntro}>
+      <div>
         <Button onClick={() => setIsAsking(true)}>{team.everywhere}</Button>
       </div>
       {isAsking && (
@@ -47,6 +66,6 @@ function SignOutEverywhere() {
           onClose={() => setIsAsking(false)}
         />
       )}
-    </Section>
+    </SettingsPart>
   );
 }

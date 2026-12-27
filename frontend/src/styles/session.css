@@ -48,35 +48,20 @@
 }
 
 /* Signed out: the brand, a headline and one column. */
-.entry {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  min-height: 100dvh;
-  padding: 2rem 1rem;
-  background: var(--paper);
-}
-
-.entry main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2rem;
-  width: min(400px, 100%);
-}
-
-.entry main > .page {
+.entry .page {
   gap: 1.4rem;
   padding: 0;
 }
 
 .entry h1 {
-  font-size: 2rem;
+  font-size: 2.25rem;
 }
 
 .entry form .button {
   width: 100%;
+  min-height: 44px;
 }
 
-.entry .text-link {
-  min-height: var(--control);
+.entry .field input {
+  min-height: 44px;
 }

@@ -5,6 +5,7 @@ import { Form } from "../../components/Form.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Section } from "../../components/Section.tsx";
 import { strings } from "../../strings/index.ts";
+import { CallNotes } from "../calls/CallNotes.tsx";
 import { LiveCall } from "../calls/LiveCall.tsx";
 import { SETUP_ID, useTestCall } from "../calls/useTestCall.ts";
 import { describe } from "../contacts/describe.ts";
@@ -48,12 +49,14 @@ export function RunCall({ run, person, onClose }: RunCallProps) {
               })
             }
           >
-            <ul className="items">
-              <li className="item">{calls.test.cost}</li>
-              <li className="item">{calls.test.microphone}</li>
-              <li className="item">{calls.test.leaving}</li>
-              <li className="item">{runs.call.counts}</li>
-            </ul>
+            <CallNotes
+              notes={[
+                { icon: "mic", text: calls.test.microphone },
+                { icon: "info", text: calls.test.cost },
+                { icon: "hang_up", text: calls.test.leaving },
+                { icon: "history", text: runs.call.counts },
+              ]}
+            />
             <div className="actions">
               <Button onClick={close}>{runs.call.back}</Button>
               <Button type="submit" look="dark">

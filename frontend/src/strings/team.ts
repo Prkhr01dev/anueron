@@ -16,6 +16,23 @@ const roleText: Record<StaffRole, string> = {
 
 export const team = {
   title: "Team",
+  intro: "Who works with Anueron here, and what each of them may do.",
+  roles: {
+    title: "What each role may do",
+    yes: "Yes",
+    no: "No",
+    rights: [
+      { text: "Listen to calls and approve requests", managers: true },
+      { text: "Move orders along and make test calls", managers: true },
+      { text: "Edit and publish playbooks", managers: false },
+      { text: "Import data and call people", managers: false },
+      { text: "Invite people and change roles", managers: false },
+    ],
+  },
+  roleHints: {
+    manager: "Reviews calls and approves requests. For the day-to-day work.",
+    owner: "Everything a manager does. Also sets up playbooks, data and the team.",
+  } satisfies Record<StaffRole, string>,
   users: "People",
   you: "You",
   deactivated: "Deactivated",
@@ -31,7 +48,6 @@ export const team = {
   reactivateText: "This person can sign in again with the same role and password.",
   changed: (email: string) => `Account changed: ${email}.`,
   revoked: (email: string) => `Invitation revoked: ${email}.`,
-  actionFor: (action: string, email: string) => `${action}: ${email}`,
 
   invite: "Invite someone",
   inviteAnother: "Invite another",
@@ -41,11 +57,11 @@ export const team = {
     `Send this link to ${email} yourself. It works once, for 48 hours, and is shown only now.`,
   link: "Invitation link",
   copy: "Copy link",
-  copied: "Copied.",
+  copied: "Copied",
   copyFailed: "The browser did not allow copying. Select the link and copy it.",
 
   invitations: "Open invitations",
-  noInvitations: "No open invitations.",
+  noInvitations: "Nobody is waiting to join. A new invitation stays here until it is used.",
   expires: (when: string) => `Expires ${when}`,
   revoke: "Revoke",
   revokeTitle: (email: string) => `Revoke the invitation for ${email}?`,
@@ -54,6 +70,7 @@ export const team = {
   profile: {
     title: "Your profile",
     you: "About you",
+    youNote: "What your team sees beside your decisions.",
     name: "Your name",
     nameHint: "Your team sees it. Leave it empty to show only your email.",
     emailNote: "You sign in with this email. It cannot be changed here.",
@@ -62,6 +79,7 @@ export const team = {
     save: "Save",
     saved: "Saved.",
     business: "Business",
+    businessPart: "The name of your shop or company in this app.",
     businessName: "Business name",
     businessHint:
       "Shown in this app, and used for new playbooks. For Hindi calls, write it as it sounds in Hindi letters.",
@@ -71,6 +89,7 @@ export const team = {
     askOwner: "Only an owner can change it.",
   },
   password: "Change password",
+  passwordNote: "Changing it signs you out on your other devices.",
   currentPassword: "Current password",
   passwordChanged: "Password changed. Your other sessions were signed out.",
   sessions: "Signed-in devices",

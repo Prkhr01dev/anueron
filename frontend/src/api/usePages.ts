@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { forgetHere, keepHere, keptHere } from "../app/router.tsx";
 import {
   firstPage,
+  keptPlace,
   pageAfter,
   pageBefore,
   pageNumber,
@@ -19,6 +20,8 @@ import {
 export interface PageOf<Row> {
   items: Row[];
   next_before: string | null;
+  /** In the whole list, where the server counts it. */
+  total?: number;
 }
 
 /** Spread this into the endpoint's `query`. */
@@ -64,13 +67,13 @@ export interface Pages<Row> extends PageControl {
   place: string;
 }
 
-/** Newest first, a page at a time. The old rows stay while another page or filter loads. */
+/** In the server's order, a page at a time. The old rows stay while another page or filter loads. */
 export function usePages<Row>(options: PagesOptions<Row>): Pages<Row> {
   const { queryKey, revision, load, refetchInterval = false } = options;
   const list = hashKey(queryKey);
   const [at, setAt] = useState(() => ({
     list,
-    place: (keptHere(list) as Place | undefined) ?? firstPage(usualSize()),
+    place: keptPlace(keptHere(list)) ?? firstPage(usualSize()),
   }));
   const place = placeIn(list, at);
   const go = (next: Place) => setAt({ list, place: next });
@@ -104,6 +107,7 @@ export function usePages<Row>(options: PagesOptions<Row>): Pages<Row> {
     page: data?.page ?? page,
     size: place.size,
     count: data?.items.length,
+    ...(data?.total !== undefined && { total: data.total }),
     hasNextPage: Boolean(data?.next_before),
     isTurning: isPlaceholderData,
     next: () => {

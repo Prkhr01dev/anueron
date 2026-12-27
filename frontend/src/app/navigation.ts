@@ -66,12 +66,21 @@ export function tabsFor(role: Role): NavigationItem[] {
   return TABS.flatMap((href) => items.find((item) => item.href === href) ?? []);
 }
 
-export function moreFor(role: Role): NavigationItem[] {
-  return navigationFor(role).filter(({ href }) => !TABS.includes(href));
+export function moreFor(role: Role): NavigationGroup[] {
+  return groupsFor(role)
+    .map(({ name, items }) => ({ name, items: items.filter(({ href }) => !TABS.includes(href)) }))
+    .filter(({ items }) => items.length > 0);
 }
 
 /** Owners set the work up, so they start with the assistant. Managers start with how it goes. */
 const START: Record<Role, string> = { owner: "/home", manager: "/dashboard", demo: "/more" };
+
+/** Where a dead end leads. The public demo has no home. */
+export function homeOf(role: Role): string {
+  return groupsFor(role).some(({ items }) => items.some(({ href }) => href === "/home"))
+    ? "/home"
+    : START[role];
+}
 
 export function startPageOf(role: Role): string {
   return START[role];

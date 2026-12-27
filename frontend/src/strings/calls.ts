@@ -96,6 +96,7 @@ const paused: Record<Schemas["Pause"], string> = {
 
 export const calls = {
   title: "Calls",
+  call: "Call",
   optOut: {
     asked: "The contact asked not to be called again.",
     unsure: "The contact may have asked not to be called again. Listen to these words.",
@@ -137,8 +138,8 @@ export const calls = {
   states,
   directions,
   sources,
-  empty: "No calls yet. Start a test call to hear how your playbook sounds.",
-  emptyFiltered: "No calls match these filters.",
+  empty: { title: "No calls yet", text: "Start a test call to hear how your playbook sounds." },
+  noMatch: "No calls match",
   /** Filters that only a number on the dashboard sets. */
   linked: {
     step: "Got as far as",
@@ -207,11 +208,11 @@ export const calls = {
   test: {
     title: "Test call",
     intro: "Talk to a playbook in this browser. You play the caller.",
-    cost: "This call is recorded and costs money: it uses paid voice credits for as long as it is connected.",
+    cost: "It is recorded, and uses paid voice credits for as long as it is connected.",
     microphone: "Your browser asks for the microphone first. Nothing starts until you allow it.",
-    before: "Before you start",
-    afterwards:
-      "Details are checked against the recording after the call. Nothing is ordered during a call.",
+    before: "Good to know",
+    willAsk: "It will ask you",
+    afterwards: "Nothing is ordered in a call. You see the result afterwards.",
     tags: {
       asking: "Not started",
       connecting: "Connecting",
@@ -219,14 +220,13 @@ export const calls = {
       ending: "Ending",
       ended: "Ended",
     },
-    choose: "Choose what to test",
+    choose: "Who should answer?",
     playbook: "Playbook",
     version: "Version",
     versionName: (version: number, isPublished: boolean) =>
       `Version ${version}, ${isPublished ? "published" : "draft"}`,
-    goal: "Goal",
-    opening: "The agent opens with",
-    noPlaybooks: "There are no playbooks yet, so there is nothing to test.",
+    opening: "You will first hear",
+    noPlaybooks: "Describe your calls first. Then you can talk to the result here.",
     start: "Start the call",
     notLoaded:
       "The part of the app that makes calls could not be loaded, so no call was started. Reload the page and try again.",

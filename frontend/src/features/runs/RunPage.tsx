@@ -6,10 +6,9 @@ import { href } from "../../app/match.ts";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
-import { Facts } from "../../components/Facts.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
-import { QueryView } from "../../components/QueryView.tsx";
+import { RecordPage } from "../../components/RecordPage.tsx";
 import type { MenuItem } from "../../components/RowMenu.tsx";
 import { Section } from "../../components/Section.tsx";
 import { toast } from "../../components/toast.ts";
@@ -19,18 +18,26 @@ import { browserCallsQuery } from "../calls/queries.ts";
 import { describe } from "../contacts/describe.ts";
 import { doneIn } from "./progress.ts";
 import { nextPersonQuery, REFRESH_MS, runQuery, RUNS_KEY } from "./queries.ts";
+import { RunBar } from "./RunBar.tsx";
 import { RunCall } from "./RunCall.tsx";
 import { PersonStateTag, RunStateTag } from "./RunStateTag.tsx";
 
 type Run = Schemas["RunSummary"];
 type Person = Schemas["PersonInRun"];
 
-const { calls, contacts, runs } = strings;
+const { contacts, runs } = strings;
 const { run: text } = runs;
 
 export function RunPage({ id }: { id: string }) {
   const query = useQuery(runQuery(id));
-  return <QueryView query={query}>{(run) => <RunView run={run} />}</QueryView>;
+  return (
+    <RecordPage
+      query={query}
+      missing={{ name: text.one, list: { href: "/runs", label: runs.title } }}
+    >
+      {(run) => <RunView run={run} />}
+    </RecordPage>
+  );
 }
 
 function RunView({ run }: { run: Run }) {
@@ -49,63 +56,65 @@ function RunView({ run }: { run: Run }) {
         </>
       }
     >
-      <div className="two-columns">
-        <Section title={text.counts[run.state]} aside={runs.done(doneIn(run.counts), run.people)}>
-          <ul className="lines">
-            {run.counts.map(({ state, count }) => (
-              <li key={state}>
-                <PersonStateTag state={state} />
-                <b>{count}</b>
-              </li>
-            ))}
-          </ul>
-          {run.state === "live" && <p className="muted small">{text.settling}</p>}
-        </Section>
-        <Section title={text.about}>
-          <Facts
-            facts={{
-              [runs.playbook]: calls.playbook(run.playbook, run.playbook_version),
-              [text.how]: runs.sources[run.source],
-              [text.message]: run.message ?? text.noMessage,
-              [text.stoppedAt]: run.stopped_at && formatDateTime(run.stopped_at),
-            }}
-          />
-        </Section>
-      </div>
+      <Section title={text.counts[run.state]} aside={runs.done(doneIn(run.counts), run.people)}>
+        <RunBar run={run} isLarge />
+        {run.state === "live" && <p className="muted small">{text.settling}</p>}
+        <About run={run} />
+      </Section>
       <RunPeople run={run} onCall={setCalling} />
       {isStopping && <StopDialog id={run.id} onClose={() => setIsStopping(false)} />}
     </Page>
   );
 }
 
-const COLUMNS: readonly Column<Person>[] = [
-  {
-    key: "name",
-    header: text.person,
-    cell: ({ name }) => name ?? contacts.unnamed,
-    phone: "title",
-  },
-  { key: "kind", header: text.type, cell: ({ kind }) => contacts.kinds[kind] },
-  {
-    key: "phone",
-    header: contacts.number,
-    cell: ({ phone_last4 }) => <span className="muted">{contacts.endsIn(phone_last4)}</span>,
-    phone: "detail",
-  },
-  {
-    key: "refusal",
-    header: text.why,
-    hasValue: ({ refusal }) => refusal !== null,
-    cell: ({ refusal }) => refusal && runs.refusals[refusal],
-    phone: "detail",
-  },
-  {
-    key: "state",
-    header: text.result,
-    cell: ({ state }) => <PersonStateTag state={state} />,
-    phone: "status",
-  },
-];
+function About({ run }: { run: Run }) {
+  const facts = [
+    text.version(run.playbook_version),
+    runs.sources[run.source],
+    ...(run.stopped_at ? [text.stoppedAt(formatDateTime(run.stopped_at))] : []),
+  ];
+  return (
+    <div className="run-about">
+      <p>{facts.join(". ")}.</p>
+      {run.message && (
+        <p>
+          {text.message} “{run.message}”
+        </p>
+      )}
+    </div>
+  );
+}
+
+function columnsOf(run: Run): readonly Column<Person>[] {
+  return [
+    {
+      key: "name",
+      header: text.person,
+      cell: ({ name }) => name ?? contacts.unnamed,
+      phone: "title",
+    },
+    { key: "kind", header: text.type, cell: ({ kind }) => contacts.kinds[kind] },
+    {
+      key: "phone",
+      header: contacts.number,
+      cell: ({ phone_last4 }) => <span className="muted">{contacts.endsIn(phone_last4)}</span>,
+      phone: "detail",
+    },
+    {
+      key: "refusal",
+      header: text.why,
+      hasValue: ({ refusal }) => refusal !== null,
+      cell: ({ refusal }) => refusal && runs.refusals[refusal],
+      phone: "detail",
+    },
+    {
+      key: "state",
+      header: text.result,
+      cell: ({ state }) => <PersonStateTag state={state} run={run.state} />,
+      phone: "status",
+    },
+  ];
+}
 
 function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void }) {
   const isLive = run.state === "live";
@@ -142,9 +151,9 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
       )}
       <DataTable
         label={text.people}
-        columns={COLUMNS}
+        columns={columnsOf(run)}
         query={query}
-        empty={text.noPeople}
+        empty={{ icon: "contacts", text: text.noPeople }}
         rowName={describe}
         rowHref={({ call_id: id }) => (id ? href("/calls/:id", { id }) : null)}
         menu={(person) => menuOf(person, whyNot ? null : onCall)}

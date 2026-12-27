@@ -135,7 +135,11 @@ NAMES_IN_BODY = [("PUT", f"{API}/phone-lines"), ("POST", f"{API}/browser-calls")
 def everything(db: DbSession, business_id: UUID) -> Json:
     db.rollback()
     return {
-        name: db.execute(table.select().where(table.c.business_id == business_id)).all()
+        name: db.execute(
+            table.select()
+            .where(table.c.business_id == business_id)
+            .order_by(*table.primary_key.columns)
+        ).all()
         for name, table in Base.metadata.tables.items()
         if name != "businesses"
     }
@@ -202,7 +206,9 @@ def test_lists_show_nothing_of_another_business(
     assert not [value for value in known if value in response.text]
     body = response.json()
     if isinstance(body, dict) and "items" in body:
-        assert body["items"] == []
+        # Whoever asks is on their own team.
+        own = {"owner@example.test"} if path.endswith("/users") else set()
+        assert {row.get("email") for row in body["items"]} == own
 
 
 @pytest.mark.parametrize(
@@ -230,10 +236,10 @@ def test_the_last_owner_of_each_business_stays(
     api: TestClient, owner: Headers, other_owner: Headers
 ) -> None:
     """An owner elsewhere is no reason to let the last one here go."""
-    [me] = api.get(f"{API}/users", headers=owner).json()
+    [me] = api.get(f"{API}/users", headers=owner).json()["items"]
     response = api.patch(f"{API}/users/{me['id']}", headers=owner, json={"is_active": False})
     assert response.status_code == 409
-    assert len(api.get(f"{API}/users", headers=other_owner).json()) == 1
+    assert len(api.get(f"{API}/users", headers=other_owner).json()["items"]) == 1
 
 
 def test_an_opt_out_in_one_business_counts_in_all(

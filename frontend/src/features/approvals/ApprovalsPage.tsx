@@ -153,7 +153,7 @@ export function ApprovalsPage({ id }: { id?: string }) {
       }
     >
       {isNothing && !query.isPlaceholderData ? (
-        <EmptyState title={approvals.empty.title} text={approvals.empty.text}>
+        <EmptyState icon="approvals" title={approvals.empty.title} text={approvals.empty.text}>
           <Link className="button quiet" href="/playbooks">
             {approvals.empty.playbooks}
           </Link>

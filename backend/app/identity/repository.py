@@ -4,6 +4,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.paging import AnyRow, CountedSlice, PageRequest, paginate_counted
 from app.core.roles import Role
 from app.identity.models import Business, Invitation, PasswordReset, Session, User
 
@@ -62,8 +63,9 @@ async def email_is_taken(session: AsyncSession, email: str) -> bool:
     return bool(await session.scalar(select(select(User).where(User.email == email).exists())))
 
 
-async def users(session: AsyncSession) -> Sequence[User]:
-    return (await session.scalars(select(User).order_by(User.email))).all()
+async def users(session: AsyncSession, page: PageRequest) -> CountedSlice[AnyRow]:
+    statement = select(User.id, User.email, User.role, User.name, User.is_active)
+    return await paginate_counted(session, statement, User.id, page)
 
 
 async def lock_user(session: AsyncSession, user_id: UUID) -> User | None:
@@ -123,10 +125,12 @@ def _is_open() -> ColumnElement[bool]:
     return Invitation.accepted_at.is_(None) & Invitation.revoked_at.is_(None)
 
 
-async def open_invitations(session: AsyncSession) -> Sequence[Invitation]:
+async def open_invitations(session: AsyncSession, page: PageRequest) -> CountedSlice[AnyRow]:
     """Expired ones too, so the owner can see who never signed up."""
-    statement = select(Invitation).where(_is_open()).order_by(Invitation.id.desc())
-    return (await session.scalars(statement)).all()
+    statement = select(
+        Invitation.id, Invitation.email, Invitation.role, Invitation.expires_at
+    ).where(_is_open())
+    return await paginate_counted(session, statement, Invitation.id, page)
 
 
 async def lock_usable_invitation(session: AsyncSession, token_hash: bytes) -> Invitation | None:

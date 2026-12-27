@@ -36,7 +36,7 @@ export function AlertPanel({ query, seen, device, onClose }: AlertPanelProps) {
         <QueryView query={query}>
           {({ items }) =>
             items.length === 0 ? (
-              <EmptyState text={alerts.empty} />
+              <EmptyState icon="bell" text={alerts.empty} />
             ) : (
               <div
                 onClick={({ defaultPrevented }) => {
