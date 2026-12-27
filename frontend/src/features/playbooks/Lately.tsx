@@ -28,11 +28,14 @@ export function Lately({ id }: { id: string }) {
       <p className="text-xs text-faint">{playbooks.lately}</p>
       <dl className="relative z-1 flex flex-wrap gap-x-7 gap-y-2">
         {figures.map(({ name, count, extra }) => (
-          <div key={name} className="flex flex-col-reverse">
+          <div key={name} className="relative flex flex-col-reverse">
             <dt className="text-xs text-muted-foreground">{name}</dt>
             <dd className="font-heading text-2xl leading-tight">
               {count > 0 ? (
-                <Link className="plain-link" href={listOf("/calls", scope, extra)}>
+                <Link
+                  className="plain-link after:absolute after:-inset-1.5"
+                  href={listOf("/calls", scope, extra)}
+                >
                   {formatCount(count)}
                 </Link>
               ) : (

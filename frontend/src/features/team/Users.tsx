@@ -54,19 +54,21 @@ function MemberRow({ member }: { member: TeamMember }) {
   return (
     <div className="flex min-h-16 items-center gap-3.5 py-2.5">
       <Avatar name={member.name ?? member.email} isPale={!member.is_active} />
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-x-2">
-          <strong className="font-semibold wrap-anywhere">{member.name ?? member.email}</strong>
-          {isSelf && <span className="text-[0.8125rem] text-faint">{team.you}</span>}
-        </p>
-        {member.name !== null && (
-          <p className="text-[0.8125rem] wrap-anywhere text-muted-foreground">{member.email}</p>
-        )}
-        {!member.is_active && <Tag text={team.deactivated} />}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
+          <p className="flex flex-wrap items-center gap-x-2">
+            <strong className="font-semibold wrap-anywhere">{member.name ?? member.email}</strong>
+            {isSelf && <span className="text-[0.8125rem] text-faint">{team.you}</span>}
+          </p>
+          {member.name !== null && (
+            <p className="text-[0.8125rem] wrap-anywhere text-muted-foreground">{member.email}</p>
+          )}
+          {!member.is_active && <Tag text={team.deactivated} />}
+        </div>
+        <Badge variant={member.role === "owner" ? "info" : "muted"}>
+          {session.roles[member.role]}
+        </Badge>
       </div>
-      <Badge variant={member.role === "owner" ? "info" : "muted"}>
-        {session.roles[member.role]}
-      </Badge>
       {/* As wide as the menu, so that the roles stay under each other. */}
       <div className="w-(--control) shrink-0">
         {!isSelf && (

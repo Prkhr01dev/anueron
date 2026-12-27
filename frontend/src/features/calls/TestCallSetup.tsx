@@ -62,7 +62,10 @@ export function TestCallSetup({ error, onStart }: SetupProps) {
                     value: id,
                     label: name,
                     ...(spec && {
-                      text: words.directions[spec.direction],
+                      // On a phone the way to the button is what counts.
+                      text: (
+                        <span className="max-sm:hidden">{words.directions[spec.direction]}</span>
+                      ),
                       icon: DIRECTION_ICONS[spec.direction],
                     }),
                   }))}

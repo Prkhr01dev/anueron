@@ -27,7 +27,7 @@ export function CallStage({ look, head, children }: CallStageProps) {
 function CallMark({ look }: { look: Look }) {
   return (
     <svg
-      className={cn("stage-mark", look)}
+      className={cn("stage-mark max-sm:h-14 max-sm:w-26", look)}
       viewBox="0 0 120 64"
       width="168"
       height="90"
