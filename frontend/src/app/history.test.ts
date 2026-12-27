@@ -171,3 +171,27 @@ test("Back finds what was kept for a page, and a new visit starts without it", (
   app.navigate("/calls?state=completed", { replace: true });
   assert.equal(app.kept("list"), undefined);
 });
+
+test("a reload finds what was kept, here and on the way back, without the names", () => {
+  const browser = fakeBrowser("/calls");
+  const app = createHistory(browser);
+  app.keep("list of Sharma", { page: 3 });
+  app.navigate("/orders");
+  app.keep("orders", { page: 2 });
+  assert.ok(!JSON.stringify(browser.history.state).includes("orders"));
+
+  const reloaded = createHistory(browser);
+  assert.deepEqual(reloaded.kept("orders"), { page: 2 });
+  browser.press(-1);
+  assert.deepEqual(reloaded.kept("list of Sharma"), { page: 3 });
+  reloaded.forget("list of Sharma");
+  assert.equal(createHistory(browser).kept("list of Sharma"), undefined);
+});
+
+test("nothing is kept with the wrong page while somebody is asked whether to leave", () => {
+  const { app, browser, where } = openForm();
+  app.guard(() => app.keep("draft", 1));
+  browser.press(-1);
+  assert.deepEqual(where(), ["/playbooks/1/edit", "/playbooks/1/edit"]);
+  assert.equal(app.kept("draft"), 1);
+});

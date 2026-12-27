@@ -24,18 +24,32 @@ export function createHistory(browser: Browser) {
   let position = positionOf(history.state) ?? 0;
   let ask: AskToLeave | null = null;
   let allowed: number | null = null;
-  /** By history entry and name. Only in memory, as a name can hold what somebody searched for. */
+  /** By history entry and name. The browser keeps a copy with the entry, for after a reload. */
   const kept = new Map<number, Map<string, unknown>>();
 
-  history.replaceState({ position }, "");
+  recall();
+  save();
   browser.addEventListener("popstate", onPopState);
 
   function currentAddress(): Address {
     return { pathname: location.pathname, search: location.search };
   }
 
+  /** What the browser kept with this entry, unless it is still here. */
+  function recall(): void {
+    if (!kept.has(position)) kept.set(position, keptIn(history.state));
+  }
+
+  function save(): void {
+    // While somebody is asked whether to leave, the browser is at another entry for a moment.
+    const at = positionOf(history.state);
+    if (at !== null && at !== position) return;
+    history.replaceState({ position, kept: Object.fromEntries(kept.get(position) ?? []) }, "");
+  }
+
   function show(newPosition: number): void {
     position = newPosition;
+    recall();
     allowed = null;
     shown = currentAddress();
     for (const listener of listeners) listener();
@@ -94,12 +108,19 @@ export function createHistory(browser: Browser) {
     /** Something for the address on screen, until it is replaced. Back finds it again. */
     keep: (name: string, value: unknown): void => {
       const here = kept.get(position) ?? new Map<string, unknown>();
-      kept.set(position, here.set(name, value));
+      const key = digest(name);
+      // Asked for at every drawing, and browsers refuse to save too often.
+      if (JSON.stringify(here.get(key)) === JSON.stringify(value)) return;
+      kept.set(position, here.set(key, value));
+      save();
     },
 
-    kept: (name: string): unknown => kept.get(position)?.get(name),
+    /** After a reload it may come from an older version of the app, so check its shape. */
+    kept: (name: string): unknown => kept.get(position)?.get(digest(name)),
 
-    forget: (name: string): void => void kept.get(position)?.delete(name),
+    forget: (name: string): void => {
+      if (kept.get(position)?.delete(digest(name))) save();
+    },
 
     /** Until the returned function is called, nobody leaves this page without being asked. */
     guard: (newAsk: AskToLeave): (() => void) => {
@@ -114,4 +135,16 @@ export function createHistory(browser: Browser) {
 function positionOf(state: unknown): number | null {
   const isOurs = typeof state === "object" && state !== null && "position" in state;
   return isOurs && typeof state.position === "number" ? state.position : null;
+}
+
+function keptIn(state: unknown): Map<string, unknown> {
+  const isOurs = typeof state === "object" && state !== null && "kept" in state;
+  return new Map(isOurs && state.kept ? Object.entries(state.kept) : []);
+}
+
+/** A name can hold what somebody searched for, and the browser writes this to its disk. */
+function digest(name: string): string {
+  let hash = 0;
+  for (const character of name) hash = (Math.imul(hash, 31) + (character.codePointAt(0) ?? 0)) | 0;
+  return (hash >>> 0).toString(36);
 }

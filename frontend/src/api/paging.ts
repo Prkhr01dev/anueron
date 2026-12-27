@@ -70,6 +70,18 @@ export function hasPages(page: number, count: number, hasNext: boolean): boolean
   return page > 1 || hasNext || count > SIZES[0];
 }
 
+/** What a history entry kept, if it still has the shape that this version of the app expects. */
+export function keptPlace(value: unknown): Place | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { size, cursors } = value as Partial<Place>;
+  const isPlace =
+    typeof size === "number" &&
+    sizeFrom(size) !== null &&
+    Array.isArray(cursors) &&
+    cursors.every((cursor) => typeof cursor === "string");
+  return isPlace ? (value as Place) : null;
+}
+
 /** A list that has become shorter may no longer have the page that was open. */
 export function existingPage(page: number, size: Size, total: number): number {
   return Math.min(page, Math.max(1, Math.ceil(total / size)));

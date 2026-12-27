@@ -13,6 +13,7 @@ import {
   rowsOn,
   sizeFrom,
   type Place,
+  keptPlace,
 } from "./paging.ts";
 
 /** Rows named by number, newest first, answered as the server does. */
@@ -124,3 +125,11 @@ test("a list held here goes back when it no longer has the page", () => {
 function range(from: number, to: number): number[] {
   return Array.from({ length: from - to + 1 }, (_, index) => from - index);
 }
+
+test("a place that was kept in another shape starts at the first page", () => {
+  const place = { size: 25, cursors: ["a"] };
+  assert.deepEqual(keptPlace(place), place);
+  for (const other of [undefined, null, 3, { size: 7, cursors: [] }, { size: 25, cursors: [1] }]) {
+    assert.equal(keptPlace(other), null);
+  }
+});

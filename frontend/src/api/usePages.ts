@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { forgetHere, keepHere, keptHere } from "../app/router.tsx";
 import {
   firstPage,
+  keptPlace,
   pageAfter,
   pageBefore,
   pageNumber,
@@ -70,7 +71,7 @@ export function usePages<Row>(options: PagesOptions<Row>): Pages<Row> {
   const list = hashKey(queryKey);
   const [at, setAt] = useState(() => ({
     list,
-    place: (keptHere(list) as Place | undefined) ?? firstPage(usualSize()),
+    place: keptPlace(keptHere(list)) ?? firstPage(usualSize()),
   }));
   const place = placeIn(list, at);
   const go = (next: Place) => setAt({ list, place: next });
