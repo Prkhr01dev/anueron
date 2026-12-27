@@ -1,6 +1,7 @@
 import { api, type Schemas } from "../../api/client.ts";
 import { usePages } from "../../api/usePages.ts";
 import { moveFocus } from "../../app/announce.ts";
+import { Link } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Icon } from "../../components/Icon.tsx";
@@ -116,7 +117,16 @@ function Chooser({ filter, chosen, onChosen }: AudiencePickerProps) {
         empty={
           q || kind
             ? { icon: "search", title: contacts.noMatch, text: strings.common.noMatchHint }
-            : { icon: "contacts", ...contacts.empty }
+            : {
+                icon: "contacts",
+                title: contacts.empty.title,
+                text: contacts.emptyForOwner,
+                children: (
+                  <Link className="button" href="/contacts/import">
+                    {contacts.import}
+                  </Link>
+                ),
+              }
         }
         rowName={describe}
         selection={{

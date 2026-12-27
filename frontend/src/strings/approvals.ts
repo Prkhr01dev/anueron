@@ -64,6 +64,7 @@ export const approvals = {
   nothingChosen: "Choose a request from the list.",
   list: "Requests",
   request: "The request",
+  oneRequest: "Request",
   context: "About this request",
   search: "Search by contact, item or comment",
   allPlaybooks: "All playbooks",

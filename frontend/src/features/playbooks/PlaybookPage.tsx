@@ -40,7 +40,12 @@ export function PlaybookPage({ id }: { id: string }) {
       title={query.data?.name ?? playbooks.title}
       back={{ href: "/playbooks", label: playbooks.title }}
     >
-      <QueryView query={query}>{(playbook) => <Playbook playbook={playbook} />}</QueryView>
+      <QueryView
+        query={query}
+        missing={{ name: playbooks.playbook, list: { href: "/playbooks", label: playbooks.title } }}
+      >
+        {(playbook) => <Playbook playbook={playbook} />}
+      </QueryView>
     </Page>
   );
 }

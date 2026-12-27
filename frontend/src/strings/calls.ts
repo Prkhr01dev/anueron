@@ -96,6 +96,7 @@ const paused: Record<Schemas["Pause"], string> = {
 
 export const calls = {
   title: "Calls",
+  call: "Call",
   optOut: {
     asked: "The contact asked not to be called again.",
     unsure: "The contact may have asked not to be called again. Listen to these words.",

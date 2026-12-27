@@ -42,6 +42,7 @@ export const playbooks = {
   filter: "Playbook",
   chosen: "Chosen playbook",
   title: "Playbooks",
+  playbook: "Playbook",
   intro: "Each one tells Anueron who to talk to, what to find out and what it may propose.",
   empty: "No playbooks yet",
   emptyForOthers: "An owner describes the calls. The playbook then appears here.",

@@ -36,6 +36,9 @@ export const charts = {
 export const errors = {
   noAnswer: "The server did not answer. Check your connection and try again.",
   notHere: "This page could not be found. The link may be wrong, or what it showed was deleted.",
+  missing: (name: string) => `${name} not found`,
+  toList: (label: string) => `Go to ${label}`,
+  mayBeDeleted: "The link may be wrong, or it was deleted.",
   changeUnknown:
     "The server did not answer, so this may or may not have been saved. Reload the page to check before you try again.",
   unreadable: "The server gave an answer that could not be read. Try again in a moment.",
@@ -53,6 +56,8 @@ export const shell = {
   // The label PRD section 9 asks for wherever results appear.
   simulated: "Simulated respondents",
   notFound: { title: "Page not found", text: "Check the address, or choose a section." },
+  goHome: "Go to Home",
+  goToMenu: "Open the menu",
   leaveTitle: "Leave without saving?",
   leaveText: "Your changes on this page are not saved. They are lost if you leave.",
   leave: "Leave without saving",

@@ -46,7 +46,11 @@ export function ContactPanel({ id, onStop, onClose }: ContactPanelProps) {
           contact ? (
             <Details contact={contact} onStop={() => onStop(contact)} />
           ) : (
-            <EmptyState icon="search" text={errors.notHere} />
+            <EmptyState
+              icon="search"
+              title={errors.missing(contacts.contact)}
+              text={errors.mayBeDeleted}
+            />
           )
         }
       </QueryView>

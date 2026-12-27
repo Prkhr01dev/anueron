@@ -75,6 +75,13 @@ export function moreFor(role: Role): NavigationGroup[] {
 /** Owners set the work up, so they start with the assistant. Managers start with how it goes. */
 const START: Record<Role, string> = { owner: "/home", manager: "/dashboard", demo: "/more" };
 
+/** Where a dead end leads. The public demo has no home. */
+export function homeOf(role: Role): string {
+  return groupsFor(role).some(({ items }) => items.some(({ href }) => href === "/home"))
+    ? "/home"
+    : START[role];
+}
+
 export function startPageOf(role: Role): string {
   return START[role];
 }

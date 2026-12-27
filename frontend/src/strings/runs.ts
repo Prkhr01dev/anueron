@@ -114,6 +114,7 @@ export const runs = {
   },
 
   run: {
+    one: "Run",
     version: (version: number) => `Version ${version} of the playbook`,
     message: "Your message:",
     stoppedAt: (time: string) => `Stopped ${time}`,

@@ -12,7 +12,7 @@ import { Account } from "../features/session/Account.tsx";
 import { remember, remembered } from "../remembered.ts";
 import { strings } from "../strings/index.ts";
 import { ANNOUNCER } from "./announce.ts";
-import { groupsFor, startPageOf, tabsFor } from "./navigation.ts";
+import { groupsFor, homeOf, startPageOf, tabsFor } from "./navigation.ts";
 import { Link, useAddress, usePath } from "./router.tsx";
 import { STAFF } from "./roles.ts";
 import { ScreenBoundary } from "./ScreenBoundary.tsx";
@@ -107,9 +107,15 @@ function CurrentScreen({ path }: { path: string }) {
 }
 
 function Refusal({ title, text }: { title: string; text: string }) {
+  const { role } = useUser();
+  const start = homeOf(role);
   return (
     <Page title={title}>
-      <EmptyState icon="search" text={text} />
+      <EmptyState icon="search" text={text}>
+        <Link className="button" href={start}>
+          {start === "/more" ? strings.shell.goToMenu : strings.shell.goHome}
+        </Link>
+      </EmptyState>
     </Page>
   );
 }

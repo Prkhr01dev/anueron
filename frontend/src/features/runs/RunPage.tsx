@@ -8,7 +8,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
-import { QueryView } from "../../components/QueryView.tsx";
+import { RecordPage } from "../../components/RecordPage.tsx";
 import type { MenuItem } from "../../components/RowMenu.tsx";
 import { Section } from "../../components/Section.tsx";
 import { toast } from "../../components/toast.ts";
@@ -30,7 +30,14 @@ const { run: text } = runs;
 
 export function RunPage({ id }: { id: string }) {
   const query = useQuery(runQuery(id));
-  return <QueryView query={query}>{(run) => <RunView run={run} />}</QueryView>;
+  return (
+    <RecordPage
+      query={query}
+      missing={{ name: text.one, list: { href: "/runs", label: runs.title } }}
+    >
+      {(run) => <RunView run={run} />}
+    </RecordPage>
+  );
 }
 
 function RunView({ run }: { run: Run }) {
