@@ -17,9 +17,10 @@ export function orderQuery(id: string) {
 export function orderOfQuery(proposalId: string) {
   return queryOptions({
     queryKey: [...ORDERS_KEY, "of-proposal", proposalId],
-    queryFn: async ({ signal }) => {
+    // Without the signal: closing the request would otherwise also end the wait of `orderFrom`.
+    queryFn: async () => {
       const query = { proposal: proposalId, limit: 1 };
-      const { items } = await api("get", "/api/v1/orders", { query, signal });
+      const { items } = await api("get", "/api/v1/orders", { query });
       return items[0] ?? null;
     },
   });
