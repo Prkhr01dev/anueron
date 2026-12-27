@@ -1,6 +1,7 @@
 """Runs background jobs: `python -m app.worker`. Several may run at once."""
 
 import asyncio
+import signal
 from collections.abc import Mapping
 from contextlib import suppress
 
@@ -30,17 +31,53 @@ from app.sarvam.speech import SpeechToText
 from app.themes.jobs import ThemeJobs
 
 IDLE_SECONDS = 5
+# Less than `stop_grace_period` in deploy/compose.yaml, after which the process is killed.
+STOP_SECONDS = 25
 
 
-async def work(sessions: SessionFactory, kinds: Mapping[str, JobKind]) -> None:
-    while True:
+async def work(
+    sessions: SessionFactory, kinds: Mapping[str, JobKind], stopping: asyncio.Event, *, at_once: int
+) -> None:
+    """Until told to stop. It then takes no new job, and gives those that run time to finish.
+
+    One cut off after that is taken up again when its lease ends, except a dialling (C6).
+    """
+    tasks = [asyncio.create_task(_settle_until(stopping, sessions))]
+    tasks += [asyncio.create_task(_run_until(stopping, sessions, kinds)) for _ in range(at_once)]
+    try:
+        await stopping.wait()
+        _, cut_off = await asyncio.wait(tasks, timeout=STOP_SECONDS)
+        log_event("worker.stopped", cut_off=len(cut_off))
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def _run_until(
+    stopping: asyncio.Event, sessions: SessionFactory, kinds: Mapping[str, JobKind]
+) -> None:
+    while not stopping.is_set():
         try:
-            await settle(sessions)
             if await run_next(sessions, kinds):
                 continue
         except Exception as error:  # noqa: BLE001 - outlives a database restart
             log_failure("worker.failed", error)
-        await asyncio.sleep(IDLE_SECONDS)
+        await _pause(stopping)
+
+
+async def _settle_until(stopping: asyncio.Event, sessions: SessionFactory) -> None:
+    while not stopping.is_set():
+        try:
+            await settle(sessions)
+        except Exception as error:  # noqa: BLE001 - outlives a database restart
+            log_failure("worker.failed", error)
+        await _pause(stopping)
+
+
+async def _pause(stopping: asyncio.Event) -> None:
+    with suppress(TimeoutError):
+        await asyncio.wait_for(stopping.wait(), IDLE_SECONDS)
 
 
 async def settle(sessions: SessionFactory) -> None:
@@ -56,7 +93,7 @@ async def settle(sessions: SessionFactory) -> None:
                     await ending.settle_abandoned(session)
                     await messages.settle_unfinished(session)
                     await dialing.settle_dialling(session)
-        except Exception as error:  # noqa: BLE001 - this runs before every job of every business
+        except Exception as error:  # noqa: BLE001 - one business must not hold up the others
             log_failure("worker.settle_failed", error, business_id=business_id)
 
 
@@ -82,14 +119,19 @@ async def main() -> None:
         **ThemeJobs(sessions, models).kinds,
         **messages.message_jobs(sessions, settings, whatsapp),
     }
-    log_event("worker.started")
+    stopping = asyncio.Event()
+    # The first process of a container ignores this signal unless it asks for it.
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stopping.set)
+    log_event("worker.started", at_once=settings.worker_jobs)
     try:
         async with asyncio.TaskGroup() as tasks:
-            tasks.create_task(reconcile_forever(sessions, agents, settings))
+            watching = [tasks.create_task(reconcile_forever(sessions, agents, settings))]
             if settings.purge_enabled:
                 eraser = Eraser(all_actions(), settings.data_dir)
-                tasks.create_task(purge_forever(sessions, eraser))
-            await work(sessions, kinds)
+                watching.append(tasks.create_task(purge_forever(sessions, eraser)))
+            await work(sessions, kinds, stopping, at_once=settings.worker_jobs)
+            for task in watching:
+                task.cancel()
     finally:
         await agents.aclose()
         await speech.aclose()
