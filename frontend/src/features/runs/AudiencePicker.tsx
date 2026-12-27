@@ -4,7 +4,7 @@ import { moveFocus } from "../../app/announce.ts";
 import { Button } from "../../components/Button.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Icon } from "../../components/Icon.tsx";
-import { Segmented } from "../../components/Segmented.tsx";
+import { RadioCards } from "../../components/ui/RadioCards.tsx";
 import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
@@ -60,18 +60,18 @@ export function AudiencePicker(props: AudiencePickerProps) {
   const { way, onWay, filter, onFilter } = props;
   return (
     <>
-      <div>
-        <Segmented
-          label={plan.who}
-          options={(["chosen", "filter", "everyone"] as const).map((value) => ({
-            value,
-            label: plan.ways[value],
-          }))}
-          value={way}
-          onChange={onWay}
-        />
-      </div>
-      <p className="muted">{HINTS[way]}</p>
+      <RadioCards
+        label={plan.who}
+        isLabelHidden
+        className="sm:grid-cols-3"
+        options={(["chosen", "filter", "everyone"] as const).map((value) => ({
+          value,
+          label: plan.ways[value],
+          text: HINTS[value],
+        }))}
+        value={way}
+        onChange={onWay}
+      />
       {way !== "everyone" && (
         <Toolbar
           search={{
