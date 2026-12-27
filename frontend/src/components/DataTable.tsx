@@ -41,15 +41,12 @@ interface DataTableProps<Row> {
   selection?: Selection;
   /** A heading over each run of neighbours that share it, such as their day. */
   groupOf?: (row: Row) => string;
-  /** Puts the rows of a page in another order than the server's. */
-  compare?: (one: Row, other: Row) => number;
 }
 
 /** A table on wide screens and stacked rows on phones. Rows come in pages, newest first. */
 export function DataTable<Row extends { id: string }>({
   query,
   empty,
-  compare,
   ...table
 }: DataTableProps<Row>) {
   const hasRows = query.data !== undefined && query.data.length > 0;
@@ -57,18 +54,14 @@ export function DataTable<Row extends { id: string }>({
     <Paged label={table.label} pages={query} className={hasRows ? "panel" : undefined}>
       <QueryView query={query}>
         {(rows) =>
-          rows.length === 0 ? (
-            <EmptyState {...empty} />
-          ) : (
-            <Table rows={compare ? rows.toSorted(compare) : rows} {...table} />
-          )
+          rows.length === 0 ? <EmptyState {...empty} /> : <Table rows={rows} {...table} />
         }
       </QueryView>
     </Paged>
   );
 }
 
-type TableProps<Row> = Omit<DataTableProps<Row>, "query" | "empty" | "compare"> & {
+type TableProps<Row> = Omit<DataTableProps<Row>, "query" | "empty"> & {
   rows: readonly Row[];
 };
 

@@ -75,6 +75,48 @@
   text-align: right;
 }
 
+/* Above the list of products, while something is short. */
+.needs-stock {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--r-box);
+  background: var(--plum-tint);
+}
+
+.needs-stock h2 {
+  font: 400 1.125rem/1.3 var(--serif);
+}
+
+.needs-stock ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 0.25rem 1.5rem;
+}
+
+.needs-stock li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 52px;
+}
+
+.needs-stock li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.needs-stock li > .button {
+  flex: none;
+}
+
+.needs-stock p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
 .message {
   max-width: 34rem;
   padding: 0.7rem 1rem;

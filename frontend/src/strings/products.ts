@@ -31,6 +31,16 @@ export const products = {
   runsOut: "Runs out soon",
   inStock: "In stock",
   outOfStock: "Out of stock",
+  needsStock: {
+    title: "Needs stock",
+    none: "None left",
+    left: (amount: string) => `${amount} left`,
+    allEmpty: (count: number) => `See all ${count} out of stock`,
+    allSoon: (count: number) => `See all ${count} that run out soon`,
+    someSoon: (shown: number, count: number) =>
+      `See the first ${shown} of ${count} that run out soon`,
+    add: (name: string) => `Add stock: ${name}`,
+  },
   history: "Stock history",
   noHistory: "No stock movements yet.",
   byHand: "Added by hand",
