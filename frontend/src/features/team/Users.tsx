@@ -6,7 +6,9 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { InPages } from "../../components/InPages.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { RowMenu } from "../../components/RowMenu.tsx";
-import { Section } from "../../components/Section.tsx";
+import { Avatar } from "../../components/ui/Avatar.tsx";
+import { Badge } from "../../components/ui/Badge.tsx";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "../../components/ui/Frame.tsx";
 import { Tag } from "../../components/Tag.tsx";
 import { toast } from "../../components/toast.ts";
 import { strings } from "../../strings/index.ts";
@@ -20,23 +22,29 @@ const { team, session } = strings;
 export function Users() {
   const users = useQuery(usersQuery);
   return (
-    <Section title={team.users}>
-      <QueryView query={users}>
-        {(people) => (
-          <InPages label={team.users} rows={people}>
-            {(shown) => (
-              <ul className="settings">
-                {shown.map((member) => (
-                  <li key={member.id}>
-                    <MemberRow member={member} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </InPages>
-        )}
-      </QueryView>
-    </Section>
+    <Frame>
+      <FrameHeader>
+        <FrameTitle>{team.users}</FrameTitle>
+        {users.data && <span className="text-muted-foreground">{users.data.length}</span>}
+      </FrameHeader>
+      <FramePanel className="py-1">
+        <QueryView query={users}>
+          {(people) => (
+            <InPages label={team.users} rows={people}>
+              {(shown) => (
+                <ul className="divide-y">
+                  {shown.map((member) => (
+                    <li key={member.id}>
+                      <MemberRow member={member} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </InPages>
+          )}
+        </QueryView>
+      </FramePanel>
+    </Frame>
   );
 }
 
@@ -44,17 +52,24 @@ function MemberRow({ member }: { member: TeamMember }) {
   const [chosen, setChosen] = useState<UserAction | null>(null);
   const isSelf = useUser().id === member.id;
   return (
-    <div className="setting">
-      <div>
-        <strong className="wrap-anywhere">{member.name ?? member.email}</strong>
-        {member.name !== null && <p className="muted small wrap-anywhere">{member.email}</p>}
-        <p className="muted small">{session.roles[member.role]}</p>
-      </div>
-      <div className="setting-side">
+    <div className="flex min-h-16 items-center gap-3.5 py-2.5">
+      <Avatar name={member.name ?? member.email} isPale={!member.is_active} />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-x-2">
+          <strong className="font-semibold wrap-anywhere">{member.name ?? member.email}</strong>
+          {isSelf && <span className="text-[0.8125rem] text-faint">{team.you}</span>}
+        </p>
+        {member.name !== null && (
+          <p className="text-[0.8125rem] wrap-anywhere text-muted-foreground">{member.email}</p>
+        )}
         {!member.is_active && <Tag text={team.deactivated} />}
-        {isSelf ? (
-          <Tag icon="contacts" text={team.you} />
-        ) : (
+      </div>
+      <Badge variant={member.role === "owner" ? "info" : "muted"}>
+        {session.roles[member.role]}
+      </Badge>
+      {/* As wide as the menu, so that the roles stay under each other. */}
+      <div className="w-(--control) shrink-0">
+        {!isSelf && (
           <RowMenu
             name={member.email}
             items={actionsFor(member).map((action) => ({

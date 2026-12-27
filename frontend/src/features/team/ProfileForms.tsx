@@ -10,10 +10,10 @@ import { Facts } from "../../components/Facts.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
-import { Section } from "../../components/Section.tsx";
 import { toast } from "../../components/toast.ts";
 import { strings } from "../../strings/index.ts";
 import { usersQuery } from "./queries.ts";
+import { SettingsPart } from "./SettingsPart.tsx";
 
 const { profile } = strings.team;
 
@@ -21,7 +21,7 @@ const { profile } = strings.team;
 export function AboutYou() {
   const { name, email, role } = useUser();
   return (
-    <Section title={profile.you}>
+    <SettingsPart title={profile.you} note={profile.youNote}>
       <NameForm
         label={profile.name}
         hint={profile.nameHint}
@@ -41,7 +41,7 @@ export function AboutYou() {
           ),
         }}
       />
-    </Section>
+    </SettingsPart>
   );
 }
 
@@ -49,7 +49,7 @@ export function BusinessSection() {
   const { business_name, role } = useUser();
   if (role !== "owner") {
     return (
-      <Section title={profile.business}>
+      <SettingsPart title={profile.business} note={profile.businessPart}>
         <Facts
           facts={{
             [profile.businessName]: (
@@ -59,11 +59,11 @@ export function BusinessSection() {
             ),
           }}
         />
-      </Section>
+      </SettingsPart>
     );
   }
   return (
-    <Section title={profile.business}>
+    <SettingsPart title={profile.business} note={profile.businessPart}>
       <NameForm
         label={profile.businessName}
         hint={profile.businessHint}
@@ -77,7 +77,7 @@ export function BusinessSection() {
       <p className="muted small">
         {profile.businessNote} <Link href="/playbooks">{profile.openPlaybooks}</Link>
       </p>
-    </Section>
+    </SettingsPart>
   );
 }
 

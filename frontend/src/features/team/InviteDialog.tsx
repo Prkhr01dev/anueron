@@ -4,10 +4,10 @@ import { api, type Schemas } from "../../api/client.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { Button } from "../../components/Button.tsx";
 import { Dialog } from "../../components/Dialog.tsx";
-import { SelectField, TextField } from "../../components/Field.tsx";
+import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
-import { Notice } from "../../components/Notice.tsx";
-import { knownKey } from "../../keys.ts";
+import { Icon } from "../../components/Icon.tsx";
+import { RadioCards } from "../../components/ui/RadioCards.tsx";
 import { strings } from "../../strings/index.ts";
 import { invitationsQuery } from "./queries.ts";
 
@@ -15,10 +15,7 @@ type StaffRole = Schemas["StaffRole"];
 type Issued = Schemas["IssuedInvitation"];
 
 const { team, session } = strings;
-const ROLES: Record<StaffRole, string> = {
-  manager: session.roles.manager,
-  owner: session.roles.owner,
-};
+const ROLES: readonly StaffRole[] = ["manager", "owner"];
 
 /** Closing it drops the link, which is shown only once. */
 export function InviteDialog({ onClose }: { onClose: () => void }) {
@@ -53,15 +50,24 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
             value={email}
             onChange={setEmail}
           />
-          <SelectField
+          <RadioCards
             label={team.role}
-            options={Object.entries(ROLES).map(([value, label]) => ({ value, label }))}
+            options={ROLES.map((value) => ({
+              value,
+              label: session.roles[value],
+              text: team.roleHints[value],
+            }))}
             value={role}
-            onChange={(value) => setRole(knownKey(ROLES, value) ?? "manager")}
+            onChange={setRole}
           />
-          <Button type="submit" look="dark" isBusy={invite.isBusy}>
-            {team.sendInvite}
-          </Button>
+          <div className="actions">
+            <Button isBusy={invite.isBusy} onClick={onClose}>
+              {strings.common.cancel}
+            </Button>
+            <Button type="submit" look="dark" isBusy={invite.isBusy}>
+              {team.sendInvite}
+            </Button>
+          </div>
         </Form>
       )}
     </Dialog>
@@ -69,18 +75,18 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
 }
 
 function IssuedLink({ email, link, onNext }: Issued & { onNext: () => void }) {
-  const [outcome, setOutcome] = useState("");
+  const [outcome, setOutcome] = useState<"copied" | "failed" | null>(null);
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setOutcome(team.copied);
+      setOutcome("copied");
     } catch {
-      setOutcome(team.copyFailed);
+      setOutcome("failed");
     }
   }
   return (
     <div className="stack">
-      <Notice>{team.linkReady(email)}</Notice>
+      <p className="text-muted-foreground">{team.linkReady(email)}</p>
       <TextField
         label={team.link}
         readOnly
@@ -90,13 +96,16 @@ function IssuedLink({ email, link, onNext }: Issued & { onNext: () => void }) {
         onChange={() => undefined}
         onFocus={(event) => event.target.select()}
       />
+      <p role="status" className={outcome === "failed" ? "text-destructive" : "visually-hidden"}>
+        {outcome === "failed" ? team.copyFailed : outcome && team.copied}
+      </p>
       <div className="actions">
-        <Button look="dark" onClick={() => void copy()}>
-          {team.copy}
-        </Button>
         <Button onClick={onNext}>{team.inviteAnother}</Button>
+        <Button look="dark" onClick={() => void copy()}>
+          <Icon name={outcome === "copied" ? "check" : "copy"} look="small" />
+          {outcome === "copied" ? team.copied : team.copy}
+        </Button>
       </div>
-      <p role="status">{outcome}</p>
     </div>
   );
 }

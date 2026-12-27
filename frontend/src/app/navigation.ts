@@ -66,8 +66,10 @@ export function tabsFor(role: Role): NavigationItem[] {
   return TABS.flatMap((href) => items.find((item) => item.href === href) ?? []);
 }
 
-export function moreFor(role: Role): NavigationItem[] {
-  return navigationFor(role).filter(({ href }) => !TABS.includes(href));
+export function moreFor(role: Role): NavigationGroup[] {
+  return groupsFor(role)
+    .map(({ name, items }) => ({ name, items: items.filter(({ href }) => !TABS.includes(href)) }))
+    .filter(({ items }) => items.length > 0);
 }
 
 /** Owners set the work up, so they start with the assistant. Managers start with how it goes. */
