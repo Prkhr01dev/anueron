@@ -118,10 +118,10 @@ def _stocked(name: str, available: int) -> Product:
 
 def test_the_agent_knows_what_is_missing_but_never_how_much_there_is() -> None:
     note = describe_stock([_stocked("Cotton towel", 7341), _stocked("Wool shawl", 0)])
-    assert "In stock now: Cotton towel (piece)\n" in note
-    assert "Not in stock now: Wool shawl (piece)\n" in note
+    assert "In stock now: Cotton towel (only by the piece)\n" in note
+    assert "Not in stock now: Wool shawl (only by the piece)\n" in note
     assert "7341" not in note
-    assert "If they ask what you sell or have, tell them at once" in note
+    assert "If they ask what you sell or have, name at once three or four things" in note
     assert "Never say a price, how much is left" in note
 
 
@@ -129,7 +129,7 @@ def test_a_whole_list_is_the_limit_of_what_is_sold() -> None:
     note = describe_stock([_stocked("Cotton towel", 5)])
     assert "The business sells nothing else." in note
     assert "say kindly that we do not keep it" in note
-    assert "The list is not complete." not in note
+    assert "The business sells more than this list shows." not in note
 
 
 def test_without_a_list_the_agent_knows_that_it_knows_nothing() -> None:
@@ -145,13 +145,17 @@ def test_the_agent_knows_the_other_names_of_a_product() -> None:
     towel = Product(
         name="Cotton towel", unit="piece", available=5, aliases=["तौलिया", "gamcha", "b", "c"]
     )
-    assert "Cotton towel (piece; also called तौलिया, gamcha, b)\n" in describe_stock([towel])
+    assert "Cotton towel (only by the piece; also called तौलिया, gamcha, b)\n" in describe_stock(
+        [towel]
+    )
 
 
 def test_a_long_catalogue_names_what_is_missing_first_and_says_that_it_is_not_all() -> None:
     many = [_stocked(f"Towel {number}", 5) for number in range(MOST_PRODUCTS)]
     note = describe_stock([*many, _stocked("Wool shawl", 0)])
-    assert "Not in stock now: Wool shawl (piece)\n" in note
-    assert "The list is not complete." in note
+    assert "Not in stock now: Wool shawl (only by the piece)\n" in note
+    assert "The business sells more than this list shows." in note
+    # It gave that promise for things it knew nothing about.
+    assert "we will call them when it is back" not in " ".join(note.split())
     assert "The business sells nothing else." not in note
     assert f"Towel {MOST_PRODUCTS - 1} " not in note

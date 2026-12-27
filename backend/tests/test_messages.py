@@ -16,6 +16,7 @@ from app.calls.messages import (
     start_message,
 )
 from app.core.config import REPO_ROOT
+from app.core.fields import FieldType
 from app.core.ids import new_id
 from app.core.language import Language
 from app.core.prompts import read_prompt
@@ -134,6 +135,13 @@ def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) 
     assert all(field.ask in variables["questions"] for field in spec.fields)
     assert all(rule in variables["hand_over_when"] for rule in spec.hand_over_when)
     assert variables["languages"] == "Hindi, English"
+
+
+@pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
+def test_only_a_question_about_goods_brings_the_rule_about_units(spec: PlaybookSpec) -> None:
+    asks_for_goods = any(field.type == FieldType.LINE_ITEMS for field in spec.fields)
+    rule = "Never put the unit of the list in place of their word"
+    assert (rule in agent_variables(spec)["questions"]) is asks_for_goods
 
 
 def test_an_english_opening_brings_english_rules() -> None:

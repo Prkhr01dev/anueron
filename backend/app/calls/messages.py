@@ -15,7 +15,7 @@ from app.core.language import Language
 from app.core.logging import log_event
 from app.core.prompts import read_prompt
 from app.playbooks.disclosure import spoken_opening
-from app.playbooks.spec import ChoiceField, PlaybookSpec
+from app.playbooks.spec import ChoiceField, LineItemsField, PlaybookSpec
 from app.sarvam.agents import InteractionId
 
 # By the language of the opening. Hindi examples alone pulled an English call into Hindi.
@@ -23,6 +23,9 @@ _MANNERS = {
     Language.HINDI: read_prompt("call_manners.v3"),
     Language.ENGLISH: read_prompt("call_manners_english.v2"),
 }
+
+# Beside the question itself. Further up, in the goal, the agent did not follow it (27 Dec 2026).
+_AMOUNTS = read_prompt("amounts.v1")
 
 # About one and a half seconds of audio. The SDK sends far smaller pieces.
 MAX_BROWSER_MESSAGE = 64_000
@@ -187,4 +190,6 @@ def _questions(spec: PlaybookSpec) -> list[str]:
         need = "required" if field.required else "optional"
         choices = f" Choices: {'; '.join(field.options)}." if isinstance(field, ChoiceField) else ""
         lines.append(f"{number}. {field.ask} ({need}){choices}")
+        if isinstance(field, LineItemsField):
+            lines.append(_AMOUNTS.text.rstrip())
     return lines

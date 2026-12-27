@@ -29,8 +29,8 @@ By type:
 - `number`: the number, as digits. "डेढ़" is 1.5.
 - `choice`: the one option that fits what the contact said, or null if none clearly does.
 - `date`: the day as YYYY-MM-DD, worked out from `called_on`. If the contact named no particular day, use null.
-- `line_items`: one item for each product the contact still wants at the end of the call.
-  - If the agent said that the business does not keep a product, it is still an item: the contact asked for it. That holds also if the contact then let it go or took another product, which is an item of its own.
+- `line_items`: one item for each product the contact asked for, without those that they took back or changed for another one by themselves.
+  - Also write down each product that the agent said the business does not keep, even if the contact answered "ठीक है, रहने दो" or took something else. For example, after "एक छाता भी", "छाता तो हम नहीं रखते" and "ठीक है, रहने दो", "छाता" is an item. Its `evidence` is the line in which the contact asked for it.
   - `name`: the product as it was said, copied exactly, without the quantity or its unit. Do not translate or complete it. "पीस" or "packet" alone is a unit, not a name: use the product they mean, or null.
   - `quantity`: how many, as digits. "एक सौ बीस" is 120. Never round: "ढाई" is 2.5. "दो दर्जन" is 2, with the unit "दर्जन". A size such as "1 kg" belongs to the name, not to the quantity.
   - `unit`: the word that was said for what is counted, such as "पैकेट", "मीटर" or "थान", copied exactly, or null if none was said.

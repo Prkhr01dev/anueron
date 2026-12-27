@@ -89,7 +89,7 @@ notify:
 
 **One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
 
-**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v3.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v3.md`, or `call_manners_english.v2.md` when the opening is English, is sent with every call as part of `goal`, so a release changes it: how to ask once for the name, the shop and the owner, to answer first, to say everything once at the end, and to write names in Hindi letters. A name given that way is heard and transcribed but is no answer of the playbook.
+**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v3.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v3.md`, or `call_manners_english.v2.md` when the opening is English, is sent with every call as part of `goal`, so a release changes it: how to ask once for the name, the shop and the owner, to answer first, to say everything once at the end, and to write names in Hindi letters. `prompts/amounts.v1.md` goes with every question about goods. A name given that way is heard and transcribed but is no answer of the playbook.
 
 ## 5. Call pipeline
 
@@ -151,7 +151,7 @@ When a call starts, `app/commerce/briefing.py` adds the products and whether eac
 | The list | What the agent says about something that is not in it |
 |---|---|
 | Whole | We do not keep that. It names the closest one or two things that are sold, and leaves it out of the order |
-| Cut at 100 | The manager will check |
+| Cut at 100 | The manager will check. For what is out of stock, the manager also tells when it is back: with our promise to call, the agent gave it for unknown things too |
 | Empty | It does not know what is sold, names nothing, and the manager will check |
 
 After the call such a thing is still written down (`extract_values.v3`). If the catalogue has no match, the value gets the reason `no_match` and is **no line** of the proposal, so nobody can approve it. The proposal carries a warning and waits for a person even if every other line is verified, because the name may be one that we do not know for something we do sell. The Approvals page shows it apart, with the words and the clip, before and after the decision. If nothing else was asked for, the proposal has no lines and can be declined, or a product can be added.
@@ -529,7 +529,29 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 
 **The manners sent with each call, tried on 26 Dec in text only, with a made-up shop:** in the last wording, two calls gave a name and six refused to. Both were asked for the name, the shop and the owner, one at a time, and were told what is sold. None of the six was asked again. In earlier wordings most were, so the example in the prompt matters. Still seen: a product name in Latin letters, "कर रहा हूँ", and hanging up without a goodbye. How it sounds is not measured.
 
-**What is sold, not sold and in which unit** (`goods.v1`, `goods_none.v1`, `call_manners.v3`, `call_manners_english.v2`, `extract_values.v3`, 27 Dec): **not measured yet.** The rules in code are tested; whether the model follows the wording, and does not turn away something that is in the list under another name, is open. Before this, a business without products sent the agent no rule about them at all, so it took whatever a caller asked for.
+**What is sold, not sold and in which unit,** measured on 27 Dec with `sarvam-105b-conversations` as a stand-in for the voice agent's own model, in text only: single answers in made-up calls to a made-up household shop, each asked three times with the old and the new instructions, and checked by code. Four callers were kept aside until the wording was final. All runs together cost ₹2.20.
+
+| Answers with nothing wrong | Old | New |
+|---|---|---|
+| 15 callers that the wording was tuned on | 26 of 45 | 37 of 45 |
+| **4 callers kept aside** | **6 of 12** | **6 of 12** |
+| Reading three finished calls (`extract_values`) | 6 of 9 | 8 of 9 |
+
+| Tuned on, of 3 answers | Old | New |
+|---|---|---|
+| Says that a thing is not kept and names one that is | 0 | 3 |
+| Asks how many pieces "five packets" of a piece good are | 0 | 3 |
+| Asks for the metres of a थान, and writes nothing down before | 0 | 1 (asked 3 times, but twice after "लिख लिया") |
+| "And ten more pieces": asks of what | 0 | 0 |
+| Empty list: names no product and points to the manager | 0 (twice it invented products) | 3 |
+| Cut list: does not say that we do not have it | 1 | 1 (each time the manager will check) |
+| After the call: what is not sold is written down | 0 | 3 |
+
+- **Kept aside:** something else that is not sold was refused kindly 3 of 3 times (old 1), and another word for a product was understood 3 of 3 times on both sides. "Three bundles" in an English call failed 6 of 6 times: with a Hindi opening the answer was in Hindi, as known below, and the bundles became pieces. "And five more" was taken as the last product 3 of 3 times.
+- **So the agent still guesses about units and "more".** After the call, code reads the contact's own words, leaves an amount in another unit open and gives a line without a product to a person.
+- Rules in general words changed nothing. What worked was the exact question for each unit, next to the playbook's question instead of further up in `goal`. "Only by the piece" with looser words made the model turn packets into pieces, so that is now forbidden in so many words.
+- One of three answers for a call did not fit our shape in one case. The job asks again.
+- **Limits:** three tries say little about rare mistakes, no voice was heard, and Sarvam's own agent may behave differently.
 
 **The wording, measured on 26 Dec with `sarvam-105b-conversations` as a stand-in for the voice agent's own model, in text only:** 11 made-up calls, each held twice with the old and the new instructions, 68 agent turns on each side.
 

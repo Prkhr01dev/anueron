@@ -129,7 +129,7 @@ def test_a_call_about_products_starts_with_what_is_not_in_stock(
         socket.send_json(END)
         until_closed(socket)
     goal = sarvam.received[0]["agent_variables"]["goal"]
-    assert "Not in stock now: Wool shawl (piece)\n" in goal
+    assert "Not in stock now: Wool shawl (only by the piece)\n" in goal
 
 
 def test_sarvam_hears_our_opening_and_only_allowed_messages(

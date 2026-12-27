@@ -25,10 +25,18 @@ we do not keep it, name the one or two closest things in the list, or what kind 
 if nothing is close, and ask whether that would do: "यह तो हम नहीं रखते जी। <name> है, वह चलेगा?", or \
 "We don't keep that, sorry. We do have <name>. Would that do?" Do not ask how many, do not say \
 that you note it, and leave it out when you sum up. If you are not sure whether it is in the \
-list, say that the manager will check."""
+list, say that the manager will check.
+- If they want something that the list has under "Not in stock now", say so at once, and that we \
+will call them when it is back: "यह अभी स्टॉक में नहीं है। आते ही हम आपको कॉल करके पूछ लेंगे।", or the same \
+in English. Note it with the number they said, and ask how many only if they gave none. Never say \
+when it will be back."""
+# Without the promise to call. With it, the agent also gave it for things it knew nothing about.
 _NOT_ALL = """\
-- The list is not complete. If they want something that is not in it, do not say that we have it \
-or that we do not: say that the manager will check, and note it with how many they want."""
+- The business sells more than this list shows. If they want something that is not in it, you do \
+not know whether we have it, so never say that we do not. Answer: "यह मैनेजर देखकर बताएँगे कि है या \
+नहीं।", or "The manager will check whether we have that." Note it with how many they want.
+- If they want something that stands under "Not in stock now", say that it is out of stock, and \
+that the manager will tell them when it is back. Note it with how many they want."""
 
 
 async def stock_note(session: AsyncSession, spec: PlaybookSpec) -> str:
@@ -49,16 +57,15 @@ def describe_stock(products: Sequence[Product]) -> str:
     return _GOODS.text.strip().format(
         in_stock=_listed([product for product in shown if product.available > 0]),
         out=_listed([product for product in shown if product.available == 0]),
-        range=_ALL if len(shown) == len(products) else _NOT_ALL,
+        missing=_ALL if len(shown) == len(products) else _NOT_ALL,
     )
 
 
 def _listed(products: Sequence[Product]) -> str:
-    return "; ".join(f"{product.name} ({_unit_and_aliases(product)})" for product in products) or (
-        "nothing"
-    )
+    return "; ".join(map(_line, products)) or "nothing"
 
 
-def _unit_and_aliases(product: Product) -> str:
+def _line(product: Product) -> str:
     aliases = ", ".join((product.aliases or [])[:_MOST_ALIASES])
-    return f"{product.unit}; also called {aliases}" if aliases else product.unit
+    others = f"; also called {aliases}" if aliases else ""
+    return f"{product.name} (only by the {product.unit}{others})"

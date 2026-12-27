@@ -169,7 +169,7 @@ def test_the_agent_hears_what_is_not_in_stock_when_the_call_is_about_products(
     save(db, product(name="Wool shawl", unit="piece"))
     db.commit()
     response = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER})
-    assert "Not in stock now: Wool shawl (piece)\n" in response.json()["goal"]
+    assert "Not in stock now: Wool shawl (only by the piece)\n" in response.json()["goal"]
 
 
 def test_the_number_dialled_selects_the_playbook(

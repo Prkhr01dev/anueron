@@ -107,7 +107,7 @@ def test_a_call_about_products_starts_with_what_is_not_in_stock(
     Runs(api, owner, body | {"id": created["id"]}).launch()
     work()
     goal = sarvam.sent(DIAL)[0]["app_config"]["agent_variables"]["goal"]
-    assert "Not in stock now: Wool shawl (piece)\n" in goal
+    assert "Not in stock now: Wool shawl (only by the piece)\n" in goal
 
 
 def test_the_call_is_saved_before_the_request_leaves(
