@@ -9,6 +9,7 @@ from app.commerce import repository
 from app.commerce.models import Product
 from app.core.fields import FieldType
 from app.core.logging import log_failure
+from app.core.money import in_rupees
 from app.core.prompts import read_prompt
 from app.playbooks.spec import PlaybookSpec
 
@@ -27,7 +28,8 @@ we do not keep it, name the one or two closest things in the list, or what kind 
 if nothing is close, and ask whether that would do: "यह तो हम नहीं रखते जी। <name> है, वह चलेगा?", or \
 "We don't keep that, sorry. We do have <name>. Would that do?" Do not ask how many, do not say \
 that you note it, and leave it out when you sum up. If you are not sure whether it is in the \
-list, say that the manager will check.
+list, say that the manager will check. If they ask what such a thing costs, say only that we do \
+not keep it.
 - If they want something that the list has under "Not in stock now", say so at once, and that we \
 will call them when it is back: "यह अभी स्टॉक में नहीं है। आते ही हम आपको कॉल करके पूछ लेंगे।", or the same \
 in English. Note it with the number they said, and ask how many only if they gave none. Never say \
@@ -35,14 +37,14 @@ when it will be back."""
 # Without the promise to call. With it, the agent also gave it for things it knew nothing about.
 _NOT_ALL = """\
 - The business sells more than this list shows. If they want something that is not in it, you do \
-not know whether we have it, so never say that we do not. Answer: "यह मैनेजर देखकर बताएँगे कि है या \
+not know whether we have it, so never say that we do not. Begin with: "यह मैनेजर देखकर बताएँगे कि है या \
 नहीं।", or "The manager will check whether we have that." Note it with how many they want.
 - If they want something that stands under "Not in stock now", say that it is out of stock, and \
 that the manager will tell them when it is back. Note it with how many they want."""
 
 
 async def stock_note(session: AsyncSession, spec: PlaybookSpec) -> str:
-    """Names, units and whether there is any, which is all a caller may learn (SECURITY A6).
+    """Names, units, prices and whether there is any, which is all a caller may learn (SECURITY A6).
 
     Empty when the call does not ask for products. Read when each call starts, so it is never old.
     """
@@ -77,4 +79,7 @@ def _listed(products: Sequence[Product]) -> str:
 def _line(product: Product) -> str:
     aliases = ", ".join((product.aliases or [])[:_MOST_ALIASES])
     others = f"; also called {aliases}" if aliases else ""
-    return f"{product.name} (only by the {product.unit}{others})"
+    unit = product.unit
+    paise = product.price_paise
+    price = f"{in_rupees(paise)} for one {unit}" if paise else "price not known"
+    return f"{product.name} (only by the {unit}; {price}{others})"

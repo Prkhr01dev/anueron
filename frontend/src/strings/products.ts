@@ -30,6 +30,15 @@ export const products = {
   history: "Stock history",
   noHistory: "No stock movements yet.",
   byHand: "Added by hand",
+  price: {
+    title: "Price",
+    each: (amount: string, unit: string) => `${amount} for one ${unit}`,
+    none: "No price yet. The agent says that the manager will tell it.",
+    label: (unit: string) => `Price for one ${unit}, in ₹`,
+    hint: "The agent says this price when a caller asks. Leave it empty to remove it.",
+    save: "Save price",
+    saved: (name: string) => `The price of ${name} is saved.`,
+  },
   arrival: {
     title: "Add stock",
     label: (unit: string) => `How many ${unit} arrived?`,
@@ -63,5 +72,5 @@ export const products = {
   importRules:
     "An import only adds products. A row is left out if its name or an alias is already saved.",
   importHint:
-    "It needs a column of product names. Units, stock and other names are read too. Up to 500 rows and 2 MB.",
+    "It needs a column of product names. Units, stock, prices and other names are read too. Up to 500 rows and 2 MB.",
 };

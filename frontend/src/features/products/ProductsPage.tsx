@@ -8,6 +8,7 @@ import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
 import { Toolbar } from "../../components/Toolbar.tsx";
+import { formatPaise } from "../../format.ts";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 import { daysOf } from "../../components/period.ts";
@@ -51,6 +52,13 @@ function columnsFor(
           </>
         );
       },
+    },
+    {
+      key: "price",
+      header: products.price.title,
+      isNumber: true,
+      hasValue: ({ price_paise: price }) => price !== null,
+      cell: ({ price_paise: price }) => (price === null ? "" : formatPaise(price)),
     },
     {
       key: "state",

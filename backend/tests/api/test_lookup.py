@@ -82,8 +82,8 @@ def test_several_of_a_thing_are_the_same_thing(
 def test_a_caller_learns_only_whether_it_is_in_stock(api: TestClient) -> None:
     response = api.post(LOOKUP, headers=AGENT, json={"names": ["washing powder"]})
     assert response.json()[0]["matches"] == [
-        {"name": "Washing powder 1 kg", "unit": "packet", "in_stock": True},
-        {"name": "Washing powder 5 kg", "unit": "packet", "in_stock": False},
+        {"name": "Washing powder 1 kg", "unit": "packet", "price": None, "in_stock": True},
+        {"name": "Washing powder 5 kg", "unit": "packet", "price": None, "in_stock": False},
     ]
     assert "73" not in response.text
 

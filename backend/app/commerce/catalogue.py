@@ -12,6 +12,7 @@ from app.commerce.models import Product, StockMovement, StockReason
 from app.commerce.schemas import (
     LookupRequest,
     LookupResult,
+    NewPrice,
     ProductFilter,
     ProductMatch,
     ProductRow,
@@ -21,6 +22,7 @@ from app.commerce.schemas import (
 from app.core.errors import Conflict, found
 from app.core.ids import new_id
 from app.core.imports import CheckedRows, ImportReport, drop_duplicates, import_report
+from app.core.money import in_rupees
 from app.core.paging import AnyRow, PageRequest, Slice
 from app.core.quotas import require_room
 from app.core.tenancy import across_businesses, acting_for
@@ -61,6 +63,28 @@ async def add_stock(
         record(session, staff_id, "product.stock_added", product_id, added=arrival.added)
         await session.flush()
         await session.refresh(product)
+    return product
+
+
+async def set_price(
+    session: AsyncSession, product_id: UUID, wanted: NewPrice, owner_id: UUID
+) -> Product:
+    async with session.begin():
+        products = await repository.products_by_id(session, [product_id], lock=True)
+        product = found(products.get(product_id), "Product")
+        before = product.price_paise
+        if before != wanted.seen_price_paise:
+            raise Conflict("The price changed. Look at it again before you set it.")
+        if before != wanted.price:
+            product.price_paise = wanted.price
+            record(
+                session,
+                owner_id,
+                "product.price_set",
+                product_id,
+                from_paise=before,
+                to_paise=wanted.price,
+            )
     return product
 
 
@@ -113,7 +137,12 @@ async def look_up(session: AsyncSession, spoken_names: Sequence[str]) -> list[Lo
         LookupResult(
             spoken=spoken,
             matches=[
-                ProductMatch(name=item.name, unit=item.unit, in_stock=item.available > 0)
+                ProductMatch(
+                    name=item.name,
+                    unit=item.unit,
+                    price=in_rupees(item.price_paise) if item.price_paise else None,
+                    in_stock=item.available > 0,
+                )
                 for item in items
             ],
         )
@@ -144,7 +173,7 @@ async def sounding_like(session: AsyncSession, spoken: str) -> list[Product]:
 
 
 def _product(row: ProductRow) -> Product:
-    return Product(name=row.name, aliases=row.aliases, unit=row.unit)
+    return Product(name=row.name, aliases=row.aliases, unit=row.unit, price_paise=row.price)
 
 
 def _matches(products: Sequence[Product], spoken_names: Sequence[str]) -> list[list[Product]]:
