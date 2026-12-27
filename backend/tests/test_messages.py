@@ -130,7 +130,7 @@ def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) 
     variables = start["agent_variables"]
     goal, manners = variables["goal"].split("\n\n", 1)
     assert goal == f"You speak for {spec.business_name}. {spec.goal}"
-    assert manners == read_prompt("call_manners.v2").text.strip()
+    assert manners == read_prompt("call_manners.v3").text.strip()
     assert all(field.ask in variables["questions"] for field in spec.fields)
     assert all(rule in variables["hand_over_when"] for rule in spec.hand_over_when)
     assert variables["languages"] == "Hindi, English"
@@ -143,8 +143,8 @@ def test_an_english_opening_brings_english_rules() -> None:
     start = json.loads(start_message(spec.model_copy(update={"languages": both}), new_id()))
     variables = start["agent_variables"]
     assert start["initial_language_name"] == "English"
-    assert read_prompt("call_manners_english.v1").text.strip() in variables["goal"]
-    assert read_prompt("call_manners.v2").text.strip() not in variables["goal"]
+    assert read_prompt("call_manners_english.v2").text.strip() in variables["goal"]
+    assert read_prompt("call_manners.v3").text.strip() not in variables["goal"]
     assert "in the language they are speaking now" in variables["questions"]
     one = spec.model_copy(update={"languages": [Language.HINDI]})
     questions = json.loads(start_message(one, new_id()))["agent_variables"]["questions"]
@@ -195,7 +195,7 @@ def test_the_agents_own_rules_come_before_the_job() -> None:
 
 @pytest.mark.parametrize(
     ("prompt", "name"),
-    [("call_manners.v2", "आपका शुभ नाम?"), ("call_manners_english.v1", "May I know your name?")],
+    [("call_manners.v3", "आपका शुभ नाम?"), ("call_manners_english.v2", "May I know your name?")],
 )
 def test_the_manners_ask_who_it_is_and_keep_the_notice_true(prompt: str, name: str) -> None:
     """They reach agents with older instructions too, so they may not weaken C4 or C5."""

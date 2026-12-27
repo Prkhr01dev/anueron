@@ -20,8 +20,8 @@ from app.sarvam.agents import InteractionId
 
 # By the language of the opening. Hindi examples alone pulled an English call into Hindi.
 _MANNERS = {
-    Language.HINDI: read_prompt("call_manners.v2"),
-    Language.ENGLISH: read_prompt("call_manners_english.v1"),
+    Language.HINDI: read_prompt("call_manners.v3"),
+    Language.ENGLISH: read_prompt("call_manners_english.v2"),
 }
 
 # About one and a half seconds of audio. The SDK sends far smaller pieces.

@@ -121,9 +121,31 @@ def test_the_agent_knows_what_is_missing_but_never_how_much_there_is() -> None:
     assert "In stock now: Cotton towel (piece)\n" in note
     assert "Not in stock now: Wool shawl (piece)\n" in note
     assert "7341" not in note
-    assert "If they ask what you sell or have, name three or four things" in note
-    assert "Never say how much is left" in note
-    assert describe_stock([]) == ""
+    assert "If they ask what you sell or have, tell them at once" in note
+    assert "Never say a price, how much is left" in note
+
+
+def test_a_whole_list_is_the_limit_of_what_is_sold() -> None:
+    note = describe_stock([_stocked("Cotton towel", 5)])
+    assert "The business sells nothing else." in note
+    assert "say kindly that we do not keep it" in note
+    assert "The list is not complete." not in note
+
+
+def test_without_a_list_the_agent_knows_that_it_knows_nothing() -> None:
+    """It used to get no word about it, and took whatever a caller asked for."""
+    note = describe_stock([])
+    assert "you do not know it" in note
+    assert "the manager will check whether we have it" in note
+    assert "we do not keep it" not in note
+
+
+def test_the_agent_knows_the_other_names_of_a_product() -> None:
+    """Else it would turn away somebody who asks for it by one of them."""
+    towel = Product(
+        name="Cotton towel", unit="piece", available=5, aliases=["तौलिया", "gamcha", "b", "c"]
+    )
+    assert "Cotton towel (piece; also called तौलिया, gamcha, b)\n" in describe_stock([towel])
 
 
 def test_a_long_catalogue_names_what_is_missing_first_and_says_that_it_is_not_all() -> None:
@@ -131,4 +153,5 @@ def test_a_long_catalogue_names_what_is_missing_first_and_says_that_it_is_not_al
     note = describe_stock([*many, _stocked("Wool shawl", 0)])
     assert "Not in stock now: Wool shawl (piece)\n" in note
     assert "The list is not complete." in note
+    assert "The business sells nothing else." not in note
     assert f"Towel {MOST_PRODUCTS - 1} " not in note
