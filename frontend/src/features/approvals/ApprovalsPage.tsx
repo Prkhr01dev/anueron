@@ -1,4 +1,4 @@
-import { useIsMutating, useQuery } from "@tanstack/react-query";
+import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
 import { usePages } from "../../api/usePages.ts";
@@ -18,6 +18,7 @@ import { Segmented } from "../../components/Segmented.tsx";
 import { toast } from "../../components/toast.ts";
 import { useSelection } from "../../components/useSelection.ts";
 import { strings } from "../../strings/index.ts";
+import { ORDER_ID, orderFrom } from "../orders/queries.ts";
 import { ApprovalDetail } from "./ApprovalDetail.tsx";
 import { BulkDecision } from "./BulkDecision.tsx";
 import { canSelect, type Decision } from "./bulk.ts";
@@ -26,7 +27,7 @@ import { ListTools, SEARCH_ID } from "./ListTools.tsx";
 import { openCountQuery, PROPOSALS_KEY, REQUEST_ID } from "./queries.ts";
 import { useFilters, type View } from "./useFilters.ts";
 
-const { approvals } = strings;
+const { approvals, orders } = strings;
 
 const COUNTS = {
   waiting: "count",
@@ -43,6 +44,7 @@ const VIEWS = Object.keys(approvals.viewNames) as View[];
 export function ApprovalsPage({ id }: { id?: string }) {
   const isPhone = useIsPhone();
   const { role } = useUser();
+  const client = useQueryClient();
   // Stays with the one it showed first: after a decision that one may have left the list.
   const [first, setFirst] = useState<{ id: string; place: string }>();
   const open = useQuery(openCountQuery);
@@ -100,14 +102,25 @@ export function ApprovalsPage({ id }: { id?: string }) {
     document.getElementById(rowId(target.id))?.scrollIntoView({ block: "nearest" });
   }
 
-  function goOn(decided: Schemas["ProposalDetail"]): void {
+  async function goOn(decided: Schemas["ProposalDetail"]): Promise<void> {
     const text = approvals.decidedToast(approvals.statuses[decided.status], nameOf(decided));
-    toast(text, isPhone ? LIST_ID : REQUEST_ID);
     // Whoever has gone somewhere else meanwhile stays there.
-    if (decided.id !== shownId) return;
-    setFirst(undefined);
-    const target = isPhone || !nextId ? `/approvals${search}` : hrefOf(nextId);
-    navigate(target, { replace: !isPhone });
+    const isHere = decided.id === shownId;
+    if (isHere && nextId) {
+      setFirst(undefined);
+      navigate(isPhone ? `/approvals${search}` : hrefOf(nextId), { replace: !isPhone });
+    }
+    const order = await orderFrom(client, decided);
+    const orderHref = order && href("/orders/:id", { id: order.id });
+    if (isHere && !nextId) {
+      // Nothing else waits, so the work goes on with what was approved.
+      setFirst(undefined);
+      navigate(orderHref ?? `/approvals${search}`, { replace: !isPhone && !orderHref });
+      toast(text, orderHref ? ORDER_ID : isPhone ? LIST_ID : REQUEST_ID);
+      return;
+    }
+    const link = orderHref ? { href: orderHref, label: orders.view, focusId: ORDER_ID } : undefined;
+    toast(text, isPhone ? LIST_ID : REQUEST_ID, link);
   }
 
   const hasStep = stepOn !== null && stepOn === shownId;
@@ -200,7 +213,7 @@ export function ApprovalsPage({ id }: { id?: string }) {
                 listHref={`/approvals${search}`}
                 nextHref={nextId && hrefOf(nextId)}
                 onStep={(isOpen) => setStepOn(isOpen ? shownId : null)}
-                onDecided={goOn}
+                onDecided={(decided) => void goOn(decided)}
               />
             ) : (
               query.data && <EmptyState text={approvals.nothingChosen} />

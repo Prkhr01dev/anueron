@@ -1,8 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import type { Schemas } from "../../api/client.ts";
+import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { Button } from "../../components/Button.tsx";
 import { strings } from "../../strings/index.ts";
+import { orderOfQuery } from "../orders/queries.ts";
 import { mayDecide } from "./bulk.ts";
 import { ProposalStatusTag } from "./ProposalStatusTag.tsx";
 
@@ -48,17 +51,28 @@ export function DecisionBar({ proposal, onStart }: DecisionBarProps) {
 }
 
 interface SettledBarProps {
+  proposalId: string;
   decision: Schemas["DecisionDetail"];
   nextHref: string | undefined;
 }
 
-export function SettledBar({ decision: { decision, decided_by }, nextHref }: SettledBarProps) {
+export function SettledBar({ proposalId, decision, nextHref }: SettledBarProps) {
+  const { decision: outcome, decided_by } = decision;
+  const { data: order } = useQuery({
+    ...orderOfQuery(proposalId),
+    enabled: outcome === "approved",
+  });
   return (
     <div className="decide">
-      <ProposalStatusTag status={decision} />
+      <ProposalStatusTag status={outcome} />
       <span className="muted">
-        {approvals.settled(approvals.statuses[decision], decided_by)}. {approvals.cannotUndo}
+        {approvals.settled(approvals.statuses[outcome], decided_by)}. {approvals.cannotUndo}
       </span>
+      {order && (
+        <Link className="button dark" href={href("/orders/:id", { id: order.id })}>
+          {strings.orders.view}
+        </Link>
+      )}
       {nextHref && (
         <Link className="button quiet" href={nextHref}>
           {approvals.next}

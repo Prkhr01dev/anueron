@@ -12,6 +12,7 @@ import { attentionQuery } from "./queries.ts";
 type Attention = Schemas["Attention"];
 
 const { needs } = strings.dashboard;
+const PRESSING: ReadonlySet<NeedName> = new Set(["late_orders", "running_out", "empty_products"]);
 const OLD_MS = 24 * 3_600_000;
 
 /** Section 1. Always about now, whatever the period below it is. */
@@ -54,7 +55,7 @@ export function NeedsYou() {
 }
 
 function isPressing(name: NeedName, { requests }: Attention): boolean {
-  if (name !== "requests") return name === "running_out" || name === "empty_products";
+  if (name !== "requests") return PRESSING.has(name);
   return requests.oldest_at !== null && Date.now() - Date.parse(requests.oldest_at) > OLD_MS;
 }
 
@@ -75,6 +76,10 @@ function hrefOf(name: NeedName, { running_out }: Attention): string {
   switch (name) {
     case "requests":
       return "/approvals";
+    case "late_orders":
+      return "/orders?show=late";
+    case "orders_due_today":
+      return "/orders?show=today";
     case "value_calls":
       return urlOf("/calls", { query: { needs: "value_check" } });
     case "unread_calls":

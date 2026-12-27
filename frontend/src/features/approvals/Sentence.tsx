@@ -115,11 +115,10 @@ function Heard({ isDoubt = false, onHear, children }: HeardProps) {
   );
 }
 
-/** " by 27 Dec", from a day that a playbook asks for under a key such as needed_by. */
+/** " by 27 Dec", from the one checked day of the call, or the one under a key such as needed_by. */
 function neededBy(values: readonly Schemas["CheckedValue"][]): string {
-  const days = values
-    .filter(({ field_key, status }) => field_key.endsWith("_by") && status === "verified")
-    .map(({ value }) => value as Json)
-    .filter(isDay);
-  return days[0] ? text.by(formatShortDay(days[0])) : "";
+  const days = values.filter(({ status, value }) => status === "verified" && isDay(value as Json));
+  const named = days.find(({ field_key }) => field_key.endsWith("_by"));
+  const day = (named ?? (days.length === 1 ? days[0] : undefined))?.value as Json | undefined;
+  return typeof day === "string" ? text.by(formatShortDay(day)) : "";
 }

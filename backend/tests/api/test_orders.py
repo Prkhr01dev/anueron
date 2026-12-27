@@ -190,6 +190,8 @@ def test_orders_are_found_and_counted_by_stage_and_by_when_they_are_needed(
 
     counts = api.get(f"{ORDERS}/open", headers=manager).json()
     assert counts == {"to_prepare": 3, "ready": 2, "late": 1, "due_today": 1}
+    attention = api.get("/api/v1/analytics/attention", headers=manager).json()
+    assert (attention["late_orders"], attention["orders_due_today"]) == (1, 1)
     assert named(stage="to_prepare") == ["Unclear", "Later", "Late"]
     assert len(named(stage="ready")) == counts["ready"]
     assert named(stage="handed_over") == ["Gone"]

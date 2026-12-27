@@ -133,7 +133,9 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
           </article>
           {!hasColumn && context}
         </div>
-        {decision && <SettledBar decision={decision} nextHref={nextHref} />}
+        {decision && (
+          <SettledBar proposalId={proposal.id} decision={decision} nextHref={nextHref} />
+        )}
         {!decision && !step && (
           <DecisionBar proposal={proposal} onStart={(kind) => begin(kind, proposal)} />
         )}

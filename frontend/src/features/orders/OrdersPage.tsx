@@ -6,22 +6,24 @@ import { href } from "../../app/match.ts";
 import { productNamesQuery } from "../../app/references.ts";
 import { useSearchParam } from "../../app/router.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
-import { Drawer } from "../../components/Drawer.tsx";
+import { ErrorNotice, Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
 import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
 import { useLinkedDays } from "../../components/useLinkedDays.ts";
-import { formatTime, todayInIndia } from "../../format.ts";
+import { todayInIndia } from "../../format.ts";
 import { dayFrom } from "../../json.ts";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
 import { dayName } from "../approvals/days.ts";
 import { MessageStatusTag } from "../notifications/MessageStatusTag.tsx";
 import { playbooksQuery } from "../playbooks/queries.ts";
-import { OrderDetails } from "./OrderDetails.tsx";
-import { ORDERS_KEY } from "./queries.ts";
+import { openOrdersQuery, ORDERS_KEY } from "./queries.ts";
+import { DueTag, StageTag } from "./tags.tsx";
+import { useStageChange } from "./useStageChange.ts";
 
 type Order = Schemas["OrderDetail"];
+type View = keyof typeof orders.views;
 
 const { calls, orders, notifications, playbooks, references } = strings;
 
@@ -29,18 +31,32 @@ const COLUMNS: readonly Column<Order>[] = [
   { key: "contact", header: orders.contact, cell: nameOf, phone: "title" },
   { key: "items", header: orders.lines, cell: itemsOf, phone: "detail" },
   {
-    key: "approved",
-    header: orders.approvedAt,
-    cell: ({ created_at }) => <span className="no-wrap">{formatTime(created_at)}</span>,
+    key: "needed",
+    header: orders.needed,
+    cell: (order) => <DueTag order={order} />,
     phone: "detail",
   },
-  {
-    key: "messages",
-    header: orders.messages,
-    phone: "status",
-    cell: (order) => <Messages {...order} />,
-  },
+  { key: "stage", header: orders.stage, cell: StageTag, phone: "status" },
+  { key: "messages", header: orders.messages, cell: (order) => <Messages {...order} /> },
 ];
+
+const VIEWS = Object.keys(orders.views) as View[];
+const SHOWN_ITEMS = 3;
+const LIST_ID = "orders";
+/** What the server is asked for in each view. */
+const ASKED: Record<View, { stage?: Order["stage"]; due?: Schemas["OrderDue"] }> = {
+  to_prepare: { stage: "to_prepare" },
+  ready: { stage: "ready" },
+  late: { due: "late" },
+  today: { due: "today" },
+  handed_over: { stage: "handed_over" },
+  all: {},
+};
+const NEXT = {
+  to_prepare: ["ready", "handed_over"],
+  ready: ["handed_over"],
+  handed_over: [],
+} as const satisfies Record<Order["stage"], readonly Order["stage"][]>;
 
 function Messages({ notifications: sent }: Order) {
   if (sent.length === 0) return <span className="faint">{orders.noMessage}</span>;
@@ -54,7 +70,7 @@ function Messages({ notifications: sent }: Order) {
 }
 
 function dayOf({ created_at }: Order): string {
-  return dayName(todayInIndia(new Date(created_at)));
+  return orders.approvedOn(dayName(todayInIndia(new Date(created_at))));
 }
 
 export function OrdersPage() {
@@ -69,11 +85,12 @@ export function OrdersPage() {
   const linked = useLinkedDays();
   const { data: known = [] } = useQuery(playbooksQuery);
   const productName = useProductName(product);
-  const [open, setOpen] = useState<Order | null>(null);
+  const { data: counts } = useQuery(openOrdersQuery);
+  const change = useStageChange(LIST_ID);
   const date = dayFrom(dateParam) ?? "";
   const status = knownKey(notifications.statuses, statusParam);
   const direction = knownKey(calls.directions, directionParam);
-  const filters = {
+  const narrowed = {
     q: q || null,
     date: date || null,
     message_status: status,
@@ -83,12 +100,17 @@ export function OrdersPage() {
     contact: contact || null,
     ...linked.days,
   };
+  const isFiltered = Object.values(narrowed).some((value) => value !== null);
+  // A link that asks for certain orders means all of those. Otherwise the work comes first.
+  const [first] = useState<View>(isFiltered ? "all" : "to_prepare");
+  const [showParam, setShow] = useSearchParam("show");
+  const view = knownKey(orders.views, showParam) ?? first;
+  const filters = { ...narrowed, ...ASKED[view] };
   const query = usePages({
     queryKey: [...ORDERS_KEY, "list", filters],
     load: (cursor, signal) =>
       api("get", "/api/v1/orders", { query: { ...cursor, ...filters }, signal }),
   });
-  const isFiltered = Object.values(filters).some((value) => value !== null);
   return (
     <Page
       title={orders.title}
@@ -96,9 +118,13 @@ export function OrdersPage() {
         <Segmented
           look="views"
           label={orders.show}
-          options={orders.tabs}
-          value={status ?? ""}
-          onChange={setStatus}
+          options={VIEWS.map((value) => ({
+            value,
+            label: orders.views[value],
+            count: counts && countOf(value, counts),
+          }))}
+          value={view}
+          onChange={setShow}
         />
       }
     >
@@ -147,30 +173,42 @@ export function OrdersPage() {
           },
         ]}
       />
-      <DataTable
-        label={orders.title}
-        columns={COLUMNS}
-        query={query}
-        groupOf={dayOf}
-        empty={isFiltered ? orders.noMatch : orders.empty}
-        rowName={nameOf}
-        onOpen={setOpen}
-        menu={(order) => [
-          { label: orders.view, icon: "eye", onSelect: () => setOpen(order) },
-          {
-            label: orders.approval,
-            icon: "approvals",
-            href: href("/approvals/:id", { id: order.proposal_id }),
-          },
-        ]}
-      />
-      {open && (
-        <Drawer title={nameOf(open)} onClose={() => setOpen(null)}>
-          <OrderDetails order={open} />
-        </Drawer>
+      {change.isStale ? (
+        <Notice tone="attention">{orders.changedMeanwhile}</Notice>
+      ) : (
+        <ErrorNotice error={change.error} />
       )}
+      <div id={LIST_ID} tabIndex={-1}>
+        <DataTable
+          label={orders.title}
+          columns={COLUMNS}
+          query={query}
+          groupOf={dayOf}
+          empty={isFiltered ? orders.noMatch : orders.empty[view]}
+          rowName={nameOf}
+          rowHref={({ id }) => href("/orders/:id", { id })}
+          menu={(order) => [
+            ...NEXT[order.stage].map((stage) => ({
+              label: orders.mark[stage],
+              icon: "check" as const,
+              onSelect: () => change.submit({ order, stage }),
+            })),
+            {
+              label: orders.approval,
+              icon: "approvals",
+              href: href("/approvals/:id", { id: order.proposal_id }),
+            },
+          ]}
+        />
+      </div>
     </Page>
   );
+}
+
+/** Only for what still has to be done: nobody needs the number of all orders. */
+function countOf(view: View, counts: Schemas["OpenOrders"]): number | undefined {
+  if (view === "handed_over" || view === "all") return undefined;
+  return view === "today" ? counts.due_today : counts[view];
 }
 
 /** The address holds only an ID. */
@@ -184,7 +222,8 @@ function nameOf({ contact_name }: Order): string {
 }
 
 function itemsOf({ lines }: Order): string {
-  return lines
-    .map(({ product_name, quantity, unit }) => orders.item(product_name, quantity, unit))
-    .join("; ");
+  const shown = lines.slice(0, SHOWN_ITEMS);
+  const items = shown.map((line) => orders.item(line.product_name, line.quantity, line.unit));
+  const left = lines.length - shown.length;
+  return [...items, ...(left > 0 ? [orders.more(left)] : [])].join("; ");
 }

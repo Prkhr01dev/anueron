@@ -41,6 +41,9 @@ export const dashboard = {
     none: "Nothing needs you now",
     items: {
       requests: (count: number) => (count === 1 ? "request waits" : "requests wait"),
+      late_orders: (count: number) => (count === 1 ? "order is late" : "orders are late"),
+      orders_due_today: (count: number) =>
+        count === 1 ? "order is due today" : "orders are due today",
       value_calls: (count: number) =>
         count === 1 ? "call with a value to check" : "calls with a value to check",
       unread_calls: (count: number) =>
@@ -55,6 +58,8 @@ export const dashboard = {
         count === 1 ? "call with an unknown result" : "calls with an unknown result",
     },
     notes: {
+      late_orders: "Not handed over yet",
+      orders_due_today: "Not handed over yet",
       value_calls: "Listen to what was said",
       unread_calls: "Open to see why",
       message_problems: "Failed, or may not have arrived",

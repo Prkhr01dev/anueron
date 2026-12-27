@@ -1488,6 +1488,10 @@ export interface components {
       unknown_calls: number;
       /** Message Problems */
       message_problems: number;
+      /** Late Orders */
+      late_orders: number;
+      /** Orders Due Today */
+      orders_due_today: number;
       /** Empty Products */
       empty_products: number;
       /** Running Out */

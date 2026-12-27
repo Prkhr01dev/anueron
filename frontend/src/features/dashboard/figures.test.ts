@@ -132,6 +132,8 @@ void test("only what is not zero needs somebody", () => {
     unread_calls: 0,
     unknown_calls: 0,
     message_problems: 0,
+    late_orders: 0,
+    orders_due_today: 0,
     empty_products: 0,
     running_out: [],
   };

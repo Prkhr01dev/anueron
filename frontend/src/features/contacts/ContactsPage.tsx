@@ -75,19 +75,22 @@ export function ContactsPage() {
   const event = knownKey(contacts.events, eventParam);
   const linked = useLinkedDays();
   const { from, to } = linked.days;
+  // From a link to one person.
+  const [id, setId] = useSearchParam("id");
   const [stopping, setStopping] = useState<[Contact, ...Contact[]] | null>(null);
   const isOwner = useUser().role === "owner";
   const kind = knownKey(contacts.kinds, kindParam);
   const stopped = knownKey(contacts.stoppedChoices, stoppedParam);
   const filters = {
     ...(q && { q }),
+    ...(id && { id: [id] }),
     ...(kind && { kind }),
     ...(stopped && { is_suppressed: stopped === "yes" }),
     ...(event === "first_call" && { first_call_from: from, first_call_to: to }),
     ...(event === "stopped" && { stopped_from: from, stopped_to: to }),
   };
   const query = usePages({
-    queryKey: [...CONTACTS_KEY, "list", { q, kind, stopped, event, from, to }],
+    queryKey: [...CONTACTS_KEY, "list", { id, q, kind, stopped, event, from, to }],
     load: (cursor, signal) =>
       api("get", "/api/v1/contacts", {
         query: { ...cursor, ...filters },
@@ -126,6 +129,15 @@ export function ContactsPage() {
         filters={[
           ...(event ? linked.filters : []),
           {
+            key: "id",
+            type: "fixed",
+            label: contacts.contact,
+            value: id,
+            // The address holds only an ID, and the row shows the name.
+            shown: contacts.onePerson,
+            onChange: setId,
+          },
+          {
             key: "event",
             type: "fixed",
             label: contacts.event,
@@ -158,7 +170,7 @@ export function ContactsPage() {
           label={contacts.title}
           columns={COLUMNS}
           query={query}
-          empty={q || kind || stopped || event ? contacts.noMatch : contacts.empty}
+          empty={id || q || kind || stopped || event ? contacts.noMatch : contacts.empty}
           rowName={describe}
           selection={selection.table}
           menu={(contact) => [

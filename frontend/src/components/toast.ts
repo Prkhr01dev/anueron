@@ -23,9 +23,9 @@ function show(next: Toast | null): void {
   listeners.forEach((listener) => listener());
 }
 
-/** Says briefly that something worked, and reads it out. `focusId` is as for `announce`. */
-export function toast(text: string, focusId?: string): void {
-  say(text, "check", focusId);
+/** Says briefly that something worked, and reads it out. `focusId` is as for `announce`. A link leads to what came of it. */
+export function toast(text: string, focusId?: string, link?: ToastLink): void {
+  say(text, "check", focusId, link);
 }
 
 /** Says briefly why a key did nothing. */

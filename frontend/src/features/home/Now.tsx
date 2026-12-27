@@ -7,6 +7,7 @@ import { QueryView } from "../../components/QueryView.tsx";
 import { strings } from "../../strings/index.ts";
 import { openCountQuery, PROPOSALS_KEY } from "../approvals/queries.ts";
 import { attentionQuery, callFiguresQuery, listOf } from "../dashboard/queries.ts";
+import { openOrdersQuery } from "../orders/queries.ts";
 import { RequestList } from "./Requests.tsx";
 
 const { now } = strings.home;
@@ -17,6 +18,7 @@ export function Now() {
   return (
     <>
       <Waiting />
+      <OpenOrders />
       <Today />
       <RunningOut />
     </>
@@ -38,6 +40,34 @@ function Waiting() {
         link={count > 0 && <Link href="/approvals">{now.openAll}</Link>}
       />
       <QueryView query={query}>{({ items }) => <RequestList requests={items} />}</QueryView>
+    </section>
+  );
+}
+
+/** Left out while no order is open. */
+function OpenOrders() {
+  const { data } = useQuery(openOrdersQuery);
+  if (!data || data.to_prepare + data.ready === 0) return null;
+  const { late, due_today, to_prepare, ready } = data;
+  const figures = [
+    ["late", late, now.lateOrders],
+    ["today", due_today, now.dueToday],
+    ["to_prepare", to_prepare, now.toPrepare],
+    ["ready", ready, now.readyOrders],
+  ] as const;
+  return (
+    <section>
+      <Head title={now.orders} link={<Link href="/orders">{now.openOrders}</Link>} />
+      <ul className="now-figures">
+        {figures.map(
+          ([show, count, label]) =>
+            count > 0 && (
+              <Figure key={show} count={count} href={urlOf("/orders", { query: { show } })}>
+                {label}
+              </Figure>
+            ),
+        )}
+      </ul>
     </section>
   );
 }
