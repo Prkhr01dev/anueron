@@ -128,8 +128,10 @@ export function RowsTable(props: RowsTableProps) {
                         <tr className="bad why">
                           <td />
                           <td colSpan={columns.length + 2}>
-                            <Icon name="warning" />
-                            {problem}
+                            <span className="why-text">
+                              <Icon name="warning" />
+                              {problem}
+                            </span>
                           </td>
                         </tr>
                       )}

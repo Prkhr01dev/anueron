@@ -323,6 +323,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The tick and the row number need no more than they are wide. */
+.import-rows .why td:first-child,
+.import-rows tr:not(.why) td:nth-child(2) {
+  min-width: 0;
+}
+
 .import-rows .left-out {
   color: var(--soft);
   text-decoration: line-through;
