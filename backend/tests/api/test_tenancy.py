@@ -135,7 +135,11 @@ NAMES_IN_BODY = [("PUT", f"{API}/phone-lines"), ("POST", f"{API}/browser-calls")
 def everything(db: DbSession, business_id: UUID) -> Json:
     db.rollback()
     return {
-        name: db.execute(table.select().where(table.c.business_id == business_id)).all()
+        name: db.execute(
+            table.select()
+            .where(table.c.business_id == business_id)
+            .order_by(*table.primary_key.columns)
+        ).all()
         for name, table in Base.metadata.tables.items()
         if name != "businesses"
     }
