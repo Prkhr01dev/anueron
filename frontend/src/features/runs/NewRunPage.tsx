@@ -3,7 +3,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { problemsOf } from "../../api/errors.ts";
 import { problemOf } from "../../api/fieldNames.ts";
 import type { Schemas } from "../../api/client.ts";
-import { Link } from "../../app/router.tsx";
+import { changeSearchParams, Link, useSearchParam } from "../../app/router.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { TextArea } from "../../components/Field.tsx";
 import { Page } from "../../components/Page.tsx";
@@ -12,6 +12,7 @@ import { QueryView } from "../../components/QueryView.tsx";
 import { StepMark } from "../../components/Steps.tsx";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "../../components/ui/Frame.tsx";
 import { RadioCards } from "../../components/ui/RadioCards.tsx";
+import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
 import { playbooksQuery } from "../playbooks/queries.ts";
 import { audienceOf, type Filter, type Way } from "./audience.ts";
@@ -65,12 +66,18 @@ function NoPlaybooks() {
 
 function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
   // Coming back about a product means taking an order, not whichever playbook is first.
-  const [playbookId, setPlaybookId] = useState(() =>
+  const [suggestedId] = useState(() =>
     hasMessageHandedOver() ? (playbooks.find(takesOrders)?.id ?? "") : "",
   );
+  // In the address, so that a reload or a way back keeps them. Who was chosen by name is not.
+  const [linkedId, setPlaybookId] = useSearchParam("playbook");
+  const [linkedWay, setWay] = useSearchParam("who");
+  const [q] = useSearchParam("q");
+  const [kind] = useSearchParam("kind");
+  const playbookId = linkedId || suggestedId;
+  const way: Way = knownKey(plan.ways, linkedWay) ?? "chosen";
+  const filter: Filter = { q, kind: knownKey(strings.contacts.kinds, kind) };
   const [chosen, setChosen] = useState(peopleHandedOver);
-  const [way, setWay] = useState<Way>("chosen");
-  const [filter, setFilter] = useState<Filter>({ q: "", kind: null });
   useEffect(clearHandOver, []);
   const playbook = playbooks.find(({ id }) => id === playbookId) ?? playbooks[0];
   const [message, setMessage] = useState(() => messageHandedOver(playbook?.spec?.languages[0]));
@@ -103,7 +110,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
             way={way}
             onWay={setWay}
             filter={filter}
-            onFilter={setFilter}
+            onFilter={({ q, kind }) => changeSearchParams({ q, kind: kind ?? "" })}
             chosen={chosen}
             onChosen={setChosen}
           />
