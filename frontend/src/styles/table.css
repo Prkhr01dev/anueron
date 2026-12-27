@@ -386,6 +386,10 @@
     grid-area: 1 / 1;
   }
 
+  .table tr:not(:has(.phone-status)) td.phone-title {
+    grid-column: 1 / 3;
+  }
+
   .table td.phone-status {
     grid-area: 1 / 2;
     justify-self: end;
@@ -431,6 +435,10 @@
 
   .table.picking td.phone-title {
     grid-area: 1 / 2;
+  }
+
+  .table.picking tr:not(:has(.phone-status)) td.phone-title {
+    grid-column: 2 / 4;
   }
 
   .table.picking td.phone-status {

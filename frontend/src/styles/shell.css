@@ -221,7 +221,7 @@ main {
 .bell-count {
   position: absolute;
   top: 0;
-  left: 52%;
+  left: 42%;
   pointer-events: none;
   min-width: 16px;
   padding: 0 4px;
