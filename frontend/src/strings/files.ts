@@ -16,6 +16,7 @@ const fields = {
   aliases: "Other names",
   unit: "Unit",
   stock: "In stock",
+  price: "Price for one, in ₹",
 };
 
 const how: Record<Schemas["MatchedBy"], string> = {

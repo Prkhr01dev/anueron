@@ -16,6 +16,7 @@ from app.evidence.models import ReviewReason
 from app.evidence.numbers import numbers_in, word_set, words_of
 from app.evidence.schemas import LineItem
 from app.playbooks.spec import (
+    AddressField,
     ChoiceField,
     DateField,
     LineItemsField,
@@ -35,6 +36,10 @@ _NO = word_set(
 _CHANGE = _NO | word_set(
     "गलत लेकिन मगर बदल बदलो बदलकर बल्कि बजाय रुको रुकिए सॉरी "
     "wrong but change instead actually rather wait sorry galat badal ruko balki"
+)
+_AS_BEFORE = word_set(
+    "वही वहीं पुराना पुराने पुरानी पिछला पिछले पिछली हमेशा same usual previous last before earlier "
+    "wahi vahi purana purane pichla pichle hamesha"
 )
 # These come before the thing they refuse, as in "no shirt" or "without soap".
 _NO_BEFORE = word_set("no not cancel remove without बिना")
@@ -99,11 +104,13 @@ def find_problem(
         return ReviewReason.QUOTE_NOT_FOUND
     if not exchange.from_contact:
         return ReviewReason.CONTACT_NOT_HEARD
+    if isinstance(asked, AddressField) and not _names_a_place(value):
+        return ReviewReason.UNCLEAR
     if not _is_allowed(asked, value, called_on):
         return ReviewReason.NOT_ALLOWED
     if not _was_said(asked, value, exchange.heard, called_on):
         return ReviewReason.NOT_HEARD
-    if _changed_later(value, exchange):
+    if _changed_later(asked, value, exchange):
         return ReviewReason.CHANGED_LATER
     return None
 
@@ -118,14 +125,14 @@ def quote_matches(quote: str, text: str) -> bool:
 def _is_allowed(asked: PlaybookField, value: object, called_on: date) -> bool:
     try:
         match asked, value:
-            case ((TextField() | ChoiceField()), str()):
+            case ((TextField() | ChoiceField() | AddressField()), str()):
                 asked.check(value, called_on)
             case NumberField(), int() | float():
                 asked.check(value, called_on)
             case DateField(), str():
                 asked.check(date.fromisoformat(value), called_on)
             case LineItemsField(), dict():
-                quantity = LineItem.model_validate(value).quantity
+                quantity = LineItem.model_validate(value).item_quantity
                 if quantity is None or quantity < 1 or quantity != int(quantity):
                     return False
                 asked.check([int(quantity)], called_on)
@@ -145,8 +152,8 @@ def _was_said(asked: PlaybookField, value: object, heard: str, called_on: date) 
         case LineItemsField(), dict():
             item = LineItem.model_validate(value)
             words = f"{item.name} {item.unit or ''}"
-            return item.quantity in numbers_in(heard) and _words_in(words, heard)
-        case TextField(), str():
+            return item.spoken_amount in numbers_in(heard) and _words_in(words, heard)
+        case ((TextField() | AddressField()), str()):
             return _words_in(value, heard)
         case _:
             return True  # An option is our own wording, so only Prism can judge it.
@@ -156,11 +163,20 @@ def _words_in(value: str, heard: str) -> bool:
     return set(comparable(value).split()) <= set(comparable(heard).split())
 
 
-def _changed_later(value: object, exchange: Exchange) -> bool:
+def _names_a_place(value: object) -> bool:
+    """ "Same as last time" points at another call, and one word is only an area."""
+    words = words_of(str(value))
+    return len([word for word in words if word[0].isalnum()]) > 1 and not set(words) & _AS_BEFORE
+
+
+def _changed_later(asked: PlaybookField, value: object, exchange: Exchange) -> bool:
     number: float | None = None
+    if isinstance(asked, AddressField):
+        # "House 12, no, 14"
+        return any(_was_replaced(each, exchange) for each in numbers_in(str(value)))
     if isinstance(value, dict):
         item = LineItem.model_validate(value)
-        number = item.quantity
+        number = item.spoken_amount
         if item.name and any(_is_refused(item.name, line.text) for line in exchange.later):
             return True
     elif isinstance(value, int | float):

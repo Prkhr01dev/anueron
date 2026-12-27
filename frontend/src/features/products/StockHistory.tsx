@@ -10,6 +10,7 @@ import { formatChange, formatDateTime } from "../../format.ts";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 import { AddStock, WhoWaits } from "./AddStock.tsx";
+import { Price } from "./Price.tsx";
 import { PRODUCTS_KEY } from "./queries.ts";
 import { StockTag } from "./StockTag.tsx";
 
@@ -43,6 +44,10 @@ export function StockHistory({ product, onChange, onClose }: StockHistoryProps) 
             </div>
           </dl>
         )}
+        <section>
+          <h3>{products.price.title}</h3>
+          <Price key={product.price_paise} product={product} onSaved={onChange} />
+        </section>
         <section>
           <h3>{products.arrival.title}</h3>
           <AddStock product={product} onAdded={onChange} />

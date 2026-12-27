@@ -9,3 +9,9 @@ class FieldType(StrEnum):
     CHOICE = "choice"
     DATE = "date"
     LINE_ITEMS = "line_items"
+    ADDRESS = "address"
+
+
+PERSONAL = frozenset({FieldType.ADDRESS})
+"""Answers that point at one person. They reach only staff who handle the call, never a demo
+visitor, a file, a figure, a grouping or a message (SECURITY D7)."""

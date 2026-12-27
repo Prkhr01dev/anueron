@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { urlOf, type Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { formatCount } from "../../format.ts";
 import type { Json } from "../../json.ts";
@@ -80,6 +81,7 @@ export function OrderLines({ order }: { order: Order }) {
                 <p className="muted">{orders.wordsGone}</p>
               )}
               <DayProof order={order} values={values} heard={evidence?.quotes ?? []} />
+              <AddressProof order={order} values={values} />
             </>
           );
         }}
@@ -93,6 +95,32 @@ interface DayProofProps {
   values: readonly Schemas["CheckedValue"][];
   /** What the strip above plays already. */
   heard: readonly Schemas["Quote"][];
+}
+
+/** Where it goes, and the words behind it unless a person set another place. */
+function AddressProof({ order, values }: Omit<DayProofProps, "heard">) {
+  if (!order.address) return <p className="muted">{orders.noAddress}</p>;
+  const said = values.find(({ type, value }) => type === "address" && value === order.address);
+  return (
+    <>
+      <h3>{orders.address}</h3>
+      <p>
+        <strong>
+          <PlainText text={order.address} />
+        </strong>
+        {!said && <span className="muted small block">{orders.addressByPerson}</span>}
+      </p>
+      {said && said.quotes.length > 0 && (
+        <VoiceStrip
+          valueId={said.id}
+          name={orders.address}
+          callId={order.call_id}
+          quotes={said.quotes}
+          value={said.value as Json}
+        />
+      )}
+    </>
+  );
 }
 
 /** The words behind the day, unless the strip above already has them. */

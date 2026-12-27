@@ -57,7 +57,7 @@ Startup fails with a clear message if a required secret is missing.
 - **A4. MUST** check object access on every request. Demo access requires `is_public_demo = true` on the parent record, including for clips and exports. Return 404, not 403.
 - **A5. MUST** build demo responses from a separate allow-list model with no phone, contact name or full recording. Do not filter the owner's response. Phone numbers are hidden by the server; a **name spoken aloud is not**, so a person must listen to a call before it is marked public.
 
-- **A6. MUST** give the voice agent its own token that can only look up products and read call context. It cannot create orders, change stock or approve.
+- **A6. MUST** give the voice agent its own token that can only look up products and read call context. It learns names, units, whether there is stock and the price that an owner entered, and never a count. It cannot create orders, change stock or approve.
 
 ### Several businesses on one deployment
 
@@ -178,6 +178,7 @@ Startup fails with a clear message if a required secret is missing.
 - **D4. MUST NOT** commit real recordings, transcripts, contacts or database dumps. Test fixtures are synthetic.
 - **D5. MUST** serve evidence as short clips. Audio has no public URL.
 - **D6. MUST** set Sarvam's retention before the first call, because its default is **indefinite**: 1 month for Voice Agents, 1 day for Model APIs. Keep public signed URLs off.
+- **D7. MUST** treat a delivery address as personal data. It is never in logs, audit details, figures, grouped answers, downloads or WhatsApp templates, and the assistant does not write it into a chat. A demo visitor never sees a call in which one may have been said. It goes with the call: from the answer, the request, its edits and the decision.
 
 | Data | Retention |
 |---|---|
@@ -188,7 +189,7 @@ Startup fails with a clear message if a required secret is missing.
 A deletion request removes audio, transcript, answers, embeddings, contact, and assistant chats that name the person, point at their calls or repeat a free answer of twelve or more characters. A chat that only sums up what many said stays. Only the suppression hash stays. A phone call that was never read for an opt-out leaves one too (C5).
 
 - An owner first sees what will go, as counts, and confirms exactly that. If anything changed meanwhile, or a call or message with the person is still in progress, nothing is deleted.
-- Requests nobody has decided go too. Decisions, orders and the steps of an order stay with their products, quantities, dates, user and time. The day an order was needed goes, because it is an answer from the call. Whatever a person said or typed in them is cleared, including the reason for declining. Database triggers allow this only inside a deletion, and even then never a change to who decided what.
+- Requests nobody has decided go too. Decisions, orders and the steps of an order stay with their products, quantities, dates, user and time. The day an order was needed and the address go, because they are answers from the call. Whatever a person said or typed in them is cleared, including the reason for declining. Database triggers allow this only inside a deletion, and even then never a change to who decided what.
 - The call's own row stays without its contact, because its cost counts towards the spend cap. It keeps Sarvam's interaction ID until it is 45 days old, so that Sarvam's list of calls cannot bring it back.
 - **At Sarvam:** its API has no way to delete one recording or transcript (checked 25 Dec 2026). Its copy goes when the retention period set under D6 ends, so D6 must be set before the first call: Sarvam does not apply it to calls that already exist. A person who asks for deletion must be told this.
 - `purge_expired` deletes everything in the table above that is too old. It is off until `PURGE_ENABLED=true`, runs hourly in the worker and logs counts only. Contacts of kind "owner" are the business itself, so they stay. A contact goes 45 days after the last call or message, or after it was added.

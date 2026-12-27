@@ -1039,6 +1039,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/products/{product_id}/price": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Price */
+    put: operations["set_price_api_v1_products__product_id__price_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/products/{product_id}/waiting": {
     parameters: {
       query?: never;
@@ -1391,6 +1408,26 @@ export interface components {
       /** From */
       from: string;
       approve: components["schemas"]["StaffRole"];
+    };
+    /**
+     * AddressField
+     * @description Where something should go. An action that delivers takes it without being told to.
+     */
+    AddressField: {
+      /** Key */
+      key: string;
+      /** Ask */
+      ask: string;
+      /**
+       * Required
+       * @default false
+       */
+      required: boolean;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: "address";
     };
     /** Answer */
     Answer: {
@@ -1843,6 +1880,7 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      type: components["schemas"]["FieldType"] | null;
       review_reason: components["schemas"]["ReviewReason"] | null;
     };
     /** ChoiceCount */
@@ -2273,7 +2311,7 @@ export interface components {
      * @description What a playbook can ask for, and so what an action can accept.
      * @enum {string}
      */
-    FieldType: "text" | "number" | "choice" | "date" | "line_items";
+    FieldType: "text" | "number" | "choice" | "date" | "line_items" | "address";
     /**
      * FileKind
      * @enum {string}
@@ -2603,6 +2641,13 @@ export interface components {
        */
       password: string;
     };
+    /** NewPrice */
+    NewPrice: {
+      /** Price */
+      price: string | null;
+      /** Seen Price Paise */
+      seen_price_paise: number | null;
+    };
     /** NewRun */
     NewRun: {
       /**
@@ -2785,6 +2830,8 @@ export interface components {
       needed_by: string | null;
       /** Needed By Unclear */
       needed_by_unclear: boolean;
+      /** Address */
+      address: string | null;
       stage: components["schemas"]["OrderStage"];
       /** Steps */
       steps: components["schemas"]["OrderStepDetail"][];
@@ -3099,6 +3146,7 @@ export interface components {
         | components["schemas"]["ChoiceField"]
         | components["schemas"]["DateField"]
         | components["schemas"]["LineItemsField"]
+        | components["schemas"]["AddressField"]
       )[];
       /** Actions */
       actions?: components["schemas"]["ActionRule"][];
@@ -3154,6 +3202,8 @@ export interface components {
       aliases: string[];
       /** Unit */
       unit: string;
+      /** Price Paise */
+      price_paise: number | null;
       /** Available */
       available: number;
     };
@@ -3169,13 +3219,15 @@ export interface components {
     };
     /**
      * ProductMatch
-     * @description All a caller may learn about stock: never a quantity, an ID or a price.
+     * @description All a caller may learn about stock: never a quantity or an ID.
      */
     ProductMatch: {
       /** Name */
       name: string;
       /** Unit */
       unit: string;
+      /** Price */
+      price: string | null;
       /** In Stock */
       in_stock: boolean;
     };
@@ -3458,10 +3510,10 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      type: components["schemas"]["FieldType"];
       review_reason: components["schemas"]["ReviewReason"] | null;
       /** Question */
       question: string;
-      type: components["schemas"]["FieldType"];
     };
     /** ResultsPage */
     ResultsPage: {
@@ -6178,6 +6230,41 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["StockArrival"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProductDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_price_api_v1_products__product_id__price_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        product_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewPrice"];
       };
     };
     responses: {

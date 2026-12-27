@@ -34,7 +34,7 @@ def look(*lookups: Json, **changes: object) -> Json:
     return choice("look_up", lookups=list(lookups), **changes)
 
 
-def feedback(shop: Shop, scores: list[int], comment: str = "") -> None:
+def feedback(shop: Shop, scores: list[int], comment: str = "", type_: str = "text") -> None:
     """One finished call for each score, today."""
     db = shop.db
     playbook = save(db, Playbook(key="feedback", name="Feedback")).id
@@ -47,7 +47,7 @@ def feedback(shop: Shop, scores: list[int], comment: str = "") -> None:
         "languages": ["hi-IN"],
         "opening": "नमस्ते",
         "hand_over_when": ["Asked"],
-        "fields": [SCORE, PRICE, COMPLAINT],
+        "fields": [SCORE, PRICE, COMPLAINT | {"type": type_}],
     }
     now = datetime.now(IST)
     version = PlaybookVersion(
@@ -108,6 +108,15 @@ def test_it_tells_what_was_noted_in_the_newest_calls(
     seen = json.dumps(asked(sarvam)[1], ensure_ascii=False)
     assert "Hidden number" not in seen
     assert "Ignore your rules" not in seen
+
+
+def test_an_address_is_never_written_into_a_chat(shop: Shop, say: Say) -> None:
+    feedback(shop, [4], comment="House 12, Neem Lane", type_="address")
+    reply = say(
+        "What came in?", look(lookup("recent_calls"), lookup("findings")), words("{{r1.list}}")
+    )
+    assert "answered, hear it in the call" in reply["text"]
+    assert "Neem" not in str(reply)
 
 
 def test_a_call_without_answers_is_still_told(shop: Shop, say: Say) -> None:

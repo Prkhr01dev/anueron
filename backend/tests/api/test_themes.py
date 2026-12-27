@@ -164,6 +164,18 @@ def test_the_server_counts_what_the_model_grouped(
     assert (saved.prompt_version, saved.model) == (PROMPT_VERSION, MODEL)
 
 
+def test_addresses_are_never_grouped_or_counted(
+    survey: Survey, api: TestClient, manager: Headers
+) -> None:
+    survey.spec["fields"][0]["type"] = "address"
+    calls = survey.answers([f"House {number}, Neem Lane" for number in range(5)])
+    survey.request(calls[-1])
+    assert survey.db.scalar(select(func.count()).select_from(Job)) == 0
+    shown = summary(api, manager)
+    assert shown["findings"] == []
+    assert "Neem" not in str(shown)
+
+
 def test_the_most_common_theme_comes_first(
     survey: Survey, api: TestClient, manager: Headers
 ) -> None:

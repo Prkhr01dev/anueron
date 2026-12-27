@@ -240,6 +240,7 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
             approval_id=None, imported_by=w.owner, reason=StockReason.OPENING_STOCK, change=1
         ),
     ),
+    ("ck_products_price_positive", lambda w: product(price_paise=0)),
     ("ck_products_available_not_negative", lambda w: w.movement(change=-OPENING_STOCK - 1)),
     ("fk_notifications_approval_id", lambda w: w.notification(approval_id=w.declined)),
     ("uq_notifications_approval_id_recipient_id_template", lambda w: w.notification()),

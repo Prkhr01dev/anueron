@@ -10,6 +10,7 @@ from app.commerce.schemas import (
     LookupResult,
     MovementDetail,
     NewOrderStage,
+    NewPrice,
     OpenOrders,
     OrderDetail,
     OrderFilter,
@@ -68,6 +69,13 @@ async def add_stock(
     product_id: UUID, arrival: StockArrival, staff: Staff, session: SessionDep
 ) -> Product:
     return await catalogue.add_stock(session, product_id, arrival, staff.id)
+
+
+@router.put("/products/{product_id}/price", response_model=ProductDetail)
+async def set_price(
+    product_id: UUID, wanted: NewPrice, owner: Owner, session: SessionDep
+) -> Product:
+    return await catalogue.set_price(session, product_id, wanted, owner.id)
 
 
 @router.get("/products/{product_id}/waiting")

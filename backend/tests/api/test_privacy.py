@@ -260,6 +260,33 @@ def test_decisions_and_orders_stay_without_the_person(
     assert [each.recipient_id for each in db.scalars(select(Notification))] == [shop.boss]
 
 
+@pytest.mark.parametrize("decision", [Decision.APPROVED, Decision.DECLINED])
+def test_an_address_goes_and_the_order_stays(
+    db: DbSession, shop: Shop, erase: Erase, decision: Decision
+) -> None:
+    items: Json = {"items": [{"product_id": str(uuid4()), "quantity": 12}]}
+    shop.request("create_order", items | {"address": "House 12, Neem Lane"}, decision)
+    db.commit()
+    assert "Neem" in everything(db)
+    assert erase(shop.person) == 204
+    assert "Neem" not in everything(db)
+    [kept] = db.scalars(select(Approval))
+    assert kept.original_payload == items
+    assert kept.final_payload == (items if decision is Decision.APPROVED else None)
+    [edit] = db.scalars(select(ProposalEdit))
+    assert (edit.before, edit.after) == (items, items)
+
+
+def test_chats_that_repeat_an_address_go_too(db: DbSession, shop: Shop, erase: Erase) -> None:
+    asked = {"key": "deliver_to", "type": "address", "ask": "Where?"}
+    spec = FEEDBACK.model_dump(mode="json", by_alias=True)
+    call = shop.new_call(shop.person, playbook_spec=spec | {"fields": [*spec["fields"], asked]})
+    save(db, new_value(call, field_key="deliver_to", value="House 12, Neem Lane"))
+    shop.chat(reply="It goes to House 12, Neem Lane.")
+    assert erase(shop.person) == 204
+    assert shop.count(AssistantMessage) == 0
+
+
 def test_the_call_still_counts_and_cannot_come_back(
     db: DbSession, shop: Shop, erase: Erase
 ) -> None:

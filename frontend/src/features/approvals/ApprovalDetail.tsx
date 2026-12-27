@@ -13,12 +13,13 @@ import { callQuery } from "../calls/queries.ts";
 import { CaseDetails } from "./CaseDetails.tsx";
 import { CaseHead, useHeading } from "./CaseHead.tsx";
 import { Context } from "./Context.tsx";
+import { DeliverTo } from "./DeliverTo.tsx";
 import { DecisionBar, SettledBar } from "./DecisionBar.tsx";
 import { Exchange } from "./Exchange.tsx";
 import { nameOf } from "./Inbox.tsx";
 import { Ledger } from "./Ledger.tsx";
 import { LedgerEditor } from "./LedgerEditor.tsx";
-import { amountText, linesOf, problemsOf } from "./lines.ts";
+import { amountText, linesOf, problemsOf, saidAddress } from "./lines.ts";
 import { originalPayloadOf } from "./payload.ts";
 import { Proof } from "./Proof.tsx";
 import { proposalQuery, REQUEST_ID } from "./queries.ts";
@@ -125,10 +126,23 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
                 onHear={hear}
               />
             )}
+            {lines && (
+              <DeliverTo
+                proposal={proposal}
+                {...(step?.kind === "edit" && {
+                  draft: step.address,
+                  onChange: (address: string) => change({ address, hasChanged: true }),
+                })}
+              />
+            )}
             <Exchange call={call} quotes={subject?.evidence?.quotes ?? []} />
             <CaseDetails
               proposal={proposal}
-              shown={[subject, ...(lines ?? [])].flatMap((each) => each?.evidence?.id ?? [])}
+              shown={[
+                subject?.evidence,
+                saidAddress(proposal),
+                ...(lines ?? []).map(({ evidence }) => evidence),
+              ].flatMap((each) => each?.id ?? [])}
             />
           </article>
           {!hasColumn && context}
@@ -147,6 +161,7 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
             key={key}
             {...stepProps}
             drafts={step.drafts}
+            address={step.address}
             amountKey={amountKey}
             isMarked={step.isMarked}
             onMark={() => change({ isMarked: true })}

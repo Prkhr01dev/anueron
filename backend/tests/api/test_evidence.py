@@ -21,8 +21,8 @@ from app.actions.models import Proposal
 from app.calls.jobs import EXTRACT, FIND_NAME, FIND_OPT_OUT, call_jobs
 from app.calls.models import Call, CallSource, CallState, Speaker, Utterance
 from app.calls.repository import spent_paise
-from app.commerce.models import Order, Product, StockMovement, StockReason
-from app.contacts.models import Consent, ConsentPurpose
+from app.commerce.models import Order, OrderLine, Product, StockMovement, StockReason
+from app.contacts.models import Consent, ConsentPurpose, ContactKind
 from app.core.config import REPO_ROOT, SpendCaps
 from app.core.deps import SessionFactory
 from app.core.external import TryAgainLater
@@ -30,6 +30,7 @@ from app.core.roles import Role
 from app.core.tenancy import acting_for
 from app.evidence.jobs import VERIFY, EvidenceJobs
 from app.evidence.models import FieldValue, ValueStatus
+from app.evidence.schemas import LineItem
 from app.jobs.models import Job, JobStatus
 from app.jobs.runner import JobKind, run_next
 from app.notifications.models import Notification
@@ -39,13 +40,13 @@ from app.privacy.erasure import Eraser
 from app.privacy.repository import lock_call
 from app.quotes.jobs import quote_jobs
 from app.quotes.models import IndexedExchange
-from app.registry import MATCH_ITEM, all_actions
+from app.registry import ITEMS, all_actions
 from app.sarvam.agents import VoiceAgents
 from app.sarvam.chat import LanguageModels
 from app.sarvam.models import UsageEvent
 from app.sarvam.speech import SpeechToText
 from app.sarvam.usage import Purpose, Spending
-from tests.api.conftest import DATA, Headers, SignIn
+from tests.api.conftest import DATA, Audit, Headers, SignIn
 from tests.conftest import BUSINESS_ID
 from tests.db.world import (
     NOW,
@@ -69,13 +70,18 @@ def cite(*lines: tuple[int, str]) -> list[Json]:
 
 
 def line(name: str | None, quantity: float | None, *said: tuple[int, str], **more: object) -> Json:
-    defaults = {"unit": "पैकेट", "evidence": cite(*said)}
+    defaults = {"product": None, "unit": "पैकेट", "evidence": cite(*said)}
     return {"name": name, "quantity": quantity, **defaults | more}
 
 
 def order(*items: Json) -> Json:
     stated = {"status": "stated", "evidence": [], "items": list(items)}
-    return {"items": stated, "needed_by": BLANK}
+    return {"items": stated, "needed_by": BLANK, "deliver_to": BLANK}
+
+
+def sent_to(value: str | None, *said: tuple[int, str], status: str = "stated") -> Json:
+    address = {"status": status, "evidence": cite(*said), "value": value}
+    return order(POWDER) | {"deliver_to": address}
 
 
 POWDER = line("वॉशिंग पाउडर", 10, (1, "वॉशिंग पाउडर दस पैकेट"))
@@ -147,7 +153,7 @@ class Desk:
         )
 
     def evidence_jobs(self) -> EvidenceJobs:
-        return EvidenceJobs(self.sessions, self.models(), all_actions(), MATCH_ITEM, threshold=0.8)
+        return EvidenceJobs(self.sessions, self.models(), all_actions(), ITEMS, threshold=0.8)
 
     def work(self, *, rounds: int = 1) -> None:
         """Runs every due job. Each further round comes after the wait for a retry."""
@@ -266,6 +272,7 @@ def test_a_finished_call_becomes_a_proposal_with_a_clip(
         "unit": "पैकेट",
         "item_id": str(desk.powder),
         "item": "Washing powder 1 kg",
+        "factor": 1,
     }
 
     evidence = api.get(f"/api/v1/values/{value['id']}/evidence", headers=manager)
@@ -302,7 +309,11 @@ def test_the_model_sees_the_call_and_nothing_else(desk: Desk) -> None:
     everything = json.dumps([chat, *desk.sarvam.sent("/systemone")], ensure_ascii=False)
     assert "00000 00000" not in everything
     assert "किसी और" not in everything
-    assert "Washing powder" not in json.dumps(chat)
+    # The names of the list are there to choose from, and nothing else of it.
+    assert set(data) == {"called_on", "questions", "transcript", "products"}
+    names = ["Shirt bag large", "Shirt bag small", "Surf", "Washing powder 1 kg"]
+    assert data.pop("products") == names
+    assert "Washing powder" not in json.dumps([system, data])
 
 
 @pytest.mark.parametrize(
@@ -333,10 +344,140 @@ def test_a_doubtful_line_goes_to_a_person(
     [proposal] = desk.proposals(call)
     assert (proposal.status, len(proposal.warnings)) == ("needs_review", 1)
     product_id = str(desk.powder) if product else None
-    quantity = items["quantity"]
-    assert proposal.payload == {"items": [{"product_id": product_id, "quantity": quantity}]}
+    # Ten cartons are not ten packets, so a person must say how many it is.
+    quantity = None if items["unit"] == "कार्टन" else items["quantity"]
+    asked = [{"product_id": product_id, "quantity": quantity}]
+    # What is not sold is told, but it is no line of the order.
+    assert proposal.payload == {"items": [] if reason == "no_match" else asked}
     # Nothing here was worth paying Prism for.
     assert desk.sarvam.count("/systemone") == 0
+
+
+@pytest.mark.parametrize(
+    ("said", "chosen", "outcome_", "found"),
+    [
+        ("स्टील कटोरियाँ", "Steel katori", ("verified", None), "Steel katori"),
+        # Only the model says so, or only the list: neither is enough.
+        ("स्टील कटोरियाँ", None, ("needs_review", "no_match"), None),
+        ("बेल्ट्स", "Steel katori", ("needs_review", "no_match"), None),
+        ("एसी", "Steel katori", ("needs_review", "no_match"), None),
+        ("स्टील कटोरियाँ", "Steel kettle", ("needs_review", "no_match"), None),
+        # Two sound like it, so the choice of the model stays a choice for a person.
+        ("पेपर", "Pepper", ("needs_review", "several_matches"), None),
+        # The words said come first, whatever the model chose.
+        ("सर्फ", "Steel katori", ("verified", None), "Surf"),
+    ],
+)
+def test_a_name_in_another_script_needs_the_model_and_the_sound(
+    desk: Desk, said: str, chosen: str | None, outcome_: tuple[str, str | None], found: str | None
+) -> None:
+    with DbSession(desk.engine) as db, db.begin():
+        for name in ("Steel katori", "Pepper", "Paper"):
+            save(db, product(name=name, unit="packet"))
+    desk.answers(order(line(said, 10, (1, f"{said} दस पैकेट"), product=chosen)))
+    call = desk.call("A: क्या चाहिए?", f"C: {said} दस पैकेट भेज दो")
+    desk.work()
+    assert outcome(desk, call) == [outcome_]
+    [value] = desk.values(call)
+    assert isinstance(value.value, dict)
+    assert value.value["item"] == found
+    told = json.loads(desk.sarvam.sent("/chat/completions")[0]["messages"][-1]["content"])
+    assert {"Steel katori", "Pepper", "Paper"} <= set(told["products"])
+
+
+def test_what_is_not_sold_is_told_and_never_ordered(
+    api: TestClient, manager: Headers, desk: Desk
+) -> None:
+    """From the call to the approval: it is seen and heard at every step, and never a line."""
+    # The agent said that it is not kept, so nobody asked how many.
+    lamp = line("लैंप", None, (2, "लैंप भी है"), unit=None)
+    desk.answers(order(POWDER, lamp))
+    call = desk.call(*ORDERED, "C: लैंप भी है?", "A: लैंप तो हम नहीं रखते जी।", "C: अच्छा, रहने दो")
+    desk.work()
+    assert outcome(desk, call) == [("verified", None), ("needs_review", "no_match")]
+    [proposal] = desk.proposals(call)
+    wanted = {"items": [{"product_id": str(desk.powder), "quantity": 10}]}
+    assert (proposal.status, proposal.payload) == ("needs_review", wanted)
+    [warning] = proposal.warnings
+    assert warning.startswith("लैंप: This is not in the catalogue, so it was left out.")
+
+    url = f"/api/v1/proposals/{proposal.id}"
+    shown = api.get(url, headers=manager).json()
+    assert shown["summary"] == "Washing powder 1 kg × 10 packet"
+    [_, asked] = [each for each in shown["values"] if each["field_key"] == "items"]
+    assert (asked["value"]["name"], asked["review_reason"]) == ("लैंप", "no_match")
+    assert [quote["text"] for quote in asked["quotes"]] == ["लैंप भी है?"]
+    # A person looks at it before the rest can be approved.
+    assert api.post(f"{url}/approve", json={"version": 1}, headers=manager).status_code == 409
+    saved = api.put(url, json={"version": 1, "payload": wanted}, headers=manager)
+    assert saved.json()["status"] == "ready"
+    done = api.post(f"{url}/approve", json={"version": 2}, headers=manager).json()
+    assert done["status"] == "approved"
+    # And it is still there afterwards.
+    assert asked in done["values"]
+    with DbSession(desk.engine) as db:
+        assert db.scalars(select(OrderLine.product_id)).all() == [desk.powder]
+
+
+def test_a_call_only_about_things_not_sold_is_still_told(
+    api: TestClient, manager: Headers, desk: Desk
+) -> None:
+    desk.answers(order(line("लैंप", 2, (1, "दो लैंप"), unit=None)))
+    call = desk.call("A: क्या चाहिए?", "C: दो लैंप")
+    desk.work()
+    [proposal] = desk.proposals(call)
+    assert (proposal.status, proposal.payload) == ("needs_review", {"items": []})
+    url = f"/api/v1/proposals/{proposal.id}"
+    empty = {"version": 1, "payload": {"items": []}}
+    assert api.put(url, json=empty, headers=manager).status_code == 422
+    refused = {"version": 1, "reason": "We do not sell it"}
+    assert api.post(f"{url}/decline", json=refused, headers=manager).json()["status"] == "declined"
+
+
+@pytest.mark.parametrize("written", [2, 24])
+def test_a_dozen_becomes_pieces(desk: Desk, written: int) -> None:
+    """Whether the model writes two dozen or already multiplied, the order is for 24."""
+    with DbSession(desk.engine) as db, db.begin():
+        cup = save(db, product(name="Tea cup", aliases=["कप"], unit="piece")).id
+    desk.answers(order(line("कप", written, (1, "दो दर्जन कप"), unit="दर्जन")))
+    call = desk.call("A: क्या चाहिए?", "C: दो दर्जन कप")
+    desk.work()
+    [value] = desk.values(call)
+    line_item = LineItem.model_validate(value.value)
+    assert (value.status, line_item.quantity, line_item.factor) == ("verified", 2, 12)
+    [proposal] = desk.proposals(call)
+    assert proposal.payload == {"items": [{"product_id": str(cup), "quantity": 24}]}
+    assert proposal.status == "ready"
+
+
+@pytest.mark.parametrize(
+    ("said", "quantity", "unit", "reason", "saved", "warning"),
+    [
+        ("ढाई मीटर कपड़ा", 2.5, "मीटर", "not_allowed", 2.5, "Only whole amounts can be saved."),
+        ("एक थान कपड़ा", 1, "थान", "unit_unclear", None, "They counted this in another unit"),
+        ("दस पैकेट कपड़ा", 10, "पैकेट", "unit_unclear", None, "They counted this in another unit"),
+        ("पाँच कपड़ा", 5, None, "unit_unclear", 5, "The unit was not said"),
+    ],
+)
+def test_an_amount_that_does_not_fit_the_unit_goes_to_a_person(
+    desk: Desk,
+    said: str,
+    quantity: float,
+    unit: str | None,
+    reason: str,
+    saved: float | None,
+    warning: str,
+) -> None:
+    with DbSession(desk.engine) as db, db.begin():
+        save(db, product(name="Plain cloth", aliases=["कपड़ा"], unit="metre"))
+    desk.answers(order(line("कपड़ा", quantity, (1, said), unit=unit)))
+    call = desk.call("A: क्या चाहिए?", f"C: {said}")
+    desk.work()
+    assert outcome(desk, call) == [("needs_review", reason)]
+    [proposal] = desk.proposals(call)
+    lines: Any = proposal.payload["items"]
+    assert [each["quantity"] for each in lines] == [saved]
+    assert warning in proposal.warnings[0]
 
 
 def test_every_line_is_checked_separately(desk: Desk) -> None:
@@ -520,7 +661,7 @@ def test_costs_are_recorded_and_count_towards_the_cap(desk: Desk) -> None:
         400,
     )
     assert (prism.model, prism.cost_paise) == ("sarvam-prism", 1)
-    assert (chat.prompt_version, prism.prompt_version) == ("extract_values.v2", "check_value.v1")
+    assert (chat.prompt_version, prism.prompt_version) == ("extract_values.v3", "check_value.v1")
     assert {chat.call_id, prism.call_id} == {call}
     assert chat.latency_ms is not None
 
@@ -663,6 +804,148 @@ def test_a_playbook_the_application_has_never_seen_works(desk: Desk) -> None:
     [proposal] = desk.proposals(call)
     assert (proposal.action, proposal.status) == ("request_callback", "ready")
     assert proposal.payload == {"callback_on": "2026-12-28"}
+
+
+HOUSE = "मकान 12, नीम गली, पुराने कुएँ के पास"
+WHERE = (*ORDERED, "A: कहाँ भेजना है?", "C: नीम गली", "A: घर का नंबर?", "C: मकान 12, कुएँ के पास")
+PLACE = "नीम गली, मकान 12, कुएँ के पास"
+GIVEN = sent_to(PLACE, (3, "नीम गली"), (5, "मकान 12, कुएँ के पास"))
+
+
+def test_an_address_goes_from_the_call_to_the_order(
+    api: TestClient, manager: Headers, desk: Desk, audit: Audit, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """In pieces, as people say it. The approver sees it, and the message does not repeat it."""
+    desk.answers(GIVEN)
+    with DbSession(desk.engine) as db, db.begin():
+        save(db, contact(kind=ContactKind.OWNER, name="Boss"))
+        shop = save(db, contact(name="Asha")).id
+    call = desk.call(*WHERE, contact_id=shop)
+    desk.work()
+    [value] = desk.values(call, "deliver_to")
+    assert (value.status, value.value) == ("verified", PLACE)
+    [proposal] = desk.proposals(call)
+    wanted = {"items": [{"product_id": str(desk.powder), "quantity": 10}], "address": PLACE}
+    assert (proposal.status, proposal.payload) == ("ready", wanted)
+
+    url = f"/api/v1/proposals/{proposal.id}"
+    done = api.post(f"{url}/approve", json={"version": 1}, headers=manager).json()
+    assert done["status"] == "approved"
+    [proof] = [each for each in done["values"] if each["field_key"] == "deliver_to"]
+    assert [quote["text"] for quote in proof["quotes"]] == ["नीम गली", "मकान 12, कुएँ के पास"]
+    [shown] = api.get("/api/v1/orders", headers=manager).json()["items"]
+    assert shown["address"] == PLACE
+    with DbSession(desk.engine) as db:
+        messages = db.scalars(select(Notification)).all()
+        assert messages
+        assert not [each for each in messages if "नीम" in f"{each.parameters} {each.body}"]
+    assert "नीम" not in str(audit()) + capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("said", "value", "reason", "kept"),
+    [
+        ("वही पिछली बार वाला पता", None, "unclear", False),
+        ("वही पिछली बार वाला पता", "वही पिछली बार वाला पता", "unclear", True),
+        ("रामपुर", "रामपुर", "unclear", True),
+        ("नीम गली के पास", "नीम गली, मकान 12", "not_heard", True),
+        ("मकान 12, नहीं, मकान 14, नीम गली", "मकान 12, नीम गली", "changed_later", True),
+    ],
+)
+def test_an_unclear_address_goes_to_a_person_who_corrects_it(
+    api: TestClient,
+    manager: Headers,
+    desk: Desk,
+    said: str,
+    value: str | None,
+    reason: str,
+    kept: bool,
+) -> None:
+    desk.answers(sent_to(value, (3, said)))
+    call = desk.call(*ORDERED, "A: कहाँ भेजना है?", f"C: {said}")
+    desk.work()
+    [saved] = desk.values(call, "deliver_to")
+    assert (saved.status, saved.review_reason) == ("needs_review", reason)
+    [proposal] = desk.proposals(call)
+    assert (proposal.status, "address" in proposal.payload) == ("needs_review", kept)
+    [warning] = proposal.warnings
+    assert warning.startswith("Address: ")
+    assert said not in warning
+
+    url = f"/api/v1/proposals/{proposal.id}"
+    assert api.post(f"{url}/approve", json={"version": 1}, headers=manager).status_code == 409
+    right = proposal.payload | {"address": HOUSE}
+    api.put(url, json={"version": 1, "payload": right}, headers=manager).raise_for_status()
+    api.post(f"{url}/approve", json={"version": 2}, headers=manager).raise_for_status()
+    [shown] = api.get("/api/v1/orders", headers=manager).json()["items"]
+    assert shown["address"] == HOUSE
+
+
+@pytest.mark.parametrize("status", ["refused", "not_stated"])
+def test_an_order_without_an_address_goes_on(
+    api: TestClient, manager: Headers, desk: Desk, status: str
+) -> None:
+    desk.answers(sent_to(None, (3, "मैं खुद ले जाऊँगा"), status=status))
+    call = desk.call(*ORDERED, "A: कहाँ भेजना है?", "C: मैं खुद ले जाऊँगा")
+    desk.work()
+    [proposal] = desk.proposals(call)
+    assert (proposal.status, "address" in proposal.payload) == ("ready", False)
+    url = f"/api/v1/proposals/{proposal.id}"
+    api.post(f"{url}/approve", json={"version": 1}, headers=manager).raise_for_status()
+    [shown] = api.get("/api/v1/orders", headers=manager).json()["items"]
+    assert shown["address"] is None
+
+
+@pytest.mark.parametrize("address", ["", "x" * 501, 12])
+def test_an_odd_address_is_refused(
+    api: TestClient, manager: Headers, desk: Desk, address: object
+) -> None:
+    desk.answers(GIVEN)
+    call = desk.call(*WHERE)
+    desk.work()
+    [proposal] = desk.proposals(call)
+    body = {"version": 1, "payload": proposal.payload | {"address": address}}
+    url = f"/api/v1/proposals/{proposal.id}"
+    assert api.put(url, json=body, headers=manager).status_code == 422
+
+
+def test_a_call_with_an_address_is_never_in_the_demo(
+    api: TestClient, sign_in: SignIn, manager: Headers, desk: Desk
+) -> None:
+    """The same words stand in its transcript and recording, so all of it stays private."""
+    demo = sign_in(Role.DEMO)
+    public: Json = {
+        "is_public_demo": True,
+        "source": CallSource.BROWSER,
+        "tester_id": desk.tester,
+        "started_at": NOW,
+    }
+    desk.answers(GIVEN)
+    call = desk.call(*WHERE, **public)
+
+    def seen(headers: Headers) -> str:
+        paths = [
+            "results",
+            *(
+                f"values/{value.id}/{part}"
+                for key in ("items", "deliver_to")
+                for value in desk.values(call, key)
+                for part in ("evidence", "clip")
+            ),
+        ]
+        return "".join(api.get(f"/api/v1/{path}", headers=headers).text for path in paths)
+
+    # Also before anybody has read it.
+    assert str(call) not in seen(demo)
+    desk.work()
+    assert str(call) not in seen(demo)
+    assert "नीम" not in seen(demo)
+    assert "नीम" in seen(manager)
+    # Without an address in it, the same call may be shown.
+    desk.answers(order(POWDER))
+    other = desk.call(*ORDERED, **public)
+    desk.work()
+    assert str(other) in seen(demo)
 
 
 @pytest.fixture

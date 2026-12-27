@@ -77,6 +77,14 @@ FIELDS: Mapping[FileKind, Mapping[str, Field]] = {
             ),
             "how many are in stock now",
         ),
+        # Not "mrp" or "cost": the agent says this price to callers.
+        "price": Field(
+            (
+                *("price", "selling price", "sale price", "price per unit", "unit price", "rate"),
+                *("daam", "dam", "keemat", "bhav", "दाम", "कीमत", "भाव", "रेट"),
+            ),
+            "the price a customer pays for one unit, not the cost to the shop and not the MRP",
+        ),
     },
 }
 

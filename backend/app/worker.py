@@ -23,7 +23,7 @@ from app.opt_outs.jobs import OptOutJobs
 from app.privacy.erasure import Eraser
 from app.privacy.purge import purge_forever
 from app.quotes.jobs import quote_jobs
-from app.registry import MATCH_ITEM, all_actions
+from app.registry import ITEMS, all_actions
 from app.runs import dialing
 from app.sarvam.agents import VoiceAgents
 from app.sarvam.deps import connect_models
@@ -107,9 +107,7 @@ async def main() -> None:
     agents = VoiceAgents(settings.sarvam)
     speech = SpeechToText(settings.sarvam, settings.speech_model)
     models = connect_models(settings.sarvam, settings, sessions)
-    evidence = EvidenceJobs(
-        sessions, models, all_actions(), MATCH_ITEM, settings.evidence_threshold
-    )
+    evidence = EvidenceJobs(sessions, models, all_actions(), ITEMS, settings.evidence_threshold)
     whatsapp = WhatsApp(settings.whatsapp) if settings.whatsapp else None
     kinds = {
         **call_jobs(sessions, agents, speech, settings.data_dir),

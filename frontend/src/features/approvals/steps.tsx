@@ -86,6 +86,7 @@ export function DeclineStep({ proposal, onCancel, ...on }: StepProps) {
 interface EditLinesStepProps extends StepProps {
   drafts: readonly Draft[];
   amountKey: AmountKey;
+  address: string;
   /** Whether the lines that cannot be sent are marked. */
   isMarked: boolean;
   onMark: () => void;
@@ -93,8 +94,8 @@ interface EditLinesStepProps extends StepProps {
 
 /** The inputs are in the lines above. This saves them. */
 export function EditLinesStep(props: EditLinesStepProps) {
-  const { drafts, amountKey, isMarked, onMark, onCancel, ...step } = props;
-  const edit = useEdit(step, () => payloadFrom(drafts, amountKey));
+  const { drafts, amountKey, address, isMarked, onMark, onCancel, ...step } = props;
+  const edit = useEdit(step, () => payloadFrom(drafts, amountKey, address));
   const isEmpty = drafts.length === 0;
   const isWrong = isEmpty || problemsOf(drafts, amountKey).size > 0;
   return (

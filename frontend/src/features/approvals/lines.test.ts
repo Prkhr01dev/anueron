@@ -1,13 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Schemas } from "../../api/client.ts";
-import type { Json } from "../../json.ts";
-import { draftsOf, linesOf, payloadFrom, problemsOf, type Draft } from "./lines.ts";
+import type { Json, JsonObject } from "../../json.ts";
+import {
+  addressOf,
+  draftsOf,
+  linesOf,
+  payloadFrom,
+  problemsOf,
+  saidAddress,
+  type Draft,
+} from "./lines.ts";
 
 function said(index: number, value: Json): Schemas["CheckedValue"] {
   return {
     id: `value-${String(index)}`,
     field_key: "items",
+    type: "line_items",
     item_index: index,
     status: "verified",
     review_reason: null,
@@ -40,6 +49,33 @@ void test("each line keeps the words that it came from", () => {
     ["value-0", null],
     ["value-1", null],
   ]);
+});
+
+void test("what is not sold is no line, and the others keep their own words", () => {
+  const lamp = { ...said(0, { quantity: 1, name: "lamp" }), review_reason: "no_match" as const };
+  const values = [lamp, said(1, { quantity: 4, item_id: "soap" })];
+  const evidenceOf = (items: JsonObject[]) =>
+    linesOf({ payload: { items }, original_payload: { items }, values })?.lines.map(
+      ({ evidence }) => evidence?.id,
+    );
+  const soap = { product_id: "soap", quantity: 4 };
+  assert.deepEqual(evidenceOf([soap]), ["value-1"]);
+  // A request from before still has a line for it.
+  assert.deepEqual(evidenceOf([{ product_id: null, quantity: 1 }, soap]), ["value-0", "value-1"]);
+  assert.deepEqual(evidenceOf([]), []);
+});
+
+void test("two lines without an item each keep their own words", () => {
+  const items = [
+    { product_id: null, quantity: 1 },
+    { product_id: null, quantity: 2 },
+  ];
+  const values = [said(0, { quantity: 1 }), said(1, { quantity: 2 })];
+  const found = linesOf({ payload: { items }, original_payload: { items }, values });
+  assert.deepEqual(
+    found?.lines.map(({ evidence }) => evidence?.id),
+    ["value-0", "value-1"],
+  );
 });
 
 void test("a changed line says what it was, and an added one has no words", () => {
@@ -97,4 +133,21 @@ void test("saving without a change sends the same lines", () => {
   const found = linesOf({ payload: { items }, original_payload: { items }, values: [] });
   assert.ok(found);
   assert.deepEqual(payloadFrom(draftsOf(found), found.amountKey), { items });
+});
+
+void test("an address stays with an edit, and an empty one is left out", () => {
+  const drafts: Draft[] = [{ key: 0, productId: "soap", amount: "4" }];
+  const items = [{ product_id: "soap", quantity: 4 }];
+  const place = "House 12, Neem Lane";
+  assert.deepEqual(payloadFrom(drafts, "quantity", ` ${place} `), { address: place, items });
+  assert.deepEqual(payloadFrom(drafts, "quantity", "  "), { items });
+  assert.equal(addressOf({ address: place, items }), place);
+  assert.equal(addressOf({ items }), "");
+});
+
+void test("what was said about the address is found by the kind of its question", () => {
+  const place = { ...said(0, null), type: "address" as const, status: "needs_review" as const };
+  assert.equal(saidAddress({ values: [...VALUES, place] }), place);
+  assert.equal(saidAddress({ values: VALUES }), null);
+  assert.equal(saidAddress({ values: [{ ...place, status: "not_stated" }] }), null);
 });

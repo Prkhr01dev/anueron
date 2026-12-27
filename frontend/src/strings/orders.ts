@@ -87,6 +87,9 @@ export const orders = {
 
   ordered: "What was ordered",
   neededBy: "Needed by",
+  address: "Deliver to",
+  noAddress: "No address was given.",
+  addressByPerson: "Set by a person. The call has other words.",
   sameWords: (day: string) => `The day, ${formatShortDay(day)}, is in the same words.`,
   dayUnclear: "A day was named, but not clearly. Listen, and ask the contact if you need to.",
   wordsGone: "The words behind this order were deleted, or a person added it.",
