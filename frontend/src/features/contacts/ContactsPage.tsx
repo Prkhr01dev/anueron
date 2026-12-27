@@ -173,7 +173,18 @@ export function ContactsPage() {
           empty={
             id || q || kind || stopped || event
               ? { icon: "search", title: contacts.noMatch, text: strings.common.noMatchHint }
-              : { icon: "contacts", ...contacts.empty }
+              : {
+                  icon: "contacts",
+                  ...contacts.empty,
+                  ...(isOwner && {
+                    text: contacts.emptyForOwner,
+                    children: (
+                      <Link className="button" href="/contacts/import">
+                        {contacts.import}
+                      </Link>
+                    ),
+                  }),
+                }
           }
           rowName={describe}
           selection={selection.table}

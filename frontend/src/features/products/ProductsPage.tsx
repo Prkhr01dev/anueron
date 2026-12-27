@@ -144,7 +144,18 @@ export function ProductsPage() {
         empty={
           q || stock || ids.length > 0
             ? { icon: "search", title: products.noMatch, text: strings.common.noMatchHint }
-            : { icon: "products", ...products.empty }
+            : {
+                icon: "products",
+                ...products.empty,
+                ...(isOwner && {
+                  text: products.emptyForOwner,
+                  children: (
+                    <Link className="button" href="/products/import">
+                      {products.import}
+                    </Link>
+                  ),
+                }),
+              }
         }
         rowName={({ name }) => name}
         onOpen={setShown}

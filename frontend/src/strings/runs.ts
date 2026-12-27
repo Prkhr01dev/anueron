@@ -43,6 +43,7 @@ export const runs = {
   title: "Runs",
   intro: "Each run calls the people you chose, with one playbook.",
   empty: { title: "No runs yet", text: "An owner can start one with Call people." },
+  emptyForOwner: "Choose a playbook and who to call. You see the cost before anything starts.",
   callPeople: "Call people",
   callThese: "Call these people",
   callThis: "Call this person",

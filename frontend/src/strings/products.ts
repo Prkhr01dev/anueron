@@ -14,6 +14,7 @@ export const products = {
     title: "No products yet",
     text: "An owner can import them from an Excel, CSV or PDF file.",
   },
+  emptyForOwner: "Bring your stock list as an Excel, CSV or PDF file. You check every row first.",
   someOf: (count: number) => (count === 1 ? "1 product" : `${count} products`),
   noMatch: "No products match",
   show: "Show",

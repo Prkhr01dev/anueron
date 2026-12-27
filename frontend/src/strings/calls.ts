@@ -225,7 +225,7 @@ export const calls = {
     versionName: (version: number, isPublished: boolean) =>
       `Version ${version}, ${isPublished ? "published" : "draft"}`,
     opening: "You will first hear",
-    noPlaybooks: "There are no playbooks yet, so there is nothing to test.",
+    noPlaybooks: "Describe your calls first. Then you can talk to the result here.",
     start: "Start the call",
     notLoaded:
       "The part of the app that makes calls could not be loaded, so no call was started. Reload the page and try again.",
