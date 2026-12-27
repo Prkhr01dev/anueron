@@ -170,7 +170,11 @@ export function ContactsPage() {
           label={contacts.title}
           columns={COLUMNS}
           query={query}
-          empty={id || q || kind || stopped || event ? contacts.noMatch : contacts.empty}
+          empty={
+            id || q || kind || stopped || event
+              ? { icon: "search", title: contacts.noMatch, text: strings.common.noMatchHint }
+              : { icon: "contacts", ...contacts.empty }
+          }
           rowName={describe}
           selection={selection.table}
           menu={(contact) => [

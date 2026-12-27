@@ -173,7 +173,11 @@ export function CallsPage() {
           columns={COLUMNS}
           query={query}
           groupOf={dayOf}
-          empty={isFiltered ? calls.emptyFiltered : calls.empty}
+          empty={
+            isFiltered
+              ? { icon: "search", title: calls.noMatch, text: strings.common.noMatchHint }
+              : { icon: "calls", ...calls.empty }
+          }
           rowName={({ contact_name }) => contact_name}
           rowHref={({ id }) => href("/calls/:id", { id })}
           selection={selection.table}

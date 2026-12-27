@@ -113,7 +113,11 @@ function Chooser({ filter, chosen, onChosen }: AudiencePickerProps) {
         label={contacts.title}
         columns={COLUMNS}
         query={query}
-        empty={q || kind ? contacts.noMatch : contacts.empty}
+        empty={
+          q || kind
+            ? { icon: "search", title: contacts.noMatch, text: strings.common.noMatchHint }
+            : { icon: "contacts", ...contacts.empty }
+        }
         rowName={describe}
         selection={{
           ids: new Set(shown.map(({ id }) => id).filter((id) => chosenIds.has(id))),

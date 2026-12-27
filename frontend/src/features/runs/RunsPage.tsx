@@ -65,7 +65,7 @@ export function RunsPage() {
         label={runs.title}
         columns={COLUMNS}
         query={query}
-        empty={runs.empty}
+        empty={{ icon: "run", ...runs.empty }}
         rowName={({ playbook, created_at }) => `${playbook}, ${formatDayTime(created_at)}`}
         rowHref={({ id }) => href("/runs/:id", { id })}
       />

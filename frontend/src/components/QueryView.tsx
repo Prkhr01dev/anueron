@@ -22,7 +22,9 @@ interface QueryViewProps<Data> {
 export function QueryView<Data>({ query, loading, children }: QueryViewProps<Data>) {
   const { data, error, isFetching, refetch } = query;
   // Asking for it again would give the same answer.
-  if (data === undefined && isMissing(error)) return <EmptyState text={strings.errors.notHere} />;
+  if (data === undefined && isMissing(error)) {
+    return <EmptyState icon="search" text={strings.errors.notHere} />;
+  }
   return (
     <>
       {error && (

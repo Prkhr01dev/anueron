@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Pages } from "../api/usePages.ts";
 import { Link } from "../app/router.tsx";
 import { strings } from "../strings/index.ts";
-import { EmptyState } from "./EmptyState.tsx";
+import { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 import { Paged } from "./Paged.tsx";
 import { QueryView } from "./QueryView.tsx";
 import { RowMenu, type MenuItem } from "./RowMenu.tsx";
@@ -30,7 +30,7 @@ interface DataTableProps<Row> {
   /** Exactly one has `phone: "title"`: it names the row and opens it. */
   columns: readonly Column<Row>[];
   query: Pages<Row>;
-  empty: string;
+  empty: EmptyStateProps;
   /** Names a row for its menu and checkbox. */
   rowName: (row: Row) => string;
   /** The page a row opens. Null for a row that has none. */
@@ -58,7 +58,7 @@ export function DataTable<Row extends { id: string }>({
       <QueryView query={query}>
         {(rows) =>
           rows.length === 0 ? (
-            <EmptyState text={empty} />
+            <EmptyState {...empty} />
           ) : (
             <Table rows={compare ? rows.toSorted(compare) : rows} {...table} />
           )

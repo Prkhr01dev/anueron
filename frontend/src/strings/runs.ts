@@ -42,7 +42,7 @@ function people(count: number): string {
 export const runs = {
   title: "Runs",
   intro: "Each run calls the people you chose, with one playbook.",
-  empty: "No runs yet. An owner can start one with Call people.",
+  empty: { title: "No runs yet", text: "An owner can start one with Call people." },
   callPeople: "Call people",
   callThese: "Call these people",
   callThis: "Call this person",

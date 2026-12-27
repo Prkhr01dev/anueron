@@ -105,7 +105,7 @@ function CurrentScreen({ path }: { path: string }) {
 function Refusal({ title, text }: { title: string; text: string }) {
   return (
     <Page title={title}>
-      <EmptyState text={text} />
+      <EmptyState icon="search" text={text} />
     </Page>
   );
 }

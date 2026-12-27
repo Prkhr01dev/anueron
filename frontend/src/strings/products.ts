@@ -10,9 +10,12 @@ const reasons: Record<Schemas["StockReason"], string> = {
 export const products = {
   title: "Stock",
   intro: "Orders lower stock only after approval. Open a product to add what arrived.",
-  empty: "No products yet. An owner can import them from an Excel, CSV or PDF file.",
+  empty: {
+    title: "No products yet",
+    text: "An owner can import them from an Excel, CSV or PDF file.",
+  },
   someOf: (count: number) => (count === 1 ? "1 product" : `${count} products`),
-  noMatch: "No products match. Try another search.",
+  noMatch: "No products match",
   show: "Show",
   tabs: [
     { value: "", label: "All products" },

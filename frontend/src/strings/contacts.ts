@@ -24,7 +24,7 @@ export const contacts = {
   numbersHidden: "Phone numbers are never shown in full.",
   event: "On these days",
   events: { first_call: "Called for the first time", stopped: "Asked not to be contacted" },
-  noMatch: "No contacts match. Try removing a filter or searching for something else.",
+  noMatch: "No contacts match",
   show: "Show",
   tabs: [
     { value: "", label: "Everyone" },
@@ -43,7 +43,10 @@ export const contacts = {
   consent: "Agreed to",
   people: (count: number) => `${count} people`,
   alreadyStopped: "Already stopped",
-  empty: "No contacts yet. An owner can import them from an Excel, CSV or PDF file.",
+  empty: {
+    title: "No contacts yet",
+    text: "An owner can import them from an Excel, CSV or PDF file.",
+  },
   unnamed: "No name",
   phone: (last4: string) => `Number ending ${last4}`,
   kinds,

@@ -141,7 +141,11 @@ export function ProductsPage() {
           one.name.localeCompare(other.name, undefined, { numeric: true })
         }
         query={query}
-        empty={q || stock || ids.length > 0 ? products.noMatch : products.empty}
+        empty={
+          q || stock || ids.length > 0
+            ? { icon: "search", title: products.noMatch, text: strings.common.noMatchHint }
+            : { icon: "products", ...products.empty }
+        }
         rowName={({ name }) => name}
         onOpen={setShown}
         menu={(product) => [

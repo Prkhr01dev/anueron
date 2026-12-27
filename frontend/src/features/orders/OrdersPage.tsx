@@ -184,7 +184,11 @@ export function OrdersPage() {
           columns={COLUMNS}
           query={query}
           groupOf={dayOf}
-          empty={isFiltered ? orders.noMatch : orders.empty[view]}
+          empty={
+            isFiltered
+              ? { icon: "search", title: orders.noMatch, text: strings.common.noMatchHint }
+              : { icon: "orders", title: orders.empty[view], text: orders.emptyHint }
+          }
           rowName={nameOf}
           rowHref={({ id }) => href("/orders/:id", { id })}
           menu={(order) => [

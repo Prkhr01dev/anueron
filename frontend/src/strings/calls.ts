@@ -137,8 +137,8 @@ export const calls = {
   states,
   directions,
   sources,
-  empty: "No calls yet. Start a test call to hear how your playbook sounds.",
-  emptyFiltered: "No calls match these filters.",
+  empty: { title: "No calls yet", text: "Start a test call to hear how your playbook sounds." },
+  noMatch: "No calls match",
   /** Filters that only a number on the dashboard sets. */
   linked: {
     step: "Got as far as",

@@ -7,6 +7,8 @@ export const common = {
   back: "Back",
   close: "Close",
   position: "Position",
+  stepDone: "(done)",
+  noMatchHint: "Remove a filter, or search for something else.",
 };
 
 export const calendar = {

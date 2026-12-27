@@ -144,7 +144,7 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
         label={text.people}
         columns={COLUMNS}
         query={query}
-        empty={text.noPeople}
+        empty={{ icon: "contacts", text: text.noPeople }}
         rowName={describe}
         rowHref={({ call_id: id }) => (id ? href("/calls/:id", { id }) : null)}
         menu={(person) => menuOf(person, whyNot ? null : onCall)}
