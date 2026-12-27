@@ -36,16 +36,17 @@ export function WhatTheyWant({ scope }: { scope: Scope }) {
         </div>
         <div>
           <Part name={wants.findings} query={findings}>
-            {({ items }) =>
-              items.length === 0 ? (
-                <p className="muted">{wants.noFindings}</p>
-              ) : (
-                <>
-                  <Results scope={scope} />
+            {({ items }) => (
+              <>
+                {/* The file also has what is never counted here, such as order lines and free text. */}
+                <Results scope={scope} />
+                {items.length === 0 ? (
+                  <p className="muted">{wants.noFindings}</p>
+                ) : (
                   <Findings findings={items} />
-                </>
-              )
-            }
+                )}
+              </>
+            )}
           </Part>
         </div>
       </div>
