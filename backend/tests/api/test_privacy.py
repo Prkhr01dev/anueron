@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Callable
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -24,15 +25,16 @@ from app.contacts.models import Consent, ConsentPurpose, Contact, ContactKind, S
 from app.core.config import REPO_ROOT
 from app.core.deps import SessionFactory
 from app.core.fields import FieldType
-from app.core.tenancy import acting_for
+from app.core.tenancy import acting_for, business_in_force
 from app.evidence.models import FieldValue, ValueEvidence, ValueStatus
 from app.jobs.models import Job, JobStatus
 from app.models import Base
 from app.notifications.models import Notification, NotificationStatus
 from app.playbooks.files import read_playbooks
 from app.playbooks.models import Playbook, PlaybookVersion
+from app.privacy import purge as purge_module
 from app.privacy.erasure import Eraser
-from app.privacy.purge import RETENTION, Purged, purge_expired
+from app.privacy.purge import RETENTION, Purged, purge_expired, purge_forever
 from app.privacy.repository import REMOVED
 from app.quotes.models import DIMENSIONS, IndexedExchange
 from app.registry import all_actions
@@ -41,6 +43,7 @@ from app.webhooks.models import WebhookEvent
 from tests.api.conftest import Audit, Headers
 from tests.conftest import BUSINESS_ID
 from tests.db.world import (
+    add_business,
     contact,
     new_approval,
     new_call,
@@ -510,6 +513,47 @@ def test_a_busy_call_is_purged_later_and_keeps_no_other(
     assert purge(session_factory, shop) == Purged(calls=1, contacts=0, postponed=1)
     assert db.get_one(Call, busy).erased_at is None
     assert db.get_one(Call, free).erased_at is not None
+
+
+def test_what_cannot_be_purged_keeps_nothing_else(
+    db: DbSession, shop: Shop, session_factory: SessionFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    person = shop.new_person(created_at=OLD)
+    broken, fine = (shop.new_call(person, started_at=OLD, ended_at=OLD) for _ in range(2))
+    recording = recording_path(shop.data_dir, broken)
+    recording.unlink()
+    recording.mkdir()  # unlink fails on a folder
+    shop.chat(created_at=OLD)
+    assert purge(session_factory, shop) == Purged(calls=1, contacts=0, postponed=2)
+    assert db.get_one(Call, broken).erased_at is None
+    assert db.get_one(Call, fine).erased_at is not None
+    assert db.scalars(select(AssistantMessage.id)).all() == []
+    assert f"call_id={broken}" in caplog.text
+    recording.rmdir()
+    assert purge(session_factory, shop) == Purged(calls=1, contacts=1, postponed=0)
+
+
+def test_one_business_that_cannot_be_purged_keeps_no_other(
+    db: DbSession, shop: Shop, session_factory: SessionFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    second = add_business(db)
+    db.commit()
+    tried: list[UUID | None] = []
+
+    async def fail(*_: object) -> None:
+        tried.append(business_in_force())
+        raise RuntimeError
+
+    monkeypatch.setattr(purge_module, "purge_expired", fail)
+
+    async def run() -> None:
+        with suppress(TimeoutError):
+            async with asyncio.timeout(0.5):
+                await purge_forever(session_factory, Eraser(all_actions(), shop.data_dir))
+
+    asyncio.run(run())
+    assert len(tried) == 2
+    assert set(tried) == {BUSINESS_ID, second}
 
 
 @pytest.mark.parametrize(
