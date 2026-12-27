@@ -112,6 +112,19 @@ def product(**changes: object) -> Product:
     return Product(**{"name": f"Product {new_id()}", "unit": "packet"} | changes)
 
 
+def long_catalogue() -> list[Product]:
+    """Far more than fits into one agent variable."""
+    return [
+        product(
+            name=f"Item {n:03} {'with a long name ' * 6}".strip(),
+            unit="piece",
+            aliases=[f"दूसरा नाम {n} {alias}" for alias in range(20)],
+            price_paise=10_000 + n,
+        )
+        for n in range(100)
+    ]
+
+
 @dataclass(frozen=True)
 class World:
     owner: UUID

@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session as DbSession
 
+from app.calls.messages import MAX_VARIABLE
 from app.calls.models import Call, CallState, NotCalled
 from app.contacts.models import Consent, Contact
 from app.core.config import REPO_ROOT, Settings
@@ -34,7 +35,7 @@ from tests.api.runs.steps import (
     counts,
     saved_calls,
 )
-from tests.db.world import product, save
+from tests.db.world import long_catalogue, product, save
 from tests.fake_sarvam import ACCOUNT, FakeSarvam
 
 DIAL = "/outbounds"
@@ -88,7 +89,7 @@ def test_the_message_is_only_spoken_and_only_after_the_notice(
     assert app["agent_variables"]["opening"] == spoken_opening(spec)
 
 
-def test_a_call_about_products_starts_with_what_is_not_in_stock(
+def test_a_call_about_products_starts_with_the_goods_however_many_there_are(
     api: TestClient,
     owner: Headers,
     add_person: AddPerson,
@@ -102,12 +103,16 @@ def test_a_call_about_products_starts_with_what_is_not_in_stock(
     path = f"/api/v1/playbooks/{created['id']}/publish"
     assert api.post(path, json={"version": 1, "revision": 1}, headers=owner).status_code == 200
     save(db, product(name="Wool shawl", unit="piece"))
+    db.add_all(long_catalogue())
     db.commit()
     add_person()
     Runs(api, owner, body | {"id": created["id"]}).launch()
     work()
-    goal = sarvam.sent(DIAL)[0]["app_config"]["agent_variables"]["goal"]
-    assert "Not in stock now: Wool shawl (only by the piece; price not known)\n" in goal
+    variables = sarvam.sent(DIAL)[0]["app_config"]["agent_variables"]
+    assert max(map(len, variables.values())) <= MAX_VARIABLE
+    assert "\nNot in stock now: Item 000 " in variables["goal"]
+    assert "₹100, एक सौ रुपये, by the piece" in variables["goal"]
+    assert "so never say that we do not" in variables["goal"]
 
 
 def test_the_call_is_saved_before_the_request_leaves(

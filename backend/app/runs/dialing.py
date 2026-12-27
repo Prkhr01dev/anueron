@@ -12,7 +12,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.calls import repository as calls
-from app.calls.messages import agent_variables
+from app.calls.messages import agent_variables, room_for_stock
 from app.calls.models import Call, CallSource, CallState, NotCalled
 from app.calls.recording import MAX_RECORDING_MS
 from app.calls.spending import cap_passed
@@ -106,7 +106,7 @@ class Dialer:
         call.state, call.started_at, call.nonce_hash = CallState.DIALING, now, digest(nonce)
         log_event("call.dialing", call_id=call.id, attempt=call.attempt)
         spec = PlaybookSpec.model_validate(call.playbook_spec)
-        stock = await stock_note(session, spec)
+        stock = await stock_note(session, spec, room_for_stock(spec))
         return line, self._request(call, spec, person, nonce, stock)
 
     async def _earlier_call(self, session: AsyncSession, contact_id: UUID) -> EarlierCall | None:

@@ -24,7 +24,7 @@ from app.calls import incoming_reconciler
 from app.calls.incoming import FinishedCall, record_call
 from app.calls.incoming_reconciler import reconcile_calls, reconcile_forever
 from app.calls.jobs import call_jobs
-from app.calls.messages import agent_variables
+from app.calls.messages import MAX_VARIABLE, agent_variables
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.contacts.models import Consent, Contact, ContactKind
 from app.core.config import REPO_ROOT, Settings
@@ -45,7 +45,7 @@ from app.webhooks.models import WebhookEvent
 from app.webhooks.signature import signature
 from tests.api.conftest import VOICE_TOKEN, Audit, Headers
 from tests.conftest import BUSINESS_ID
-from tests.db.world import contact, new_call, product, save, user
+from tests.db.world import contact, long_catalogue, new_call, product, save, user
 from tests.fake_sarvam import ACCOUNT, INTERACTION, FakeSarvam, stereo, word
 
 Json = dict[str, Any]
@@ -174,6 +174,13 @@ def test_the_agent_hears_what_is_not_in_stock_when_the_call_is_about_products(
         "Not in stock now: Wool shawl (only by the piece; price not known)\n"
         in response.json()["goal"]
     )
+    db.add_all(long_catalogue())
+    db.commit()
+    variables = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER}).json()
+    assert max(map(len, variables.values())) <= MAX_VARIABLE
+    assert "\nNot in stock now: Item 000 " in variables["goal"]
+    assert "₹100, एक सौ रुपये, by the piece" in variables["goal"]
+    assert "so never say that we do not" in variables["goal"]
 
 
 def test_an_incoming_call_hears_the_products_as_they_are_now(
@@ -226,11 +233,11 @@ def test_a_list_that_cannot_be_read_is_never_a_yes(
     assert "catalogue.unreadable" in caplog.text
 
 
-@pytest.mark.parametrize("prompt", ["voice_agent.v4", "goods.v1", "goods_none.v1"])
+@pytest.mark.parametrize("prompt", ["voice_agent.v4", "goods.v2", "goods_none.v1"])
 def test_no_instruction_lets_the_agent_claim_other_goods(prompt: str) -> None:
     rules = {
         "voice_agent.v4": "sells something only if the job below names it",
-        "goods.v1": "Say that we have or sell something only if it stands here",
+        "goods.v2": "Say that we have or sell something only if it stands here",
         "goods_none.v1": "Never say that we have or sell something",
     }
     assert rules[prompt] in read_prompt(prompt).text

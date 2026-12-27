@@ -12,7 +12,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session as DbSession
 
 from app.actions.models import ProposalStatus
-from app.commerce.briefing import MOST_PRODUCTS, describe_stock
+from app.commerce.briefing import describe_stock
 from app.commerce.models import Product
 from app.contacts.models import ConsentPurpose
 from tests.api.conftest import VOICE_TOKEN, Audit, Headers
@@ -114,54 +114,90 @@ def test_other_products_and_unknown_ones_have_nobody_waiting(
     assert api.get(f"{PRODUCTS}/{UUID(int=1)}/waiting", headers=manager).status_code == 404
 
 
+NEVER_A_NO = "you do not know whether we have it, so never say that we do not"
+# About what is left beside the goal of the order desk.
+ROOM = 3_700
+
+
 def _stocked(name: str, available: int) -> Product:
     return Product(name=name, unit="piece", available=available)
 
 
 def test_the_agent_knows_what_is_missing_but_never_how_much_there_is() -> None:
-    note = describe_stock([_stocked("Cotton towel", 7341), _stocked("Wool shawl", 0)])
+    note = describe_stock([_stocked("Cotton towel", 7341), _stocked("Wool shawl", 0)], ROOM)
     assert "In stock now: Cotton towel (only by the piece; price not known)\n" in note
     assert "Not in stock now: Wool shawl (only by the piece; price not known)\n" in note
     assert "7341" not in note
-    assert "If they ask what you sell or have, name at once three or four things" in note
+    assert "answer at once with three or four names from the list, before any question" in note
     assert "Never say how much is left" in note
 
 
 def test_a_whole_list_is_the_limit_of_what_is_sold() -> None:
-    note = describe_stock([_stocked("Cotton towel", 5)])
+    note = describe_stock([_stocked("Cotton towel", 5)], ROOM)
     assert "The business sells nothing else." in note
-    assert "say kindly that we do not keep it" in note
+    assert "तो हम नहीं रखते जी" in note
     assert "The business sells more than this list shows." not in note
 
 
 def test_without_a_list_the_agent_knows_that_it_knows_nothing() -> None:
     """It used to get no word about it, and took whatever a caller asked for."""
-    note = describe_stock([])
+    note = describe_stock([], ROOM)
     assert "you do not know it" in note
     assert "the manager will check whether we have it" in note
-    assert "we do not keep it" not in note
+    assert "नहीं रखते" not in note
 
 
 def test_the_agent_knows_the_other_names_of_a_product() -> None:
     """Else it would turn away somebody who asks for it by one of them."""
     towel = Product(
-        name="Cotton towel", unit="piece", available=5, aliases=["तौलिया", "gamcha", "b", "c"]
+        name="Cotton towel", unit="piece", available=5, aliases=["तौलिया", "gamcha", "b"]
     )
-    assert (
-        "Cotton towel (only by the piece; price not known; also called तौलिया, gamcha, b)\n"
-        in describe_stock([towel])
-    )
+    line = "Cotton towel (only by the piece; price not known; also called तौलिया, gamcha, b)\n"
+    note = describe_stock([towel], ROOM)
+    assert line in note
+    assert "The business sells nothing else." in note
+    # One more name than the agent is told: whoever uses it must not hear that we do not keep it.
+    towel.aliases = [*towel.aliases, "c"]
+    note = describe_stock([towel], ROOM)
+    assert line in note
+    assert NEVER_A_NO in note
+    assert "नहीं रखते" not in note
 
 
-def test_a_long_catalogue_names_what_is_missing_first_and_says_that_it_is_not_all() -> None:
-    many = [_stocked(f"Towel {number}", 5) for number in range(MOST_PRODUCTS)]
-    note = describe_stock([*many, _stocked("Wool shawl", 0)])
-    assert "Not in stock now: Wool shawl (only by the piece; price not known)\n" in note
-    assert "The business sells more than this list shows." in note
+def test_other_names_go_before_products_do() -> None:
+    names = [f"another word {number}" for number in range(3)]
+    many = [
+        Product(name=f"Towel {n}", unit="piece", available=5, price_paise=9_900, aliases=names)
+        for n in range(30)
+    ]
+    note = describe_stock(many, ROOM)
+    assert len(note) <= ROOM
+    assert all(f"Towel {n} (₹99, निन्यानवे रुपये, by the piece)" in note for n in range(30))
+    assert "another word" not in note
+    assert NEVER_A_NO in note
+
+
+def test_a_long_catalogue_keeps_some_of_both_kinds_and_says_that_it_is_not_all() -> None:
+    kinds = {"Towel": 5, "Shawl": 0}
+    many = [_stocked(f"{kind} {n}", left) for kind, left in kinds.items() for n in range(100)]
+    note = describe_stock(many, ROOM)
+    assert len(note) <= ROOM
+    in_stock, out = (
+        next(line for line in note.splitlines() if line.startswith(start))
+        for start in ("In stock now: ", "Not in stock now: ")
+    )
+    assert in_stock.count("Towel") >= 15
+    assert out.count("Shawl") >= 15
+    assert NEVER_A_NO in note
     # It gave that promise for things it knew nothing about.
-    assert "we will call them when it is back" not in " ".join(note.split())
+    assert "we will call them when it is back" not in note
     assert "The business sells nothing else." not in note
-    assert f"Towel {MOST_PRODUCTS - 1} " not in note
+
+
+def test_a_product_too_long_to_name_is_not_denied() -> None:
+    note = describe_stock([_stocked("t" * 5_000, 5)], ROOM)
+    assert len(note) <= ROOM
+    assert NEVER_A_NO in note
 
 
 def test_an_owner_sets_changes_and_removes_a_price(
@@ -242,8 +278,8 @@ def test_an_import_takes_a_price_or_none(api: TestClient, owner: Headers) -> Non
 
 def test_the_agent_gets_each_price_beside_its_unit() -> None:
     priced = Product(name="Clay cup", unit="piece", available=3, price_paise=4_550)
-    note = describe_stock([priced, _stocked("Clay pot", 3)])
-    assert "Clay cup (only by the piece; ₹45.50 for one piece)" in note
+    note = describe_stock([priced, _stocked("Clay pot", 3)], ROOM)
+    assert "Clay cup (only by the piece; ₹45.50, पैंतालीस रुपये पचास पैसे, for one piece)" in note
     assert "Clay pot (only by the piece; price not known)" in note
     assert "Never guess one" in note
 

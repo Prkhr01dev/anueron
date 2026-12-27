@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls import incoming_repository as repository
 from app.calls.ending import end_phone_call
 from app.calls.incoming_schemas import Briefing, StartOfCall
-from app.calls.messages import agent_variables
+from app.calls.messages import agent_variables, room_for_stock
 from app.calls.models import CallSource, CallState, Direction
 from app.commerce.briefing import stock_note
 from app.core.config import Settings
@@ -50,7 +50,7 @@ async def brief_agent(session: AsyncSession, settings: Settings, call: StartOfCa
             version = await _answering(session, settings, dialled, datetime.now(UTC))
             version = found(version if is_allowed else None, NO_PLAYBOOK)
             spec = PlaybookSpec.model_validate(version.spec)
-            stock = await stock_note(session, spec)
+            stock = await stock_note(session, spec, room_for_stock(spec))
     return Briefing(
         opening=spoken_opening(spec), business=str(business_id), **agent_variables(spec, stock)
     )
