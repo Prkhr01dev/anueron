@@ -55,7 +55,7 @@ export const runs = {
   playbook: "Playbook",
   created: "Launched",
   progress: "Progress",
-  result: "Result",
+  waiting: "Waiting",
   done: (done: number, all: number) => `${done} of ${all} done`,
   state: "State",
 
@@ -114,11 +114,9 @@ export const runs = {
   },
 
   run: {
-    about: "About this run",
-    message: "Your message",
-    noMessage: "None",
-    how: "How",
-    stoppedAt: "Stopped",
+    version: (version: number) => `Version ${version} of the playbook`,
+    message: "Your message:",
+    stoppedAt: (time: string) => `Stopped ${time}`,
     notCalled: "Not called",
     settling: "This page updates by itself while the run is under way.",
     counts: {
