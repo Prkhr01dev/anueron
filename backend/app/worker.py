@@ -50,11 +50,14 @@ async def settle(sessions: SessionFactory) -> None:
         businesses |= {*await messages.businesses_to_settle(session)}
         businesses |= {*await dialing.businesses_to_settle(session)}
     for business_id in businesses:
-        with acting_for(business_id):
-            async with sessions() as session, session.begin():
-                await ending.settle_abandoned(session)
-                await messages.settle_unfinished(session)
-                await dialing.settle_dialling(session)
+        try:
+            with acting_for(business_id):
+                async with sessions() as session, session.begin():
+                    await ending.settle_abandoned(session)
+                    await messages.settle_unfinished(session)
+                    await dialing.settle_dialling(session)
+        except Exception as error:  # noqa: BLE001 - this runs before every job of every business
+            log_failure("worker.settle_failed", error, business_id=business_id)
 
 
 async def main() -> None:

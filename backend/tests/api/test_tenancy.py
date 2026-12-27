@@ -12,8 +12,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session as DbSession
 
+from app.calls import ending
+from app.calls.ending import settle_abandoned
 from app.calls.models import Call, CallSource, CallState
 from app.contacts.models import Contact
 from app.core.deps import SessionFactory
@@ -395,6 +398,29 @@ def test_running_out_of_credit_pauses_only_that_business(
 
     asyncio.run(run_all())
     assert set(ran) == {poor, rich}
+
+
+def test_one_business_that_cannot_be_settled_holds_up_no_other(
+    db: DbSession, session_factory: SessionFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build_world(db)
+    build_other_business(db)
+    abandoned = Call.source == CallSource.BROWSER
+    db.execute(update(Call).where(abandoned).values(created_at=NOW, started_at=None))
+    db.commit()
+
+    tried = []
+
+    async def fail_first(session: AsyncSession) -> None:
+        tried.append(session)
+        if len(tried) == 1:
+            raise RuntimeError
+        await settle_abandoned(session)
+
+    monkeypatch.setattr(ending, "settle_abandoned", fail_first)
+    asyncio.run(settle(session_factory))
+    states = db.scalars(select(Call.state).where(abandoned)).all()
+    assert states.count(CallState.CANCELLED) == 1
 
 
 def test_open_ends_are_closed_in_every_business(
