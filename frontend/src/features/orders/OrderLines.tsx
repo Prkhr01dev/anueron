@@ -26,7 +26,7 @@ export function OrderLines({ order }: { order: Order }) {
   const line = order.lines[chosen.line];
   return (
     <>
-      <table className="ledger">
+      <table className="ledger with-units">
         <thead>
           <tr>
             <th className="amount">{orders.quantityHead}</th>
@@ -79,7 +79,7 @@ export function OrderLines({ order }: { order: Order }) {
               ) : (
                 <p className="muted">{orders.wordsGone}</p>
               )}
-              <DayProof order={order} values={values} />
+              <DayProof order={order} values={values} heard={evidence?.quotes ?? []} />
             </>
           );
         }}
@@ -91,15 +91,21 @@ export function OrderLines({ order }: { order: Order }) {
 interface DayProofProps {
   order: Order;
   values: readonly Schemas["CheckedValue"][];
+  /** What the strip above plays already. */
+  heard: readonly Schemas["Quote"][];
 }
 
 /** The words behind the day, unless the strip above already has them. */
-function DayProof({ order, values }: DayProofProps) {
+function DayProof({ order, values, heard }: DayProofProps) {
   if (order.needed_by_unclear) return <p className="muted">{orders.dayUnclear}</p>;
   const said = values.find(
     ({ status, value }) => status === "verified" && value === order.needed_by,
   );
   if (!order.needed_by || !said || said.quotes.length === 0) return null;
+  const isHeard = said.quotes.every(({ utterance_id: id }) =>
+    heard.some(({ utterance_id }) => utterance_id === id),
+  );
+  if (isHeard) return <p className="muted">{orders.sameWords(order.needed_by)}</p>;
   return (
     <>
       <h3>{orders.neededBy}</h3>

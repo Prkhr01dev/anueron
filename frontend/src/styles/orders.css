@@ -49,6 +49,17 @@
   color: var(--green);
 }
 
+/* The amount and its unit stay on one line, however long the unit is. */
+.with-units .amount {
+  width: 1%;
+  padding-right: 24px;
+  white-space: nowrap;
+}
+
+.ledger.with-units td.amount button {
+  text-align: right;
+}
+
 /* The name reads as text and still leads on. */
 .plain-link {
   font-weight: 600;
