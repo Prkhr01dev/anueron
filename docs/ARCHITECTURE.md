@@ -547,10 +547,11 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 | Cut list: does not say that we do not have it | 1 | 1 (each time the manager will check) |
 | After the call: what is not sold is written down | 0 | 3 |
 
-- **Kept aside:** something else that is not sold was refused kindly 3 of 3 times (old 1), and another word for a product was understood 3 of 3 times on both sides. "Three bundles" in an English call failed 6 of 6 times: with a Hindi opening the answer was in Hindi, as known below, and the bundles became pieces. "And five more" was taken as the last product 3 of 3 times.
+- **Kept aside:** something else that is not sold was refused kindly 3 of 3 times (old 1), and another word for a product was understood 3 of 3 times on both sides. "Three bundles" in an English call failed 6 of 6 times: with a Hindi opening the answer was in Hindi, as known below, and the bundles became pieces. "And five more" **got worse**: it was written down as the last product 3 of 3 times, against 1 of 3 before.
 - **So the agent still guesses about units and "more".** After the call, code reads the contact's own words, leaves an amount in another unit open and gives a line without a product to a person.
-- Rules in general words changed nothing. What worked was the exact question for each unit, next to the playbook's question instead of further up in `goal`. "Only by the piece" with looser words made the model turn packets into pieces, so that is now forbidden in so many words.
+- About ten wordings were tried on the tuning callers, three to five times each. The ones with the exact question for each unit did best. That wording also stands next to the playbook's question instead of further up in `goal`; we did not test the two apart.
 - One of three answers for a call did not fit our shape in one case. The job asks again.
+- **The checks changed too while we tuned:** "manager" in Latin letters and "साढ़े दो" count as right, half a metre no longer has to go to the manager in the call (code sends it to a person afterwards), turning packets into pieces and saying that an unknown thing is not there count as wrong, and the caller for "out of stock" was added. Both sides of the tables were scored with the final checks. So the tuned numbers flatter the new wording; the callers kept aside are the fairer measure, and in total they show no gain.
 - **Limits:** three tries say little about rare mistakes, no voice was heard, and Sarvam's own agent may behave differently.
 
 **The wording, measured on 26 Dec with `sarvam-105b-conversations` as a stand-in for the voice agent's own model, in text only:** 11 made-up calls, each held twice with the old and the new instructions, 68 agent turns on each side.
