@@ -40,7 +40,7 @@ from app.privacy.erasure import Eraser
 from app.privacy.repository import lock_call
 from app.quotes.jobs import quote_jobs
 from app.quotes.models import IndexedExchange
-from app.registry import MATCH_ITEM, all_actions
+from app.registry import ITEMS, all_actions
 from app.sarvam.agents import VoiceAgents
 from app.sarvam.chat import LanguageModels
 from app.sarvam.models import UsageEvent
@@ -70,7 +70,7 @@ def cite(*lines: tuple[int, str]) -> list[Json]:
 
 
 def line(name: str | None, quantity: float | None, *said: tuple[int, str], **more: object) -> Json:
-    defaults = {"unit": "पैकेट", "evidence": cite(*said)}
+    defaults = {"product": None, "unit": "पैकेट", "evidence": cite(*said)}
     return {"name": name, "quantity": quantity, **defaults | more}
 
 
@@ -153,7 +153,7 @@ class Desk:
         )
 
     def evidence_jobs(self) -> EvidenceJobs:
-        return EvidenceJobs(self.sessions, self.models(), all_actions(), MATCH_ITEM, threshold=0.8)
+        return EvidenceJobs(self.sessions, self.models(), all_actions(), ITEMS, threshold=0.8)
 
     def work(self, *, rounds: int = 1) -> None:
         """Runs every due job. Each further round comes after the wait for a retry."""
@@ -309,7 +309,11 @@ def test_the_model_sees_the_call_and_nothing_else(desk: Desk) -> None:
     everything = json.dumps([chat, *desk.sarvam.sent("/systemone")], ensure_ascii=False)
     assert "00000 00000" not in everything
     assert "किसी और" not in everything
-    assert "Washing powder" not in json.dumps(chat)
+    # The names of the list are there to choose from, and nothing else of it.
+    assert set(data) == {"called_on", "questions", "transcript", "products"}
+    names = ["Shirt bag large", "Shirt bag small", "Surf", "Washing powder 1 kg"]
+    assert data.pop("products") == names
+    assert "Washing powder" not in json.dumps([system, data])
 
 
 @pytest.mark.parametrize(
@@ -347,6 +351,38 @@ def test_a_doubtful_line_goes_to_a_person(
     assert proposal.payload == {"items": [] if reason == "no_match" else asked}
     # Nothing here was worth paying Prism for.
     assert desk.sarvam.count("/systemone") == 0
+
+
+@pytest.mark.parametrize(
+    ("said", "chosen", "outcome_", "found"),
+    [
+        ("स्टील कटोरियाँ", "Steel katori", ("verified", None), "Steel katori"),
+        # Only the model says so, or only the list: neither is enough.
+        ("स्टील कटोरियाँ", None, ("needs_review", "no_match"), None),
+        ("बेल्ट्स", "Steel katori", ("needs_review", "no_match"), None),
+        ("एसी", "Steel katori", ("needs_review", "no_match"), None),
+        ("स्टील कटोरियाँ", "Steel kettle", ("needs_review", "no_match"), None),
+        # Two sound like it, so the choice of the model stays a choice for a person.
+        ("पेपर", "Pepper", ("needs_review", "several_matches"), None),
+        # The words said come first, whatever the model chose.
+        ("सर्फ", "Steel katori", ("verified", None), "Surf"),
+    ],
+)
+def test_a_name_in_another_script_needs_the_model_and_the_sound(
+    desk: Desk, said: str, chosen: str | None, outcome_: tuple[str, str | None], found: str | None
+) -> None:
+    with DbSession(desk.engine) as db, db.begin():
+        for name in ("Steel katori", "Pepper", "Paper"):
+            save(db, product(name=name, unit="packet"))
+    desk.answers(order(line(said, 10, (1, f"{said} दस पैकेट"), product=chosen)))
+    call = desk.call("A: क्या चाहिए?", f"C: {said} दस पैकेट भेज दो")
+    desk.work()
+    assert outcome(desk, call) == [outcome_]
+    [value] = desk.values(call)
+    assert isinstance(value.value, dict)
+    assert value.value["item"] == found
+    told = json.loads(desk.sarvam.sent("/chat/completions")[0]["messages"][-1]["content"])
+    assert {"Steel katori", "Pepper", "Paper"} <= set(told["products"])
 
 
 def test_what_is_not_sold_is_told_and_never_ordered(

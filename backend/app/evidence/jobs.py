@@ -23,7 +23,7 @@ from app.core.schemas import IST, Schema
 from app.core.transactions import add_first
 from app.evidence import extraction, repository
 from app.evidence.checks import Exchange, find_problem
-from app.evidence.extraction import Draft, MatchItem
+from app.evidence.extraction import Draft, ItemList
 from app.evidence.models import FieldValue, ReviewReason, ValueEvidence, ValueStatus
 from app.evidence.schemas import LineItem
 from app.evidence.warnings import warning_for
@@ -52,7 +52,7 @@ class EvidenceJobs:
     sessions: SessionFactory
     models: LanguageModels
     actions: ActionRegistry
-    match_item: MatchItem
+    items: ItemList
     threshold: float
     extract_prompt: Prompt = field(default_factory=lambda: read_prompt("extract_values.v3"))
     check_prompt: Prompt = field(default_factory=lambda: read_prompt("check_value.v1"))
@@ -70,12 +70,14 @@ class EvidenceJobs:
             if await repository.has_values(session, call_id):
                 return
             call = await _heard(session, call_id)
-        drafts = await self._ask_for_values(call)
+            asks_for_items = any(each.type is FieldType.LINE_ITEMS for each in call.spec.fields)
+            names = await self.items.names(session) if asks_for_items else []
+        drafts = await self._ask_for_values(call, names)
         async with self.sessions() as session, session.begin():
             saved = await calls.lock_call(session, call_id)
             if saved is None or saved.erased_at or await repository.has_values(session, call_id):
                 return
-            drafts = await extraction.match_items(session, drafts, self.match_item)
+            drafts = await extraction.match_items(session, drafts, self.items)
             await self._save(session, call_id, drafts)
             await enqueue(session, VERIFY, call_id)
 
@@ -111,14 +113,14 @@ class EvidenceJobs:
         if failure:
             raise failure
 
-    async def _ask_for_values(self, call: _Heard) -> list[Draft]:
+    async def _ask_for_values(self, call: _Heard, products: Sequence[str]) -> list[Draft]:
         if not any(line.speaker is Speaker.CONTACT for line in call.lines):
             return extraction.nothing_stated(call.spec)
         answers = await self.models.write_json(
             extraction.answer_shape(call.spec),
             self.extract_prompt.text,
             extraction.call_data(call.lines, call.called_on)
-            | {"questions": extraction.questions(call.spec)},
+            | {"questions": extraction.questions(call.spec), "products": list(products)},
             Purpose(self.extract_prompt.version, call.id),
         )
         return extraction.read_answers(call.spec, answers, call.lines)

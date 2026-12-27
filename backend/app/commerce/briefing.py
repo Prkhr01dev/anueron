@@ -2,11 +2,13 @@
 
 from collections.abc import Sequence
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.commerce import repository
 from app.commerce.models import Product
 from app.core.fields import FieldType
+from app.core.logging import log_failure
 from app.core.prompts import read_prompt
 from app.playbooks.spec import PlaybookSpec
 
@@ -42,11 +44,18 @@ that the manager will tell them when it is back. Note it with how many they want
 async def stock_note(session: AsyncSession, spec: PlaybookSpec) -> str:
     """Names, units and whether there is any, which is all a caller may learn (SECURITY A6).
 
-    Empty when the call does not ask for products.
+    Empty when the call does not ask for products. Read when each call starts, so it is never old.
     """
     if not any(field.type == FieldType.LINE_ITEMS for field in spec.fields):
         return ""
-    return describe_stock(await repository.catalogue(session))
+    try:
+        async with session.begin_nested():
+            products = await repository.catalogue(session)
+    except SQLAlchemyError as error:
+        # The call goes on. Without the list the agent must say that it does not know.
+        log_failure("catalogue.unreadable", error)
+        products = []
+    return describe_stock(products)
 
 
 def describe_stock(products: Sequence[Product]) -> str:

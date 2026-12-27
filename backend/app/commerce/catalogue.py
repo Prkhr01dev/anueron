@@ -26,6 +26,7 @@ from app.core.quotas import require_room
 from app.core.tenancy import across_businesses, acting_for
 from app.core.text import comparable
 from app.core.transactions import add_first
+from app.core.words import sounds_like, word_forms
 from app.identity.repository import is_business, only_business
 
 MAX_MATCHES = 5
@@ -126,6 +127,22 @@ async def find_products(session: AsyncSession, spoken: str) -> list[Product]:
     return matches
 
 
+async def sounding_like(session: AsyncSession, spoken: str) -> list[Product]:
+    """Every product with a name in which each spoken word can be heard, in any script."""
+    products = await repository.catalogue(session)
+    words = spoken.split()
+    return await asyncio.to_thread(
+        lambda: [
+            item
+            for item in products
+            if any(
+                all(any(sounds_like(word, part) for part in name.split()) for word in words)
+                for name in (item.name, *item.aliases)
+            )
+        ]
+    )
+
+
 def _product(row: ProductRow) -> Product:
     return Product(name=row.name, aliases=row.aliases, unit=row.unit)
 
@@ -137,12 +154,28 @@ def _matches(products: Sequence[Product], spoken_names: Sequence[str]) -> list[l
 
 
 def _matching(named: Sequence[tuple[Product, set[str]]], wanted: str) -> list[Product]:
-    """An exact name or alias, or else every product whose name contains all the words said."""
+    """An exact name or alias, also in the plural, or else every name with all the words said."""
     if exact := [item for item, names in named if wanted in names]:
         return exact
-    words = set(wanted.split())
-    close = [item for item, names in named if any(words <= set(name.split()) for name in names)]
-    return close[:MAX_MATCHES] if words else []
+    words = [word_forms(word) for word in wanted.split()]
+    if not words:
+        return []
+    forms = [
+        (item, [[word_forms(word) for word in name.split()] for name in names])
+        for item, names in named
+    ]
+    if same := [item for item, names in forms if any(_same(words, name) for name in names)]:
+        return same
+    close = [item for item, names in forms if any(_within(words, name) for name in names)]
+    return close[:MAX_MATCHES]
+
+
+def _same(words: Sequence[frozenset[str]], name: Sequence[frozenset[str]]) -> bool:
+    return len(words) == len(name) and all(map(frozenset.__and__, words, name))
+
+
+def _within(words: Sequence[frozenset[str]], name: Sequence[frozenset[str]]) -> bool:
+    return all(any(word & part for part in name) for word in words)
 
 
 def _names(item: Product | ProductRow) -> set[str]:

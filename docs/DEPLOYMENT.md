@@ -323,9 +323,9 @@ After changing the agent, **commit a new version in Sarvam**, set `SARVAM_AGENT_
 
 ### How the agent talks and sounds
 
-The opening line is ours and changes with a deployment. **The instructions and the voice live only in Sarvam's agent.** Its API accepts a first message, a starting language, a starting state and variables for a call, and nothing about the voice ([OpenAPI](https://docs.sarvam.ai/openapi/voice-agents.json), `OutboundAppOverrides`; [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)). So a new `backend/prompts/voice_agent.v3.md` has no effect until these steps are done:
+The opening line is ours and changes with a deployment. **The instructions and the voice live only in Sarvam's agent.** Its API accepts a first message, a starting language, a starting state and variables for a call, and nothing about the voice ([OpenAPI](https://docs.sarvam.ai/openapi/voice-agents.json), `OutboundAppOverrides`; [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)). So a new `backend/prompts/voice_agent.v4.md` has no effect until these steps are done:
 
-1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v3.md`. Its four `{{names}}` must become the variables `goal`, `questions`, `hand_over_when` and `languages`; type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
+1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v4.md`. Its four `{{names}}` must become the variables `goal`, `questions`, `hand_over_when` and `languages`; type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
 2. **Settings, Speaking:** the values below. Play each voice with your own opening line before you choose. **We have not heard them.**
 3. **Settings:** the other values below.
 4. **Commit agent** in the version menu, and note the new number.

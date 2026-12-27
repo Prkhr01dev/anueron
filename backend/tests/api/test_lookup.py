@@ -46,6 +46,38 @@ def test_products_are_found_by_what_was_said(
     assert [match["name"] for match in result["matches"]] == matches
 
 
+@pytest.mark.parametrize(
+    ("spoken", "matches"),
+    [
+        ("steel katoris", ["Steel katori"]),
+        ("katoris", ["Steel katori"]),
+        ("blankets", ["Blanket double"]),
+        ("double blankets", ["Blanket double"]),
+        ("कटोरियाँ", ["Steel katori"]),
+        ("कटोरियों", ["Steel katori"]),
+        ("कंबल", ["Blanket double"]),
+        ("कंबलों", ["Blanket double"]),
+        ("lunch boxes", ["Lunch box red", "Lunch box blue"]),
+        ("belts", []),
+        ("AC", []),
+        ("एसी", []),
+        ("तौलिए", []),
+        # Another script is for the reading of the call, which can check the choice of the model.
+        ("स्टील कटोरी", []),
+    ],
+)
+def test_several_of_a_thing_are_the_same_thing(
+    api: TestClient, sync_engine: Engine, spoken: str, matches: list[str]
+) -> None:
+    with DbSession(sync_engine) as session, session.begin():
+        save(session, product(name="Steel katori", aliases=["katori", "steel katouri", "कटोरी"]))
+        save(session, product(name="Blanket double", aliases=["blanket", "kambal", "कंबल"]))
+        for colour in ("red", "blue"):
+            save(session, product(name=f"Lunch box {colour}"))
+    [result] = api.post(LOOKUP, headers=AGENT, json={"names": [spoken]}).json()
+    assert sorted(match["name"] for match in result["matches"]) == sorted(matches)
+
+
 @pytest.mark.usefixtures("catalogue")
 def test_a_caller_learns_only_whether_it_is_in_stock(api: TestClient) -> None:
     response = api.post(LOOKUP, headers=AGENT, json={"names": ["washing powder"]})

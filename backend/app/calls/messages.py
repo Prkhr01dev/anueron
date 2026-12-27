@@ -170,7 +170,7 @@ def _client_message(type_: str, **fields: object) -> str:
 
 
 def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
-    """The names used in `prompts/voice_agent.v3.md`.
+    """The names used in `prompts/voice_agent.v4.md`.
 
     How to talk and `stock` are part of the goal, so a release changes them for every call, whatever
     instructions the agent in Sarvam's dashboard has.

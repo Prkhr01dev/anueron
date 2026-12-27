@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
 from pydantic import SecretStr
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session as DbSession
 
@@ -32,6 +32,7 @@ from app.core.deps import SessionFactory
 from app.core.external import ExternalFailure
 from app.core.ids import new_id
 from app.core.phone import seal_phone
+from app.core.prompts import read_prompt
 from app.jobs.models import Job
 from app.jobs.runner import run_next
 from app.playbooks.disclosure import spoken_opening
@@ -170,6 +171,66 @@ def test_the_agent_hears_what_is_not_in_stock_when_the_call_is_about_products(
     db.commit()
     response = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER})
     assert "Not in stock now: Wool shawl (only by the piece)\n" in response.json()["goal"]
+
+
+def test_an_incoming_call_hears_the_products_as_they_are_now(
+    api: TestClient, publish: Publish, owner: Headers, db: DbSession
+) -> None:
+    desk = read_playbooks(REPO_ROOT / "playbooks")["order-desk.yaml"]
+    published = publish(**desk.model_dump(mode="json", by_alias=True))
+    assert assign(api, owner, OUR_NUMBER, published).status_code == 204
+
+    def told() -> str:
+        response = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER})
+        assert response.status_code == 200
+        return str(response.json()["goal"])
+
+    assert "You have no list of what the business sells" in told()
+    shawl = save(db, product(name="Wool shawl", unit="piece"))
+    db.commit()
+    assert "Wool shawl" in told()
+    save(db, product(name="Brass lamp", unit="piece"))
+    db.delete(shawl)
+    db.commit()
+    assert "Brass lamp" in told()
+    assert "Wool shawl" not in told()
+
+
+def test_a_list_that_cannot_be_read_is_never_a_yes(
+    api: TestClient,
+    publish: Publish,
+    owner: Headers,
+    db: DbSession,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    desk = read_playbooks(REPO_ROOT / "playbooks")["order-desk.yaml"]
+    published = publish(**desk.model_dump(mode="json", by_alias=True))
+    assert assign(api, owner, OUR_NUMBER, published).status_code == 204
+    save(db, product(name="Wool shawl", unit="piece"))
+    db.commit()
+
+    async def broken(session: AsyncSession) -> None:
+        await session.execute(text("SELECT * FROM no_such_table"))
+
+    monkeypatch.setattr("app.commerce.briefing.repository.catalogue", broken)
+    response = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER})
+    assert response.status_code == 200
+    goal = response.json()["goal"]
+    assert "You have no list of what the business sells" in goal
+    assert "Never say that we have or sell something" in goal
+    assert "Wool shawl" not in goal
+    assert "catalogue.unreadable" in caplog.text
+
+
+@pytest.mark.parametrize("prompt", ["voice_agent.v4", "goods.v1", "goods_none.v1"])
+def test_no_instruction_lets_the_agent_claim_other_goods(prompt: str) -> None:
+    rules = {
+        "voice_agent.v4": "sells something only if the job below names it",
+        "goods.v1": "Say that we have or sell something only if it stands here",
+        "goods_none.v1": "Never say that we have or sell something",
+    }
+    assert rules[prompt] in read_prompt(prompt).text
 
 
 def test_the_number_dialled_selects_the_playbook(
