@@ -371,7 +371,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /sign-up` | Invitation link | Joins the inviter's business |
 | `POST /password-reset` | Reset link, limited | Sets a forgotten password. The link comes only from the command line |
 | `GET /assistant/chats`, `DELETE /assistant/chats/{id}` | Owner, manager | The person's own chats, the one used last first |
-| `GET` · `POST /assistant/messages` | Owner, manager | Read one chat. Ask about the business in it or in a new one, or have a card prepared. Drafts playbooks. A manager gets no card that needs an owner |
+| `GET` · `POST /assistant/messages` | Owner, manager | Read one chat. Ask about the business, in that chat or in a new one, or have a card prepared. Drafts playbooks. A manager gets no card that needs an owner |
 | `POST /playbooks/{id}/publish` | Owner | Freeze a version |
 | `POST /files/read?kind=` | Owner | What an Excel, CSV or PDF file seems to hold. Saves nothing |
 | `POST /contacts/import/rows` · `/products/import/rows` | Owner | Rows a person has checked; `dry_run` saves nothing |
