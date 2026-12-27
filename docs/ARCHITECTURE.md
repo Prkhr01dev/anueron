@@ -371,7 +371,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /sign-up` | Invitation link | Joins the inviter's business |
 | `POST /password-reset` | Reset link, limited | Sets a forgotten password. The link comes only from the command line |
 | `GET /assistant/chats`, `DELETE /assistant/chats/{id}` | Owner, manager | The person's own chats, the one used last first |
-| `GET` · `POST /assistant/messages` | Owner, manager | Read one chat. Ask in it or in a new one, or have a card prepared. Drafts playbooks. A manager gets no card that needs an owner |
+| `GET` · `POST /assistant/messages` | Owner, manager | Read one chat. Ask about the business in it or in a new one, or have a card prepared. Drafts playbooks. A manager gets no card that needs an owner |
 | `POST /playbooks/{id}/publish` | Owner | Freeze a version |
 | `POST /files/read?kind=` | Owner | What an Excel, CSV or PDF file seems to hold. Saves nothing |
 | `POST /contacts/import/rows` · `/products/import/rows` | Owner | Rows a person has checked; `dry_run` saves nothing |
@@ -403,7 +403,6 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET /analytics/attention` | Owner, manager | What waits for a person now |
 | `GET /analytics/products` · `/findings` · `/people` | Owner, manager | What was ordered and answered, and who to talk to |
 | `GET /analytics/quality` | Owner, manager | Checked and corrected answers. Cost for the owner only |
-| `POST /consult` | Owner, demo (limited) | Ask the consultant |
 
 **Pages.** A list answers with up to `limit` rows (100 at most), newest first, and `next_before`, the ID to continue from, so rows that come or go meanwhile are never skipped or repeated. The screens show 10, 25 or 50 rows, remember the cursor of each page to go back, and drop a selection when the page or a filter changes: nobody acts on rows that are not on the screen.
 
@@ -431,7 +430,7 @@ The worker finds out which businesses have a due job, picks one of them at rando
 | Failure | Behaviour |
 |---|---|
 | Sarvam 429, 500, 502, 503 | Backoff with jitter, 1 s to 60 s; honour `Retry-After` |
-| Sarvam 402 | Pause paid jobs and show a banner; retrying will not help |
+| Sarvam 402, or a spending limit is reached | Paid jobs of that business wait 15 minutes at a time and keep their attempts. The page of each call that waits, and the daily summary, say why and that it goes on by itself |
 | Truncated model output | Failure; retry once with a higher limit |
 | Prism unavailable | Values stay `needs_review`; the check is never skipped |
 | Lookup tool fails mid-call | Agent notes the request and says the manager will check |
@@ -542,7 +541,8 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 ```text
 backend/
   app/
-    api/            routes, auth, request and response models
+    identity/       businesses, accounts, sessions, roles
+    contacts/       people, consent, blocked numbers
     playbooks/      schema, drafting, publishing, versions
     calls/          inbound calls, outcomes, browser proxy
     runs/           planning, launch, the gate, dialling
@@ -553,11 +553,14 @@ backend/
     files/          reads uploaded Excel, CSV and PDF files; never saves
     commerce/       products, stock ledger, orders
     notifications/  WhatsApp templates and delivery
-    consultant/     metric and quote tools, answer rendering
+    results/        metrics, findings, the daily summary, the Excel file of answers
+    quotes/  themes/  search by meaning, and answers that say the same
     assistant/      chat: intents, read-only lookups, cards
     dashboard/      figures for the Dashboard, from saved records
     sarvam/         the only code that calls Sarvam
-    jobs/  core/
+    webhooks/       signed events from Sarvam and WhatsApp
+    privacy/        deletion on request, and of what is too old
+    demo/  evaluation/  audit/  jobs/  core/
   prompts/  migrations/  tests/
 playbooks/          order-desk, restock-calls, product-feedback
 frontend/src/       features/, components/, api/
