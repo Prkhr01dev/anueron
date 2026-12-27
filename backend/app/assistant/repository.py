@@ -42,7 +42,6 @@ async def chats(session: AsyncSession, user_id: UUID, page: PageRequest) -> Slic
         AssistantMessage,
         mine.ext(distinct_on(chat)).order_by(chat, AssistantMessage.id.desc()).subquery(),
     )
-    # Read for the chats of this page only.
     first = aliased(
         AssistantMessage,
         mine.where(chat == last.chat_id).order_by(AssistantMessage.id).limit(1).lateral(),
