@@ -20,6 +20,7 @@ const types: Record<Question["type"], string> = {
   choice: "One of a list",
   date: "Date",
   line_items: "Products and quantities",
+  address: "Address",
 };
 
 const approvers: Record<Schemas["StaffRole"], string> = {
@@ -88,6 +89,8 @@ export const playbooks = {
         return `Up to ${question.within_days} days after the call`;
       case "line_items":
         return `Up to ${question.max_items} products, ${question.max_quantity} of each`;
+      case "address":
+        return "Where the goods should go";
     }
   },
   actions: "What it may propose",

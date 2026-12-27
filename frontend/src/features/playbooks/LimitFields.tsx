@@ -87,6 +87,8 @@ export function LimitFields({ type, limits, problemOf, onChange }: LimitFieldsPr
           />
         </>
       );
+    case "address":
+      return null;
   }
 }
 

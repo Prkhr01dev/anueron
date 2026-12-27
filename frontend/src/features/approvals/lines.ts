@@ -146,13 +146,29 @@ export function problemsOf(
 }
 
 /** Only for drafts without a problem. */
-export function payloadFrom(drafts: readonly Draft[], amountKey: AmountKey): JsonObject {
+export function payloadFrom(
+  drafts: readonly Draft[],
+  amountKey: AmountKey,
+  address = "",
+): JsonObject {
   return {
+    // Left out when empty: an order that somebody collects goes nowhere.
+    ...(address.trim() && { address: address.trim() }),
     items: drafts.map(({ productId, amount }) => ({
       product_id: productId,
       [amountKey]: numberFrom(amount),
     })),
   };
+}
+
+/** The answer about it in the call. Only where it is a part of what the request saves. */
+export function saidAddress({ values }: Pick<Proposal, "values">): Value | null {
+  return values.find(({ type, status }) => type === "address" && status !== "not_stated") ?? null;
+}
+
+/** Where the goods should go, as the request now has it. */
+export function addressOf(payload: JsonObject): string {
+  return textOf(payload.address) ?? "";
 }
 
 function numberFrom(text: string): number | null {

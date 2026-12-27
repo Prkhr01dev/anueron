@@ -2,6 +2,7 @@ from typing import Self
 from uuid import UUID
 
 from app.calls.models import Speaker, Utterance
+from app.core.fields import FieldType
 from app.core.schemas import Schema
 from app.core.units import DOZEN, is_dozen
 from app.evidence.models import ReviewReason, ValueStatus
@@ -35,6 +36,8 @@ class CapturedValue(Schema):
 
 class CheckedValue(CapturedValue):
     id: UUID
+    type: FieldType | None
+    """The kind of its question in the playbook of the call."""
     review_reason: ReviewReason | None
     """Why a person must look at it. Null unless `status` is `needs_review`."""
 

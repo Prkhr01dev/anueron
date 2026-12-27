@@ -2,12 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Schemas } from "../../api/client.ts";
 import type { Json, JsonObject } from "../../json.ts";
-import { draftsOf, linesOf, payloadFrom, problemsOf, type Draft } from "./lines.ts";
+import {
+  addressOf,
+  draftsOf,
+  linesOf,
+  payloadFrom,
+  problemsOf,
+  saidAddress,
+  type Draft,
+} from "./lines.ts";
 
 function said(index: number, value: Json): Schemas["CheckedValue"] {
   return {
     id: `value-${String(index)}`,
     field_key: "items",
+    type: "line_items",
     item_index: index,
     status: "verified",
     review_reason: null,
@@ -124,4 +133,21 @@ void test("saving without a change sends the same lines", () => {
   const found = linesOf({ payload: { items }, original_payload: { items }, values: [] });
   assert.ok(found);
   assert.deepEqual(payloadFrom(draftsOf(found), found.amountKey), { items });
+});
+
+void test("an address stays with an edit, and an empty one is left out", () => {
+  const drafts: Draft[] = [{ key: 0, productId: "soap", amount: "4" }];
+  const items = [{ product_id: "soap", quantity: 4 }];
+  const place = "House 12, Neem Lane";
+  assert.deepEqual(payloadFrom(drafts, "quantity", ` ${place} `), { address: place, items });
+  assert.deepEqual(payloadFrom(drafts, "quantity", "  "), { items });
+  assert.equal(addressOf({ address: place, items }), place);
+  assert.equal(addressOf({ items }), "");
+});
+
+void test("what was said about the address is found by the kind of its question", () => {
+  const place = { ...said(0, null), type: "address" as const, status: "needs_review" as const };
+  assert.equal(saidAddress({ values: [...VALUES, place] }), place);
+  assert.equal(saidAddress({ values: VALUES }), null);
+  assert.equal(saidAddress({ values: [{ ...place, status: "not_stated" }] }), null);
 });
