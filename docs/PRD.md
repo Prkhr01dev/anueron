@@ -118,7 +118,7 @@ P0 is required to submit. P1 starts only after every P0 passes.
 1. A blank is acceptable. An invented value is a release blocker.
 2. The agent may say "I've noted it" but never "it's confirmed".
 3. If a product, quantity or unit is unclear, the agent asks once. If still unclear, the line needs review.
-4. A proposal cannot be approved while any line needs review. The manager must fix or remove it.
+4. A proposal cannot be approved while any line needs review. The manager must fix or remove it. Something that the business does not sell is never a line, but the manager sees that it was asked for.
 5. Two similar orders from one shop within 24 hours show a possible-duplicate warning.
 6. Edits keep the original value, the new value, and who changed it.
 7. The confirmation always shows the final approved quantities.

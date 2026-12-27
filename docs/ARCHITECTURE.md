@@ -89,7 +89,7 @@ notify:
 
 **One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
 
-**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v3.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v2.md`, or `call_manners_english.v1.md` when the opening is English, is sent with every call as part of `goal`, so a release changes it: how to ask once for the name, the shop and the owner, to answer first, and to write names in Hindi letters. A name given that way is heard and transcribed but is no answer of the playbook.
+**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v3.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v3.md`, or `call_manners_english.v2.md` when the opening is English, is sent with every call as part of `goal`, so a release changes it: how to ask once for the name, the shop and the owner, to answer first, to say everything once at the end, and to write names in Hindi letters. A name given that way is heard and transcribed but is no answer of the playbook.
 
 ## 5. Call pipeline
 
@@ -144,7 +144,19 @@ While phones are not dialled, a tester plays the people of a run here. The call 
 
 ### 5.4 Stock during a call
 
-When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list holds up to 100 products, those out of stock first, and does not change during the call. The order is still checked against the real stock at approval.
+When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list holds up to 100 products, those out of stock first, with the unit and up to three other names of each, and does not change during the call. The order is still checked against the real stock at approval.
+
+**What is not sold.** The code decides which rule the agent gets, because it knows whether the list is whole:
+
+| The list | What the agent says about something that is not in it |
+|---|---|
+| Whole | We do not keep that. It names the closest one or two things that are sold, and leaves it out of the order |
+| Cut at 100 | The manager will check |
+| Empty | It does not know what is sold, names nothing, and the manager will check |
+
+After the call such a thing is still written down (`extract_values.v3`). If the catalogue has no match, the value gets the reason `no_match` and is **no line** of the proposal, so nobody can approve it. The proposal carries a warning and waits for a person even if every other line is verified, because the name may be one that we do not know for something we do sell. The Approvals page shows it apart, with the words and the clip, before and after the decision. If nothing else was asked for, the proposal has no lines and can be declined, or a product can be added.
+
+**Units.** `core/units.py` knows the common ones in Hindi, Hinglish and English. Only what is true for every product is converted: a dozen to 12 pieces, a kilo to 1,000 grams, a litre to 1,000 ml. The value keeps what was said, "2 dozen", with the `factor` 12, and the proposal gets 24. For any other pair, such as packets of a thing sold by the piece, the amount stays open until a person sets it. Orders hold whole numbers only, so "two and a half metres" stays 2.5 and goes to a person; it is never rounded.
 
 **Live lookup.** The agent has one tool: `POST /api/v1/voice/products/lookup`. It uses its own bearer token, stored in Sarvam's Secrets, and returns matching names, units and whether stock is available. It cannot see customers or prices we have not approved for sharing, and cannot write. It answers within 1 second or the agent says the manager will check.
 
@@ -516,6 +528,8 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 - Six made-up Hindi and Hinglish calls went through reading, checking and opt-out search for ₹0.22. Every quantity was right, including a correction; a vague amount and a missing unit went to review; "do not call again" was found; and a claim that the owner had already approved 500 changed nothing. **Six calls are no accuracy figure.** Real recordings, real speech errors and the 0.80 threshold are still to be measured.
 
 **The manners sent with each call, tried on 26 Dec in text only, with a made-up shop:** in the last wording, two calls gave a name and six refused to. Both were asked for the name, the shop and the owner, one at a time, and were told what is sold. None of the six was asked again. In earlier wordings most were, so the example in the prompt matters. Still seen: a product name in Latin letters, "कर रहा हूँ", and hanging up without a goodbye. How it sounds is not measured.
+
+**What is sold, not sold and in which unit** (`goods.v1`, `goods_none.v1`, `call_manners.v3`, `call_manners_english.v2`, `extract_values.v3`, 27 Dec): **not measured yet.** The rules in code are tested; whether the model follows the wording, and does not turn away something that is in the list under another name, is open. Before this, a business without products sent the agent no rule about them at all, so it took whatever a caller asked for.
 
 **The wording, measured on 26 Dec with `sarvam-105b-conversations` as a stand-in for the voice agent's own model, in text only:** 11 made-up calls, each held twice with the old and the new instructions, 68 agent turns on each side.
 
