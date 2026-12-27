@@ -56,13 +56,13 @@ const COLUMNS: readonly Column<Contact>[] = [
     key: "ai_call",
     header: contacts.consents.ai_call,
     cell: (contact) => <Consent contact={contact} purpose="ai_call" />,
-    phone: "detail",
+    phone: "start",
   },
   {
     key: "whatsapp",
     header: contacts.consents.whatsapp,
     cell: (contact) => <Consent contact={contact} purpose="whatsapp" />,
-    phone: "detail",
+    phone: "end",
   },
 ];
 

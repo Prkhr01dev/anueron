@@ -11,8 +11,10 @@ export interface Column<Row> {
   key: string;
   header: string;
   cell: (row: Row) => ReactNode;
-  /** Where it goes in the stacked row on a phone. Left out there when absent. */
-  phone?: "title" | "status" | "detail";
+  /** Where it goes in the stacked row on a phone. Left out there when absent. "start" and "end" share a line. */
+  phone?: "title" | "status" | "detail" | "start" | "end";
+  /** The whole column is left out while no row has anything in it. */
+  hasValue?: (row: Row) => boolean;
   isNumber?: boolean;
 }
 
@@ -72,7 +74,8 @@ type TableProps<Row> = Omit<DataTableProps<Row>, "query" | "empty" | "compare"> 
 
 // The roles repeat what the elements mean: browsers drop it once a phone lays rows out as a grid.
 function Table<Row extends { id: string }>({ rows, ...table }: TableProps<Row>) {
-  const { label, columns, rowName, menu, selection, groupOf } = table;
+  const { label, rowName, menu, selection, groupOf } = table;
+  const columns = table.columns.filter(({ hasValue }) => !hasValue || rows.some(hasValue));
   const width = columns.length + (selection ? 1 : 0) + (menu ? 1 : 0);
   return (
     <div className="table-scroll">

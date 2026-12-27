@@ -23,6 +23,7 @@ export const products = {
   product: "Product",
   aliases: "Also called",
   state: "State",
+  left: "Quantity left",
   runsOut: "Runs out soon",
   inStock: "In stock",
   outOfStock: "Out of stock",

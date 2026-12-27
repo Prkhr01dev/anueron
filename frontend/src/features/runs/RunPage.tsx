@@ -95,6 +95,7 @@ const COLUMNS: readonly Column<Person>[] = [
   {
     key: "refusal",
     header: text.why,
+    hasValue: ({ refusal }) => refusal !== null,
     cell: ({ refusal }) => refusal && runs.refusals[refusal],
     phone: "detail",
   },

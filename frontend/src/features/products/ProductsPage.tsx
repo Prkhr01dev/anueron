@@ -32,11 +32,12 @@ function columnsFor(
     {
       key: "aliases",
       header: products.aliases,
+      hasValue: ({ aliases }) => aliases.length > 0,
       cell: ({ aliases }) => <span className="muted">{aliases.join(", ")}</span>,
     },
     {
       key: "available",
-      header: products.inStock,
+      header: products.left,
       phone: "detail",
       isNumber: true,
       cell: ({ id, available, unit }) => {
@@ -135,7 +136,10 @@ export function ProductsPage() {
       <DataTable
         label={products.title}
         columns={columnsFor(daysLeft, soon)}
-        compare={(one, other) => urgencyOf(one, soon) - urgencyOf(other, soon)}
+        compare={(one, other) =>
+          urgencyOf(one, soon) - urgencyOf(other, soon) ||
+          one.name.localeCompare(other.name, undefined, { numeric: true })
+        }
         query={query}
         empty={q || stock || ids.length > 0 ? products.noMatch : products.empty}
         rowName={({ name }) => name}
