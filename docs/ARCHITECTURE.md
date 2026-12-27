@@ -80,7 +80,7 @@ notify:
 ```
 
 - **Field types:** `text`, `number`, `choice`, `date`, `line_items`, `address`. An address is personal data (SECURITY D7). `create_order` takes the first address question of its playbook along by itself; if the answer is unclear, the order needs a person, who sets it or leaves it empty.
-- **An address, from the call to the order:** the question comes late and once (`prompts/address.v1.md`). `evidence/checks.py` accepts only words that name a place, so "same as last time" goes to a person. The proposal keeps it as the optional `address` beside `items`, the approval freezes it, and the order page reads it from there and plays the words behind it. No table holds it a second time.
+- **An address, from the call to the order:** the question comes late and once (`prompts/address.v2.md`). `evidence/checks.py` accepts only words that name a place, so "same as last time" goes to a person. The proposal keeps it as the optional `address` beside `items`, the approval freezes it, and the order page reads it from there and plays the words behind it. No table holds it a second time.
 - **Actions** come from a registry in code. Each has an input schema, a preview and an executor. Version 1 has `create_order`, `adjust_stock`, `log_feedback` and `request_callback`.
 - **Approval:** `create_order` and `adjust_stock` always need approval. A playbook cannot switch this off; validation rejects it. Logging feedback changes nothing outside the call record, so it needs none.
 - **Versions:** publishing freezes a version. Each call stores the version it used, so old results stay explainable.
