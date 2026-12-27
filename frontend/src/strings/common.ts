@@ -9,12 +9,6 @@ export const common = {
   position: "Position",
 };
 
-export const day = {
-  previous: "Previous day",
-  next: "Next day",
-  choose: "Choose a day",
-};
-
 export const calendar = {
   title: "Choose the days",
   previous: "Previous month",
