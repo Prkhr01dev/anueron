@@ -84,7 +84,7 @@ saved=$(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name '2*')
 open_business two two.cookies
 expect "two businesses" 2 "$(businesses)"
 expect "each sees only its own people" 1 \
-  "$(curl -skf -b two.cookies $api/users | python3 -c 'import json, sys; print(len(json.load(sys.stdin)))')"
+  "$(curl -skf -b two.cookies $api/users | python3 -c 'import json, sys; print(json.load(sys.stdin)["total"])')"
 compose exec -T api rm /data/recordings/test.wav
 echo RESTORE | deploy/restore.sh "$saved"
 expect "the second business is gone" 1 "$(businesses)"
