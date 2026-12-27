@@ -23,6 +23,14 @@ export function usePath(): string {
   return useSyncExternalStore(appHistory.subscribe, () => appHistory.shown().pathname);
 }
 
+/** The path with every choice in it. */
+export function useAddress(): string {
+  return useSyncExternalStore(appHistory.subscribe, () => {
+    const { pathname, search } = appHistory.shown();
+    return pathname + search;
+  });
+}
+
 /** A choice kept in the address, so Back and a shared link both restore it. "" when absent. */
 export function useSearchParam(name: string): [string, (value: string) => void] {
   const search = useSyncExternalStore(appHistory.subscribe, () => appHistory.shown().search);

@@ -57,6 +57,11 @@ export const shell = {
   leaveText: "Your changes on this page are not saved. They are lost if you leave.",
   leave: "Leave without saving",
   notAllowed: { title: "Not available", text: "Your role does not include this page." },
+  broken: {
+    title: "This page could not be shown",
+    text: "Something went wrong here. What you saved is safe. Reload the page to go on.",
+    reload: "Reload",
+  },
 };
 
 export const json = {
