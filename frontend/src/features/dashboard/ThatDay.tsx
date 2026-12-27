@@ -69,12 +69,17 @@ interface Problem {
 
 function problemsOf(waiting: Summary["waiting"]): Problem[] {
   return [
-    ...waiting.calls.map(({ call_id, started_at, failed_job }) => ({
+    ...waiting.calls.map(({ call_id, started_at, failed_job, paused_by }) => ({
       id: call_id,
       to: href("/calls/:id", { id: call_id }),
       name: day.callAt(formatTime(started_at)),
-      detail: calls.failed(failed_job.kind, failed_job.error),
-      state: day.notProcessed,
+      detail: [
+        failed_job && calls.failed(failed_job.kind, failed_job.error),
+        paused_by && calls.paused[paused_by],
+      ]
+        .filter(Boolean)
+        .join(" "),
+      state: failed_job ? day.notProcessed : day.paused,
     })),
     ...waiting.messages.map(({ id, started_at, proposal_id, template, status, reason }) => ({
       id,

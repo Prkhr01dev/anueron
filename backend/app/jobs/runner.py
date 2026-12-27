@@ -63,7 +63,7 @@ async def _run_next_of_business(sessions: SessionFactory, kinds: Mapping[str, Jo
                 again = {"status": JobStatus.QUEUED, "attempts": job.attempts - 1}
                 await queue.release(session, job, **again, run_after=resumes, error=failure.code)
                 paid = [name for name, each in kinds.items() if each.paid]
-                await queue.postpone(session, paid, resumes)
+                await queue.postpone(session, paid, resumes, failure.code)
             case TryAgainLater() if job.attempts < kind.attempts:
                 after = datetime.now(UTC) + _wait(job.attempts, failure.retry_after)
                 await queue.release(

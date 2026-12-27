@@ -1,14 +1,20 @@
 """The spend caps. Every paid request reserves its worst case under them first (SECURITY M5)."""
 
+from collections.abc import Mapping
 from datetime import datetime, time
 from enum import StrEnum
+from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.calls.models import Call, CallState
 from app.calls.repository import lock_spending, spent_paise
+from app.calls.schemas import Pause
 from app.core.config import SpendCaps
 from app.core.schemas import IST
 from app.core.tenancy import across_businesses
+from app.jobs.queue import Subjects, waiting_jobs
 
 
 class Cap(StrEnum):
@@ -17,6 +23,25 @@ class Cap(StrEnum):
     BUSINESS = "business_spend_cap"
     DAILY = "daily_spend_cap"
     TOTAL = "spend_cap"
+
+
+_PAUSES: Mapping[str, Pause] = {
+    Cap.BUSINESS: Pause.SPENDING_LIMIT,
+    Cap.DAILY: Pause.DAILY_LIMIT,
+    Cap.TOTAL: Pause.SPENDING_LIMIT,
+    # Sarvam's own answer. It means that the account has no credits left.
+    "sarvam_402": Pause.NO_CREDITS,
+}
+
+
+async def paused_calls(session: AsyncSession, calls: Subjects) -> dict[UUID, Pause]:
+    """Those whose recording, transcript or answers wait for money, and why."""
+    # A call that was not made has a reason of its own, though its dialling job may still wait.
+    made = select(Call.id).where(
+        Call.id.in_(calls), Call.state.not_in([CallState.QUEUED, CallState.CANCELLED])
+    )
+    jobs = await waiting_jobs(session, made, _PAUSES)
+    return {job.subject_id: _PAUSES[job.error] for job in jobs if job.error}
 
 
 async def cap_in_the_way(session: AsyncSession, caps: SpendCaps, worst_paise: int) -> Cap | None:

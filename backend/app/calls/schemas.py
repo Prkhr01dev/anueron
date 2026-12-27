@@ -1,3 +1,4 @@
+from enum import StrEnum
 from typing import Annotated
 from uuid import UUID
 
@@ -96,6 +97,14 @@ class FailedJob(Schema):
     error: str
 
 
+class Pause(StrEnum):
+    """Why the work after a call waits. It goes on by itself once the reason is gone."""
+
+    SPENDING_LIMIT = "spending_limit"
+    DAILY_LIMIT = "daily_limit"
+    NO_CREDITS = "no_credits"
+
+
 class CallProposal(Schema):
     id: UUID
     action: str
@@ -108,5 +117,6 @@ class CallDetail(CallSummary):
     values: list[CheckedValue]
     proposals: list[CallProposal]
     failed_job: FailedJob | None
+    paused_by: Pause | None
     opt_out: CallOptOut | None
     """Set when the contact asked, or seems to have asked, not to be called again."""

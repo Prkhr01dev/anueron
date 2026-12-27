@@ -146,7 +146,7 @@ def test_without_credits_only_paid_jobs_pause(
     assert read(db, free).status is DONE
     resumes = datetime.now(UTC) + timedelta(minutes=14)
     for job in (read(db, first), read(db, second)):
-        assert (job.status, job.attempts) == (QUEUED, 0)
+        assert (job.status, job.attempts, job.error) == (QUEUED, 0, "sarvam_402")
         assert job.run_after > resumes
     make_due(db)
     while asyncio.run(run_next(session_factory, kinds)):

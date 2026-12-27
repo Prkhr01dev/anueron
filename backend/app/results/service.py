@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.calls.schemas import FailedJob
 from app.calls.selection import CallOutcome, CallSelection
+from app.calls.spending import paused_calls
 from app.core.errors import found
 from app.core.paging import AnyRow, Slice
 from app.core.roles import Role
@@ -235,19 +236,23 @@ def _call_ids(sources: Sequence[Source]) -> list[UUID]:
     return [source.call_id for source in sources]
 
 
-async def _failed_calls(
+async def _unread_calls(
     session: AsyncSession, selection: CallSelection, role: Role
 ) -> list[WaitingCall]:
-    jobs = await failed_jobs(session, repository.calls_in(selection, role))
+    """Whose reading failed for good, or waits for money."""
+    calls = repository.calls_in(selection, role)
+    jobs = await failed_jobs(session, calls)
     failed = {job.subject_id: FailedJob(kind=job.kind, error=job.error or "") for job in jobs}
+    paused = await paused_calls(session, calls)
     return [
         WaitingCall(
             call_id=call.id,
             started_at=call.started_at,
             outcome=call.outcome,
-            failed_job=failed[call.id],
+            failed_job=failed.get(call.id),
+            paused_by=paused.get(call.id),
         )
-        for call in await repository.outcomes(session, failed)
+        for call in await repository.outcomes(session, {*failed, *paused})
     ]
 
 
@@ -256,7 +261,7 @@ async def _waiting(session: AsyncSession, selection: CallSelection, role: Role) 
     values = await repository.unclear_values(session, selection, role)
     messages = await repository.failed_messages(session, selection, role)
     return Waiting(
-        calls=await _failed_calls(session, selection, role),
+        calls=await _unread_calls(session, selection, role),
         proposals=[WaitingProposal(**row._mapping) for row in proposals],
         values=[WaitingValue(**row._mapping) for row in values],
         messages=[WaitingMessage(**row._mapping) for row in messages],

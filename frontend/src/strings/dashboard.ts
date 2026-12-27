@@ -128,6 +128,7 @@ export const dashboard = {
     callAt: (time: string) => `Call at ${time}`,
     checkIn: (time: string) => `Value to check in the call at ${time}`,
     notProcessed: "Could not be read",
+    paused: "Paused",
   },
 
   when: {

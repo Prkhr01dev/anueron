@@ -190,14 +190,21 @@ def test_an_unusable_recording_is_never_kept(
     assert api.get(f"{CALLS}/{desk.call}/recording", headers=owner).status_code == 404
 
 
-def test_without_credits_the_transcript_waits(desk: Desk) -> None:
+def test_without_credits_the_transcript_waits_and_the_page_says_so(
+    api: TestClient, owner: Headers, desk: Desk
+) -> None:
+    def shown() -> tuple[str, Json | None, str | None]:
+        call = api.get(f"{CALLS}/{desk.call}", headers=owner).json()
+        return call["state"], call["failed_job"], call["paused_by"]
+
     desk.sarvam.errors = {"/speech-to-text": 402}
     for _ in range(6):
         desk.work()
+        assert shown() == ("processing", None, "no_credits")
         desk.make_due()
     desk.sarvam.errors = {}
     desk.work()
-    assert desk.saved().state is CallState.COMPLETED
+    assert shown() == ("completed", None, None)
 
 
 def test_only_the_owner_plays_a_recording(

@@ -85,6 +85,15 @@ const jobErrors: Record<string, string> = {
   job_timeout: "it took too long",
 };
 
+const paused: Record<Schemas["Pause"], string> = {
+  spending_limit:
+    "Reading this call is paused, because the spending limit is reached. It goes on by itself once the limit is raised.",
+  daily_limit:
+    "Reading this call is paused, because today’s spending limit is reached. It goes on by itself tomorrow.",
+  no_credits:
+    "Reading this call is paused, because the Sarvam account has no credits left. It goes on by itself once credits are added.",
+};
+
 export const calls = {
   title: "Calls",
   optOut: {
@@ -179,6 +188,7 @@ export const calls = {
     "The dialling request got no answer, so the phone may or may not have rung. It is never repeated by itself.",
   failed: (job: string, error: string) =>
     `${jobs[job] ?? "A step after the call failed"}: ${jobErrors[error] ?? "an unexpected problem"}.`,
+  paused,
   failureCode: (error: string) => `Code: ${error}`,
 
   recordingFailed: "The recording could not be played. Reload the page and try again.",

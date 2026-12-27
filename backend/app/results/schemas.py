@@ -4,7 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 from app.actions.models import ProposalStatus
-from app.calls.schemas import FailedJob
+from app.calls.schemas import FailedJob, Pause
 from app.calls.selection import CallDay, CallOutcome, CallSelection
 from app.core.fields import FieldType
 from app.core.paging import Page, PageRequest
@@ -111,8 +111,10 @@ class WaitingCall(Schema):
     call_id: UUID
     started_at: UtcDatetime
     outcome: CallOutcome
-    """Still `processing` when its recording or transcript is what failed."""
-    failed_job: FailedJob
+    """Still `processing` when its recording or transcript is what failed or waits."""
+    failed_job: FailedJob | None
+    paused_by: Pause | None
+    """At least one of the two is set."""
 
 
 class WaitingProposal(Schema):
