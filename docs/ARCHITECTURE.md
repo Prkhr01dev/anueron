@@ -35,7 +35,7 @@ The API and worker are two processes from one image. FastAPI also serves the bui
 |---|---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2 | Official SDK; typed boundaries |
 | Data | PostgreSQL 17, SQLAlchemy 2, Alembic | Transactions, queue and vectors in one place |
-| Frontend | React, TypeScript, Vite, TanStack Query | Static build |
+| Frontend | React, TypeScript, Vite, TanStack Query. Tailwind CSS and Base UI, with `clsx` and `tailwind-merge`, for components adapted from coss ui and BoardUI (both MIT, notices in `frontend/src/components/ui/LICENSES.txt`): keyboard, focus and state handling that we do not have to write | Static build |
 | Hosting | Docker Compose + Caddy on one VM ([DEPLOYMENT.md](DEPLOYMENT.md)) | HTTPS for webhooks, simple rollback |
 
 ## 3. External services

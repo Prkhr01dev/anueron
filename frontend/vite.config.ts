@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -19,7 +20,7 @@ function silenceSarvam(): Plugin {
 const proxy = { "/api": { target: "http://localhost:8000", ws: true } };
 
 export default defineConfig({
-  plugins: [react(), silenceSarvam()],
+  plugins: [react(), tailwindcss(), silenceSarvam()],
   // Pre-bundling would skip the plugin above.
   optimizeDeps: { exclude: ["@sarvam/voice-agents-sdk"] },
   // The production CSP allows no `data:` assets.
