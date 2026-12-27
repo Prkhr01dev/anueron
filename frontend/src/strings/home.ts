@@ -194,6 +194,7 @@ export const home = {
     done: "Done",
     toDo: "To do",
     next: "Next",
+    failed: "Your first steps could not be loaded. You can still use the chat.",
     steps,
     launchText: "Call everyone who agreed to be called.",
   },
