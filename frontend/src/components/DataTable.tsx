@@ -31,8 +31,8 @@ interface DataTableProps<Row> {
   empty: string;
   /** Names a row for its menu and checkbox. */
   rowName: (row: Row) => string;
-  /** The page a row opens. */
-  rowHref?: (row: Row) => string;
+  /** The page a row opens. Null for a row that has none. */
+  rowHref?: (row: Row) => string | null;
   /** For a row that opens a drawer instead of a page. */
   onOpen?: (row: Row) => void;
   menu?: (row: Row) => readonly MenuItem[];
@@ -170,9 +170,10 @@ type RowTitleProps<Row> = Pick<DataTableProps<Row>, "rowHref" | "onOpen"> & {
 
 /** Its link or button reaches over the whole row, so a click anywhere opens the row. */
 function RowTitle<Row>({ row, rowHref, onOpen, children }: RowTitleProps<Row>) {
-  if (rowHref) {
+  const to = rowHref?.(row);
+  if (to) {
     return (
-      <Link className="row-title opens" href={rowHref(row)}>
+      <Link className="row-title opens" href={to}>
         {children}
       </Link>
     );

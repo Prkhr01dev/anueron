@@ -6,6 +6,8 @@ import { daysOf } from "../../components/period.ts";
 import { QueryView } from "../../components/QueryView.tsx";
 import { strings } from "../../strings/index.ts";
 import { openCountQuery, PROPOSALS_KEY } from "../approvals/queries.ts";
+import { needHref } from "../dashboard/NeedsYou.tsx";
+import { needsOf } from "../dashboard/figures.ts";
 import { attentionQuery, callFiguresQuery, listOf } from "../dashboard/queries.ts";
 import { openOrdersQuery } from "../orders/queries.ts";
 import { RequestList } from "./Requests.tsx";
@@ -14,14 +16,38 @@ const { now } = strings.home;
 const SHOWN = 4;
 
 /** What a person would want to know before asking. Each part loads on its own. */
-export function Now() {
+export function Now({ guide }: { guide: ReactNode }) {
+  const { data: open } = useQuery(openCountQuery);
+  // The first steps come first until there is work that waits.
+  const isWaiting = open !== undefined && open.count > 0;
   return (
     <>
+      {!isWaiting && guide}
       <Waiting />
       <OpenOrders />
+      {isWaiting && guide}
       <Today />
       <RunningOut />
     </>
+  );
+}
+
+/** The same in a few lines, where there is no room for it beside the conversation. */
+export function Glance() {
+  const { data } = useQuery(attentionQuery());
+  const items = data ? needsOf(data) : [];
+  if (!data || items.length === 0) return null;
+  return (
+    <section className="glance">
+      <h2>{strings.dashboard.needs.title}</h2>
+      <ul className="now-figures">
+        {items.map(({ name, count }) => (
+          <Figure key={name} count={count} href={needHref(name, data)}>
+            {strings.dashboard.needs.items[name](count)}
+          </Figure>
+        ))}
+      </ul>
+    </section>
   );
 }
 

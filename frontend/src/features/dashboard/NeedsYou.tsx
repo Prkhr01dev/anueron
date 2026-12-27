@@ -35,7 +35,7 @@ export function NeedsYou() {
             <ul>
               {items.map(({ name, count }) => (
                 <li key={name}>
-                  <Link href={hrefOf(name, attention)}>
+                  <Link href={needHref(name, attention)}>
                     <strong>{count}</strong>
                     <span className="needs-what">{needs.items[name](count)}</span>
                     <span
@@ -72,7 +72,8 @@ function shortTime(iso: string): string {
   return todayInIndia(new Date(iso)) === todayInIndia() ? formatTime(iso) : formatDayTime(iso);
 }
 
-function hrefOf(name: NeedName, { running_out }: Attention): string {
+/** The list that has exactly what is counted. */
+export function needHref(name: NeedName, { running_out }: Attention): string {
   switch (name) {
     case "requests":
       return "/approvals";

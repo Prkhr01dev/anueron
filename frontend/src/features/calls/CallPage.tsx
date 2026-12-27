@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Schemas } from "../../api/client.ts";
+import { urlOf, type Schemas } from "../../api/client.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { Facts } from "../../components/Facts.tsx";
@@ -11,6 +11,7 @@ import { formatDateTime, formatPaise, humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
 import { CapturedValues } from "../evidence/CapturedValues.tsx";
+import { orderOfQuery } from "../orders/queries.ts";
 import { isBeingRead, isLive, isSettling } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { Conversation } from "./Conversation.tsx";
@@ -32,6 +33,11 @@ export function CallPage({ id }: { id: string }) {
 
 function isUnfinished(call: Call): boolean {
   return isSettling(call) || isBeingRead(call) || call.paused_by !== null;
+}
+
+/** Something to hear or read. A call that nobody answered has neither. */
+function hasContent({ recording_ms, transcript, values }: Call): boolean {
+  return recording_ms !== null || transcript.length > 0 || values.length > 0;
 }
 
 function CallView({ call }: { call: Call }) {
@@ -59,21 +65,30 @@ function CallView({ call }: { call: Call }) {
       {proposals.map((proposal) => (
         <Request key={proposal.id} {...proposal} />
       ))}
-      <div className="two-columns">
-        <Conversation call={call} isSettling={isSettling(call)} />
-        <div className="column">
-          <Section title={evidence.title}>
-            {isUnfinished(call) && values.length === 0 ? (
-              <p className="muted">{evidence.later}</p>
-            ) : (
-              <CapturedValues callId={id} values={values} />
-            )}
-          </Section>
+      {isUnfinished(call) || hasContent(call) ? (
+        <div className="two-columns">
+          <Conversation call={call} isSettling={isSettling(call)} />
+          <div className="column">
+            <Section title={evidence.title}>
+              {isUnfinished(call) && values.length === 0 ? (
+                <p className="muted">{evidence.later}</p>
+              ) : (
+                <CapturedValues callId={id} values={values} />
+              )}
+            </Section>
+            <Section title={calls.about}>
+              <About call={call} />
+            </Section>
+          </div>
+        </div>
+      ) : (
+        <div className="narrow">
           <Section title={calls.about}>
+            <p className="muted">{calls.nothingKept}</p>
             <About call={call} />
           </Section>
         </div>
-      </div>
+      )}
     </Page>
   );
 }
@@ -96,6 +111,7 @@ function OptOut({ effect, is_certain, quotes }: Schemas["CallOptOut"]) {
 /** What the call led to. One that still waits for a person stands out. */
 function Request({ id, action, status }: Schemas["CallProposal"]) {
   const isOpen = status === "ready" || status === "needs_review";
+  const { data: order } = useQuery({ ...orderOfQuery(id), enabled: status === "approved" });
   return (
     <div className="callout">
       <span className="item-main">
@@ -109,16 +125,32 @@ function Request({ id, action, status }: Schemas["CallProposal"]) {
       >
         {isOpen ? approvals.review : calls.openRequest}
       </Link>
+      {order && (
+        <Link className="button dark" href={href("/orders/:id", { id: order.id })}>
+          {strings.orders.view}
+        </Link>
+      )}
     </div>
   );
 }
 
 function About({ call }: { call: Call }) {
-  const { started_at, cost_paise } = call;
+  const { started_at, cost_paise, contact_id: contact } = call;
   const cost = cost_paise === null ? null : formatPaise(cost_paise);
   return (
     <Facts
       facts={{
+        [calls.contact]: contact && (
+          <>
+            <Link className="text-link" href={urlOf("/contacts", { query: { id: contact } })}>
+              {call.contact_name}
+            </Link>
+            <br />
+            <Link className="text-link small" href={urlOf("/calls", { query: { contact } })}>
+              {calls.allTheirs}
+            </Link>
+          </>
+        ),
         [calls.playbookLabel]: calls.playbook(call.playbook, call.playbook_version),
         [calls.direction]: calls.directions[call.direction],
         [calls.source]: calls.sources[call.source],

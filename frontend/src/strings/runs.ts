@@ -54,6 +54,7 @@ export const runs = {
   playbook: "Playbook",
   created: "Launched",
   progress: "Progress",
+  result: "Result",
   done: (done: number, all: number) => `${done} of ${all} done`,
   state: "State",
 
@@ -118,7 +119,11 @@ export const runs = {
     stoppedAt: "Stopped",
     notCalled: "Not called",
     settling: "This page updates by itself while the run is under way.",
-    counts: "So far",
+    counts: {
+      live: "So far",
+      finished: "How it went",
+      stopped: "Until it was stopped",
+    } satisfies Record<Schemas["RunState"], string>,
     people: "People",
     noPeople: "Nobody is in this run.",
     person: "Person",

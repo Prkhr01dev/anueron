@@ -11,8 +11,7 @@ import { Toolbar } from "../../components/Toolbar.tsx";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 import { daysOf } from "../../components/period.ts";
-import { StockBar } from "../approvals/StockBar.tsx";
-import { productsQuery } from "../dashboard/queries.ts";
+import { attentionQuery, productsQuery } from "../dashboard/queries.ts";
 import { PRODUCTS_KEY } from "./queries.ts";
 import { StockHistory } from "./StockHistory.tsx";
 import { StockTag } from "./StockTag.tsx";
@@ -23,8 +22,11 @@ const { products } = strings;
 /** The server takes no more. */
 const MOST_IDS = 100;
 
-/** `most` fills the level bar, and `daysLeft` is known only for what was ordered lately. */
-function columnsFor(most: number, daysLeft: ReadonlyMap<string, number>): Column<Product>[] {
+/** `daysLeft` is known only for what was ordered lately, and `soon` has what runs out next. */
+function columnsFor(
+  daysLeft: ReadonlyMap<string, number>,
+  soon: ReadonlySet<string>,
+): Column<Product>[] {
   return [
     { key: "name", header: products.product, cell: ({ name }) => name, phone: "title" },
     {
@@ -50,22 +52,18 @@ function columnsFor(most: number, daysLeft: ReadonlyMap<string, number>): Column
       },
     },
     {
-      key: "level",
-      header: products.level,
+      key: "state",
+      header: products.state,
       phone: "status",
-      cell: ({ available }) =>
-        available > 0 ? (
-          <StockBar before={most} after={available} />
-        ) : (
-          <StockTag available={available} />
-        ),
+      cell: ({ id, available }) => <StockTag available={available} runsOut={soon.has(id)} />,
     },
   ];
 }
 
-/** What has nothing left comes first. */
-function outFirst(one: Product, other: Product): number {
-  return Number(one.available > 0) - Number(other.available > 0);
+/** What has nothing left comes first, then what runs out soon. */
+function urgencyOf({ id, available }: Product, soon: ReadonlySet<string>): number {
+  if (available === 0) return 0;
+  return soon.has(id) ? 1 : 2;
 }
 
 /** From the dashboard's estimate, at the pace of the last 7 days. */
@@ -84,6 +82,8 @@ export function ProductsPage() {
   const [shown, setShown] = useState<Product | null>(null);
   const isOwner = useUser().role === "owner";
   const daysLeft = useDaysLeft();
+  const { data: attention } = useQuery(attentionQuery());
+  const soon = new Set(attention?.running_out.map(({ id }) => id));
   const query = usePages({
     queryKey: [...PRODUCTS_KEY, "list", { q, stock, ids }],
     load: (cursor, signal) =>
@@ -134,8 +134,8 @@ export function ProductsPage() {
       />
       <DataTable
         label={products.title}
-        columns={columnsFor(Math.max(0, ...(query.data ?? []).map((p) => p.available)), daysLeft)}
-        compare={outFirst}
+        columns={columnsFor(daysLeft, soon)}
+        compare={(one, other) => urgencyOf(one, soon) - urgencyOf(other, soon)}
         query={query}
         empty={q || stock || ids.length > 0 ? products.noMatch : products.empty}
         rowName={({ name }) => name}

@@ -18,6 +18,8 @@ export const contacts = {
   title: "Contacts",
   contact: "Contact",
   onePerson: "One person",
+  theirOrders: "Their orders",
+  theirCalls: "Their calls",
   intro: "Anueron calls only people who agreed.",
   numbersHidden: "Phone numbers are never shown in full.",
   event: "On these days",

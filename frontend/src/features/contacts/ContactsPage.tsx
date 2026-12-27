@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, type Schemas } from "../../api/client.ts";
+import { api, urlOf, type Schemas } from "../../api/client.ts";
 import { useDownload } from "../../components/useDownload.ts";
 import { usePages } from "../../api/usePages.ts";
 import { Link, useSearchParam } from "../../app/router.tsx";
@@ -174,6 +174,16 @@ export function ContactsPage() {
           rowName={describe}
           selection={selection.table}
           menu={(contact) => [
+            {
+              label: contacts.theirOrders,
+              icon: "orders",
+              href: urlOf("/orders", { query: { contact: contact.id } }),
+            },
+            {
+              label: contacts.theirCalls,
+              icon: "history",
+              href: urlOf("/calls", { query: { contact: contact.id } }),
+            },
             excel.actionFor([contact]),
             ...(isOwner
               ? [

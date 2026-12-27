@@ -173,6 +173,8 @@ export const calls = {
   speakers,
 
   about: "About this call",
+  nothingKept: "This call has no recording, no transcript and no answers.",
+  allTheirs: "All their calls",
   playbook: (name: string, version: number) => `${name}, version ${version}`,
   playbookLabel: "Playbook",
   direction: "Direction",
