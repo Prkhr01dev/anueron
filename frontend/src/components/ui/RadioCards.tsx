@@ -51,14 +51,15 @@ export function RadioCards<Value extends string>({
           <label
             key={option.value}
             className={cn(
-              "group relative flex min-h-12 min-w-0 cursor-pointer items-start gap-3 rounded-xl border bg-background px-4 py-3.5 shadow-xs/5",
+              option.text ? "items-start" : "items-center",
+              "group relative flex min-h-12 min-w-0 cursor-pointer gap-3 rounded-xl border bg-background px-4 py-3.5 shadow-xs/5",
               "transition-[background-color,border-color,box-shadow] duration-150 hover:border-edge hover:bg-muted",
               "has-data-checked:border-accent has-data-checked:bg-selected has-data-checked:ring-1 has-data-checked:ring-accent",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
             )}
           >
             {option.icon && (
-              <span className="mt-px text-muted-foreground transition-colors duration-150 group-has-data-checked:text-accent">
+              <span className="inline-flex text-muted-foreground transition-colors duration-150 group-has-data-checked:text-accent">
                 <Icon name={option.icon} />
               </span>
             )}
@@ -70,7 +71,7 @@ export function RadioCards<Value extends string>({
             </span>
             <Radio.Root
               value={option.value}
-              className="mt-0.5 inline-flex size-4.5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-input bg-background outline-none data-checked:border-accent data-checked:bg-accent"
+              className="inline-flex size-4.5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-input bg-background outline-none data-checked:border-accent data-checked:bg-accent"
               data-slot="radio"
             >
               <Radio.Indicator className="size-1.5 rounded-full bg-white transition-transform duration-150 ease-out data-ending-style:scale-0 data-starting-style:scale-0 data-unchecked:hidden motion-reduce:transition-none" />

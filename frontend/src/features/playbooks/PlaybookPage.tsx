@@ -123,7 +123,6 @@ function Playbook({ playbook }: { playbook: Schemas["PlaybookDetail"] }) {
               </p>
               {versions.some((each) => each.published_at) && (
                 <div className="border-t pt-3">
-                  <p className="mb-1.5 text-[0.8125rem] font-medium">{playbooks.lately}</p>
                   <Lately id={id} />
                 </div>
               )}

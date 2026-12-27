@@ -25,7 +25,7 @@ export function Lately({ id }: { id: string }) {
   ];
   return (
     <div className="grid gap-1">
-      <p className="visually-hidden">{playbooks.lately}</p>
+      <p className="text-xs text-faint">{playbooks.lately}</p>
       <dl className="relative z-1 flex flex-wrap gap-x-7 gap-y-2">
         {figures.map(({ name, count, extra }) => (
           <div key={name} className="flex flex-col-reverse">
