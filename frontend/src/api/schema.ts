@@ -1073,6 +1073,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Count Open Orders */
+    get: operations["count_open_orders_api_v1_orders_open_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{order_id}": {
     parameters: {
       query?: never;
@@ -1084,6 +1101,23 @@ export interface paths {
     get: operations["get_order_api_v1_orders__order_id__get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{order_id}/steps": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set Order Stage */
+    post: operations["set_order_stage_api_v1_orders__order_id__steps_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2544,6 +2578,12 @@ export interface components {
       /** Chat */
       chat?: string | null;
     };
+    /** NewOrderStage */
+    NewOrderStage: {
+      stage: components["schemas"]["OrderStage"];
+      /** Seen Steps */
+      seen_steps: number;
+    };
     /** NewPasswordByLink */
     NewPasswordByLink: {
       /**
@@ -2667,6 +2707,20 @@ export interface components {
       filters: components["schemas"]["Filters"];
     };
     /**
+     * OpenOrders
+     * @description Orders that are not handed over. `late` and `due_today` are parts of the first two.
+     */
+    OpenOrders: {
+      /** To Prepare */
+      to_prepare: number;
+      /** Ready */
+      ready: number;
+      /** Late */
+      late: number;
+      /** Due Today */
+      due_today: number;
+    };
+    /**
      * OpenProposals
      * @description `count` is `ready` and `needs_review` together: all that wait for a decision.
      *
@@ -2705,6 +2759,13 @@ export interface components {
        * Format: uuid
        */
       proposal_id: string;
+      /**
+       * Call Id
+       * Format: uuid
+       */
+      call_id: string;
+      /** Contact Id */
+      contact_id: string | null;
       /** Contact Name */
       contact_name: string;
       /**
@@ -2712,11 +2773,26 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Approved By */
+      approved_by: string;
+      /** Needed By */
+      needed_by: string | null;
+      /** Needed By Unclear */
+      needed_by_unclear: boolean;
+      stage: components["schemas"]["OrderStage"];
+      /** Steps */
+      steps: components["schemas"]["OrderStepDetail"][];
       /** Lines */
       lines: components["schemas"]["OrderLineDetail"][];
       /** Notifications */
       notifications: components["schemas"]["NotificationDetail"][];
     };
+    /**
+     * OrderDue
+     * @description Of the orders that are not handed over: what was needed before today, or is today.
+     * @enum {string}
+     */
+    OrderDue: "late" | "today";
     /** OrderLineDetail */
     OrderLineDetail: {
       /**
@@ -2730,6 +2806,23 @@ export interface components {
       quantity: number;
       /** Unit */
       unit: string;
+    };
+    /**
+     * OrderStage
+     * @description How far an approved order is. A person says so; stock and messages do not depend on it.
+     * @enum {string}
+     */
+    OrderStage: "to_prepare" | "ready" | "handed_over";
+    /** OrderStepDetail */
+    OrderStepDetail: {
+      stage: components["schemas"]["OrderStage"];
+      /** Set By */
+      set_by: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
     };
     /** OrderedProduct */
     OrderedProduct: {
@@ -6145,6 +6238,9 @@ export interface operations {
         product?: string | null;
         contact?: string | null;
         message_status?: components["schemas"]["NotificationStatus"] | null;
+        stage?: components["schemas"]["OrderStage"] | null;
+        due?: components["schemas"]["OrderDue"] | null;
+        proposal?: string | null;
       };
       header?: never;
       path?: never;
@@ -6172,6 +6268,26 @@ export interface operations {
       };
     };
   };
+  count_open_orders_api_v1_orders_open_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OpenOrders"];
+        };
+      };
+    };
+  };
   get_order_api_v1_orders__order_id__get: {
     parameters: {
       query?: never;
@@ -6182,6 +6298,41 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_order_stage_api_v1_orders__order_id__steps_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewOrderStage"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {

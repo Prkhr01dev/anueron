@@ -23,7 +23,15 @@ from app.calls.models import (
     Speaker,
     Utterance,
 )
-from app.commerce.models import Order, OrderLine, Product, StockMovement, StockReason
+from app.commerce.models import (
+    Order,
+    OrderLine,
+    OrderStage,
+    OrderStep,
+    Product,
+    StockMovement,
+    StockReason,
+)
 from app.contacts.models import Consent, ConsentPurpose, Contact, ContactKind, Suppression
 from app.core.db import Base
 from app.core.ids import new_id
@@ -218,6 +226,15 @@ class World:
         }
         return OrderLine(**defaults | changes)
 
+    def step(self, **changes: object) -> OrderStep:
+        defaults: dict[str, object] = {
+            "order_id": self.order,
+            "number": 1,
+            "stage": OrderStage.READY,
+            "set_by": self.owner,
+        }
+        return OrderStep(**defaults | changes)
+
     def movement(self, **changes: object) -> StockMovement:
         defaults: dict[str, object] = {
             "product_id": self.product,
@@ -386,6 +403,7 @@ def build_world(
     )
     save(db, RunPerson(run_id=world.run, contact_id=shop))
     save(db, world.line())
+    save(db, world.step())
     save(db, world.consent())
     save(db, world.notification())
     save(db, world.edit())
