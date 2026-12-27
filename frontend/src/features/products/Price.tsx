@@ -25,7 +25,7 @@ interface PriceProps {
 export function Price({ product, onSaved }: PriceProps) {
   const { id, name, unit, price_paise: paise } = product;
   const isOwner = useUser().role === "owner";
-  const [price, setPrice] = useState(paise === null ? "" : String(paise / 100));
+  const [price, setPrice] = useState(paise === null ? "" : inField(paise));
   const client = useQueryClient();
   const save = useSubmit({
     send: () =>
@@ -60,4 +60,9 @@ export function Price({ product, onSaved }: PriceProps) {
       )}
     </>
   );
+}
+
+/** ₹450 as 450, and ₹12.50 as 12.50: never 12.5. */
+function inField(paise: number): string {
+  return (paise / 100).toFixed(paise % 100 ? 2 : 0);
 }
