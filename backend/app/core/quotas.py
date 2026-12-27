@@ -16,6 +16,7 @@ MAX_ROWS = {
     "playbook_versions": 1_000,
     "invitations": 500,
     "proposal_edits": 10_000,
+    "order_steps": 50_000,
     # One that never connects costs nothing, but still leaves a row.
     "calls": 10_000,
     "runs": 1_000,

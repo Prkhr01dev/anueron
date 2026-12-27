@@ -23,6 +23,7 @@ async def get_call(session: AsyncSession, call_id: UUID) -> CallDetail:
     job = await failed_job(session, call_id)
     return CallDetail(
         id=call.id,
+        contact_id=call.contact_id,
         contact_name=await repository.contact_name(session, call),
         playbook=str(call.playbook_spec["name"]),
         playbook_version=await repository.playbook_version(session, call),

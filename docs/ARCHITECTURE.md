@@ -213,6 +213,14 @@ Approval runs in **one database transaction**:
 
 So there is never an order without its stock movement, or a confirmation for something that was not saved. Approving twice returns the first result.
 
+**After approval** an order is `to_prepare`, `ready` or `handed_over`. A person sets it with `POST /orders/{id}/steps`, which adds a row to `order_steps`; the order and its lines never change.
+
+- An order without a step is to prepare. The last step counts, and any stage may follow any other, so a wrong step is undone by a new one.
+- The body has the number of steps that the person saw. An outdated page gets a 409, and asking for the current stage changes nothing.
+- No stock moves and no message is sent. Cancelling is not a stage: it would have to give stock back.
+- The day an order is needed is not stored with it. It is read from the call: the verified answer to a `date` question whose key ends in `_by`, or to the only `date` question. A date that an action takes, such as `callback_on`, is that action's own.
+- An order is late, or due today, by that day in India, until it is handed over. If the call is deleted, the day goes with it.
+
 **Stock is a ledger.** Each change is a new row in `stock_movements`; nothing is overwritten. Corrections are new movements. `products.available` is a running total with a database rule that keeps it at or above zero.
 
 **Stock that arrived** is added by a person with `POST /products/{id}/stock`. The movement names that person instead of an approval, and can only add. The body has the count the person saw, so a second click or an outdated page changes nothing.
@@ -345,6 +353,7 @@ erDiagram
 | `proposals` | call, action, payload, version, status, warnings; unique (call, action) |
 | `approvals` | proposal unique, decision, user, original and final payload, reason |
 | `orders`, `order_lines` | approval unique; product, quantity, unit |
+| `order_steps` | order, number (unique per order), stage, user; append-only |
 | `stock_movements` | product, change, reason, approval; append-only |
 | `notifications` | approval, recipient, template, language, approved text, status, reason; unique (approval, recipient, template); never queued again once sent or ended |
 | `assistant_messages` | user, text, file summary, reply, cards JSON, prompt versions; phone numbers sealed in their own columns; `chat_id`; a chat is its messages, and the person can open, continue or delete each one |
@@ -383,7 +392,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /sign-up` | Invitation link | Joins the inviter's business |
 | `POST /password-reset` | Reset link, limited | Sets a forgotten password. The link comes only from the command line |
 | `GET /assistant/chats`, `DELETE /assistant/chats/{id}` | Owner, manager | The person's own chats, the one used last first |
-| `GET` · `POST /assistant/messages` | Owner, manager | Read one chat. Ask about the business in it or in a new one, or have a card prepared. Drafts playbooks. A manager gets no card that needs an owner |
+| `GET` · `POST /assistant/messages` | Owner, manager | Read one chat. Ask about the business, in that chat or in a new one, or have a card prepared. Drafts playbooks. A manager gets no card that needs an owner |
 | `POST /playbooks/{id}/publish` | Owner | Freeze a version |
 | `POST /files/read?kind=` | Owner | What an Excel, CSV or PDF file seems to hold. Saves nothing |
 | `POST /contacts/import/rows` · `/products/import/rows` | Owner | Rows a person has checked; `dry_run` saves nothing |
@@ -407,6 +416,8 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET /values/{id}/evidence` · `/clip` | Owner, manager, demo | Quote and short clip |
 | `GET /contacts/{id}/opt-outs` · `/calls/{id}/opt-out/clip` | Owner, manager | Where someone asked not to be called again, and the clip |
 | `GET /orders` · `/products` · `/results` | Owner, manager, demo | Lists |
+| `GET /orders/open` | Owner, manager | How many are to prepare, ready, late or due today |
+| `POST /orders/{id}/steps` | Owner, manager | How far the order is; needs the number of steps seen |
 | `GET /calls/export.xlsx` · `/contacts/export.xlsx` · `/results/export.xlsx` | Owner, manager | Excel, with the list's filters or repeated `id`. Demo visitors get it with FR-14 |
 | `GET /summary?date=&playbook=` | Owner, manager, demo | Daily counts, findings and open items |
 | `GET /demo/calls` · `/demo/calls/{id}` · `/demo/values/{id}/clip` | Public, limited | Sample calls without a login |

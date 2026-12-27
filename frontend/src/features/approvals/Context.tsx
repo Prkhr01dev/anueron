@@ -28,7 +28,11 @@ export function Context({ proposal }: { proposal: Schemas["ProposalDetail"] }) {
         {decision?.decision === "declined" ? (
           <p className="muted">{approvals.notDone}</p>
         ) : (
-          <Steps action={proposal.action} messages={proposal.planned_messages} />
+          <Steps
+            action={proposal.action}
+            messages={proposal.planned_messages}
+            isDone={isApproved}
+          />
         )}
         {isApproved && <NotificationList notifications={proposal.notifications} />}
       </Part>
@@ -55,14 +59,21 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Steps({ action, messages }: { action: string; messages: readonly Message[] }) {
+interface StepsProps {
+  action: string;
+  messages: readonly Message[];
+  /** Before the approval nothing may look as if it had happened. */
+  isDone: boolean;
+}
+
+function Steps({ action, messages, isDone }: StepsProps) {
   const words = Object.hasOwn(approvals.actions, action) ? approvals.actions[action] : undefined;
   const reached = messages.filter(({ reason }) => reason === null);
   return (
     <ol className="next">
       {(words?.steps ?? [approvals.otherStep(humanise(action))]).map((step) => (
         <li key={step}>
-          <Icon name="check" />
+          <Icon name={isDone ? "check" : "right"} />
           <span>{step}</span>
         </li>
       ))}

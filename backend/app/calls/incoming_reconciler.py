@@ -39,13 +39,14 @@ async def reconcile_forever(
     sessions: SessionFactory, agents: VoiceAgents, settings: Settings
 ) -> None:
     while True:
-        try:
-            await reconcile_calls(sessions, agents, settings)
-            await reconcile_outgoing(sessions, agents, settings)
-        except ExternalFailure as failure:
-            log_event("reconcile.failed", error=failure.code)
-        except Exception as error:  # noqa: BLE001 - outlives a database restart
-            log_failure("reconcile.failed", error)
+        # Each asks Sarvam for another list, so one that fails says nothing about the other.
+        for search in (reconcile_calls, reconcile_outgoing):
+            try:
+                await search(sessions, agents, settings)
+            except ExternalFailure as failure:
+                log_event("reconcile.failed", error=failure.code)
+            except Exception as error:  # noqa: BLE001 - outlives a database restart
+                log_failure("reconcile.failed", error)
         await asyncio.sleep(INTERVAL_SECONDS)
 
 

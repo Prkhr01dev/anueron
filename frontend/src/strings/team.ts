@@ -34,6 +34,7 @@ export const team = {
   actionFor: (action: string, email: string) => `${action}: ${email}`,
 
   invite: "Invite someone",
+  inviteAnother: "Invite another",
   role: "Role",
   sendInvite: "Create invitation link",
   linkReady: (email: string) =>

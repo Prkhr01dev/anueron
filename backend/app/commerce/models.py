@@ -15,6 +15,14 @@ class StockReason(StrEnum):
     ADJUSTMENT = "adjustment"
 
 
+class OrderStage(StrEnum):
+    """How far an approved order is. A person says so; stock and messages do not depend on it."""
+
+    TO_PREPARE = "to_prepare"
+    READY = "ready"
+    HANDED_OVER = "handed_over"
+
+
 class Product(Entity, Base):
     __tablename__ = "products"
     __table_args__ = (
@@ -51,6 +59,26 @@ class OrderLine(Entity, Base):
     product_id: Mapped[UUID] = mapped_column(ForeignKey("products.id"), index=True)
     quantity: Mapped[int]
     unit: Mapped[str]
+
+
+class OrderStep(Entity, Base):
+    """What a person said about an order's progress. Append-only; the last one counts.
+
+    An order without any is still to prepare. Undoing a wrong step is a new one.
+    """
+
+    __tablename__ = "order_steps"
+    __table_args__ = (
+        # Two people who saw the same last step cannot both add the next one.
+        UniqueConstraint("order_id", "number"),
+        CheckConstraint("number > 0", name="number_positive"),
+        CheckConstraint("number > 1 OR stage <> 'to_prepare'", name="first_moves_on"),
+    )
+
+    order_id: Mapped[UUID] = mapped_column(ForeignKey("orders.id"))
+    number: Mapped[int]
+    stage: Mapped[OrderStage] = mapped_column(enum_type(OrderStage))
+    set_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
 
 
 class StockMovement(Entity, Base):

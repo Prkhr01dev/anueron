@@ -24,7 +24,7 @@ export function SignInPage() {
   return (
     <EntryPage
       title={strings.session.welcome}
-      intro={isOpen ? <NewHere /> : strings.session.signInIntro}
+      note={isOpen ? <NewHere /> : strings.session.signInIntro}
     >
       <Form error={signIn.error} onSubmit={() => signIn.submit()}>
         <TextField

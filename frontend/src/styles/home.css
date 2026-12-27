@@ -623,6 +623,11 @@
   font-size: 1.1875rem;
 }
 
+/* Only where there is no column beside the conversation. */
+.glance {
+  display: none;
+}
+
 .now-head {
   display: flex;
   align-items: center;
@@ -773,6 +778,23 @@
 
   .now {
     display: none;
+  }
+
+  .glance {
+    display: grid;
+    gap: 4px;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .glance h2 {
+    font-size: 1.1875rem;
+  }
+
+  .glance .now-figures a {
+    align-content: center;
+    min-height: var(--control);
   }
 
   .next-step {

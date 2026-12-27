@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls.models import CallState
 from app.calls.repository import spent_paise
 from app.calls.selection import EXCLUSIVE, CallOutcome, CallSelection
+from app.commerce.order_repository import open_orders
 from app.core.config import Settings
 from app.core.errors import found
 from app.core.paging import AnyRow
@@ -80,6 +81,7 @@ async def attention(session: AsyncSession) -> Attention:
     async with snapshot(session):
         requests = await trust_counts.waiting_requests(session)
         paces = await order_counts.pace(session, recent.first, recent.last)
+        orders = await open_orders(session)
         estimates = [(row, _days_left(row, recent, today)) for row in paces]
         return Attention(
             requests=WaitingRequests(**requests._mapping),
@@ -87,6 +89,8 @@ async def attention(session: AsyncSession) -> Attention:
             unread_calls=await trust_counts.unread_calls(session),
             unknown_calls=await trust_counts.unknown_calls(session),
             message_problems=await trust_counts.message_problems(session),
+            late_orders=orders.late,
+            orders_due_today=orders.due_today,
             empty_products=await order_counts.empty_products(session),
             running_out=sorted(
                 (

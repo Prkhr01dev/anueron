@@ -120,6 +120,17 @@ def test_orders_are_found_by_shop_product_and_day(names: Names) -> None:
     assert names("orders", "contact_name", date="2026-12-26") == ["शर्मा किराना"]
 
 
+def test_calls_are_found_by_their_contact(api: TestClient, manager: Headers, names: Names) -> None:
+    [asha] = api.get("/api/v1/contacts", headers=manager, params={"q": "asha"}).json()["items"]
+    assert names("calls", "contact_name", contact=asha["id"]) == ["Asha Stores"]
+    [call] = api.get("/api/v1/calls", headers=manager, params={"contact": asha["id"]}).json()[
+        "items"
+    ]
+    assert (
+        api.get(f"/api/v1/calls/{call['id']}", headers=manager).json()["contact_id"] == (asha["id"])
+    )
+
+
 def test_open_proposals_are_listed_and_counted(
     api: TestClient, manager: Headers, names: Names
 ) -> None:

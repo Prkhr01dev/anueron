@@ -11,8 +11,10 @@ export interface Column<Row> {
   key: string;
   header: string;
   cell: (row: Row) => ReactNode;
-  /** Where it goes in the stacked row on a phone. Left out there when absent. */
-  phone?: "title" | "status" | "detail";
+  /** Where it goes in the stacked row on a phone. Left out there when absent. "start" and "end" share a line. */
+  phone?: "title" | "status" | "detail" | "start" | "end";
+  /** The whole column is left out while no row has anything in it. */
+  hasValue?: (row: Row) => boolean;
   isNumber?: boolean;
 }
 
@@ -31,8 +33,8 @@ interface DataTableProps<Row> {
   empty: string;
   /** Names a row for its menu and checkbox. */
   rowName: (row: Row) => string;
-  /** The page a row opens. */
-  rowHref?: (row: Row) => string;
+  /** The page a row opens. Null for a row that has none. */
+  rowHref?: (row: Row) => string | null;
   /** For a row that opens a drawer instead of a page. */
   onOpen?: (row: Row) => void;
   menu?: (row: Row) => readonly MenuItem[];
@@ -72,7 +74,8 @@ type TableProps<Row> = Omit<DataTableProps<Row>, "query" | "empty" | "compare"> 
 
 // The roles repeat what the elements mean: browsers drop it once a phone lays rows out as a grid.
 function Table<Row extends { id: string }>({ rows, ...table }: TableProps<Row>) {
-  const { label, columns, rowName, menu, selection, groupOf } = table;
+  const { label, rowName, menu, selection, groupOf } = table;
+  const columns = table.columns.filter(({ hasValue }) => !hasValue || rows.some(hasValue));
   const width = columns.length + (selection ? 1 : 0) + (menu ? 1 : 0);
   return (
     <div className="table-scroll">
@@ -170,9 +173,10 @@ type RowTitleProps<Row> = Pick<DataTableProps<Row>, "rowHref" | "onOpen"> & {
 
 /** Its link or button reaches over the whole row, so a click anywhere opens the row. */
 function RowTitle<Row>({ row, rowHref, onOpen, children }: RowTitleProps<Row>) {
-  if (rowHref) {
+  const to = rowHref?.(row);
+  if (to) {
     return (
-      <Link className="row-title opens" href={rowHref(row)}>
+      <Link className="row-title opens" href={to}>
         {children}
       </Link>
     );

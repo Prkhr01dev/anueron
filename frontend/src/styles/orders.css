@@ -1,0 +1,89 @@
+/* One order, and how far it is. */
+.order-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.order-head .sentence {
+  max-width: 24em;
+}
+
+/* From the approval to the handover, from left to right. */
+.track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.track li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-content: start;
+  gap: 2px 8px;
+  padding-top: 12px;
+  border-top: 2px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+
+.track li > .small {
+  grid-column: 2;
+}
+
+.track .icon {
+  margin-top: 1px;
+  color: var(--faint);
+}
+
+.track li:not(.done) strong {
+  color: var(--soft);
+  font-weight: 500;
+}
+
+.track .done {
+  border-top-color: var(--green);
+}
+
+.track .done .icon {
+  color: var(--green);
+}
+
+/* The amount and its unit stay on one line, however long the unit is. */
+.with-units .amount {
+  width: 1%;
+  padding-right: 24px;
+  white-space: nowrap;
+}
+
+.ledger.with-units td.amount button {
+  text-align: right;
+}
+
+/* The name reads as text and still leads on. */
+.plain-link {
+  font-weight: 600;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .track {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .track li {
+    padding: 0 0 12px 12px;
+    border-top: 0;
+    border-left: 2px solid var(--edge);
+  }
+
+  .track li:last-child {
+    padding-bottom: 0;
+  }
+
+  .track .done {
+    border-left-color: var(--green);
+  }
+}

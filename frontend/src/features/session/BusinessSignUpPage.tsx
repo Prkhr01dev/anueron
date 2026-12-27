@@ -17,9 +17,10 @@ export function BusinessSignUpPage() {
   return (
     <EntryPage
       title={text.title}
-      intro={
+      intro={text.intro}
+      note={
         <>
-          {text.intro} {text.haveAccount}{" "}
+          {text.haveAccount}{" "}
           <Link className="text-link" href="/">
             {strings.session.signIn}
           </Link>

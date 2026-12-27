@@ -221,7 +221,7 @@ main {
 .bell-count {
   position: absolute;
   top: 0;
-  left: 52%;
+  left: 42%;
   pointer-events: none;
   min-width: 16px;
   padding: 0 4px;
@@ -318,6 +318,46 @@ main > .page {
 
   .bar-screen {
     min-height: 50px;
+  }
+
+  /* The label goes under the name, so that the main action fits beside them. */
+  .bar-screen:not(:has(.scope)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 0;
+    padding-block: 5px;
+  }
+
+  .bar-screen:not(:has(.scope)) > .bar-end {
+    display: contents;
+  }
+
+  .bar-screen:not(:has(.scope)) h1 {
+    grid-column: 2;
+    padding-block: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .bar-screen:not(:has(.scope)) .simulated {
+    grid-area: 2 / 2;
+    font-size: 0.75rem;
+  }
+
+  .bar-screen:not(:has(.scope)) .page-aside {
+    grid-area: 1 / 3 / span 2;
+    justify-content: flex-end;
+    margin-left: 0.5rem;
+    padding-block: 0;
+  }
+
+  .bar-screen > .back {
+    grid-row: 1 / span 2;
+    margin-right: 0.6rem;
+  }
+
+  .bar-screen > .views {
+    grid-column: 1 / -1;
   }
 
   .bell {

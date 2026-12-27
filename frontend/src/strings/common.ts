@@ -33,6 +33,7 @@ export const charts = {
 
 export const errors = {
   noAnswer: "The server did not answer. Check your connection and try again.",
+  notHere: "This page could not be found. The link may be wrong, or what it showed was deleted.",
   changeUnknown:
     "The server did not answer, so this may or may not have been saved. Reload the page to check before you try again.",
   unreadable: "The server gave an answer that could not be read. Try again in a moment.",
