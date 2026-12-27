@@ -11,6 +11,7 @@ from uuid import UUID
 from app.calls.models import Speaker, Utterance
 from app.core.errors import InvalidInput
 from app.core.text import comparable
+from app.core.words import word_forms
 from app.evidence.dates import date_was_said
 from app.evidence.models import ReviewReason
 from app.evidence.numbers import numbers_in, word_set, words_of
@@ -37,6 +38,12 @@ _CHANGE = _NO | word_set(
     "गलत लेकिन मगर बदल बदलो बदलकर बल्कि बजाय रुको रुकिए सॉरी "
     "wrong but change instead actually rather wait sorry galat badal ruko balki"
 )
+# What the agent says when it takes something off. "नहीं" is not here: "चीनी नहीं रखते" does not.
+_REMOVED = word_set("हटा हटाया हटाई हटाए हटाकर कैंसल कैंसिल hata hataya hatayi hatakar")
+# "निकाल दिए" may also mean put aside for the customer, so it only brings in a person.
+_MAYBE_REMOVED = _REMOVED | word_set("निकाल nikal")
+_REMOVED_BEFORE = word_set("removed cancelled canceled")
+_NOT = word_set("नहीं नही ना मत no not nahi nahin nahee mat")
 _AS_BEFORE = word_set(
     "वही वहीं पुराना पुराने पुरानी पिछला पिछले पिछली हमेशा same usual previous last before earlier "
     "wahi vahi purana purane pichla pichle hamesha"
@@ -79,6 +86,16 @@ class Exchange:
             line for line in self.lines if line.speaker is Speaker.CONTACT and line.seq >= first
         )
 
+    @property
+    def replies(self) -> Iterator[Utterance]:
+        """The agent's lines after the first cited one of the contact.
+
+        "जी, चीनी हटा दी" may be the only sign: on 28 Dec 2026 the contact's own "चीनी नहीं चाहिए"
+        was written down as another word.
+        """
+        first = self.from_contact[0].seq
+        return (line for line in self.lines if line.speaker is Speaker.AGENT and line.seq > first)
+
     def _was_confirmed(self, read_back: Utterance) -> bool:
         """Only by a reply that directly follows, with nothing between them but cited lines.
 
@@ -91,10 +108,51 @@ class Exchange:
             if line.id not in self.quotes:
                 return False
             if line.speaker is Speaker.CONTACT:
-                words = word_set(line.text)
-                only_repeats = numbers_in(line.text) <= numbers_in(read_back.text)
-                return bool(words & _YES) and not words & _CHANGE and only_repeats
+                return _agrees(line, read_back)
         return False
+
+
+def _agrees(reply: Utterance, read_back: Utterance) -> bool:
+    words = word_set(reply.text)
+    only_repeats = numbers_in(reply.text) <= numbers_in(read_back.text)
+    return bool(words & _YES) and not words & _CHANGE and only_repeats
+
+
+def was_taken_off(
+    name: str | None,
+    all_names: Sequence[str | None],
+    lines: Sequence[Utterance],
+    cited: Collection[UUID],
+) -> bool:
+    """The agent said that it took this off, the contact agreed at once, and nobody named it again.
+
+    Anything less is for a person: `find_problem` then says that it changed later.
+    """
+    if not name:
+        return False
+    # "साड़ी हटा दी" may be about the silk one or the cotton one.
+    if sum(bool(_places(name, words_of(each or ""))) for each in all_names) != 1:
+        return False
+    asked = [line.seq for line in lines if line.id in cited and line.speaker is Speaker.CONTACT]
+    if not asked:
+        return False
+    naming = [line for line in lines if _places(name, words_of(line.text))]
+    last = naming[-1] if naming else None
+    if last is None or last.speaker is not Speaker.AGENT or last.seq < min(asked):
+        return False
+    words = words_of(last.text)
+    start, end = _places(name, words)[-1]
+    says_so = _until_mark(words[max(0, start - 2) : start][::-1]) & _REMOVED_BEFORE or (
+        _until_mark(words[end : end + 1]) & _REMOVED
+    )
+    reply = next((line for line in lines if line.seq > last.seq), None)
+    return bool(
+        says_so
+        and not set(words) & _NOT
+        and reply
+        and reply.speaker is Speaker.CONTACT
+        and _agrees(reply, last)
+    )
 
 
 def find_problem(
@@ -177,7 +235,13 @@ def _changed_later(asked: PlaybookField, value: object, exchange: Exchange) -> b
     if isinstance(value, dict):
         item = LineItem.model_validate(value)
         number = item.spoken_amount
-        if item.name and any(_is_refused(item.name, line.text) for line in exchange.later):
+        if item.name and (
+            any(_is_refused(item.name, line.text) for line in exchange.later)
+            or any(
+                _is_near(item.name, line.text, _REMOVED_BEFORE, _MAYBE_REMOVED)
+                for line in exchange.replies
+            )
+        ):
             return True
     elif isinstance(value, int | float):
         number = value
@@ -185,16 +249,33 @@ def _changed_later(asked: PlaybookField, value: object, exchange: Exchange) -> b
 
 
 def _is_refused(name: str, text: str) -> bool:
-    """ "शर्ट नहीं, सर्फ" or "cancel the shirt". Punctuation ends what a "no" is about."""
-    wanted, words = words_of(name), words_of(text)
+    """ "शर्ट नहीं, सर्फ" or "cancel the shirt"."""
+    return _is_near(name, text, _NO_BEFORE, _NO)
+
+
+def _is_near(name: str, text: str, before: frozenset[str], after: frozenset[str]) -> bool:
+    """One of these words within two of the name. Punctuation ends what a word is about."""
+    words = words_of(text)
+    return any(
+        _until_mark(words[max(0, start - 2) : start][::-1]) & before
+        or _until_mark(words[end : end + 2]) & after
+        for start, end in _places(name, words)
+    )
+
+
+def _places(name: str, words: Sequence[str]) -> list[tuple[int, int]]:
+    """Where the name starts and ends, as one thing or several: "blanket" is in "the blankets"."""
+    wanted = [word_forms(word) for word in words_of(name)]
     size = len(wanted)
-    for start in range(len(words) - size + 1):
-        if words[start : start + size] == wanted:
-            end = start + size
-            before = _until_mark(words[max(0, start - 2) : start][::-1])
-            if before & _NO_BEFORE or _until_mark(words[end : end + 2]) & _NO:
-                return True
-    return False
+    return [
+        (start, start + size)
+        for start in range(len(words) - size + 1)
+        if size
+        and all(
+            forms & word_forms(word)
+            for forms, word in zip(wanted, words[start : start + size], strict=True)
+        )
+    ]
 
 
 def _until_mark(words: Sequence[str]) -> set[str]:

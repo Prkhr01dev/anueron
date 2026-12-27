@@ -123,7 +123,8 @@ class EvidenceJobs:
             | {"questions": extraction.questions(call.spec), "products": list(products)},
             Purpose(self.extract_prompt.version, call.id),
         )
-        return extraction.read_answers(call.spec, answers, call.lines)
+        drafts = extraction.read_answers(call.spec, answers, call.lines)
+        return extraction.without_taken_off(drafts, call.lines)
 
     async def _save(self, session: AsyncSession, call_id: UUID, drafts: Sequence[Draft]) -> None:
         ids = [new_id() for _ in drafts]
