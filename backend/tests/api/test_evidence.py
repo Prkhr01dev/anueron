@@ -22,7 +22,7 @@ from app.calls.jobs import EXTRACT, FIND_NAME, FIND_OPT_OUT, call_jobs
 from app.calls.models import Call, CallSource, CallState, Speaker, Utterance
 from app.calls.repository import spent_paise
 from app.commerce.models import Order, OrderLine, Product, StockMovement, StockReason
-from app.contacts.models import Consent, ConsentPurpose
+from app.contacts.models import Consent, ConsentPurpose, ContactKind
 from app.core.config import REPO_ROOT, SpendCaps
 from app.core.deps import SessionFactory
 from app.core.external import TryAgainLater
@@ -46,7 +46,7 @@ from app.sarvam.chat import LanguageModels
 from app.sarvam.models import UsageEvent
 from app.sarvam.speech import SpeechToText
 from app.sarvam.usage import Purpose, Spending
-from tests.api.conftest import DATA, Headers, SignIn
+from tests.api.conftest import DATA, Audit, Headers, SignIn
 from tests.conftest import BUSINESS_ID
 from tests.db.world import (
     NOW,
@@ -76,7 +76,12 @@ def line(name: str | None, quantity: float | None, *said: tuple[int, str], **mor
 
 def order(*items: Json) -> Json:
     stated = {"status": "stated", "evidence": [], "items": list(items)}
-    return {"items": stated, "needed_by": BLANK}
+    return {"items": stated, "needed_by": BLANK, "deliver_to": BLANK}
+
+
+def sent_to(value: str | None, *said: tuple[int, str], status: str = "stated") -> Json:
+    address = {"status": status, "evidence": cite(*said), "value": value}
+    return order(POWDER) | {"deliver_to": address}
 
 
 POWDER = line("वॉशिंग पाउडर", 10, (1, "वॉशिंग पाउडर दस पैकेट"))
@@ -763,6 +768,148 @@ def test_a_playbook_the_application_has_never_seen_works(desk: Desk) -> None:
     [proposal] = desk.proposals(call)
     assert (proposal.action, proposal.status) == ("request_callback", "ready")
     assert proposal.payload == {"callback_on": "2026-12-28"}
+
+
+HOUSE = "मकान 12, नीम गली, पुराने कुएँ के पास"
+WHERE = (*ORDERED, "A: कहाँ भेजना है?", "C: नीम गली", "A: घर का नंबर?", "C: मकान 12, कुएँ के पास")
+PLACE = "नीम गली, मकान 12, कुएँ के पास"
+GIVEN = sent_to(PLACE, (3, "नीम गली"), (5, "मकान 12, कुएँ के पास"))
+
+
+def test_an_address_goes_from_the_call_to_the_order(
+    api: TestClient, manager: Headers, desk: Desk, audit: Audit, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """In pieces, as people say it. The approver sees it, and the message does not repeat it."""
+    desk.answers(GIVEN)
+    with DbSession(desk.engine) as db, db.begin():
+        save(db, contact(kind=ContactKind.OWNER, name="Boss"))
+        shop = save(db, contact(name="Asha")).id
+    call = desk.call(*WHERE, contact_id=shop)
+    desk.work()
+    [value] = desk.values(call, "deliver_to")
+    assert (value.status, value.value) == ("verified", PLACE)
+    [proposal] = desk.proposals(call)
+    wanted = {"items": [{"product_id": str(desk.powder), "quantity": 10}], "address": PLACE}
+    assert (proposal.status, proposal.payload) == ("ready", wanted)
+
+    url = f"/api/v1/proposals/{proposal.id}"
+    done = api.post(f"{url}/approve", json={"version": 1}, headers=manager).json()
+    assert done["status"] == "approved"
+    [proof] = [each for each in done["values"] if each["field_key"] == "deliver_to"]
+    assert [quote["text"] for quote in proof["quotes"]] == ["नीम गली", "मकान 12, कुएँ के पास"]
+    [shown] = api.get("/api/v1/orders", headers=manager).json()["items"]
+    assert shown["address"] == PLACE
+    with DbSession(desk.engine) as db:
+        messages = db.scalars(select(Notification)).all()
+        assert messages
+        assert not [each for each in messages if "नीम" in f"{each.parameters} {each.body}"]
+    assert "नीम" not in str(audit()) + capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("said", "value", "reason", "kept"),
+    [
+        ("वही पिछली बार वाला पता", None, "unclear", False),
+        ("वही पिछली बार वाला पता", "वही पिछली बार वाला पता", "unclear", True),
+        ("रामपुर", "रामपुर", "unclear", True),
+        ("नीम गली के पास", "नीम गली, मकान 12", "not_heard", True),
+        ("मकान 12, नहीं, मकान 14, नीम गली", "मकान 12, नीम गली", "changed_later", True),
+    ],
+)
+def test_an_unclear_address_goes_to_a_person_who_corrects_it(
+    api: TestClient,
+    manager: Headers,
+    desk: Desk,
+    said: str,
+    value: str | None,
+    reason: str,
+    kept: bool,
+) -> None:
+    desk.answers(sent_to(value, (3, said)))
+    call = desk.call(*ORDERED, "A: कहाँ भेजना है?", f"C: {said}")
+    desk.work()
+    [saved] = desk.values(call, "deliver_to")
+    assert (saved.status, saved.review_reason) == ("needs_review", reason)
+    [proposal] = desk.proposals(call)
+    assert (proposal.status, "address" in proposal.payload) == ("needs_review", kept)
+    [warning] = proposal.warnings
+    assert warning.startswith("Address: ")
+    assert said not in warning
+
+    url = f"/api/v1/proposals/{proposal.id}"
+    assert api.post(f"{url}/approve", json={"version": 1}, headers=manager).status_code == 409
+    right = proposal.payload | {"address": HOUSE}
+    api.put(url, json={"version": 1, "payload": right}, headers=manager).raise_for_status()
+    api.post(f"{url}/approve", json={"version": 2}, headers=manager).raise_for_status()
+    [shown] = api.get("/api/v1/orders", headers=manager).json()["items"]
+    assert shown["address"] == HOUSE
+
+
+@pytest.mark.parametrize("status", ["refused", "not_stated"])
+def test_an_order_without_an_address_goes_on(
+    api: TestClient, manager: Headers, desk: Desk, status: str
+) -> None:
+    desk.answers(sent_to(None, (3, "मैं खुद ले जाऊँगा"), status=status))
+    call = desk.call(*ORDERED, "A: कहाँ भेजना है?", "C: मैं खुद ले जाऊँगा")
+    desk.work()
+    [proposal] = desk.proposals(call)
+    assert (proposal.status, "address" in proposal.payload) == ("ready", False)
+    url = f"/api/v1/proposals/{proposal.id}"
+    api.post(f"{url}/approve", json={"version": 1}, headers=manager).raise_for_status()
+    [shown] = api.get("/api/v1/orders", headers=manager).json()["items"]
+    assert shown["address"] is None
+
+
+@pytest.mark.parametrize("address", ["", "x" * 501, 12])
+def test_an_odd_address_is_refused(
+    api: TestClient, manager: Headers, desk: Desk, address: object
+) -> None:
+    desk.answers(GIVEN)
+    call = desk.call(*WHERE)
+    desk.work()
+    [proposal] = desk.proposals(call)
+    body = {"version": 1, "payload": proposal.payload | {"address": address}}
+    url = f"/api/v1/proposals/{proposal.id}"
+    assert api.put(url, json=body, headers=manager).status_code == 422
+
+
+def test_a_call_with_an_address_is_never_in_the_demo(
+    api: TestClient, sign_in: SignIn, manager: Headers, desk: Desk
+) -> None:
+    """The same words stand in its transcript and recording, so all of it stays private."""
+    demo = sign_in(Role.DEMO)
+    public: Json = {
+        "is_public_demo": True,
+        "source": CallSource.BROWSER,
+        "tester_id": desk.tester,
+        "started_at": NOW,
+    }
+    desk.answers(GIVEN)
+    call = desk.call(*WHERE, **public)
+
+    def seen(headers: Headers) -> str:
+        paths = [
+            "results",
+            *(
+                f"values/{value.id}/{part}"
+                for key in ("items", "deliver_to")
+                for value in desk.values(call, key)
+                for part in ("evidence", "clip")
+            ),
+        ]
+        return "".join(api.get(f"/api/v1/{path}", headers=headers).text for path in paths)
+
+    # Also before anybody has read it.
+    assert str(call) not in seen(demo)
+    desk.work()
+    assert str(call) not in seen(demo)
+    assert "नीम" not in seen(demo)
+    assert "नीम" in seen(manager)
+    # Without an address in it, the same call may be shown.
+    desk.answers(order(POWDER))
+    other = desk.call(*ORDERED, **public)
+    desk.work()
+    assert str(other) in seen(demo)
 
 
 @pytest.fixture

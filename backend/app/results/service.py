@@ -9,6 +9,7 @@ from app.calls.schemas import FailedJob
 from app.calls.selection import CallOutcome, CallSelection
 from app.calls.spending import paused_calls
 from app.core.errors import found
+from app.core.fields import PERSONAL
 from app.core.paging import AnyRow, Slice
 from app.core.roles import Role
 from app.core.schemas import IST
@@ -69,7 +70,7 @@ async def list_results(session: AsyncSession, query: ResultFilter, role: Role) -
 async def results_to_export(session: AsyncSession, query: ResultExport, role: Role) -> ResultsPage:
     async with repository.snapshot(session):
         page = await repository.results_to_export(session, query, role)
-        # A file can go anywhere, so phone numbers are hidden in it for everyone.
+        # A file can go anywhere, so phone numbers and addresses are hidden in it for everyone.
         return await _with_values(session, page, Role.DEMO)
 
 
@@ -121,6 +122,17 @@ def _call_result(
     role: Role,
 ) -> CallResult:
     spec = PlaybookSpec.model_validate(call.playbook_spec)
+    hidden = {asked.key for asked in spec.fields if asked.type in PERSONAL}
+    if role is not Role.DEMO:
+        hidden = set()
+    # Another answer may stand in the same words.
+    private = {
+        quote.utterance_id
+        for (call_id, key), answers in values.items()
+        if call_id == call.id and key in hidden
+        for value in answers
+        for quote in quotes.get(value.id, [])
+    }
     return CallResult(
         id=call.id,
         playbook_id=call.playbook_id,
@@ -142,7 +154,17 @@ def _call_result(
             )
             for asked in spec.fields
             for value in values.get((call.id, asked.key), [])
-            for shown, words in [shown_to(role, value.value, quotes.get(value.id, []))]
+            for shown, words in [
+                shown_to(
+                    role,
+                    None if asked.key in hidden else value.value,
+                    [
+                        quote
+                        for quote in quotes.get(value.id, [])
+                        if quote.utterance_id not in private
+                    ],
+                )
+            ]
         ],
     )
 

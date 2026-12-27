@@ -9,6 +9,7 @@ from app.actions import repository
 from app.actions.models import Proposal, ProposalStatus
 from app.actions.registry import ActionRegistry
 from app.actions.service import checked_input
+from app.core.db import JsonObject
 from app.core.errors import InvalidInput
 from app.core.ids import new_id
 
@@ -19,14 +20,16 @@ async def propose(
     call_id: UUID,
     action: str,
     values: Sequence[object],
+    also: JsonObject,
     warnings: Sequence[str],
 ) -> None:
     """Joins the caller's transaction, which must hold the call's lock.
 
-    `warnings` says what is wrong with the values, so none means that every one is verified.
+    `also` holds the parts that the action takes from other questions. `warnings` says what is wrong
+    with the values, so none means that every one is verified.
     Asking again only updates the status, and never once a person has edited or decided.
     """
-    payload = registry[action].propose(values)
+    payload = registry[action].propose(values) | also
     proposal = await repository.lock_proposal_for(session, call_id, action)
     if proposal is None:
         proposal = Proposal(

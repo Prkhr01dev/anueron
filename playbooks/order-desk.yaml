@@ -18,6 +18,9 @@ fields:
     type: date
     ask: When do you need them?
     within_days: 30
+  - key: deliver_to
+    type: address
+    ask: Where should it go?
 actions:
   - use: create_order
     from: items

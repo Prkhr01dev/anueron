@@ -11,11 +11,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
+from app.core.fields import FieldType
 from app.core.language import Language
 from app.core.logging import log_event
 from app.core.prompts import read_prompt
 from app.playbooks.disclosure import spoken_opening
-from app.playbooks.spec import ChoiceField, LineItemsField, PlaybookSpec
+from app.playbooks.spec import ChoiceField, PlaybookSpec
 from app.sarvam.agents import InteractionId
 
 # By the language of the opening. Hindi examples alone pulled an English call into Hindi.
@@ -25,7 +26,10 @@ _MANNERS = {
 }
 
 # Beside the question itself. Further up, in the goal, the agent did not follow it (27 Dec 2026).
-_AMOUNTS = read_prompt("amounts.v1")
+_BESIDE = {
+    FieldType.LINE_ITEMS: read_prompt("amounts.v1"),
+    FieldType.ADDRESS: read_prompt("address.v1"),
+}
 
 # About one and a half seconds of audio. The SDK sends far smaller pieces.
 MAX_BROWSER_MESSAGE = 64_000
@@ -190,6 +194,6 @@ def _questions(spec: PlaybookSpec) -> list[str]:
         need = "required" if field.required else "optional"
         choices = f" Choices: {'; '.join(field.options)}." if isinstance(field, ChoiceField) else ""
         lines.append(f"{number}. {field.ask} ({need}){choices}")
-        if isinstance(field, LineItemsField):
-            lines.append(_AMOUNTS.text.rstrip())
+        if rule := _BESIDE.get(field.type):
+            lines.append(rule.text.rstrip())
     return lines

@@ -137,6 +137,8 @@ class OrderDetail(Schema):
     """The checked day from the call. Null when nobody named one, or it is unclear or deleted."""
     needed_by_unclear: bool
     """Something was said about the day, but a person must listen."""
+    address: str | None
+    """Where it should go, as a person approved it. Null when nobody said, or it was deleted."""
     stage: OrderStage
     steps: list[OrderStepDetail]
     """What people said about its progress, the oldest first. Empty for a new order."""

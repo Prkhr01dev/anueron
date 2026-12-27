@@ -144,6 +144,27 @@ def test_results_carry_their_label_status_and_evidence(
     assert sheet["K4"].hyperlink.target == f"{ORIGIN}/calls/{call}"
 
 
+def test_an_address_never_leaves_in_a_file(
+    db: DbSession, download: Download, version: UUID
+) -> None:
+    """Not even in the words behind another answer."""
+    [playbook] = read_playbooks(DATA).values()
+    spec = playbook.model_dump(mode="json", by_alias=True)
+    asked = {"key": "deliver_to", "type": "address", "ask": "Where should it go?"}
+    first = spec["fields"][0]["key"]
+    call = save(db, new_call(version, playbook_spec=spec | {"fields": [*spec["fields"], asked]})).id
+    said = new_utterance(call, speaker=Speaker.CONTACT, text="Asha, House 12, Neem Lane")
+    heard = save(db, said).id
+    for key, value in ((first, "Asha"), ("deliver_to", "House 12, Neem Lane")):
+        saved = save(db, new_value(call, field_key=key, value=value))
+        save(db, ValueEvidence(field_value_id=saved.id, utterance_id=heard, call_id=call))
+    db.commit()
+    shown = str(rows(download("results")))
+    assert "Asha" in shown
+    assert "Where should it go?" in shown
+    assert "Neem" not in shown
+
+
 def test_a_button_can_send_the_dashboards_filters(
     db: DbSession, download: Download, version: UUID, audit: Audit
 ) -> None:

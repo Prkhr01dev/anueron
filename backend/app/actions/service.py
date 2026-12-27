@@ -161,7 +161,7 @@ async def edit_proposal(
         data = await checked_input(session, registry, proposal, edit.payload)
         if preview := registry[proposal.action].preview:
             await preview(session, proposal, data)
-        after = data.model_dump(mode="json")
+        after = data.model_dump(mode="json", exclude_none=True)
         await require_room(session, ProposalEdit)
         session.add(
             ProposalEdit(

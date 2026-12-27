@@ -74,6 +74,7 @@ class Eraser:
         structured = [
             key for key in self.registry if self.registry[key].accepts is not FieldType.TEXT
         ]
+        personal = {part for key in self.registry for part in self.registry[key].personal}
         # Once the words are gone, nobody can find out whether the person asked for no more calls.
         for unread_id, phone_hash in await repository.unread_contacts(session, _ids(fresh)):
             if await suppress(session, phone_hash, method="unread_call"):
@@ -82,7 +83,7 @@ class Eraser:
             await repository.delete_chats_about(session, contact_id, _ids(calls))
         await repository.delete_words(session, _ids(fresh))
         await repository.delete_undecided(session, _ids(fresh))
-        await repository.strip_decisions(session, _ids(fresh), structured)
+        await repository.strip_decisions(session, _ids(fresh), structured, personal)
         for call in fresh:
             _empty(call)
         await session.flush()

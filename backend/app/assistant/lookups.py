@@ -287,7 +287,7 @@ def _noted(field: PlaybookField, value: CheckedValue) -> str:
         item = LineItem.model_validate(value.value)
         amount = "" if item.quantity is None else f" × {item.quantity:g} {item.unit or ''}".rstrip()
         text = f"{item.item or item.name or 'something unclear'}{amount}"
-    elif field.type is FieldType.TEXT:
+    elif field.type in (FieldType.TEXT, FieldType.ADDRESS):
         # Without the words: a line cuts them, and then the privacy deletion could not find them.
         text = f"{field.ask} (answered, hear it in the call)"
     else:

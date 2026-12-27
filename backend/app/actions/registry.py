@@ -1,5 +1,5 @@
-from collections.abc import Awaitable, Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.models import Proposal
 from app.core.db import JsonObject
-from app.core.fields import FieldType
+from app.core.fields import PERSONAL, FieldType
 from app.core.schemas import Schema
 
 
@@ -50,6 +50,13 @@ class ActionDefinition[Input: Schema]:
     """Runs inside the approval's transaction. None when the approval is itself the result."""
     mentions: Callable[[str], ColumnElement[bool]] | None = None
     """Which of its requests a search for this text finds, apart from the contact's name."""
+    also: Mapping[str, FieldType] = field(default_factory=dict)
+    """Optional parts of the payload that come from the playbook's first question of that type."""
+
+    @property
+    def personal(self) -> list[str]:
+        """The parts to clear when a call is deleted, although the rest may stay."""
+        return [part for part, type_ in self.also.items() if type_ in PERSONAL]
 
 
 class ActionRegistry:

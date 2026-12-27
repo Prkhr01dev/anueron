@@ -1,7 +1,9 @@
 """What a person reads when a value needs them. Plain words, and what to do next."""
 
+from app.core.fields import FieldType
 from app.evidence.models import FieldValue, ReviewReason
 from app.evidence.schemas import LineItem
+from app.playbooks.spec import PlaybookField
 
 _WARNINGS = {
     ReviewReason.NOT_CHECKED: "This has not been checked yet. Listen before you approve.",
@@ -26,7 +28,13 @@ _OTHER_UNIT = "They counted this in another unit than the catalogue. Ask how man
 _NOT_WHOLE = "Only whole amounts can be saved. Ask what they want, then set it."
 
 
-def warning_for(value: FieldValue) -> str:
+# Never the address itself: a warning stays with a decision.
+_ADDRESS = "Address: it is not clear where this should go. Listen, then set it or leave it empty."
+
+
+def warning_for(value: FieldValue, asked: PlaybookField) -> str:
+    if asked.type is FieldType.ADDRESS:
+        return _ADDRESS
     text = _WARNINGS[value.review_reason or ReviewReason.NOT_CHECKED]
     if not isinstance(value.value, dict):
         return text

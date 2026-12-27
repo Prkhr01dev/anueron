@@ -20,6 +20,7 @@ from app.evidence.numbers import numbers_in
 from app.evidence.phones import mask_lines
 from app.evidence.schemas import LineItem
 from app.playbooks.spec import (
+    AddressField,
     ChoiceField,
     DateField,
     LineItemsField,
@@ -120,7 +121,7 @@ def _answer_type(asked: PlaybookField) -> type[_Single] | type[_Lines]:
     match asked:
         case LineItemsField():
             return _Lines
-        case TextField():
+        case TextField() | AddressField():
             value = _Text
         case NumberField():
             value = FiniteFloat

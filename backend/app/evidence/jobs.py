@@ -15,6 +15,7 @@ from app.calls.models import CallState, Speaker, Utterance
 from app.core.db import JsonObject
 from app.core.deps import SessionFactory
 from app.core.external import ExternalFailure
+from app.core.fields import FieldType
 from app.core.ids import new_id
 from app.core.logging import log_event
 from app.core.prompts import Prompt, read_prompt
@@ -183,6 +184,7 @@ class EvidenceJobs:
 
     async def _propose(self, session: AsyncSession, call: _Heard) -> None:
         saved = await repository.values_of(session, call.id)
+        fields = {asked.key: asked for asked in call.spec.fields}
         for rule in call.spec.actions:
             values = [
                 value
@@ -192,6 +194,9 @@ class EvidenceJobs:
             ]
             if not values:
                 continue  # Nothing was asked for, so there is nothing to approve.
+            also = _also(call.spec, self.actions[rule.use].also, saved)
+            doubts = [value for value in values if value.status is not ValueStatus.VERIFIED]
+            doubts += [value for value in also.values() if value.status is ValueStatus.NEEDS_REVIEW]
             await propose(
                 session,
                 self.actions,
@@ -203,12 +208,19 @@ class EvidenceJobs:
                     # Nobody can approve what the business does not have. The warning tells of it.
                     if value.review_reason is not ReviewReason.NO_MATCH
                 ],
-                [
-                    warning_for(value)
-                    for value in values
-                    if value.status is not ValueStatus.VERIFIED
-                ],
+                {part: value.value for part, value in also.items() if value.value is not None},
+                [warning_for(value, fields[value.field_key]) for value in doubts],
             )
+
+
+def _also(
+    spec: PlaybookSpec, parts: Mapping[str, FieldType], saved: Sequence[FieldValue]
+) -> dict[str, FieldValue]:
+    """The answers for the parts of an action that no rule in the playbook names."""
+    keys = {asked.type: asked.key for asked in reversed(spec.fields)}
+    answers = {value.field_key: value for value in saved}
+    found = {part: answers.get(keys.get(type_, "")) for part, type_ in parts.items()}
+    return {part: value for part, value in found.items() if value}
 
 
 async def _heard(session: AsyncSession, call_id: UUID) -> _Heard:

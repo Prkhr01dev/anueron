@@ -20,7 +20,9 @@ _SHAPES: Mapping[FieldType, type | tuple[type, ...]] = {
     FieldType.NUMBER: (int, float),
     FieldType.CHOICE: str,
     FieldType.TEXT: str,
+    FieldType.ADDRESS: str,
 }
+_FREE = (FieldType.TEXT, FieldType.ADDRESS)
 
 
 @dataclass
@@ -105,7 +107,7 @@ def _score_answer(
     result.found += 1
     # What a person says freely cannot be compared by a program, so it is only counted.
     expected = fact.on(called_on) if isinstance(fact, InDays) else fact
-    if asked.type is not FieldType.TEXT and verified[0].value != expected:
+    if asked.type not in _FREE and verified[0].value != expected:
         result.errors.append(f"{where}: expected {expected}, verified {verified[0].value}")
 
 

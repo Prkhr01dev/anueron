@@ -51,9 +51,13 @@ CARD: Mapping[str, Any] = {
             {"product": SOAP, "quantity": 5, "unit": "packet"},
         ],
         "needed_by": {"in_days": 2},
+        "deliver_to": None,
     },
 }
-SILENT: Mapping[str, Any] = {"playbook": "order-desk", "facts": {"items": None, "needed_by": None}}
+SILENT: Mapping[str, Any] = {
+    "playbook": "order-desk",
+    "facts": {"items": None, "needed_by": None, "deliver_to": None},
+}
 FEEDBACK: Mapping[str, Any] = {
     "playbook": "product-feedback",
     "facts": {
@@ -363,7 +367,7 @@ def test_the_cards_must_be_committed(study: Study) -> None:
     ("card", "reason"),
     [
         ({**CARD, "facts": {"items": None}}, "or null, for each question"),
-        ({**CARD, "facts": {"items": "powder", "needed_by": None}}, "does not fit"),
+        ({**CARD, "facts": SILENT["facts"] | {"items": "powder"}}, "does not fit"),
         (FEEDBACK, "used the playbook"),
         ({"playbook": "order-desk"}, "facts"),
     ],
