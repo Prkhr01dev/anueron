@@ -6,6 +6,7 @@ import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { Icon, type IconName } from "../../components/Icon.tsx";
+import { InPages } from "../../components/InPages.tsx";
 import { Page } from "../../components/Page.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
@@ -41,14 +42,19 @@ export function PlaybooksPage() {
               )}
             </EmptyState>
           ) : (
-            <ul
-              className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4"
-              aria-label={playbooks.title}
-            >
-              {items.map((playbook) => (
-                <PlaybookCard key={playbook.id} playbook={playbook} />
-              ))}
-            </ul>
+            // Each card asks for its own numbers, so only those on the screen are drawn.
+            <InPages label={playbooks.title} rows={items} size={10}>
+              {(shown) => (
+                <ul
+                  className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4"
+                  aria-label={playbooks.title}
+                >
+                  {shown.map((playbook) => (
+                    <PlaybookCard key={playbook.id} playbook={playbook} />
+                  ))}
+                </ul>
+              )}
+            </InPages>
           )
         }
       </QueryView>

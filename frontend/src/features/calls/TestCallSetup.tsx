@@ -54,7 +54,7 @@ export function TestCallSetup({ error, onStart }: SetupProps) {
                   {test.choose}
                 </FrameTitle>
               </FrameHeader>
-              <FramePanel className="p-3 max-sm:p-3">
+              <FramePanel className="max-h-[32rem] overflow-y-auto p-3 max-sm:max-h-80 max-sm:p-3">
                 <RadioCards
                   label={test.playbook}
                   isLabelHidden

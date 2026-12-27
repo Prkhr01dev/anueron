@@ -22,6 +22,9 @@ interface ChatHistoryProps {
   onCurrentDeleted: () => void;
 }
 
+/** The server lists no more: `MOST_CHATS` in `backend/app/assistant/service.py`. */
+const MOST_CHATS = 100;
+
 /** The person's own chats. Each opens where it ended, and can be continued. */
 export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryProps) {
   const client = useQueryClient();
@@ -34,29 +37,34 @@ export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryP
           chats.length === 0 ? (
             <p className="muted">{home.history.none}</p>
           ) : (
-            <ul className="chat-list">
-              {chats.map((chat) => (
-                <li key={chat.id}>
-                  <Link
-                    className="chat-link"
-                    href={hrefOf(chat.id)}
-                    aria-current={chat.id === current ? "true" : undefined}
-                    onClick={onClose}
-                  >
-                    <PlainText text={chat.title} />
-                    <span className="muted small">{formatDayTime(chat.last_at)}</span>
-                  </Link>
-                  <Button
-                    look="bare"
-                    size="small"
-                    aria-label={home.history.deleteOne(chat.title)}
-                    onClick={() => setDeleting(chat)}
-                  >
-                    {home.history.delete}
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="chat-list">
+                {chats.map((chat) => (
+                  <li key={chat.id}>
+                    <Link
+                      className="chat-link"
+                      href={hrefOf(chat.id)}
+                      aria-current={chat.id === current ? "true" : undefined}
+                      onClick={onClose}
+                    >
+                      <PlainText text={chat.title} />
+                      <span className="muted small">{formatDayTime(chat.last_at)}</span>
+                    </Link>
+                    <Button
+                      look="bare"
+                      size="small"
+                      aria-label={home.history.deleteOne(chat.title)}
+                      onClick={() => setDeleting(chat)}
+                    >
+                      {home.history.delete}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              {chats.length >= MOST_CHATS && (
+                <p className="muted small">{home.history.newest(MOST_CHATS)}</p>
+              )}
+            </>
           )
         }
       </QueryView>

@@ -48,6 +48,7 @@ export const home = {
   history: {
     title: "History",
     none: "No chats yet. Each one you start is kept here.",
+    newest: (count: number) => `Only your ${count} newest chats are listed.`,
     delete: "Delete",
     deleteOne: (title: string) => `Delete the chat: ${title}`,
     deleteTitle: "Delete this chat?",
