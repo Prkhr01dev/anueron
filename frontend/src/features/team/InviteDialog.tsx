@@ -40,32 +40,35 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
   return (
     // Not while the server answers, or the new link would be lost.
     <Dialog title={team.invite} onClose={onClose} isBusy={invite.isBusy}>
-      <Form error={invite.error} onSubmit={() => invite.submit()}>
-        <TextField
-          label={session.email}
-          type="email"
-          autoComplete="off"
-          maxLength={254}
-          required
-          value={email}
-          onChange={setEmail}
-        />
-        <SelectField
-          label={team.role}
-          options={Object.entries(ROLES).map(([value, label]) => ({ value, label }))}
-          value={role}
-          onChange={(value) => setRole(knownKey(ROLES, value) ?? "manager")}
-        />
-        <Button type="submit" look="dark" isBusy={invite.isBusy}>
-          {team.sendInvite}
-        </Button>
-      </Form>
-      {issued && <IssuedLink key={issued.id} {...issued} />}
+      {issued ? (
+        <IssuedLink key={issued.id} {...issued} onNext={() => setIssued(null)} />
+      ) : (
+        <Form error={invite.error} onSubmit={() => invite.submit()}>
+          <TextField
+            label={session.email}
+            type="email"
+            autoComplete="off"
+            maxLength={254}
+            required
+            value={email}
+            onChange={setEmail}
+          />
+          <SelectField
+            label={team.role}
+            options={Object.entries(ROLES).map(([value, label]) => ({ value, label }))}
+            value={role}
+            onChange={(value) => setRole(knownKey(ROLES, value) ?? "manager")}
+          />
+          <Button type="submit" look="dark" isBusy={invite.isBusy}>
+            {team.sendInvite}
+          </Button>
+        </Form>
+      )}
     </Dialog>
   );
 }
 
-function IssuedLink({ email, link }: Issued) {
+function IssuedLink({ email, link, onNext }: Issued & { onNext: () => void }) {
   const [outcome, setOutcome] = useState("");
   async function copy() {
     try {
@@ -81,11 +84,18 @@ function IssuedLink({ email, link }: Issued) {
       <TextField
         label={team.link}
         readOnly
+        // The form that had the focus is gone. This also selects the link.
+        autoFocus
         value={link}
         onChange={() => undefined}
         onFocus={(event) => event.target.select()}
       />
-      <Button onClick={() => void copy()}>{team.copy}</Button>
+      <div className="actions">
+        <Button look="dark" onClick={() => void copy()}>
+          {team.copy}
+        </Button>
+        <Button onClick={onNext}>{team.inviteAnother}</Button>
+      </div>
       <p role="status">{outcome}</p>
     </div>
   );

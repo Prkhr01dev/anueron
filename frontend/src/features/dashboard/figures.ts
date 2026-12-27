@@ -189,6 +189,8 @@ export function needsOf(attention: Attention) {
   const { requests, running_out } = attention;
   const all = [
     { name: "requests", count: requests.count },
+    { name: "late_orders", count: attention.late_orders },
+    { name: "orders_due_today", count: attention.orders_due_today },
     { name: "value_calls", count: attention.value_calls },
     { name: "unread_calls", count: attention.unread_calls },
     { name: "message_problems", count: attention.message_problems },

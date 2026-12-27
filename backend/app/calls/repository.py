@@ -166,6 +166,8 @@ def _matching(query: CallCriteria) -> Select[*tuple[Any, ...]]:
         statement = statement.where(conditions.has_value(query.value_status))
     if query.is_recorded is not None:
         statement = statement.where(Call.recording_ms.is_not(None) == query.is_recorded)
+    if query.contact:
+        statement = statement.where(Call.contact_id == query.contact)
     if query.weekday:
         statement = statement.where(conditions.weekday == query.weekday)
     if query.hour is not None:

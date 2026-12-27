@@ -137,7 +137,7 @@ export const calls = {
   states,
   directions,
   sources,
-  empty: "No calls yet.",
+  empty: "No calls yet. Start a test call to hear how your playbook sounds.",
   emptyFiltered: "No calls match these filters.",
   /** Filters that only a number on the dashboard sets. */
   linked: {
@@ -173,6 +173,8 @@ export const calls = {
   speakers,
 
   about: "About this call",
+  nothingKept: "This call has no recording, no transcript and no answers.",
+  allTheirs: "All their calls",
   playbook: (name: string, version: number) => `${name}, version ${version}`,
   playbookLabel: "Playbook",
   direction: "Direction",

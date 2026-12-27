@@ -6,7 +6,7 @@ import { strings } from "../../strings/index.ts";
 
 const { linked } = strings.calls;
 
-/** What a number on the dashboard asks this list for, and the pills that take it away again. */
+/** What a number on the dashboard or a contact asks this list for, and the pills that take it away again. */
 export function useLinkedCalls() {
   const [step, setStep] = useSearchParam("step");
   const [needs, setNeeds] = useSearchParam("needs");
@@ -14,6 +14,7 @@ export function useLinkedCalls() {
   const [recorded, setRecorded] = useSearchParam("recorded");
   const [weekdayText, setWeekday] = useSearchParam("weekday");
   const [hourText, setHour] = useSearchParam("hour");
+  const [contact, setContact] = useSearchParam("contact");
   const weekday = numberFrom(weekdayText, 1, 7);
   const hour = numberFrom(hourText, 0, 23);
   const filters = {
@@ -23,8 +24,11 @@ export function useLinkedCalls() {
     is_recorded: recorded === "yes" ? true : null,
     weekday,
     hour,
+    contact: contact || null,
   };
   const pills: Filter[] = [
+    // The address holds only an ID, and every row shows the name.
+    pill("contact", strings.calls.contact, contact && strings.contacts.onePerson, setContact),
     pill("step", linked.step, filters.step && linked.steps[filters.step], setStep),
     pill("needs", linked.need, filters.needs && linked.needs[filters.needs], setNeeds),
     pill(

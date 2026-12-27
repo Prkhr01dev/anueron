@@ -224,6 +224,13 @@
   color: var(--soft);
 }
 
+/* In a card there is a heading over it already. */
+.card .empty {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
 .empty h2 {
   color: var(--ink);
 }

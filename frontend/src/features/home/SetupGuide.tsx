@@ -35,7 +35,7 @@ export function SetupGuide({ steps, ...actions }: { steps: readonly Step[] } & S
                 {setup.steps[step.name].title}
                 <span className="visually-hidden">, {step.isDone ? setup.done : setup.toDo}</span>
               </h3>
-              <p className="muted small">{setup.steps[step.name].text}</p>
+              {!step.isDone && <p className="muted small">{setup.steps[step.name].text}</p>}
             </div>
             {step === next && <StepButton step={step} {...actions} />}
           </li>

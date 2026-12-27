@@ -215,6 +215,10 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ("fk_orders_approval_id", lambda w: w.new_order(approval_id=w.declined)),
     ("uq_order_lines_order_id_product_id", lambda w: w.line()),
     ("ck_order_lines_quantity_positive", lambda w: w.line(quantity=0)),
+    ("uq_order_steps_order_id_number", lambda w: w.step()),
+    ("ck_order_steps_number_positive", lambda w: w.step(number=0)),
+    ("ck_order_steps_order_stage", lambda w: w.step(number=2, stage="cancelled")),
+    ("ck_order_steps_first_moves_on", lambda w: w.step(stage="to_prepare")),
     ("fk_stock_movements_approval_id", lambda w: w.movement(approval_id=w.declined)),
     ("ck_stock_movements_one_authority", lambda w: w.movement(approval_id=None)),
     (
@@ -263,7 +267,15 @@ def test_rejects_row(db: Session, world: World, rule: str, build: Callable[[Worl
 
 @pytest.mark.parametrize(
     "table",
-    ["audit_events", "approvals", "orders", "order_lines", "proposal_edits", "stock_movements"],
+    [
+        "audit_events",
+        "approvals",
+        "orders",
+        "order_lines",
+        "order_steps",
+        "proposal_edits",
+        "stock_movements",
+    ],
 )
 @pytest.mark.parametrize(
     "statement", ["UPDATE {} SET created_at = now()", "DELETE FROM {}", "TRUNCATE {} CASCADE"]

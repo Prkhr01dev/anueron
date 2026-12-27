@@ -16,6 +16,7 @@ from app.contacts.models import Contact
 from app.core.paging import AnyRow, Slice, paginate
 from app.core.search import mentions
 from app.identity.models import User
+from app.identity.repository import shown_name
 from app.notifications.models import PROBLEMS, Notification
 
 # Correlated by name, because a query that also reads approvals must not lend them its own.
@@ -125,7 +126,7 @@ async def edits(session: AsyncSession, proposal_id: UUID) -> Sequence[AnyRow]:
             ProposalEdit.before,
             ProposalEdit.after,
             ProposalEdit.created_at,
-            User.email.label("edited_by"),
+            shown_name.label("edited_by"),
         )
         .join(User, User.id == ProposalEdit.edited_by)
         .where(ProposalEdit.proposal_id == proposal_id)
@@ -141,7 +142,7 @@ async def decision(session: AsyncSession, proposal_id: UUID) -> AnyRow | None:
             Approval.proposal_version,
             Approval.reason,
             Approval.created_at,
-            User.email.label("decided_by"),
+            shown_name.label("decided_by"),
         )
         .join(User, User.id == Approval.decided_by)
         .where(Approval.proposal_id == proposal_id)

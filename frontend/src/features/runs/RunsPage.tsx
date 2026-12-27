@@ -7,7 +7,7 @@ import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Page } from "../../components/Page.tsx";
 import { formatDayTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
-import { doneIn } from "./progress.ts";
+import { doneIn, resultOf } from "./progress.ts";
 import { RUNS_KEY } from "./queries.ts";
 import { RunStateTag } from "./RunStateTag.tsx";
 
@@ -27,6 +27,12 @@ const COLUMNS: readonly Column<Run>[] = [
     key: "progress",
     header: runs.progress,
     cell: ({ counts, people }) => runs.done(doneIn(counts), people),
+    phone: "detail",
+  },
+  {
+    key: "result",
+    header: runs.result,
+    cell: ({ counts }) => <span className="muted">{resultOf(counts)}</span>,
     phone: "detail",
   },
   {

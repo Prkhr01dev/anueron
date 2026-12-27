@@ -14,7 +14,7 @@ import { ChatHistory, NEW_CHAT_HREF } from "./ChatHistory.tsx";
 import { Composer } from "./Composer.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { FirstVisit } from "./FirstVisit.tsx";
-import { Now } from "./Now.tsx";
+import { Glance, Now } from "./Now.tsx";
 import { useSetup } from "./queries.ts";
 import { nextStep } from "./setup.ts";
 import { NextStep, SetupGuide, type StepActions } from "./SetupGuide.tsx";
@@ -139,7 +139,12 @@ export function HomePage() {
             <section className="chat" aria-label={home.chat}>
               <div className="thread">
                 {!isSettled && <Bones lines={8} />}
-                {isSettled && !hasMessages && <Welcome onAsk={chat.say} />}
+                {isSettled && !hasMessages && (
+                  <>
+                    <Welcome onAsk={chat.say} />
+                    <Glance />
+                  </>
+                )}
                 <Conversation chat={chat} onSuggestion={write} onAsk={chat.say} onDone={finish} />
               </div>
               <div className="dock">
@@ -156,8 +161,7 @@ export function HomePage() {
               </div>
             </section>
             <aside className="now" aria-label={home.now.label}>
-              {guide}
-              <Now />
+              <Now guide={guide} />
             </aside>
           </div>
         )}

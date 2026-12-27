@@ -20,6 +20,8 @@ NOTHING: Json = {
     "unknown_calls": 0,
     "message_problems": 0,
     "empty_products": 0,
+    "late_orders": 0,
+    "orders_due_today": 0,
     "running_out": [],
 }
 

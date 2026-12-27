@@ -94,6 +94,9 @@ class Attention(Schema):
     unknown_calls: int
     message_problems: int
     """Approved requests with a message that failed, or that may not have arrived."""
+    late_orders: int
+    orders_due_today: int
+    """Neither is handed over yet."""
     empty_products: int
     running_out: list[RunningOut]
 

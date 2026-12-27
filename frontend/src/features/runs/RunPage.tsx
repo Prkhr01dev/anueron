@@ -50,7 +50,7 @@ function RunView({ run }: { run: Run }) {
       }
     >
       <div className="two-columns">
-        <Section title={text.counts} aside={runs.done(doneIn(run.counts), run.people)}>
+        <Section title={text.counts[run.state]} aside={runs.done(doneIn(run.counts), run.people)}>
           <ul className="lines">
             {run.counts.map(({ state, count }) => (
               <li key={state}>
@@ -95,6 +95,7 @@ const COLUMNS: readonly Column<Person>[] = [
   {
     key: "refusal",
     header: text.why,
+    hasValue: ({ refusal }) => refusal !== null,
     cell: ({ refusal }) => refusal && runs.refusals[refusal],
     phone: "detail",
   },
@@ -145,6 +146,7 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
         query={query}
         empty={text.noPeople}
         rowName={describe}
+        rowHref={({ call_id: id }) => (id ? href("/calls/:id", { id }) : null)}
         menu={(person) => menuOf(person, whyNot ? null : onCall)}
       />
     </>

@@ -1,11 +1,13 @@
+from datetime import date as Day
+from enum import StrEnum
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BeforeValidator, Field, StringConstraints
+from pydantic import BeforeValidator, Field, NonNegativeInt, StringConstraints
 
 from app.calls.models import Direction
 from app.calls.selection import CallDay, DayRange
-from app.commerce.models import StockReason
+from app.commerce.models import OrderStage, StockReason
 from app.core.imports import SheetText
 from app.core.schemas import Schema, UtcDatetime
 from app.core.search import SearchRequest
@@ -36,6 +38,13 @@ class ProductFilter(SearchRequest):
     in_stock: bool | None = None
 
 
+class OrderDue(StrEnum):
+    """Of the orders that are not handed over: what was needed before today, or is today."""
+
+    LATE = "late"
+    TODAY = "today"
+
+
 class OrderFilter(DayRange, SearchRequest):
     """`from`, `to` and `date` ask on which day in India the order was approved."""
 
@@ -46,6 +55,10 @@ class OrderFilter(DayRange, SearchRequest):
     contact: UUID | None = None
     message_status: NotificationStatus | None = None
     """Orders with at least one message in this state."""
+    stage: OrderStage | None = None
+    due: OrderDue | None = None
+    proposal: UUID | None = None
+    """The order that came from this request, if it was approved."""
 
 
 class ProductDetail(Schema):
@@ -90,11 +103,43 @@ class OrderLineDetail(Schema):
     unit: str
 
 
+class OrderStepDetail(Schema):
+    stage: OrderStage
+    set_by: str
+    created_at: UtcDatetime
+
+
+class NewOrderStage(Schema):
+    stage: OrderStage
+    seen_steps: NonNegativeInt
+    """How many steps the person saw. If somebody added one since, it stops."""
+
+
+class OpenOrders(Schema):
+    """Orders that are not handed over. `late` and `due_today` are parts of the first two."""
+
+    to_prepare: int
+    ready: int
+    late: int
+    due_today: int
+
+
 class OrderDetail(Schema):
     id: UUID
     proposal_id: UUID
+    call_id: UUID
+    contact_id: UUID | None
     contact_name: str
     created_at: UtcDatetime
+    """When it was approved."""
+    approved_by: str
+    needed_by: Day | None
+    """The checked day from the call. Null when nobody named one, or it is unclear or deleted."""
+    needed_by_unclear: bool
+    """Something was said about the day, but a person must listen."""
+    stage: OrderStage
+    steps: list[OrderStepDetail]
+    """What people said about its progress, the oldest first. Empty for a new order."""
     lines: list[OrderLineDetail]
     notifications: list[NotificationDetail]
 

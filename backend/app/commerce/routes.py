@@ -9,6 +9,8 @@ from app.commerce.schemas import (
     LookupRequest,
     LookupResult,
     MovementDetail,
+    NewOrderStage,
+    OpenOrders,
     OrderDetail,
     OrderFilter,
     ProductDetail,
@@ -80,9 +82,22 @@ async def list_orders(
     return await orders.list_orders(session, query)
 
 
+# Before `/{order_id}`, which would take its name for an ID.
+@router.get("/orders/open")
+async def count_open_orders(_: Staff, session: SessionDep) -> OpenOrders:
+    return await orders.count_open(session)
+
+
 @router.get("/orders/{order_id}")
 async def get_order(order_id: UUID, _: Staff, session: SessionDep) -> OrderDetail:
     return await orders.get_order(session, order_id)
+
+
+@router.post("/orders/{order_id}/steps")
+async def set_order_stage(
+    order_id: UUID, wanted: NewOrderStage, staff: Staff, session: SessionDep
+) -> OrderDetail:
+    return await orders.set_stage(session, order_id, wanted, staff.id)
 
 
 @router.post("/voice/products/lookup", dependencies=[Depends(voice_agent), Depends(limit_lookups)])

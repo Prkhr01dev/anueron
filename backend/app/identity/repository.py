@@ -7,6 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.roles import Role
 from app.identity.models import Business, Invitation, PasswordReset, Session, User
 
+# How the team sees one of its own. Nobody has to give a name.
+shown_name = func.coalesce(User.name, User.email)
+
 
 async def business(session: AsyncSession) -> Business:
     """The one in force: its policy hides all others."""
