@@ -340,7 +340,8 @@ The opening line is ours and changes with a deployment. **The instructions and t
 | Speaking speed, pitch, volume | 1.0, 0, 1.0 | Sarvam's own start for conversation. Change one at a time |
 | Let callers interrupt | On | Otherwise it talks over people |
 | Sound sensitivity | Medium, then High if it does not notice an interruption | High also reacts to noise |
-| Eagerness to respond | Normal, then Patient if it cuts people off | |
+| Eagerness to respond | Patient | On 27 Dec it spoke three times within four seconds while the caller was still listing goods. Try Normal again if the pauses get long |
+| Advanced, Important words | The names of the most asked products, one at a time | Speech recognition wrote another word for a product. They belong to the agent, so all businesses share them |
 | Detect when the caller stops talking | On | Fewer early answers |
 | Switch language during call | On, with Hindi and English allowed | |
 | Output numbers in Indic | On | "paanch sau", not "five hundred" |
