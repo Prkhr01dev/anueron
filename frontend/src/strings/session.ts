@@ -40,6 +40,8 @@ export const session = {
   ruleUnknown: "(checked when you save)",
   noInvitation:
     "This page needs an invitation link. Open the link you were sent again, or ask the owner for a new one.",
+  openAgain:
+    "Open your invitation link again. For your safety this page does not keep it. If the link does not work any more, ask the owner for a new one.",
   toSignIn: "Go to sign in",
   forgot: "Forgot your password?",
   forgotHelp:

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { takeLinkToken } from "./linkToken.ts";
+import { hadLink, takeLinkToken } from "./linkToken.ts";
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, "location");
@@ -21,7 +21,8 @@ function open(pathname: string, hash: string): string[] {
 void test("a token leaves the address and stays with the page it was made for", () => {
   const replaced = open("/reset-password", "#token=abc-123_x");
   assert.deepEqual(takeLinkToken(), { path: "/reset-password", token: "abc-123_x" });
-  assert.deepEqual(replaced, ["/reset-password"]);
+  assert.deepEqual(replaced, ["/reset-password?opened=link"]);
+  assert.ok(hadLink("?opened=link"));
 });
 
 void test("an address without a token is left alone", () => {
@@ -29,5 +30,6 @@ void test("an address without a token is left alone", () => {
     const replaced = open("/reset-password", hash);
     assert.equal(takeLinkToken(), null);
     assert.deepEqual(replaced, []);
+    assert.ok(!hadLink(""));
   }
 });

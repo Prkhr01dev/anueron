@@ -9,13 +9,19 @@ import { QueryView } from "../../components/QueryView.tsx";
 import { strings } from "../../strings/index.ts";
 import { BusinessSignUpPage } from "./BusinessSignUpPage.tsx";
 import { EntryPage } from "./EntryPage.tsx";
-import { useLinkToken, type LinkToken } from "./linkToken.ts";
+import { hadLink, useLinkToken, type LinkToken } from "./linkToken.ts";
 import { NewPasswordField } from "./NewPasswordField.tsx";
 import { businessSignUpQuery, useReloadSession } from "./session.ts";
 
 export function SignUpPage({ link }: { link: LinkToken | null }) {
   const token = useLinkToken(link);
-  if (!token) return <WithoutInvitation />;
+  // Whoever was invited must not open a business of their own by mistake.
+  if (!token)
+    return hadLink(location.search) ? (
+      <NoInvitation text={strings.session.openAgain} />
+    ) : (
+      <WithoutInvitation />
+    );
   return (
     <EntryPage title={strings.session.signUp} intro={strings.session.signUpIntro}>
       <PasswordForm token={token} />
@@ -28,17 +34,19 @@ function WithoutInvitation() {
   return (
     <QueryView query={signUp}>
       {({ is_open }) =>
-        is_open ? (
-          <BusinessSignUpPage />
-        ) : (
-          <EntryPage title={strings.session.signUp} intro={strings.session.noInvitation}>
-            <Link className="text-link" href="/">
-              {strings.session.toSignIn}
-            </Link>
-          </EntryPage>
-        )
+        is_open ? <BusinessSignUpPage /> : <NoInvitation text={strings.session.noInvitation} />
       }
     </QueryView>
+  );
+}
+
+function NoInvitation({ text }: { text: string }) {
+  return (
+    <EntryPage title={strings.session.signUp} intro={text}>
+      <Link className="text-link" href="/">
+        {strings.session.toSignIn}
+      </Link>
+    </EntryPage>
   );
 }
 
