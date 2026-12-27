@@ -1585,6 +1585,7 @@ export interface components {
       /** Proposals */
       proposals: components["schemas"]["CallProposal"][];
       failed_job: components["schemas"]["FailedJob"] | null;
+      paused_by: components["schemas"]["Pause"] | null;
       opt_out: components["schemas"]["CallOptOut"] | null;
     };
     /** CallFigures */
@@ -2830,6 +2831,12 @@ export interface components {
        */
       new_password: string;
     };
+    /**
+     * Pause
+     * @description Why the work after a call waits. It goes on by itself once the reason is gone.
+     * @enum {string}
+     */
+    Pause: "spending_limit" | "daily_limit" | "no_credits";
     /** PayloadEdit */
     PayloadEdit: {
       /** Version */
@@ -3804,7 +3811,8 @@ export interface components {
        */
       started_at: string;
       outcome: components["schemas"]["CallOutcome"];
-      failed_job: components["schemas"]["FailedJob"];
+      failed_job: components["schemas"]["FailedJob"] | null;
+      paused_by: components["schemas"]["Pause"] | null;
     };
     /** WaitingMessage */
     WaitingMessage: {

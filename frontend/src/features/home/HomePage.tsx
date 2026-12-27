@@ -20,12 +20,13 @@ import { nextStep } from "./setup.ts";
 import { NextStep, SetupGuide, type StepActions } from "./SetupGuide.tsx";
 import { useChat } from "./useChat.ts";
 
-const { files, home } = strings;
+const { common, files, home } = strings;
 
 export function HomePage() {
   const isOwner = useUser().role === "owner";
   const client = useQueryClient();
-  const steps = useSetup();
+  const setup = useSetup();
+  const { steps } = setup;
   const chat = useChat();
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -36,7 +37,8 @@ export function HomePage() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   const hasMessages = Boolean(chat.history.data?.length) || chat.sending !== null;
-  const isSettled = chat.history.isError || (chat.history.isSuccess && steps !== undefined);
+  const isSetupKnown = steps !== undefined || setup.error !== null;
+  const isSettled = chat.history.isError || (chat.history.isSuccess && isSetupKnown);
   // Only an owner can publish a playbook, so only an owner is asked to describe one.
   const isFirst =
     isOwner && isSettled && !hasMessages && steps?.every(({ isDone }) => !isDone) === true;
@@ -142,6 +144,14 @@ export function HomePage() {
               </div>
               <div className="dock">
                 {next && <NextStep step={next} {...actions} />}
+                {isOwner && setup.error && (
+                  <Notice tone="attention">
+                    <p>{home.setup.failed}</p>
+                    <Button size="small" isBusy={setup.isFetching} onClick={setup.refetch}>
+                      {common.tryAgain}
+                    </Button>
+                  </Notice>
+                )}
                 {composer}
               </div>
             </section>

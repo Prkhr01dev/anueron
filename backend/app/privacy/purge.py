@@ -32,11 +32,15 @@ async def purge_forever(sessions: SessionFactory, eraser: Eraser) -> None:
         try:
             async with sessions() as session, session.begin(), across_businesses(session):
                 everyone = await business_ids(session)
-            for business_id in everyone:
-                with acting_for(business_id):
-                    await purge_expired(sessions, eraser, datetime.now(UTC))
         except Exception as error:  # noqa: BLE001 - outlives a database restart
             log_failure("purge.failed", error)
+            everyone = []
+        for business_id in everyone:
+            try:
+                with acting_for(business_id):
+                    await purge_expired(sessions, eraser, datetime.now(UTC))
+            except Exception as error:  # noqa: BLE001 - one business must not keep the others' data
+                log_failure("purge.failed", error, business_id=business_id)
         await asyncio.sleep(INTERVAL_SECONDS)
 
 
@@ -68,6 +72,9 @@ async def _erase_call(sessions: SessionFactory, eraser: Eraser, call_id: UUID) -
             return call is not None
     except StillInUse:
         return False
+    except Exception as error:  # noqa: BLE001 - one broken call must not keep all later ones
+        log_failure("purge.call_failed", error, call_id=call_id)
+        return False
 
 
 async def _erase_contact(
@@ -82,6 +89,9 @@ async def _erase_contact(
             await eraser.erase(session, calls, contact_id)
             return True
     except StillInUse:
+        return False
+    except Exception as error:  # noqa: BLE001 - as above
+        log_failure("purge.contact_failed", error, contact_id=contact_id)
         return False
 
 

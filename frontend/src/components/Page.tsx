@@ -13,8 +13,6 @@ interface PageProps {
   views?: ReactNode;
   /** At the end of the bar: filters, a status, or the page's actions. */
   aside?: ReactNode;
-  /** The page itself says "Simulated respondents" beside its results, so the bar need not. */
-  labelsResults?: boolean;
   /** From edge to edge, for a page that divides the room itself. */
   isFullWidth?: boolean;
   children?: ReactNode;
@@ -27,7 +25,6 @@ export function Page({
   back,
   views,
   aside,
-  labelsResults = false,
   isFullWidth = false,
   children,
 }: PageProps) {
@@ -60,7 +57,7 @@ export function Page({
             {views}
             <div className="bar-end">
               {aside && <div className="page-aside">{aside}</div>}
-              {!labelsResults && <span className="simulated">{strings.shell.simulated}</span>}
+              <span className="simulated">{strings.shell.simulated}</span>
             </div>
           </>,
           bar,

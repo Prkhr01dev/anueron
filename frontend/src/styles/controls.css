@@ -77,36 +77,6 @@
   color: var(--faint);
 }
 
-.day-stepper {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-/* The date is drawn as text. The field over it is only there to be used. */
-.day-shown {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 7.5rem;
-  min-height: var(--control);
-  border-radius: var(--r);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.day-shown input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.day-shown:has(:focus-visible) {
-  outline: 2px solid var(--indigo);
-}
-
 .two-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -269,10 +239,6 @@ summary {
 @media (hover: hover) and (pointer: fine) {
   :is(.segmented, .views) button:not([aria-pressed="true"]):hover {
     color: var(--ink);
-  }
-
-  .day-shown:hover {
-    background: var(--wash);
   }
 }
 

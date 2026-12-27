@@ -197,7 +197,13 @@ def test_a_clear_refusal_ends_the_call(
 
 
 def test_without_credits_the_other_calls_wait(
-    runs: Runs, add_person: AddPerson, work: Work, sarvam: FakeSarvam, db: DbSession
+    runs: Runs,
+    add_person: AddPerson,
+    work: Work,
+    sarvam: FakeSarvam,
+    db: DbSession,
+    api: TestClient,
+    manager: Headers,
 ) -> None:
     sarvam.errors = {DIAL: 402}
     add_person()
@@ -206,6 +212,10 @@ def test_without_credits_the_other_calls_wait(
     assert work()
     assert not work()
     assert sorted(call.state for call in saved_calls(db)) == ["cancelled", "queued"]
+    # Neither was made, so there is nothing of them to read.
+    for call in saved_calls(db):
+        shown = api.get(f"/api/v1/calls/{call.id}", headers=manager).json()
+        assert shown["paused_by"] is None
     sarvam.errors = {}
     db.execute(update(Job).values(run_after=NOON))
     db.commit()

@@ -7,6 +7,7 @@ from app.calls import repository
 from app.calls.schemas import CallExport
 from app.core.ids import new_id
 from app.core.spreadsheets import Export, Link, words
+from app.results.service import RESPONDENTS
 
 _COLUMNS = (
     *("Contact", "Started (IST)", "Playbook", "Direction", "Source", "State"),
@@ -22,7 +23,7 @@ async def export_calls(
         record(session, staff_id, "call.exported", new_id(), count=len(found.items))
     return Export(
         name="calls",
-        about="Calls from Anueron.",
+        about=f"{RESPONDENTS}. Calls from Anueron.",
         columns=_COLUMNS,
         rows=[
             (

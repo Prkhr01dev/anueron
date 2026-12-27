@@ -120,7 +120,9 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
       }),
     refetchInterval: isLive ? REFRESH_MS : false,
   });
-  const { data: next } = useQuery(nextPersonQuery(run));
+  const { data: following } = useQuery(nextPersonQuery(run));
+  // The query keeps the last person it found, also after somebody has stopped the run.
+  const next = isLive ? following : null;
   const { data: browserCalls } = useQuery({ ...browserCallsQuery, enabled: Boolean(next) });
   const whyNot = browserCalls?.why_not;
   return (

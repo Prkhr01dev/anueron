@@ -1,5 +1,5 @@
-import { queryOptions, useQueries } from "@tanstack/react-query";
-import { api } from "../../api/client.ts";
+import { queryOptions, useQueries, type UseQueryResult } from "@tanstack/react-query";
+import { api, type Schemas } from "../../api/client.ts";
 import { CALLS_KEY } from "../calls/queries.ts";
 import { CONTACTS_KEY } from "../contacts/queries.ts";
 import { playbooksQuery } from "../playbooks/queries.ts";
@@ -22,11 +22,39 @@ function hasCallsQuery(is_test: boolean) {
   });
 }
 
-/** Undefined until all of it is known, so that no step shows as open by mistake. */
-export function useSetup(): Step[] | undefined {
-  const [playbooks, contacts, tests, others] = useQueries({
+interface Setup {
+  /** Undefined until all of it is known, so that no step shows as open by mistake. */
+  steps: Step[] | undefined;
+  /** Why the steps are not known. The chat works without them. */
+  error: Error | null;
+  isFetching: boolean;
+  refetch: () => void;
+}
+
+export function useSetup(): Setup {
+  const queries = useQueries({
     queries: [playbooksQuery, hasContactsQuery, hasCallsQuery(true), hasCallsQuery(false)],
   });
+  const steps = knownSteps(queries);
+  const failed = queries.filter(({ error }) => error !== null);
+  return {
+    steps,
+    error: steps ? null : (failed[0]?.error ?? null),
+    isFetching: failed.some(({ isFetching }) => isFetching),
+    refetch: () => {
+      for (const query of failed) void query.refetch();
+    },
+  };
+}
+
+type Known<Data> = Pick<UseQueryResult<Data>, "data">;
+
+function knownSteps([playbooks, contacts, tests, others]: readonly [
+  Known<Schemas["PlaybookSummary"][]>,
+  Known<boolean>,
+  Known<boolean>,
+  Known<boolean>,
+]): Step[] | undefined {
   if (!playbooks.data) return undefined;
   if (contacts.data === undefined || tests.data === undefined || others.data === undefined) {
     return undefined;

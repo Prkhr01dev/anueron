@@ -1,7 +1,7 @@
 import { alerts } from "./alerts.ts";
 import { approvals } from "./approvals.ts";
 import { calls } from "./calls.ts";
-import { calendar, charts, common, day, errors, json, references, shell } from "./common.ts";
+import { calendar, charts, common, errors, json, references, shell } from "./common.ts";
 import { session } from "./session.ts";
 import { files } from "./files.ts";
 import { evidence } from "./evidence.ts";
@@ -21,7 +21,6 @@ export const strings = {
   common,
   calendar,
   charts,
-  day,
   errors,
   shell,
   json,

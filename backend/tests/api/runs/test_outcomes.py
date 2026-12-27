@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -12,7 +13,7 @@ from httpx import Response
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session as DbSession
 
-from app.calls.incoming_reconciler import reconcile_outgoing
+from app.calls.incoming_reconciler import reconcile_forever, reconcile_outgoing
 from app.calls.models import Call, CallState
 from app.contacts.models import Contact
 from app.core.config import Settings
@@ -207,6 +208,27 @@ def reconcile(
         asyncio.run(reconcile_outgoing(session_factory, agents, settings))
 
     return run
+
+
+def test_a_failed_search_for_incoming_calls_does_not_leave_ours_open(
+    dial: Dial,
+    sarvam: FakeSarvam,
+    db: DbSession,
+    session_factory: SessionFactory,
+    settings: Settings,
+) -> None:
+    dial()
+    sarvam.attempts = [attempt(move_start(db, timedelta(hours=1)))]
+    sarvam.errors = {"/interactions": 503}
+
+    async def run() -> None:
+        with suppress(TimeoutError):
+            async with asyncio.timeout(1):
+                agents = VoiceAgents(ACCOUNT, sarvam.transport)
+                await reconcile_forever(session_factory, agents, settings)
+
+    asyncio.run(run())
+    assert saved_calls(db)[0].state is CallState.PROCESSING
 
 
 def move_start(db: DbSession, ago: timedelta) -> datetime:

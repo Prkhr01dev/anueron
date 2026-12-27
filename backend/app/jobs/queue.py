@@ -61,12 +61,14 @@ async def release(session: AsyncSession, claimed: Job, **outcome: object) -> Non
     )
 
 
-async def postpone(session: AsyncSession, kinds: Collection[str], until: datetime) -> None:
+async def postpone(
+    session: AsyncSession, kinds: Collection[str], until: datetime, reason: str
+) -> None:
     """Of one business. The next paid job of another finds out for itself, and also waits."""
     await session.execute(
         update(Job)
         .where(Job.kind.in_(kinds), Job.status == JobStatus.QUEUED, Job.run_after < until)
-        .values(run_after=until)
+        .values(run_after=until, error=reason)
     )
 
 
@@ -79,6 +81,19 @@ async def failed_jobs(session: AsyncSession, subjects: Subjects) -> Sequence[Job
     statement = select(Job).where(
         Job.subject_id.in_(subjects),
         Job.status == JobStatus.FAILED,
+        Job.kind.not_in(SIDE_JOBS),
+    )
+    return (await session.scalars(statement)).all()
+
+
+async def waiting_jobs(
+    session: AsyncSession, subjects: Subjects, reasons: Collection[str]
+) -> Sequence[Job]:
+    """Jobs that wait for one of these reasons and go on by themselves."""
+    statement = select(Job).where(
+        Job.subject_id.in_(subjects),
+        Job.status == JobStatus.QUEUED,
+        Job.error.in_(reasons),
         Job.kind.not_in(SIDE_JOBS),
     )
     return (await session.scalars(statement)).all()

@@ -97,6 +97,7 @@ def test_calls_follow_the_list_filters(db: DbSession, download: Download, versio
         *(65, 3.5, "Open the call"),
     )
     chosen = download("calls", id=[str(first)])
+    assert str(chosen["A1"].value).startswith("Simulated respondents.")
     assert len(rows(chosen)) == 1
     assert chosen["I3"].hyperlink.target == f"{ORIGIN}/calls/{first}"
 

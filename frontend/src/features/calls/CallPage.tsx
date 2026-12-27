@@ -31,11 +31,11 @@ export function CallPage({ id }: { id: string }) {
 }
 
 function isUnfinished(call: Call): boolean {
-  return isSettling(call) || isBeingRead(call);
+  return isSettling(call) || isBeingRead(call) || call.paused_by !== null;
 }
 
 function CallView({ call }: { call: Call }) {
-  const { id, proposals, state, failed_job, values } = call;
+  const { id, proposals, state, failed_job, paused_by, values } = call;
   return (
     <Page
       title={call.contact_name}
@@ -43,7 +43,11 @@ function CallView({ call }: { call: Call }) {
       aside={<CallStateTag state={state} />}
     >
       <Headline call={call} isUnfinished={isUnfinished(call)} />
-      {isUnfinished(call) && <Notice>{calls.settling}</Notice>}
+      {paused_by ? (
+        <Notice tone="attention">{calls.paused[paused_by]}</Notice>
+      ) : (
+        isUnfinished(call) && <Notice>{calls.settling}</Notice>
+      )}
       {state === "dial_unknown" && <Notice tone="danger">{calls.outcomeUnknown}</Notice>}
       {failed_job && (
         <Notice tone="danger">

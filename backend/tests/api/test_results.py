@@ -250,6 +250,31 @@ def test_a_call_that_failed_for_good_waits_and_does_not_hold_the_day_open(
     assert get()["status"] == "so_far"
 
 
+@pytest.mark.parametrize(
+    ("reason", "pause"),
+    [
+        ("business_spend_cap", "spending_limit"),
+        ("spend_cap", "spending_limit"),
+        ("daily_spend_cap", "daily_limit"),
+        ("sarvam_402", "no_credits"),
+    ],
+)
+def test_a_call_that_waits_for_money_is_listed_and_holds_the_day_open(
+    shop: Shop, get: Get, reason: str, pause: str
+) -> None:
+    paused = shop.call(CallState.PROCESSING)
+    _job(shop, paused, JobStatus.QUEUED, "transcribe").error = reason
+    # These wait too, but a person need not know: the call is complete without its search entry,
+    # and a busy service is asked again soon.
+    _job(shop, shop.call(), JobStatus.QUEUED, "embed").error = reason
+    _job(shop, shop.call(), JobStatus.QUEUED).error = "sarvam_503"
+    summary = get()
+    assert summary["status"] == "so_far"
+    [waiting] = summary["waiting"]["calls"]
+    assert waiting["call_id"] == str(paused)
+    assert (waiting["failed_job"], waiting["paused_by"]) == (None, pause)
+
+
 def test_today_is_the_default(api: TestClient, manager: Headers) -> None:
     before = datetime.now(IST).date()
     shown = api.get(SUMMARY, headers=manager).json()["date"]

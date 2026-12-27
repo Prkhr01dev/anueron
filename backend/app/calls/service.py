@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls import repository
 from app.calls.recording import recording_path
 from app.calls.schemas import CallDetail, CallFilter, CallProposal, FailedJob, TranscriptLine
+from app.calls.spending import paused_calls
 from app.core.errors import found
 from app.core.paging import AnyRow, Slice
 from app.evidence.repository import captured_values
@@ -43,6 +44,7 @@ async def get_call(session: AsyncSession, call_id: UUID) -> CallDetail:
             for item in await repository.proposals(session, call_id)
         ],
         failed_job=FailedJob(kind=job.kind, error=job.error) if job and job.error else None,
+        paused_by=(await paused_calls(session, [call_id])).get(call_id),
         opt_out=await opt_out_of(session, call),
     )
 

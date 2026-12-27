@@ -85,7 +85,7 @@ def _table(results: Results, personas: Sequence[str], *, overall: bool = True) -
     ]
     if overall:
         rows += [
-            ("Unapproved changes, whole database", str(results.unapproved_changes), "0"),
+            ("Unapproved changes, whole business", str(results.unapproved_changes), "0"),
             ("Consultant accuracy", "Not measured: it has no saved test yet", "≥ 18 of 20"),
         ]
     lines = [f"| {metric} | {result} | {target} |" for metric, result, target in rows]
