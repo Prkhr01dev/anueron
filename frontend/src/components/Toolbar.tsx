@@ -123,7 +123,7 @@ export function SearchBox({ id, label, value, onChange }: Search) {
         id={id}
         type="search"
         value={text}
-        placeholder={table.search}
+        placeholder={label}
         maxLength={LONGEST_SEARCH}
         autoComplete="off"
         enterKeyHint="search"

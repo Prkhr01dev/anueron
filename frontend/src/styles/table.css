@@ -37,6 +37,7 @@
 }
 
 .search input::placeholder {
+  text-overflow: ellipsis;
   color: var(--faint);
   opacity: 1;
 }
@@ -326,6 +327,11 @@
     padding-inline: 0.9rem;
   }
 
+  /* With several buttons the search has a row of its own, wide enough to say what it finds. */
+  .toolbar-row:has(> :nth-child(3)) > .search {
+    flex-basis: 100%;
+  }
+
   .table,
   .table tbody,
   .table .group-row th {
@@ -409,11 +415,6 @@
 
   .cell-check label {
     width: 44px;
-  }
-
-  /* Narrow lists drop the bar, but here it is the status. */
-  .table .stock-bar {
-    display: block;
   }
 
   .table.picking td.phone-title {
