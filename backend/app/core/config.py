@@ -127,6 +127,8 @@ class Settings(BaseSettings):
     spend_cap_paise: NonNegativeInt = 0
     # Deletes audio, transcripts and contacts 45 days after the event. Nothing brings them back.
     purge_enabled: bool = False
+    # How many background jobs one worker process runs at once.
+    worker_jobs: Annotated[int, Field(ge=1, le=16)] = 4
     # The one business whose public calls visitors may see. Without it there is no public demo.
     demo_business_id: UUID | None = None
     daily_spend_cap_paise: NonNegativeInt | None = None

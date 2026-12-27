@@ -423,7 +423,9 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 
 Jobs live in PostgreSQL, claimed with `FOR UPDATE SKIP LOCKED` and a lease. A job is created in the same transaction as the change that needs it.
 
-The worker finds out which businesses have a due job, picks one of them at random and runs its oldest job inside that business. A long queue in one therefore does not hold up the others. When credits run out, the paid jobs of that business wait; each other business finds out with its own next request.
+One worker process runs up to `WORKER_JOBS` jobs at once (4 by default), and several processes may run. Money is reserved and phones are dialled under a database lock, so the spend caps and the one phone line hold for all of them together. Each time a slot is free, the worker finds out which businesses have a due job, picks one of them at random and runs its oldest job inside that business. A long queue in one therefore does not hold up the others. When credits run out, the paid jobs of that business wait; each other business finds out with its own next request.
+
+When a release stops the worker, it takes no new job and gives those that run 25 seconds to finish. A job cut off after that runs again when its lease ends. A job of a kind that this release does not know, as after a rollback, waits until a release that knows it is back.
 
 | Job | Retries |
 |---|---|

@@ -30,7 +30,7 @@ class JobKind:
 async def run_next(sessions: SessionFactory, kinds: Mapping[str, JobKind]) -> bool:
     """Runs one due job, for its own business only. False when there is none."""
     async with sessions() as session, session.begin(), across_businesses(session):
-        waiting = list(await queue.waiting_businesses(session))
+        waiting = list(await queue.waiting_businesses(session, kinds))
     # Everyone gets an equal chance, so one long queue cannot hold up the others.
     random.shuffle(waiting)
     for business_id in waiting:
@@ -42,7 +42,7 @@ async def run_next(sessions: SessionFactory, kinds: Mapping[str, JobKind]) -> bo
 
 async def _run_next_of_business(sessions: SessionFactory, kinds: Mapping[str, JobKind]) -> bool:
     async with sessions() as session, session.begin():
-        job = await queue.claim(session, LEASE)
+        job = await queue.claim(session, kinds, LEASE)
     if job is None:
         return False
     kind = kinds[job.kind]
