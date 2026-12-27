@@ -52,6 +52,7 @@ interface ItemsProps {
 }
 
 function Items({ lines, amountKey, onHear }: ItemsProps) {
+  if (lines.length === 0) return text.nothingSold;
   return lines.map(({ amount, unit, name }, index) => (
     <span key={index}>
       {index > 0 && (index === lines.length - 1 ? text.and : ", ")}

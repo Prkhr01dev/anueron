@@ -74,7 +74,7 @@ export const approvals = {
   today: "Today",
   yesterday: "Yesterday",
   notComplete: (action: string) => `${action}, details unclear`,
-  orderUnclear: "Order, amount unclear",
+  orderUnclear: "Order, details unclear",
   callBackOn: (day: string) => `Call back on ${day}`,
 
   sentence: {
@@ -86,6 +86,7 @@ export const approvals = {
     items: (count: number) => `${count} items`,
     unclearAmount: "an unclear amount",
     unclearItem: "an unclear item",
+    nothingSold: "something that is not in your products",
     said: " said: ",
     callBack: " wants a call back on ",
     other: (action: string) => `${action}, for `,
@@ -143,6 +144,7 @@ export const approvals = {
     showLess: "Show less",
     empty: "There is no transcript of this call.",
   },
+  notSold: "Asked for, but not in your products",
   alsoSaid: "Also from this call",
   details: "What will be saved",
 

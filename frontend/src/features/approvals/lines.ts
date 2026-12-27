@@ -33,9 +33,7 @@ export function linesOf(proposal: Proposal): Lines | null {
   const amountKey = [...items, ...originals].some((item) => "change" in item)
     ? "change"
     : "quantity";
-  const spoken = proposal.values
-    .filter(({ value }) => isLineItem(value as Json))
-    .sort((one, other) => one.item_index - other.item_index);
+  const spoken = spokenLines(proposal.values, originals.length);
   const lines = items.map((item, index): Line => {
     const from = sourceOf(item, index, items, originals);
     const original = from === null ? undefined : originals[from];
@@ -52,6 +50,21 @@ export function linesOf(proposal: Proposal): Lines | null {
   return { amountKey, lines };
 }
 
+/**
+ * What was said, in the order of the call's own lines. What is not in the catalogue became no line.
+ * It still did in requests from before 27 Dec 2026, which then have one for every value.
+ */
+function spokenLines(values: readonly Value[], count: number): Value[] {
+  const all = values
+    .filter(({ value }) => isLineItem(value as Json))
+    .sort((one, other) => one.item_index - other.item_index);
+  return all.length === count ? all : all.filter((value) => !isNotSold(value));
+}
+
+export function isNotSold({ review_reason: reason }: Pick<Value, "review_reason">): boolean {
+  return reason === "no_match";
+}
+
 /** Which line of the call this one came from. A person can add, remove and change lines. */
 function sourceOf(
   item: JsonObject,
@@ -59,6 +72,8 @@ function sourceOf(
   items: readonly JsonObject[],
   originals: readonly JsonObject[],
 ): number | null {
+  // Two lines can both be without an item, and each has its own words.
+  if (originals[index]?.product_id === item.product_id) return index;
   const same = originals.findIndex(({ product_id }) => product_id === item.product_id);
   if (same >= 0) return same;
   // Another product in the same place. The line it was may also have moved up or down.
