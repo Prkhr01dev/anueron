@@ -1,6 +1,7 @@
 """Products: importing them, listing them, and finding one by its spoken name."""
 
-from collections.abc import Iterable, Sequence
+import asyncio
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -104,35 +105,43 @@ async def look_up_for_agent(session: AsyncSession, request: LookupRequest) -> li
         return await look_up(session, request.names)
 
 
-async def look_up(session: AsyncSession, spoken_names: Iterable[str]) -> list[LookupResult]:
+async def look_up(session: AsyncSession, spoken_names: Sequence[str]) -> list[LookupResult]:
     products = await repository.catalogue(session)
+    matches = await asyncio.to_thread(_matches, products, spoken_names)
     return [
         LookupResult(
             spoken=spoken,
             matches=[
                 ProductMatch(name=item.name, unit=item.unit, in_stock=item.available > 0)
-                for item in _matches(products, spoken)
+                for item in items
             ],
         )
-        for spoken in spoken_names
+        for spoken, items in zip(spoken_names, matches, strict=True)
     ]
 
 
 async def find_products(session: AsyncSession, spoken: str) -> list[Product]:
-    return _matches(await repository.catalogue(session), spoken)
+    products = await repository.catalogue(session)
+    [matches] = await asyncio.to_thread(_matches, products, [spoken])
+    return matches
 
 
 def _product(row: ProductRow) -> Product:
     return Product(name=row.name, aliases=row.aliases, unit=row.unit)
 
 
-def _matches(products: Sequence[Product], spoken: str) -> list[Product]:
+def _matches(products: Sequence[Product], spoken_names: Sequence[str]) -> list[list[Product]]:
+    """For each name. Preparing a large catalogue takes a while, so it happens once, in a thread."""
+    named = [(item, _names(item)) for item in products]
+    return [_matching(named, comparable(spoken)) for spoken in spoken_names]
+
+
+def _matching(named: Sequence[tuple[Product, set[str]]], wanted: str) -> list[Product]:
     """An exact name or alias, or else every product whose name contains all the words said."""
-    wanted = comparable(spoken)
-    if exact := [item for item in products if wanted in _names(item)]:
+    if exact := [item for item, names in named if wanted in names]:
         return exact
     words = set(wanted.split())
-    close = [item for item in products if any(words <= set(name.split()) for name in _names(item))]
+    close = [item for item, names in named if any(words <= set(name.split()) for name in names)]
     return close[:MAX_MATCHES] if words else []
 
 

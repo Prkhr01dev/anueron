@@ -1,10 +1,14 @@
+import asyncio
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session as DbSession
 
+from app.commerce import catalogue as product_catalogue
 from app.commerce.models import StockMovement, StockReason
+from app.core.text import comparable
 from tests.api.conftest import VOICE_TOKEN, Headers
 from tests.db.world import product, save, user
 
@@ -50,6 +54,33 @@ def test_a_caller_learns_only_whether_it_is_in_stock(api: TestClient) -> None:
         {"name": "Washing powder 5 kg", "unit": "packet", "in_stock": False},
     ]
     assert "73" not in response.text
+
+
+@pytest.mark.usefixtures("catalogue")
+def test_more_names_do_not_read_the_catalogue_again(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A caller waits for the answer, and so does everyone else while the server prepares names."""
+    prepared: list[tuple[str, bool]] = []
+
+    def watched(text: str) -> str:
+        prepared.append((text, _in_event_loop()))
+        return comparable(text)
+
+    monkeypatch.setattr(product_catalogue, "comparable", watched)
+    spoken = ["powder", "shampoo", "washing powder 5 kg"]
+    results = api.post(LOOKUP, headers=AGENT, json={"names": spoken}).json()
+    assert [len(result["matches"]) for result in results] == [2, 0, 1]
+    names = ["Washing powder 1 kg", "वॉशिंग पाउडर", "Washing powder 5 kg"]
+    assert sorted(prepared) == sorted((text, False) for text in [*spoken, *names])
+
+
+def _in_event_loop() -> bool:
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return False
+    return True
 
 
 @pytest.mark.parametrize(
