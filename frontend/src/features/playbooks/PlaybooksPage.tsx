@@ -29,7 +29,11 @@ export function PlaybooksPage() {
       <QueryView query={query} loading={<Loading />}>
         {(items) =>
           items.length === 0 ? (
-            <EmptyState icon="playbooks" title={playbooks.empty} text={playbooks.emptyHint}>
+            <EmptyState
+              icon="playbooks"
+              title={playbooks.empty}
+              text={isOwner ? playbooks.emptyHint : playbooks.emptyForOthers}
+            >
               {isOwner && (
                 <Link className="button dark" href="/home">
                   {playbooks.describe}

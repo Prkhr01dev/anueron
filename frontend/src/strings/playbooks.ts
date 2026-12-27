@@ -43,6 +43,7 @@ export const playbooks = {
   title: "Playbooks",
   intro: "Each one tells Anueron who to talk to, what to find out and what it may propose.",
   empty: "No playbooks yet",
+  emptyForOthers: "An owner describes the calls. The playbook then appears here.",
   emptyHint: "Tell the assistant what your calls are about. It drafts the first one with you.",
   describe: "Describe your calls",
   published: (version: number) => `Published, version ${version}`,

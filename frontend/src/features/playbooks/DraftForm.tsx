@@ -82,7 +82,7 @@ export function DraftForm({ id, base, loadLatest }: DraftFormProps) {
         <PartsMenu parts={PARTS} />
         <form
           ref={form}
-          className="grid min-w-0 gap-5"
+          className="has-save-bar grid min-w-0 gap-5"
           onSubmit={(event) => {
             event.preventDefault();
             save.submit();

@@ -75,3 +75,8 @@
     animation: none;
   }
 }
+
+/* A field that gets the focus stays clear of the bar with the save button. */
+.has-save-bar :is(input, textarea, select, button) {
+  scroll-margin-bottom: 9rem;
+}
