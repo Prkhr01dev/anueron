@@ -12,6 +12,7 @@ from app.core.fields import FieldType
 from app.core.logging import log_event, log_failure
 from app.core.money import in_rupees
 from app.core.prompts import read_prompt
+from app.evidence.numbers import in_words
 from app.playbooks.spec import PlaybookSpec
 
 # A longer list never fits, so no more are tried.
@@ -24,18 +25,21 @@ _GOODS = read_prompt("goods.v2")
 _NO_GOODS = read_prompt("goods_none.v1")
 # Which of the two holds is for the code to say. Told both, a model has to guess.
 _ALL = """\
-- The business sells nothing else. If they want something that is not in the list, say kindly that \
-we do not keep it, and offer the closest thing in the list: "यह तो हम नहीं रखते जी। <name> है, वह \
-चलेगा?" Do not ask how many or note it. Not sure whether it is in the list: the manager will check.
+- The business sells nothing else. They ask for one thing, as in "<thing> है क्या?", and it is not \
+in the list: your turn begins with "<thing> तो हम नहीं रखते जी।", or "We don't keep <thing>, sorry." \
+Then offer the closest thing in the list. Do not ask how many or note it. Not sure whether it is \
+in the list: the manager will check.
 - If they want something under "Not in stock now", say so at once, and that we will call them when \
-it is back: "यह अभी स्टॉक में नहीं है। आते ही हम आपको कॉल करके पूछ लेंगे।" Note it with how many they want. \
+it is back: "यह अभी स्टॉक में नहीं है। आते ही हम आपको कॉल करके पूछ लेंगे।", or \
+"That is out of stock now. We will call you when it is back." Note it with how many they want. \
 Never say when it will be back."""
 # Without the promise to call. With it, the agent also gave it for things it knew nothing about.
 _NOT_ALL = """\
-- This list is not complete: some products or other names for them are left out. If they want \
-something that is not in it, you do not know whether we have it, so never say that we do not. \
-Begin with: "यह मैनेजर देखकर बताएँगे कि है या नहीं।", or "The manager will check whether we have that." \
-Note it with how many they want.
+- This list is not complete: some products or other names for them are left out. They ask for one \
+thing, as in "<thing> है क्या?", and it is not in the list: you do not know whether we have it, so \
+never say that we do not. Your turn begins with "<thing> का मैनेजर देखकर बताएँगे कि है या नहीं।", or \
+"The manager will check whether we have <thing>." Then ask how many they want, and note it. Do not \
+offer something similar as if it were that.
 - If they want something under "Not in stock now", say that it is out of stock, and that the \
 manager will tell them when it is back. Note it with how many they want."""
 
@@ -99,13 +103,21 @@ def _listed(products: Sequence[Product], most_aliases: int) -> str:
     return "; ".join(_line(product, most_aliases) for product in products) or "nothing"
 
 
+def _price(paise: int) -> str:
+    """In words too: from the digits alone, the model said 1,800 for ₹180 (27 Dec 2026)."""
+    rupees, part = divmod(paise, 100)
+    words = [f"{in_words(rupees)} रुपये"] if rupees else []
+    words += [f"{in_words(part)} पैसे"] if part else []
+    return f"{in_rupees(paise)}, {' '.join(words)}"
+
+
 def _line(product: Product, most_aliases: int) -> str:
     unit = product.unit
-    price = in_rupees(product.price_paise) if product.price_paise else None
+    price = _price(product.price_paise) if product.price_paise else None
     if not most_aliases:
         # Half as long, so twice as many products fit.
         return f"{product.name} ({price or 'price not known'}, by the {unit})"
     aliases = ", ".join((product.aliases or [])[:most_aliases])
     others = f"; also called {aliases}" if aliases else ""
-    cost = f"{price} for one {unit}" if price else "price not known"
+    cost = f"{price}, for one {unit}" if price else "price not known"
     return f"{product.name} (only by the {unit}; {cost}{others})"

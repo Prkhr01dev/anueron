@@ -179,7 +179,7 @@ def test_the_agent_hears_what_is_not_in_stock_when_the_call_is_about_products(
     variables = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER}).json()
     assert max(map(len, variables.values())) <= MAX_VARIABLE
     assert "\nNot in stock now: Item 000 " in variables["goal"]
-    assert "₹100, by the piece" in variables["goal"]
+    assert "₹100, एक सौ रुपये, by the piece" in variables["goal"]
     assert "so never say that we do not" in variables["goal"]
 
 

@@ -28,7 +28,7 @@ _MANNERS = {
 # Beside the question itself. Further up, in the goal, the agent did not follow it (27 Dec 2026).
 _BESIDE = {
     FieldType.LINE_ITEMS: read_prompt("amounts.v1"),
-    FieldType.ADDRESS: read_prompt("address.v1"),
+    FieldType.ADDRESS: read_prompt("address.v2"),
 }
 
 # Sarvam's record of a call shows a variable cut after 4,096 characters, and the agent then did not

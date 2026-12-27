@@ -135,7 +135,7 @@ def test_the_agent_knows_what_is_missing_but_never_how_much_there_is() -> None:
 def test_a_whole_list_is_the_limit_of_what_is_sold() -> None:
     note = describe_stock([_stocked("Cotton towel", 5)], ROOM)
     assert "The business sells nothing else." in note
-    assert "say kindly that we do not keep it" in note
+    assert "तो हम नहीं रखते जी" in note
     assert "The business sells more than this list shows." not in note
 
 
@@ -144,7 +144,7 @@ def test_without_a_list_the_agent_knows_that_it_knows_nothing() -> None:
     note = describe_stock([], ROOM)
     assert "you do not know it" in note
     assert "the manager will check whether we have it" in note
-    assert "we do not keep it" not in note
+    assert "नहीं रखते" not in note
 
 
 def test_the_agent_knows_the_other_names_of_a_product() -> None:
@@ -161,7 +161,7 @@ def test_the_agent_knows_the_other_names_of_a_product() -> None:
     note = describe_stock([towel], ROOM)
     assert line in note
     assert NEVER_A_NO in note
-    assert "we do not keep it" not in note
+    assert "नहीं रखते" not in note
 
 
 def test_other_names_go_before_products_do() -> None:
@@ -172,7 +172,7 @@ def test_other_names_go_before_products_do() -> None:
     ]
     note = describe_stock(many, ROOM)
     assert len(note) <= ROOM
-    assert all(f"Towel {n} (₹99, by the piece)" in note for n in range(30))
+    assert all(f"Towel {n} (₹99, निन्यानवे रुपये, by the piece)" in note for n in range(30))
     assert "another word" not in note
     assert NEVER_A_NO in note
 
@@ -186,8 +186,8 @@ def test_a_long_catalogue_keeps_some_of_both_kinds_and_says_that_it_is_not_all()
         next(line for line in note.splitlines() if line.startswith(start))
         for start in ("In stock now: ", "Not in stock now: ")
     )
-    assert in_stock.count("Towel") >= 20
-    assert out.count("Shawl") >= 20
+    assert in_stock.count("Towel") >= 15
+    assert out.count("Shawl") >= 15
     assert NEVER_A_NO in note
     # It gave that promise for things it knew nothing about.
     assert "we will call them when it is back" not in note
@@ -279,7 +279,7 @@ def test_an_import_takes_a_price_or_none(api: TestClient, owner: Headers) -> Non
 def test_the_agent_gets_each_price_beside_its_unit() -> None:
     priced = Product(name="Clay cup", unit="piece", available=3, price_paise=4_550)
     note = describe_stock([priced, _stocked("Clay pot", 3)], ROOM)
-    assert "Clay cup (only by the piece; ₹45.50 for one piece)" in note
+    assert "Clay cup (only by the piece; ₹45.50, पैंतालीस रुपये पचास पैसे, for one piece)" in note
     assert "Clay pot (only by the piece; price not known)" in note
     assert "Never guess one" in note
 

@@ -133,7 +133,7 @@ def test_a_call_about_products_starts_with_the_goods_however_many_there_are(
     variables = sarvam.received[0]["agent_variables"]
     assert max(map(len, variables.values())) <= MAX_VARIABLE
     assert "\nNot in stock now: Item 000 " in variables["goal"]
-    assert "₹100, by the piece" in variables["goal"]
+    assert "₹100, एक सौ रुपये, by the piece" in variables["goal"]
     assert "so never say that we do not" in variables["goal"]
 
 

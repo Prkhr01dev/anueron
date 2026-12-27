@@ -220,6 +220,14 @@ def test_only_a_question_about_goods_brings_the_rule_about_units(spec: PlaybookS
     assert (rule in agent_variables(spec)["questions"]) is asks_for_goods
 
 
+@pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
+def test_our_own_playbooks_leave_room_for_every_rule(spec: PlaybookSpec) -> None:
+    english = spec.model_copy(update={"languages": ENGLISH})
+    for each, prompt in ((spec, "call_manners.v4"), (english, "call_manners_english.v3")):
+        rules = read_prompt(prompt).text.strip()
+        assert agent_variables(each)["questions"].endswith(rules)
+
+
 def test_an_english_opening_brings_english_rules() -> None:
     """Hindi examples pulled a call that began in English into Hindi."""
     [spec, *_] = SPECS.values()

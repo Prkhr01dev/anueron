@@ -180,6 +180,28 @@ _BEFORE_GIVE = word_set(
 _ENGLISH_DO = word_set("i you we they not it that what so can to don t")
 
 
+_IN_WORDS = {
+    int(value): word
+    for value, word, *_ in (line.split() for line in _UNITS.split("\n") if line)
+    if value.isdecimal()
+}
+
+
+def in_words(number: int) -> str:
+    """The Hindi words for a whole number below one crore: 1250 is "एक हज़ार दो सौ पचास"."""
+    if not 0 <= number < 10_000_000:
+        raise ValueError("only whole numbers below one crore have words here")
+    words = []
+    rest = number
+    for size, name in ((100_000, "लाख"), (1000, "हज़ार"), (100, "सौ")):
+        count, rest = divmod(rest, size)
+        if count:
+            words.append(f"{_IN_WORDS[count]} {name}")
+    if rest or not words:
+        words.append(_IN_WORDS[rest])
+    return " ".join(words)
+
+
 def numbers_in(text: str) -> set[float]:
     """Every number that was said as a whole: "एक सौ बीस" is 120, and not also 100 or 20."""
     return set(_numbers(words_of(text)))

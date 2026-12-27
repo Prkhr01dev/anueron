@@ -9,7 +9,7 @@ from app.core.roles import Role
 from app.core.text import comparable
 from app.evidence.dates import date_was_said
 from app.evidence.extraction import call_data
-from app.evidence.numbers import numbers_in, words_of
+from app.evidence.numbers import in_words, numbers_in, words_of
 from app.evidence.phones import mask_lines, without_phone_numbers
 from app.evidence.privacy import shown_to
 from app.evidence.schemas import Quote
@@ -228,3 +228,17 @@ def test_no_text_can_stop_a_job() -> None:
         assert len(mask_lines(text.split("\n"))) == text.count("\n") + 1
     numbers_in("9" * 5000)
     without_phone_numbers("9 " * 5000)
+
+
+def test_a_number_in_words_is_heard_as_the_same_number() -> None:
+    for number in (*range(1, 2_000), 9_999, 10_050, 99_999, 100_000, 125_075, 1_000_000):
+        assert numbers_in(in_words(number)) == {number}
+    assert in_words(180) == "एक सौ अस्सी"
+    assert in_words(1250) == "एक हज़ार दो सौ पचास"
+    assert in_words(1_000_000) == "दस लाख"
+
+
+@pytest.mark.parametrize("number", [-1, 10_000_000])
+def test_a_number_without_words_is_refused(number: int) -> None:
+    with pytest.raises(ValueError, match="below one crore"):
+        in_words(number)
