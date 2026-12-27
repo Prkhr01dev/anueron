@@ -67,7 +67,7 @@
   flex: none;
 }
 
-.stack > .lines {
+.stack > :is(.lines, .details) {
   width: 100%;
 }
 

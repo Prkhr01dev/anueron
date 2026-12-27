@@ -9,7 +9,7 @@ import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { formatAmount, formatShortDay, humanise, todayInIndia } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
-import { CONTACTS_KEY } from "../contacts/queries.ts";
+import { contactQuery } from "../contacts/queries.ts";
 import { NotificationList } from "../notifications/NotificationList.tsx";
 import { ORDERS_KEY } from "../orders/queries.ts";
 
@@ -162,15 +162,12 @@ function lineText({ product_name, quantity, unit }: Schemas["OrderLineDetail"]):
 }
 
 function Contact({ id }: { id: string }) {
-  const query = useQuery({
-    queryKey: [...CONTACTS_KEY, "one", id],
-    queryFn: ({ signal }) => api("get", "/api/v1/contacts", { query: { id: [id] }, signal }),
-  });
+  const query = useQuery(contactQuery(id));
   const { contactFacts: labels, aiCalls } = approvals;
   return (
     <Part title={approvals.contact}>
       <QueryView query={query} loading={<Bones lines={3} />}>
-        {({ items: [contact] }) => {
+        {(contact) => {
           if (!contact) return <p className="muted">{approvals.notSaved}</p>;
           const hasAgreed = contact.consents.includes("ai_call");
           const facts: [string, string][] = [

@@ -21,7 +21,7 @@ import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
 import { dayName } from "../approvals/days.ts";
 import { playbooksQuery } from "../playbooks/queries.ts";
-import { lengthOf } from "./callState.ts";
+import { lengthOf, timeOf } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { CALLS_KEY } from "./queries.ts";
 import { useLinkedCalls } from "./useLinkedCalls.ts";
@@ -68,10 +68,6 @@ const COLUMNS: Column<Call>[] = [
     phone: "status",
   },
 ];
-
-function timeOf({ started_at, created_at }: Call): string {
-  return started_at ?? created_at;
-}
 
 function dayOf(call: Call): string {
   return dayName(todayInIndia(new Date(timeOf(call))));

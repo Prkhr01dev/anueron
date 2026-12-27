@@ -6,14 +6,28 @@ import { strings } from "../../strings/index.ts";
 import { CLIP } from "./usePeaks.ts";
 
 const { evidence } = strings;
+const OPT_OUT_CLIP = "/api/v1/calls/{call_id}/opt-out/clip";
 
-/** Plays only the seconds in which this value was said. Nothing is loaded before that. */
+export type Clip = ReturnType<typeof useClip>;
+
+/** Plays only the seconds in which this value was said. */
 export function useClip(valueId: string) {
-  const { audio, events, seek, ...playback } = usePlayback();
   const path = { value_id: valueId };
+  return useSound(urlOf(CLIP, { path }), () => api("get", CLIP, { path }));
+}
+
+/** Plays only the seconds in which somebody asked for no more calls. */
+export function useOptOutClip(callId: string): Clip {
+  const path = { call_id: callId };
+  return useSound(urlOf(OPT_OUT_CLIP, { path }), () => api("get", OPT_OUT_CLIP, { path }));
+}
+
+/** Nothing is loaded before it is played. `ask` gets the same clip, to learn why it failed. */
+function useSound(src: string, ask: () => Promise<unknown>) {
+  const { audio, events, seek, ...playback } = usePlayback();
   const { submit, isBusy, error } = useSubmit({
     send: async () => {
-      if (audio.current && !(await hasStarted(audio.current))) throw await reasonFor(path);
+      if (audio.current && !(await hasStarted(audio.current))) throw await reasonFor(ask);
     },
   });
 
@@ -33,7 +47,7 @@ export function useClip(valueId: string) {
     isBusy,
     error,
     toggle,
-    sound: { ref: audio, preload: "none", src: urlOf(CLIP, { path }), ...events },
+    sound: { ref: audio, preload: "none", src, ...events },
   } as const;
 }
 
@@ -52,9 +66,9 @@ async function hasStarted(audio: HTMLAudioElement): Promise<boolean> {
 }
 
 /** A player never says why it failed, so this asks the server. */
-async function reasonFor(path: { value_id: string }): Promise<Error> {
+async function reasonFor(ask: () => Promise<unknown>): Promise<Error> {
   try {
-    await api("get", CLIP, { path });
+    await ask();
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 404) {
       return new ApiError(cause.code, cause.status, evidence.noClip);

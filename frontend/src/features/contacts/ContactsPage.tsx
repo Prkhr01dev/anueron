@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api, urlOf, type Schemas } from "../../api/client.ts";
 import { useDownload } from "../../components/useDownload.ts";
 import { usePages } from "../../api/usePages.ts";
-import { Link, useSearchParam } from "../../app/router.tsx";
+import { Link, useOpened, useSearchParam } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { BulkBar } from "../../components/BulkBar.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
@@ -18,6 +18,7 @@ import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
 import { callPeople } from "../runs/handOver.ts";
 import { Consent } from "./Consent.tsx";
+import { ContactPanel } from "./ContactPanel.tsx";
 import { describe } from "./describe.ts";
 import { CONTACTS_KEY } from "./queries.ts";
 import { StopContacting } from "./StopContacting.tsx";
@@ -38,8 +39,8 @@ const COLUMNS: readonly Column<Contact>[] = [
   {
     key: "language",
     header: contacts.language,
-    cell: ({ language }) =>
-      language ? languageName(language) : <span className="faint">{contacts.noLanguage}</span>,
+    hasValue: ({ language }) => language !== null,
+    cell: ({ language }) => (language ? languageName(language) : ""),
   },
   {
     key: "phone",
@@ -75,22 +76,20 @@ export function ContactsPage() {
   const event = knownKey(contacts.events, eventParam);
   const linked = useLinkedDays();
   const { from, to } = linked.days;
-  // From a link to one person.
-  const [id, setId] = useSearchParam("id");
+  const { id, open, close } = useOpened("id");
   const [stopping, setStopping] = useState<[Contact, ...Contact[]] | null>(null);
   const isOwner = useUser().role === "owner";
   const kind = knownKey(contacts.kinds, kindParam);
   const stopped = knownKey(contacts.stoppedChoices, stoppedParam);
   const filters = {
     ...(q && { q }),
-    ...(id && { id: [id] }),
     ...(kind && { kind }),
     ...(stopped && { is_suppressed: stopped === "yes" }),
     ...(event === "first_call" && { first_call_from: from, first_call_to: to }),
     ...(event === "stopped" && { stopped_from: from, stopped_to: to }),
   };
   const query = usePages({
-    queryKey: [...CONTACTS_KEY, "list", { id, q, kind, stopped, event, from, to }],
+    queryKey: [...CONTACTS_KEY, "list", { q, kind, stopped, event, from, to }],
     load: (cursor, signal) =>
       api("get", "/api/v1/contacts", {
         query: { ...cursor, ...filters },
@@ -129,15 +128,6 @@ export function ContactsPage() {
         filters={[
           ...(event ? linked.filters : []),
           {
-            key: "id",
-            type: "fixed",
-            label: contacts.contact,
-            value: id,
-            // The address holds only an ID, and the row shows the name.
-            shown: contacts.onePerson,
-            onChange: setId,
-          },
-          {
             key: "event",
             type: "fixed",
             label: contacts.event,
@@ -171,7 +161,7 @@ export function ContactsPage() {
           columns={COLUMNS}
           query={query}
           empty={
-            id || q || kind || stopped || event
+            q || kind || stopped || event
               ? { icon: "search", title: contacts.noMatch, text: strings.common.noMatchHint }
               : {
                   icon: "contacts",
@@ -187,6 +177,7 @@ export function ContactsPage() {
                 }
           }
           rowName={describe}
+          onOpen={(contact) => open(contact.id)}
           selection={selection.table}
           menu={(contact) => [
             {
@@ -249,6 +240,7 @@ export function ContactsPage() {
             : []),
         ]}
       />
+      {id && <ContactPanel id={id} onStop={(contact) => setStopping([contact])} onClose={close} />}
       {stopping && (
         <StopContacting
           people={stopping}

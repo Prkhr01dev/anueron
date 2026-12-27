@@ -18,6 +18,7 @@ import { strings } from "../../strings/index.ts";
 import { dayName } from "../approvals/days.ts";
 import { MessageStatusTag } from "../notifications/MessageStatusTag.tsx";
 import { playbooksQuery } from "../playbooks/queries.ts";
+import { itemsOf } from "./items.ts";
 import { openOrdersQuery, ORDERS_KEY } from "./queries.ts";
 import { DueTag, StageTag } from "./tags.tsx";
 import { useStageChange } from "./useStageChange.ts";
@@ -41,7 +42,6 @@ const COLUMNS: readonly Column<Order>[] = [
 ];
 
 const VIEWS = Object.keys(orders.views) as View[];
-const SHOWN_ITEMS = 3;
 const LIST_ID = "orders";
 /** What the server is asked for in each view. */
 const ASKED: Record<View, { stage?: Order["stage"]; due?: Schemas["OrderDue"] }> = {
@@ -223,11 +223,4 @@ function useProductName(id: string): string {
 
 function nameOf({ contact_name }: Order): string {
   return contact_name;
-}
-
-function itemsOf({ lines }: Order): string {
-  const shown = lines.slice(0, SHOWN_ITEMS);
-  const items = shown.map((line) => orders.item(line.product_name, line.quantity, line.unit));
-  const left = lines.length - shown.length;
-  return [...items, ...(left > 0 ? [orders.more(left)] : [])].join("; ");
 }

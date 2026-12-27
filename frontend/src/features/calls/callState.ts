@@ -38,3 +38,10 @@ export function lengthOf({
   if (!started_at || !ended_at) return null;
   return formatDuration(Date.parse(ended_at) - Date.parse(started_at));
 }
+
+export function timeOf({
+  started_at,
+  created_at,
+}: Pick<Schemas["CallSummary"], "started_at" | "created_at">): string {
+  return started_at ?? created_at;
+}
