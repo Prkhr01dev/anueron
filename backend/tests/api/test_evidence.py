@@ -480,6 +480,28 @@ def test_an_amount_that_does_not_fit_the_unit_goes_to_a_person(
     assert warning in proposal.warnings[0]
 
 
+# The contact's "सर्फ" was written down as another word, as in a real call of 28 Dec 2026.
+TAKEN_OFF = ("C: सर्फ पाँच पैकेट", "C: बर्फ नहीं चाहिए", "A: जी, सर्फ हटा दिया। सही है?", "C: हाँ जी")
+
+
+def test_what_was_taken_off_is_not_in_the_order(desk: Desk) -> None:
+    surf = line("सर्फ", 5, (2, "सर्फ पाँच पैकेट"))
+    desk.answers(order(surf, POWDER))
+    call = desk.call(*ORDERED, *TAKEN_OFF)
+    desk.work()
+    assert outcome(desk, call) == [("verified", None)]
+    [proposal] = desk.proposals(call)
+    assert (proposal.status, proposal.warnings) == ("ready", [])
+    assert proposal.payload == {"items": [{"product_id": str(desk.powder), "quantity": 10}]}
+
+
+def test_an_order_with_everything_taken_off_is_no_order(desk: Desk) -> None:
+    desk.answers(order(line("सर्फ", 5, (0, "सर्फ पाँच पैकेट"))))
+    call = desk.call(*TAKEN_OFF)
+    desk.work()
+    assert (outcome(desk, call), desk.proposals(call)) == ([("not_stated", None)], [])
+
+
 def test_every_line_is_checked_separately(desk: Desk) -> None:
     surf = line("सर्फ", 5, (2, "सर्फ पाँच पैकेट"))
     desk.sarvam.prism = lambda asked: 0.79 if asked["answer"]["item"] == "सर्फ" else 0.8

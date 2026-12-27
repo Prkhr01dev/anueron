@@ -9,7 +9,7 @@ import pytest
 
 from app.calls.models import Speaker, Utterance
 from app.core.ids import new_id
-from app.evidence.checks import Exchange, find_problem
+from app.evidence.checks import Exchange, find_problem, was_taken_off
 from app.evidence.clips import MAX_CLIP_MS, clip_ranges
 from app.evidence.models import ReviewReason as Reason
 from app.evidence.repository import Passage
@@ -182,6 +182,77 @@ def test_a_refused_item_does_not_stay(correction: str) -> None:
     lines = said("C: शर्ट shirt 10", f"C: {correction}")
     name = "shirt" if "shirt" in correction else "शर्ट"
     assert problem(ITEMS, item(name, 10), lines, [0], elsewhere=[1]) is Reason.CHANGED_LATER
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "A: जी। चीनी हटा दी और पता बदल दिया है।",
+        "A: ठीक है, चीनी हटाई।",
+        "A: जी, चीनी निकाल दी।",
+        "A: Okay, I have removed the चीनी.",
+    ],
+)
+def test_what_the_agent_took_off_does_not_stay(reply: str) -> None:
+    # The transcript has another word in the contact's own line.
+    lines = said("C: चीनी दस किलो", "A: लिख लिया।", "C: सीढ़ी नहीं चाहिए", reply)
+    assert problem(ITEMS, item("चीनी", 10, "किलो"), lines, [0]) is Reason.CHANGED_LATER
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "A: साबुन हटा दिया। चीनी दस किलो।",
+        "A: चीनी, साबुन हटा दिया।",
+        "A: चीनी अभी स्टॉक में नहीं है।",
+        "A: जी, वह हटा दिया।",
+    ],
+)
+def test_taking_off_another_thing_changes_nothing(reply: str) -> None:
+    lines = said("C: चीनी दस किलो", "C: साबुन नहीं चाहिए", reply)
+    assert problem(ITEMS, item("चीनी", 10, "किलो"), lines, [0]) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "after", "expected"),
+    [
+        ("चीनी", ["A: जी। चीनी हटा दी और पता बदल दिया। सही है?", "C: जी।", "C: सही है"], True),
+        ("चीनी", ["A: चीनी हटा दूँ?", "C: हाँ"], True),
+        ("blanket", ["A: Okay, I have removed the blankets.", "C: Yes"], True),
+        # Without a clear yes right after it, a person decides.
+        ("चीनी", ["A: चीनी हटा दी।"], False),
+        ("चीनी", ["A: चीनी हटा दी।", "A: और कुछ?", "C: हाँ"], False),
+        ("चीनी", ["A: चीनी हटा दी।", "C: नहीं नहीं, क्यों हटाई"], False),
+        ("चीनी", ["A: चीनी हटा दी।", "C: हाँ, पाँच कर दो"], False),
+        # It was named again.
+        ("चीनी", ["A: चीनी हटा दी।", "C: हाँ", "C: चीनी भी भेज देना"], False),
+        ("चीनी", ["A: चीनी हटा दी।", "C: हाँ", "A: तो दस किलो चीनी। सही है?", "C: हाँ"], False),
+        ("चीनी", ["A: चीनी हटाकर पाँच किलो चीनी लिख दी।", "C: हाँ"], False),
+        # Something else was taken off, or nothing.
+        ("चीनी", ["A: साबुन हटा दिया, चीनी दस किलो।", "C: हाँ"], False),
+        ("चीनी", ["A: साबुन हटा दिया चीनी दस किलो", "C: हाँ"], False),
+        ("चीनी", ["A: चीनी साबुन हटा दिया", "C: हाँ"], False),
+        ("चीनी", ["A: चीनी हटाई नहीं है।", "C: ठीक है"], False),
+        ("चीनी", ["A: चीनी निकाल दी।", "C: जी"], False),
+        ("चीनी", ["A: चीनी हम नहीं रखते।", "C: ठीक है"], False),
+    ],
+)
+def test_only_what_both_agreed_to_take_off_is_left_out(
+    name: str, after: list[str], expected: bool
+) -> None:
+    lines = said(f"C: {name} दस किलो", "A: लिख लिया।", *after)
+    assert was_taken_off(name, [name, "साबुन"], lines, {lines[0].id}) is expected
+
+
+def test_a_name_that_fits_two_lines_takes_off_neither() -> None:
+    lines = said("C: सिल्क साड़ी दस, साड़ी पाँच", "A: साड़ी हटा दी।", "C: हाँ")
+    names = ["सिल्क साड़ी", "साड़ी"]
+    assert not any(was_taken_off(name, names, lines, {lines[0].id}) for name in names)
+
+
+def test_what_was_taken_off_before_it_was_asked_for_stays() -> None:
+    lines = said("A: पिछली बार की चीनी हटा दी।", "C: चीनी दस किलो")
+    assert problem(ITEMS, item("चीनी", 10, "किलो"), lines, [1]) is None
 
 
 def test_the_corrected_item_does_stay() -> None:

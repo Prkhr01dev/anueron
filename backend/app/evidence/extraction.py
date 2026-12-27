@@ -1,5 +1,6 @@
 """What we ask the model for, and how its answer becomes values. Nothing here can verify one."""
 
+from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -13,8 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.calls.models import Utterance
 from app.core.db import JsonObject
+from app.core.logging import log_event
 from app.core.schemas import Schema
 from app.core.units import DOZEN, is_dozen, names_no_thing, unit_in
+from app.evidence.checks import was_taken_off
 from app.evidence.models import ReviewReason, ValueStatus
 from app.evidence.numbers import numbers_in
 from app.evidence.phones import mask_lines
@@ -177,6 +180,24 @@ def read_answers(spec: PlaybookSpec, answers: BaseModel, lines: Sequence[Utteran
         for index, asked in enumerate(spec.fields)
         for draft in _drafts(asked, getattr(answers, f"field_{index}"), ids)
     ]
+
+
+def without_taken_off(drafts: Sequence[Draft], lines: Sequence[Utterance]) -> list[Draft]:
+    """The model leaves such a line in when the transcript misheard the contact's own words."""
+    names = [draft.value.name for draft in drafts if isinstance(draft.value, LineItem)]
+    kept: list[Draft] = []
+    places: Counter[str] = Counter()
+    for draft in drafts:
+        if isinstance(draft.value, LineItem):
+            if was_taken_off(draft.value.name, names, lines, draft.quotes):
+                log_event("line.taken_off")
+                continue
+            draft = replace(draft, item_index=places[draft.field_key])
+            places[draft.field_key] += 1
+        kept.append(draft)
+    left = {draft.field_key for draft in kept}
+    gone = dict.fromkeys(draft.field_key for draft in drafts if draft.field_key not in left)
+    return kept + [Draft(key, ValueStatus.NOT_STATED) for key in gone]
 
 
 async def match_items(
