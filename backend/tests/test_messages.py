@@ -6,6 +6,7 @@ import pytest
 
 from app.calls.messages import (
     MAX_BROWSER_MESSAGE,
+    MAX_VARIABLE,
     BrowserEnd,
     BrowserStart,
     Connected,
@@ -13,8 +14,11 @@ from app.calls.messages import (
     agent_variables,
     from_browser,
     from_sarvam,
+    room_for_stock,
     start_message,
 )
+from app.commerce.briefing import describe_stock
+from app.commerce.models import Product
 from app.core.config import REPO_ROOT
 from app.core.fields import FieldType
 from app.core.ids import new_id
@@ -129,17 +133,84 @@ def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) 
     assert start["initial_bot_message"].startswith(notice)
     assert start["initial_language_name"] == "Hindi"
     variables = start["agent_variables"]
-    goal, manners = variables["goal"].split("\n\n", 1)
-    assert goal == f"You speak for {spec.business_name}. {spec.goal}"
-    assert manners.startswith(read_prompt("call_manners.v3").text.strip())
-    # The language comes last, after every Hindi line, and only where there is a choice.
-    last = read_prompt("last_check.v1").text.strip()
-    assert manners.endswith(last)
-    hindi = spec.model_copy(update={"languages": [Language.HINDI]})
-    assert last not in agent_variables(hindi)["goal"]
+    assert variables["goal"] == f"You speak for {spec.business_name}. {spec.goal}"
+    # All of them, also with the notes beside the questions of the longest playbook.
+    assert variables["questions"].endswith(read_prompt("call_manners.v4").text.strip())
     assert all(field.ask in variables["questions"] for field in spec.fields)
     assert all(rule in variables["hand_over_when"] for rule in spec.hand_over_when)
     assert variables["languages"] == "Hindi, English"
+
+
+LONG = "क्या " * 99 + "क्या?"
+HINDI, ENGLISH = [Language.HINDI, Language.ENGLISH], [Language.ENGLISH, Language.HINDI]
+
+
+def _huge(direction: Direction, languages: list[Language]) -> PlaybookSpec:
+    """The longest playbook that the schema allows."""
+    kinds: list[dict[str, Any]] = [
+        {"type": "line_items"},
+        {"type": "address"},
+        {"type": "choice", "options": [f"{n} {LONG}"[:500] for n in range(20)]},
+        {"type": "text"},
+    ]
+    return PlaybookSpec.model_validate(
+        {
+            "key": "huge",
+            "name": "Huge",
+            "business_name": "अ" * 60,
+            "direction": direction,
+            "goal": LONG,
+            "languages": languages,
+            "opening": LONG,
+            "hand_over_when": [LONG] * 10,
+            "fields": [
+                {"key": f"field_{n}", "ask": LONG, "required": True} | kinds[n % 4]
+                for n in range(20)
+            ],
+        }
+    )
+
+
+def _products(name: int, others: int) -> list[Product]:
+    return [
+        Product(
+            name=f"Item {n} {'n' * name}",
+            unit="piece",
+            price_paise=10_000 + n,
+            available=n % 3,
+            aliases=[f"{alias} {'दूसरा नाम ' * others}" for alias in range(20)],
+        )
+        for n in range(100)
+    ]
+
+
+@pytest.mark.parametrize("languages", [HINDI, ENGLISH], ids=["hindi", "english"])
+@pytest.mark.parametrize("direction", Direction)
+def test_no_variable_is_ever_long_enough_to_be_cut(
+    direction: Direction, languages: list[Language]
+) -> None:
+    """Sarvam cut `goal` before the list of goods (27 Dec 2026), and the agent could name none."""
+    shipped = [spec.model_copy(update={"languages": languages}) for spec in SPECS.values()]
+    for spec in (*shipped, _huge(direction, languages)):
+        for products in ([], _products(0, 0), _products(60, 6), _products(190, 19)):
+            stock = describe_stock(products, room_for_stock(spec))
+            variables = agent_variables(spec, stock) | {"opening": spoken_opening(spec)}
+            assert {k: len(v) for k, v in variables.items() if len(v) > MAX_VARIABLE} == {}
+            # Whole, and right after the job.
+            assert variables["goal"].partition("\n\n")[2] == stock
+            if products:
+                assert "Item 1 " in stock
+                assert "₹100.01" in stock
+                assert "Not in stock now: Item 0 " in stock
+                assert "so never say that we do not" in stock
+
+
+@pytest.mark.parametrize("languages", [HINDI, ENGLISH], ids=["hindi", "english"])
+def test_long_questions_are_shortened_and_none_is_lost(languages: list[Language]) -> None:
+    questions = agent_variables(_huge(Direction.INBOUND, languages))["questions"]
+    assert all(f"\n{number}. क्या" in questions for number in range(1, 21))
+    assert questions.count("Never put the unit of the list in place of their word") == 1
+    assert questions.count("Ask it only once, after the goods and the day") == 1
 
 
 @pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
@@ -156,8 +227,8 @@ def test_an_english_opening_brings_english_rules() -> None:
     start = json.loads(start_message(spec.model_copy(update={"languages": both}), new_id()))
     variables = start["agent_variables"]
     assert start["initial_language_name"] == "English"
-    assert read_prompt("call_manners_english.v2").text.strip() in variables["goal"]
-    assert read_prompt("call_manners.v3").text.strip() not in variables["goal"]
+    assert variables["questions"].endswith(read_prompt("call_manners_english.v3").text.strip())
+    assert read_prompt("call_manners.v4").text.strip() not in variables["questions"]
     assert "in the language they are speaking now" in variables["questions"]
     one = spec.model_copy(update={"languages": [Language.HINDI]})
     questions = json.loads(start_message(one, new_id()))["agent_variables"]["questions"]
@@ -208,7 +279,7 @@ def test_the_agents_own_rules_come_before_the_job() -> None:
 
 @pytest.mark.parametrize(
     ("prompt", "name"),
-    [("call_manners.v3", "आपका शुभ नाम?"), ("call_manners_english.v2", "May I know your name?")],
+    [("call_manners.v4", "आपका शुभ नाम?"), ("call_manners_english.v3", "May I know your name?")],
 )
 def test_the_manners_ask_who_it_is_and_keep_the_notice_true(prompt: str, name: str) -> None:
     """They reach agents with older instructions too, so they may not weaken C4 or C5."""
@@ -218,6 +289,7 @@ def test_the_manners_ask_who_it_is_and_keep_the_notice_true(prompt: str, name: s
         "never ask for a name, the shop or the owner again",
         "You are an AI and say so whenever they ask",
         "end the call in the same turn",
+        "Answer it before you ask anything, also before asking for a name",
     ):
         assert rule in manners
 

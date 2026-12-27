@@ -16,21 +16,24 @@ from app.core.language import Language
 from app.core.logging import log_event
 from app.core.prompts import read_prompt
 from app.playbooks.disclosure import spoken_opening
-from app.playbooks.spec import ChoiceField, PlaybookSpec
+from app.playbooks.spec import ChoiceField, PlaybookField, PlaybookSpec
 from app.sarvam.agents import InteractionId
 
 # By the language of the opening. Hindi examples alone pulled an English call into Hindi.
 _MANNERS = {
-    Language.HINDI: read_prompt("call_manners.v3"),
-    Language.ENGLISH: read_prompt("call_manners_english.v2"),
+    Language.HINDI: read_prompt("call_manners.v4"),
+    Language.ENGLISH: read_prompt("call_manners_english.v3"),
 }
-_LAST_CHECK = read_prompt("last_check.v1")
 
 # Beside the question itself. Further up, in the goal, the agent did not follow it (27 Dec 2026).
 _BESIDE = {
     FieldType.LINE_ITEMS: read_prompt("amounts.v1"),
     FieldType.ADDRESS: read_prompt("address.v1"),
 }
+
+# Sarvam's record of a call shows a variable cut after 4,096 characters, and the agent then did not
+# know the goods (27 Dec 2026). Its docs name no limit, so every variable stays below that.
+MAX_VARIABLE = 3_900
 
 # About one and a half seconds of audio. The SDK sends far smaller pieces.
 MAX_BROWSER_MESSAGE = 64_000
@@ -171,33 +174,70 @@ def _client_message(type_: str, **fields: object) -> str:
 
 
 def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
-    """The names used in `prompts/voice_agent.v4.md`.
+    """The names used in `prompts/voice_agent.v4.md`, each at most `MAX_VARIABLE` long.
 
-    How to talk and `stock` are part of the goal, so a release changes them for every call, whatever
-    instructions the agent in Sarvam's dashboard has.
+    `stock` comes right after the job and may take `room_for_stock`. How to talk goes with the
+    questions, so a release changes it for every call, whatever instructions Sarvam's agent has.
     """
-    goal = f"You speak for {spec.business_name}. {spec.goal}"
-    parts = [goal, _MANNERS[spec.languages[0]].text.strip(), stock]
-    if Language.ENGLISH in spec.languages and len(spec.languages) > 1:
-        # Last, because the Hindi lines about goods pulled an English answer back into Hindi.
-        parts.append(_LAST_CHECK.text.strip())
     return {
-        "goal": "\n\n".join(part for part in parts if part),
-        "questions": "\n".join(_questions(spec)),
-        "hand_over_when": "\n".join(f"- {rule}" for rule in spec.hand_over_when),
+        "goal": f"{_job(spec)}\n\n{stock}" if stock else _job(spec),
+        "questions": _questions(spec),
+        "hand_over_when": "\n".join(
+            _clipped([f"- {rule}" for rule in spec.hand_over_when], MAX_VARIABLE)
+        ),
         "languages": ", ".join(language.spoken_name for language in spec.languages),
     }
 
 
-def _questions(spec: PlaybookSpec) -> list[str]:
-    lines = []
+def room_for_stock(spec: PlaybookSpec) -> int:
+    return MAX_VARIABLE - len(_job(spec)) - len("\n\n")
+
+
+def _job(spec: PlaybookSpec) -> str:
+    return f"You speak for {spec.business_name}. {spec.goal}"
+
+
+def _questions(spec: PlaybookSpec) -> str:
+    """The questions first, then as many of the rules on talking as still fit."""
+    # Once for each type: a second question about goods needs no second copy.
+    first = {field.type: field.key for field in reversed(spec.fields)}
+    beside = {first[type_]: rule.text.rstrip() for type_, rule in _BESIDE.items() if type_ in first}
+    intro = []
     if len(spec.languages) > 1:
         # Written in one language, they pulled the agent back into it in the middle of a call.
-        lines.append("Ask each one in the language they are speaking now, whatever it is in here.")
-    for number, field in enumerate(spec.fields, start=1):
-        need = "required" if field.required else "optional"
-        choices = f" Choices: {'; '.join(field.options)}." if isinstance(field, ChoiceField) else ""
-        lines.append(f"{number}. {field.ask} ({need}){choices}")
-        if rule := _BESIDE.get(field.type):
-            lines.append(rule.text.rstrip())
-    return lines
+        intro.append("Ask each one in the language they are speaking now, whatever it is in here.")
+    notes = sum(len(text) + 1 for text in [*intro, *beside.values()])
+    asked = _clipped(
+        [_question(number, field) for number, field in enumerate(spec.fields, start=1)],
+        MAX_VARIABLE - notes,
+    )
+    lines = list(intro)
+    for field, question in zip(spec.fields, asked, strict=True):
+        lines.append(question)
+        if rule := beside.get(field.key):
+            lines.append(rule)
+    text = "\n".join(lines)
+    left_out = 0
+    # The most important rules stand first in the file.
+    for rule in ["", *_MANNERS[spec.languages[0]].text.strip().splitlines()]:
+        if left_out or len(text) + 1 + len(rule) > MAX_VARIABLE:
+            left_out += 1
+        else:
+            text += f"\n{rule}"
+    if left_out:
+        log_event("call.manners_shortened", left_out=left_out)
+    return text
+
+
+def _question(number: int, field: PlaybookField) -> str:
+    need = "required" if field.required else "optional"
+    choices = f" Choices: {'; '.join(field.options)}." if isinstance(field, ChoiceField) else ""
+    return f"{number}. {field.ask} ({need}){choices}"
+
+
+def _clipped(lines: list[str], room: int) -> list[str]:
+    """Shortens only the longest lines, and only if together they take more than `room`."""
+    longest = max(map(len, lines))
+    while sum(min(len(line), longest) + 1 for line in lines) > room:
+        longest -= 1
+    return [line if len(line) <= longest else f"{line[: longest - 1]}…" for line in lines]

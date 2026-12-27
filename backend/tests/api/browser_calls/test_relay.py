@@ -16,6 +16,7 @@ from sqlalchemy import Engine, delete, update
 from sqlalchemy.orm import Session as DbSession
 
 from app.calls import relay
+from app.calls.messages import MAX_VARIABLE
 from app.calls.models import Call, CallState
 from app.core.config import REPO_ROOT
 from app.identity.models import Session, User
@@ -34,7 +35,7 @@ from tests.api.browser_calls.steps import (
 )
 from tests.api.conftest import Audit, Headers
 from tests.conftest import BUSINESS_ID
-from tests.db.world import product, save
+from tests.db.world import long_catalogue, product, save
 from tests.fake_sarvam import (
     CONNECTED,
     ENDED,
@@ -114,7 +115,7 @@ def test_the_browser_sees_only_what_it_may(talked: Talked) -> None:
     assert not [secret for secret in SECRETS if secret in shown]
 
 
-def test_a_call_about_products_starts_with_what_is_not_in_stock(
+def test_a_call_about_products_starts_with_the_goods_however_many_there_are(
     api: TestClient, owner: Headers, sarvam: FakeSarvam, sync_engine: Engine
 ) -> None:
     spec = read_playbooks(REPO_ROOT / "playbooks")["restock-calls.yaml"]
@@ -122,14 +123,18 @@ def test_a_call_about_products_starts_with_what_is_not_in_stock(
     created = api.post("/api/v1/playbooks", json=body, headers=owner).json()
     with DbSession(sync_engine) as db, db.begin():
         save(db, product(name="Wool shawl", unit="piece"))
+        db.add_all(long_catalogue())
     sarvam.says = [CONNECTED]
     call_id = start(api, {"playbook_id": created["id"], "version": 1}, owner)
     with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
         socket.receive_json()
         socket.send_json(END)
         until_closed(socket)
-    goal = sarvam.received[0]["agent_variables"]["goal"]
-    assert "Not in stock now: Wool shawl (only by the piece; price not known)\n" in goal
+    variables = sarvam.received[0]["agent_variables"]
+    assert max(map(len, variables.values())) <= MAX_VARIABLE
+    assert "\nNot in stock now: Item 000 " in variables["goal"]
+    assert "₹100, by the piece" in variables["goal"]
+    assert "so never say that we do not" in variables["goal"]
 
 
 def test_sarvam_hears_our_opening_and_only_allowed_messages(

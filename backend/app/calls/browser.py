@@ -13,6 +13,7 @@ from starlette.requests import HTTPConnection
 from app.audit.service import record
 from app.calls import repository
 from app.calls.ending import MAX_COST_PAISE, TICKET_LIFE, settle_abandoned
+from app.calls.messages import room_for_stock
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.calls.schemas import NewBrowserCall
 from app.calls.spending import Cap, cap_in_the_way
@@ -139,5 +140,5 @@ async def ticket_holder(
                 raise refusal
             call_id, saved, message = begun
             spec = PlaybookSpec.model_validate(saved)
-            stock = await stock_note(session, spec)
+            stock = await stock_note(session, spec, room_for_stock(spec))
         yield LiveCall(call_id, business_id, spec, message, stock)

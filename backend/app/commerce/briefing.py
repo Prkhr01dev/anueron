@@ -1,6 +1,7 @@
 """What the voice agent is told about the catalogue when a call starts."""
 
 from collections.abc import Sequence
+from itertools import zip_longest
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,45 +9,42 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.commerce import repository
 from app.commerce.models import Product
 from app.core.fields import FieldType
-from app.core.logging import log_failure
+from app.core.logging import log_event, log_failure
 from app.core.money import in_rupees
 from app.core.prompts import read_prompt
 from app.playbooks.spec import PlaybookSpec
 
-# More would crowd out the rest of the instructions. The lookup tool finds any product.
+# A longer list never fits, so no more are tried.
 MOST_PRODUCTS = 100
 
-# With more names, only the first few: they are there so that the agent knows the word it hears.
-_MOST_ALIASES = 3
+# Tried in this order until the list fits. The names a caller may use go before whole products do.
+_ALIASES = (3, 1, 0)
 
-_GOODS = read_prompt("goods.v1")
+_GOODS = read_prompt("goods.v2")
 _NO_GOODS = read_prompt("goods_none.v1")
 # Which of the two holds is for the code to say. Told both, a model has to guess.
 _ALL = """\
 - The business sells nothing else. If they want something that is not in the list, say kindly that \
-we do not keep it, name the one or two closest things in the list, or what kind of things we keep \
-if nothing is close, and ask whether that would do: "यह तो हम नहीं रखते जी। <name> है, वह चलेगा?", or \
-"We don't keep that, sorry. We do have <name>. Would that do?" Do not ask how many, do not say \
-that you note it, and leave it out when you sum up. If you are not sure whether it is in the \
-list, say that the manager will check. If they ask what such a thing costs, say only that we do \
-not keep it.
-- If they want something that the list has under "Not in stock now", say so at once, and that we \
-will call them when it is back: "यह अभी स्टॉक में नहीं है। आते ही हम आपको कॉल करके पूछ लेंगे।", or the same \
-in English. Note it with the number they said, and ask how many only if they gave none. Never say \
-when it will be back."""
+we do not keep it, and offer the closest thing in the list: "यह तो हम नहीं रखते जी। <name> है, वह \
+चलेगा?" Do not ask how many or note it. Not sure whether it is in the list: the manager will check.
+- If they want something under "Not in stock now", say so at once, and that we will call them when \
+it is back: "यह अभी स्टॉक में नहीं है। आते ही हम आपको कॉल करके पूछ लेंगे।" Note it with how many they want. \
+Never say when it will be back."""
 # Without the promise to call. With it, the agent also gave it for things it knew nothing about.
 _NOT_ALL = """\
-- The business sells more than this list shows. If they want something that is not in it, you do \
-not know whether we have it, so never say that we do not. Begin with: "यह मैनेजर देखकर बताएँगे कि है या \
-नहीं।", or "The manager will check whether we have that." Note it with how many they want.
-- If they want something that stands under "Not in stock now", say that it is out of stock, and \
-that the manager will tell them when it is back. Note it with how many they want."""
+- This list is not complete: some products or other names for them are left out. If they want \
+something that is not in it, you do not know whether we have it, so never say that we do not. \
+Begin with: "यह मैनेजर देखकर बताएँगे कि है या नहीं।", or "The manager will check whether we have that." \
+Note it with how many they want.
+- If they want something under "Not in stock now", say that it is out of stock, and that the \
+manager will tell them when it is back. Note it with how many they want."""
 
 
-async def stock_note(session: AsyncSession, spec: PlaybookSpec) -> str:
+async def stock_note(session: AsyncSession, spec: PlaybookSpec, room: int) -> str:
     """Names, units, prices and whether there is any, which is all a caller may learn (SECURITY A6).
 
-    Empty when the call does not ask for products. Read when each call starts, so it is never old.
+    At most `room` characters. Empty when the call does not ask for products. Read when each call
+    starts, so it is never old.
     """
     if not any(field.type == FieldType.LINE_ITEMS for field in spec.fields):
         return ""
@@ -57,29 +55,57 @@ async def stock_note(session: AsyncSession, spec: PlaybookSpec) -> str:
         # The call goes on. Without the list the agent must say that it does not know.
         log_failure("catalogue.unreadable", error)
         products = []
-    return describe_stock(products)
+    return describe_stock(products, room)
 
 
-def describe_stock(products: Sequence[Product]) -> str:
+def describe_stock(products: Sequence[Product], room: int) -> str:
+    """Leaves out other names first and then products, and tells the agent when it did."""
     if not products:
         return _NO_GOODS.text.strip()
-    # What is missing comes first: saying nothing about it is the mistake that costs a customer.
-    shown = sorted(products, key=lambda product: product.available > 0)[:MOST_PRODUCTS]
+    candidates = _in_turn(products)[:MOST_PRODUCTS]
+    for most_aliases in _ALIASES:
+        note = _note(candidates, most_aliases, len(products))
+        if len(note) <= room:
+            return note
+    shown = len(candidates)
+    while len(note) > room and shown:
+        shown -= 1
+        note = _note(candidates[:shown], 0, len(products))
+    log_event("catalogue.shortened", shown=shown, products=len(products))
+    return note
+
+
+def _in_turn(products: Sequence[Product]) -> list[Product]:
+    """One in stock, one not, and so on, so that a cut never takes all of either kind."""
+    in_stock = [product for product in products if product.available > 0]
+    out = [product for product in products if product.available == 0]
+    pairs = zip_longest(in_stock, out)
+    return [product for pair in pairs for product in pair if product is not None]
+
+
+def _note(shown: Sequence[Product], most_aliases: int, total: int) -> str:
+    # A caller may use a name that was left out, and must not be told that we do not keep it.
+    is_whole = len(shown) == total and all(
+        len(product.aliases or []) <= most_aliases for product in shown
+    )
     return _GOODS.text.strip().format(
-        in_stock=_listed([product for product in shown if product.available > 0]),
-        out=_listed([product for product in shown if product.available == 0]),
-        missing=_ALL if len(shown) == len(products) else _NOT_ALL,
+        in_stock=_listed([p for p in shown if p.available > 0], most_aliases),
+        out=_listed([p for p in shown if p.available == 0], most_aliases),
+        missing=_ALL if is_whole else _NOT_ALL,
     )
 
 
-def _listed(products: Sequence[Product]) -> str:
-    return "; ".join(map(_line, products)) or "nothing"
+def _listed(products: Sequence[Product], most_aliases: int) -> str:
+    return "; ".join(_line(product, most_aliases) for product in products) or "nothing"
 
 
-def _line(product: Product) -> str:
-    aliases = ", ".join((product.aliases or [])[:_MOST_ALIASES])
-    others = f"; also called {aliases}" if aliases else ""
+def _line(product: Product, most_aliases: int) -> str:
     unit = product.unit
-    paise = product.price_paise
-    price = f"{in_rupees(paise)} for one {unit}" if paise else "price not known"
-    return f"{product.name} (only by the {unit}; {price}{others})"
+    price = in_rupees(product.price_paise) if product.price_paise else None
+    if not most_aliases:
+        # Half as long, so twice as many products fit.
+        return f"{product.name} ({price or 'price not known'}, by the {unit})"
+    aliases = ", ".join((product.aliases or [])[:most_aliases])
+    others = f"; also called {aliases}" if aliases else ""
+    cost = f"{price} for one {unit}" if price else "price not known"
+    return f"{product.name} (only by the {unit}; {cost}{others})"
