@@ -1,37 +1,50 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Schemas } from "../../api/client.ts";
+import { urlOf } from "../../api/client.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { Icon, type IconName } from "../../components/Icon.tsx";
 import { Page } from "../../components/Page.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
-import { RowMenu } from "../../components/RowMenu.tsx";
+import { RowMenu, type MenuItem } from "../../components/RowMenu.tsx";
 import { Tag } from "../../components/Tag.tsx";
+import { Badge } from "../../components/ui/Badge.tsx";
 import { humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import type { Spec } from "./draft.ts";
+import { Lately } from "./Lately.tsx";
+import { DIRECTION_ICONS } from "./looks.ts";
 import { playbooksQuery } from "./queries.ts";
 
 const { playbooks } = strings;
 
 export function PlaybooksPage() {
   const query = useQuery(playbooksQuery);
+  const isOwner = useUser().role === "owner";
   return (
     <Page title={playbooks.title} intro={playbooks.intro}>
-      <QueryView query={query}>
+      <QueryView query={query} loading={<Loading />}>
         {(items) =>
           items.length === 0 ? (
-            <EmptyState text={playbooks.empty} />
+            <EmptyState icon="playbooks" title={playbooks.empty} text={playbooks.emptyHint}>
+              {isOwner && (
+                <Link className="button dark" href="/home">
+                  {playbooks.describe}
+                </Link>
+              )}
+            </EmptyState>
           ) : (
-            <>
-              <ul className="card settings" aria-label={playbooks.title}>
-                {items.map((playbook) => (
-                  <PlaybookRow key={playbook.id} playbook={playbook} />
-                ))}
-              </ul>
-              <p className="muted small">{playbooks.versionsNote}</p>
-            </>
+            <ul
+              className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4"
+              aria-label={playbooks.title}
+            >
+              {items.map((playbook) => (
+                <PlaybookCard key={playbook.id} playbook={playbook} />
+              ))}
+            </ul>
           )
         }
       </QueryView>
@@ -39,59 +52,122 @@ export function PlaybooksPage() {
   );
 }
 
-function PlaybookRow({ playbook }: { playbook: Schemas["PlaybookSummary"] }) {
+function Loading() {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4">
+      {[1, 2, 3].map((card) => (
+        <div key={card} className="card bones h-72" />
+      ))}
+    </div>
+  );
+}
+
+function PlaybookCard({ playbook }: { playbook: Schemas["PlaybookSummary"] }) {
   const { id, name, published_version, has_draft, spec } = playbook;
   const isOwner = useUser().role === "owner";
   const view = href("/playbooks/:id", { id });
+  const isPublished = published_version !== null;
+  const items: MenuItem[] = [
+    { label: has_draft ? playbooks.openDraft : playbooks.open, icon: "eye", href: view },
+    {
+      label: playbooks.tryCall,
+      icon: "mic",
+      href: urlOf("/calls/new", { query: { playbook: id } }),
+    },
+    ...(isOwner
+      ? [
+          {
+            label: playbooks.edit,
+            icon: "edit" as const,
+            href: href("/playbooks/:id/edit", { id }),
+          },
+        ]
+      : []),
+  ];
   return (
-    <li className="setting">
-      <div>
-        <div className="tags">
-          <h2>
-            <Link className="plain-link" href={view}>
-              {name}
-            </Link>
-          </h2>
-          {published_version === null ? (
-            <Tag text={playbooks.unpublished} />
-          ) : (
-            <Tag tone="good" text={playbooks.published(published_version)} />
-          )}
-          {has_draft && <Tag tone="attention" text={playbooks.hasDraft} />}
+    <li className="group relative flex min-w-0 flex-col rounded-2xl border bg-background shadow-xs/5 transition-[border-color,box-shadow] duration-150 hover:border-edge hover:shadow-md/5">
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-info text-info-foreground">
+            <Icon name={spec ? DIRECTION_ICONS[spec.direction] : "playbooks"} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl">
+              {/* It reaches over the whole card. */}
+              <Link
+                className="no-underline after:absolute after:inset-0 after:rounded-2xl"
+                href={view}
+              >
+                {name}
+              </Link>
+            </h2>
+            {spec && (
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {playbooks.directions[spec.direction]}
+              </p>
+            )}
+          </div>
+          <div className="relative z-1 -mt-1 -mr-2">
+            <RowMenu name={name} items={items} />
+          </div>
         </div>
-        {spec && <p className="muted small">{summaryOf(spec)}</p>}
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {isPublished ? (
+            <Tag tone="good" text={playbooks.published(published_version)} />
+          ) : (
+            <Tag text={playbooks.unpublished} />
+          )}
+          {has_draft && <Tag tone="attention" icon="edit" text={playbooks.hasDraft} />}
+        </div>
+        {spec && (
+          <>
+            <p className="line-clamp-2 text-muted-foreground">
+              <PlainText text={spec.goal} />
+            </p>
+            <Outline spec={spec} />
+          </>
+        )}
       </div>
-      <div className="setting-side">
-        <Link className="button quiet wide-only" href={view}>
-          {has_draft ? playbooks.openDraft : playbooks.open}
-        </Link>
-        <RowMenu
-          name={name}
-          items={[
-            { label: playbooks.open, icon: "eye", href: view },
-            ...(isOwner
-              ? [
-                  {
-                    label: playbooks.edit,
-                    icon: "edit" as const,
-                    href: href("/playbooks/:id/edit", { id }),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      </div>
+      {isPublished && (
+        <div className="border-t px-5 py-3">
+          <Lately id={id} />
+        </div>
+      )}
     </li>
   );
 }
 
-/** "We call people · English · May propose: create order" */
-function summaryOf({ direction, languages, actions = [] }: Spec): string {
-  return [
-    playbooks.directions[direction],
-    languages.map((language) => playbooks.languages[language]).join(", "),
-    actions.length > 0
-      ? playbooks.mayPropose(actions.map(({ use }) => humanise(use).toLowerCase()).join(", "))
-      : playbooks.collectsOnly,
-  ].join(" · ");
+/** What it asks, what comes of it and who decides, one under the other. */
+function Outline({ spec }: { spec: Spec }) {
+  const { fields, actions = [], languages } = spec;
+  const lines: { icon: IconName; text: string }[] = [
+    { icon: "message", text: playbooks.asks(fields.length) },
+    ...(actions.length === 0
+      ? [{ icon: "file" as const, text: playbooks.collectsOnly }]
+      : actions.map(({ use, approve }) => ({
+          icon: "approvals" as const,
+          text: `${humanise(use)}. ${playbooks.decides[approve]}`,
+        }))),
+  ];
+  return (
+    <div className="mt-auto grid gap-3 pt-1">
+      <ul className="grid gap-1.5">
+        {lines.map(({ icon, text }) => (
+          <li key={text} className="flex items-start gap-2.5">
+            <span className="mt-0.5 text-faint">
+              <Icon name={icon} look="small" />
+            </span>
+            {text}
+          </li>
+        ))}
+      </ul>
+      <ul className="flex flex-wrap gap-1.5" aria-label={playbooks.spokenLanguages}>
+        {languages.map((language) => (
+          <li key={language}>
+            <Badge variant="muted">{playbooks.languages[language]}</Badge>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }

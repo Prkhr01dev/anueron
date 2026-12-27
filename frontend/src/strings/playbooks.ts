@@ -27,6 +27,11 @@ const approvers: Record<Schemas["StaffRole"], string> = {
   owner: "Only an owner",
 };
 
+const decides: Record<Schemas["StaffRole"], string> = {
+  manager: "A manager or an owner decides",
+  owner: "Only an owner decides",
+};
+
 const recipients: Record<Schemas["Recipient"], string> = {
   owner: "The owner",
   contact: "The person on the call",
@@ -37,14 +42,20 @@ export const playbooks = {
   chosen: "Chosen playbook",
   title: "Playbooks",
   intro: "Each one tells Anueron who to talk to, what to find out and what it may propose.",
-  empty: "No playbooks yet.",
+  empty: "No playbooks yet",
+  emptyHint: "Tell the assistant what your calls are about. It drafts the first one with you.",
+  describe: "Describe your calls",
   published: (version: number) => `Published, version ${version}`,
   unpublished: "Not published",
   hasDraft: "Draft",
   open: "Open",
   openDraft: "Open the draft",
-  mayPropose: (actions: string) => `May propose: ${actions}`,
+  asks: (count: number) => (count === 1 ? "Asks 1 question" : `Asks ${count} questions`),
   collectsOnly: "Only collects answers",
+  tryCall: "Test call",
+  lately: "Last 7 days",
+  noCalls: "No calls in the last 7 days",
+  figures: { calls: "Calls", completed: "Completed", orders: "Led to an order" },
   versionsNote: "Published versions never change. Editing creates a new version.",
 
   version: "Version",
@@ -65,16 +76,32 @@ export const playbooks = {
   languages,
   types,
   approvers,
+  decides,
   recipients,
 
   about: "The job",
+  aboutCalls: "In every call",
+  speaksFor: "Speaks for",
+  isPublished: "Published",
+  shownVersion: "Showing",
+  howItGoes: "How a call goes",
+  saysFirst: "It says",
+  thenAsks: "It asks",
+  thenProposes: "It proposes, and a person decides",
+  thenTells: "After approval, WhatsApp tells them",
+  parts: "Parts of this playbook",
+  unsaved: "Changes not saved yet",
+  allSaved: "No changes yet",
+  noText: "Nothing written yet",
   direction: "Direction",
   goal: "Goal",
   spokenLanguages: "Languages",
   opening: "First words of every call",
   openingNote: "The notice that this is an AI and a recorded call cannot be removed.",
   handOver: "Hand over to a person when",
+  words: "What it says",
   questions: "Questions",
+  questionsHint: "In this order. Open one to change it.",
   required: "Answer needed",
   limits: (question: Question): string => {
     switch (question.type) {

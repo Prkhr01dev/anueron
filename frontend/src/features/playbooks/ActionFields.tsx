@@ -1,5 +1,4 @@
 import { SelectField } from "../../components/Field.tsx";
-import { Section } from "../../components/Section.tsx";
 import { humanise } from "../../format.ts";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
@@ -7,6 +6,8 @@ import { CheckboxGroup } from "./CheckboxGroup.tsx";
 import type { ActionDraft, QuestionDraft } from "./draft.ts";
 import type { DraftPartProps } from "./DraftForm.tsx";
 import { eventName } from "./eventName.ts";
+import { FormPart } from "./FormPart.tsx";
+import { ACTIONS_ID } from "./parts.ts";
 
 const { playbooks } = strings;
 
@@ -14,8 +15,7 @@ const { playbooks } = strings;
 export function ActionFields({ draft, onChange }: Omit<DraftPartProps, "problems">) {
   const { actions, notify, questions } = draft;
   return (
-    <Section title={playbooks.actions}>
-      <p className="muted">{playbooks.actionsFixed}</p>
+    <FormPart id={ACTIONS_ID} title={playbooks.actions} hint={playbooks.actionsFixed}>
       {actions.length === 0 && <p>{playbooks.noActions}</p>}
       {actions.map((action) => (
         <ActionEditor
@@ -41,7 +41,7 @@ export function ActionFields({ draft, onChange }: Omit<DraftPartProps, "problems
           }
         />
       ))}
-    </Section>
+    </FormPart>
   );
 }
 
