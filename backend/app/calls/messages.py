@@ -24,6 +24,7 @@ _MANNERS = {
     Language.HINDI: read_prompt("call_manners.v3"),
     Language.ENGLISH: read_prompt("call_manners_english.v2"),
 }
+_LAST_CHECK = read_prompt("last_check.v1")
 
 # Beside the question itself. Further up, in the goal, the agent did not follow it (27 Dec 2026).
 _BESIDE = {
@@ -177,6 +178,9 @@ def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
     """
     goal = f"You speak for {spec.business_name}. {spec.goal}"
     parts = [goal, _MANNERS[spec.languages[0]].text.strip(), stock]
+    if Language.ENGLISH in spec.languages and len(spec.languages) > 1:
+        # Last, because the Hindi lines about goods pulled an English answer back into Hindi.
+        parts.append(_LAST_CHECK.text.strip())
     return {
         "goal": "\n\n".join(part for part in parts if part),
         "questions": "\n".join(_questions(spec)),

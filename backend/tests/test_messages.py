@@ -131,7 +131,12 @@ def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) 
     variables = start["agent_variables"]
     goal, manners = variables["goal"].split("\n\n", 1)
     assert goal == f"You speak for {spec.business_name}. {spec.goal}"
-    assert manners == read_prompt("call_manners.v3").text.strip()
+    assert manners.startswith(read_prompt("call_manners.v3").text.strip())
+    # The language comes last, after every Hindi line, and only where there is a choice.
+    last = read_prompt("last_check.v1").text.strip()
+    assert manners.endswith(last)
+    hindi = spec.model_copy(update={"languages": [Language.HINDI]})
+    assert last not in agent_variables(hindi)["goal"]
     assert all(field.ask in variables["questions"] for field in spec.fields)
     assert all(rule in variables["hand_over_when"] for rule in spec.hand_over_when)
     assert variables["languages"] == "Hindi, English"
@@ -250,3 +255,11 @@ def test_a_changed_message_is_logged_without_its_content(caplog: pytest.LogCaptu
     assert "call.message_unreadable" in caplog.text
     assert "interaction_id" in caplog.text
     assert "secret" not in caplog.text
+
+
+def test_the_address_rule_stands_beside_its_question_only() -> None:
+    rule = "Ask it only once, after the goods and the day"
+    for spec in SPECS.values():
+        asks = any(field.type == FieldType.ADDRESS for field in spec.fields)
+        assert (rule in agent_variables(spec)["questions"]) is asks
+    assert any(field.type == FieldType.ADDRESS for spec in SPECS.values() for field in spec.fields)
