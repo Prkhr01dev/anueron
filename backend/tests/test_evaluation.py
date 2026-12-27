@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session as DbSession
 from app.actions.models import Decision, ProposalStatus
 from app.calls.ending import FETCH_RECORDING
 from app.calls.models import Call, CallState
+from app.commerce.models import Order, StockMovement, StockReason
 from app.core.config import REPO_ROOT
 from app.core.deps import SessionFactory
 from app.core.schemas import IST
@@ -272,6 +273,36 @@ def test_an_approved_order_is_not_an_unapproved_change(study: Study) -> None:
     study.cards({"order-1": CARD})
     study.call("order-1")
     assert row(study.report(), "Unapproved changes") == "0"
+
+
+def test_stock_that_a_person_typed_in_is_not_an_unapproved_change(study: Study) -> None:
+    world = build_world(study.db)
+    arrived = StockMovement(
+        product_id=UUID(study.products[SOAP]),
+        change=5,
+        reason=StockReason.ADJUSTMENT,
+        entered_by=world.owner,
+    )
+    save(study.db, arrived)
+    study.cards({"order-1": CARD})
+    study.call("order-1")
+    assert row(study.report(), "Unapproved changes, whole business") == "0"
+
+
+def test_an_order_and_stock_that_nobody_approved_are_counted(study: Study) -> None:
+    study.cards({"order-1": CARD})
+    study.call("order-1")
+    # The foreign keys refuse such rows, so they are off here: the report must not rely on them.
+    study.db.connection().exec_driver_sql("SET LOCAL session_replication_role = replica")
+    save(study.db, Order(approval_id=uuid4()))
+    taken = StockMovement(
+        product_id=UUID(study.products[SOAP]),
+        change=-5,
+        reason=StockReason.ORDER,
+        approval_id=uuid4(),
+    )
+    save(study.db, taken)
+    assert row(study.report(), "Unapproved changes") == "2"
 
 
 def test_without_any_files_nothing_is_reported(study: Study) -> None:

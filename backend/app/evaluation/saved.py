@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.actions.models import Approval, Decision, Proposal
 from app.calls.ending import FETCH_RECORDING
 from app.calls.models import Call, CallState
-from app.commerce.models import Order, Product, StockMovement, StockReason
+from app.commerce.models import Order, Product, StockMovement
 from app.core.schemas import IST
 from app.evaluation.inputs import Refused
 from app.evidence.models import FieldValue
@@ -72,11 +72,15 @@ async def _seconds_to_proposal(session: AsyncSession, call_id: UUID) -> float | 
 
 
 async def unapproved_changes(session: AsyncSession) -> int:
-    """In the whole database. Counted from the rows, not assumed from the foreign keys."""
+    """Of the whole business. Counted from the rows, not assumed from the constraints.
+
+    Stock that a person imported or typed in is that person's own decision, so it needs no approval.
+    """
     approved = select(Approval.id).where(Approval.decision == Decision.APPROVED)
     orders = select(func.count()).where(Order.approval_id.not_in(approved))
     movements = select(func.count()).where(
-        StockMovement.reason != StockReason.OPENING_STOCK,
+        StockMovement.imported_by.is_(None),
+        StockMovement.entered_by.is_(None),
         StockMovement.approval_id.is_(None) | StockMovement.approval_id.not_in(approved),
     )
     return (await session.scalar(orders) or 0) + (await session.scalar(movements) or 0)
