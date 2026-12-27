@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
@@ -359,6 +360,19 @@ def test_chats_that_repeat_what_the_person_said_go_too(
     others = [shop.chat(reply="Much too strong: 14, Good: 2"), shop.chat(reply="5 calls")]
     assert erase(shop.person) == 204
     assert set(db.scalars(select(AssistantMessage.id))) == set(others)
+
+
+def test_a_playbook_that_todays_rules_refuse_does_not_stop_a_deletion(
+    db: DbSession, shop: Shop, erase: Erase
+) -> None:
+    spec = FEEDBACK.model_dump(mode="json", by_alias=True) | {"languages": [], "of_old": True}
+    with pytest.raises(ValidationError):
+        type(FEEDBACK).model_validate(spec)
+    call = shop.new_call(shop.person, playbook_spec=spec)
+    save(db, new_value(call, field_key=COMMENT, value=SAID))
+    shop.chat(reply=f"One comment: “{SAID}”")
+    assert erase(shop.person) == 204
+    assert not db.scalars(select(AssistantMessage.id)).all()
 
 
 def test_the_preview_counts_what_goes_and_what_stays(

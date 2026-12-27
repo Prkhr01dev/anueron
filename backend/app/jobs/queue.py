@@ -23,23 +23,25 @@ async def enqueue(session: AsyncSession, kind: str, subject_id: UUID) -> None:
     await session.execute(job.on_conflict_do_nothing())
 
 
-def _is_due(now: datetime) -> ColumnElement[bool]:
-    return or_(
+def _is_due(now: datetime, kinds: Collection[str]) -> ColumnElement[bool]:
+    """Of these kinds. After a rollback, a job of a newer release waits until that one is back."""
+    due = or_(
         and_(Job.status == JobStatus.QUEUED, Job.run_after <= now),
         and_(Job.status == JobStatus.RUNNING, Job.leased_until < now),
     )
+    return and_(Job.kind.in_(kinds), due)
 
 
-async def waiting_businesses(session: AsyncSession) -> Sequence[UUID]:
+async def waiting_businesses(session: AsyncSession, kinds: Collection[str]) -> Sequence[UUID]:
     """Across businesses: those with a due job."""
-    statement = select(Job.business_id).where(_is_due(datetime.now(UTC))).distinct()
+    statement = select(Job.business_id).where(_is_due(datetime.now(UTC), kinds)).distinct()
     return (await session.scalars(statement)).all()
 
 
-async def claim(session: AsyncSession, lease: timedelta) -> Job | None:
+async def claim(session: AsyncSession, kinds: Collection[str], lease: timedelta) -> Job | None:
     """The oldest due job. Its attempt number shows later whether the claim still stands."""
     now = datetime.now(UTC)
-    oldest = select(Job).where(_is_due(now)).order_by(Job.run_after).limit(1)
+    oldest = select(Job).where(_is_due(now, kinds)).order_by(Job.run_after).limit(1)
     job = await session.scalar(oldest.with_for_update(skip_locked=True))
     if job:
         job.status = JobStatus.RUNNING

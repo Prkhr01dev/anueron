@@ -2,6 +2,7 @@
 
 from collections.abc import Collection, Sequence
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -38,7 +39,6 @@ from app.evidence.models import FieldValue
 from app.evidence.phones import phone_spans
 from app.jobs.models import Job, JobStatus
 from app.notifications.models import Notification, NotificationStatus
-from app.playbooks.spec import PlaybookSpec
 from app.quotes.models import IndexedExchange
 from app.themes.models import AnswerGrouping, GroupedAnswer
 from app.webhooks.models import WebhookEvent
@@ -294,8 +294,9 @@ async def _own_words(session: AsyncSession, calls: Collection[UUID]) -> set[str]
     )
     found = set()
     for key, said, spec in await session.execute(statement):
-        fields = PlaybookSpec.model_validate(spec).fields if spec else []
-        if any(each.key == key and each.type is FieldType.TEXT for each in fields):
+        # Read as it was saved: a rule that came later must never stop a deletion.
+        fields: Any = (spec or {}).get("fields", [])
+        if any(each["key"] == key and each["type"] == FieldType.TEXT for each in fields):
             shown = str(said)[: LONGEST_QUOTE - 1]
             ends = [0, *(at for span in phone_spans(shown) for at in span), len(shown)]
             parts = [shown[a:b].strip() for a, b in zip(ends[::2], ends[1::2], strict=True)]
