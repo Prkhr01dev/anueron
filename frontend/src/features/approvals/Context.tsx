@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { api, type Schemas } from "../../api/client.ts";
+import { api, urlOf, type Schemas } from "../../api/client.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { Bones } from "../../components/Bones.tsx";
@@ -112,8 +112,8 @@ function EarlierOrders({ contactId, proposalId }: { contactId: string; proposalI
     queryKey: [...ORDERS_KEY, "of-contact", contactId],
     queryFn: ({ signal }) =>
       api("get", "/api/v1/orders", {
-        // One more, because this request may have become an order itself.
-        query: { contact: contactId, limit: EARLIER_SHOWN + 1 },
+        // One more to know that there are others, and one because this request may be among them.
+        query: { contact: contactId, limit: EARLIER_SHOWN + 2 },
         signal,
       }),
   });
@@ -121,21 +121,35 @@ function EarlierOrders({ contactId, proposalId }: { contactId: string; proposalI
     <Part title={approvals.earlier}>
       <QueryView query={query} loading={<Bones lines={3} />}>
         {({ items }) => {
-          const earlier = items
-            .filter(({ proposal_id }) => proposal_id !== proposalId)
-            .slice(0, EARLIER_SHOWN);
+          const others = items.filter(({ proposal_id }) => proposal_id !== proposalId);
+          const earlier = others.slice(0, EARLIER_SHOWN);
           if (earlier.length === 0) return <p className="muted">{approvals.noEarlier}</p>;
           return (
-            <dl className="pairs">
-              {earlier.map(({ id, created_at, lines }) => (
-                <div key={id}>
-                  <dt>{formatShortDay(todayInIndia(new Date(created_at)))}</dt>
-                  <dd>
-                    <Link href={href("/orders/:id", { id })}>{lines.map(lineText).join("; ")}</Link>
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <>
+              <dl className="pairs">
+                {earlier.map(({ id, created_at, lines }) => (
+                  <div key={id}>
+                    <dt>{formatShortDay(todayInIndia(new Date(created_at)))}</dt>
+                    <dd>
+                      <Link href={href("/orders/:id", { id })}>
+                        {lines.map(lineText).join("; ")}
+                      </Link>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {others.length > EARLIER_SHOWN && (
+                <p className="muted small">
+                  {approvals.newestShown(EARLIER_SHOWN)}{" "}
+                  <Link
+                    className="text-link"
+                    href={urlOf("/orders", { query: { contact: contactId } })}
+                  >
+                    {approvals.allOrders}
+                  </Link>
+                </p>
+              )}
+            </>
           );
         }}
       </QueryView>

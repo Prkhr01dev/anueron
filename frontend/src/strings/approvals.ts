@@ -159,6 +159,8 @@ export const approvals = {
     `No message to the ${person}. ${reason ?? ""}`.trim(),
   earlier: "Earlier orders",
   noEarlier: "None.",
+  newestShown: (count: number) => `Only the ${count} newest are here.`,
+  allOrders: "See all orders",
   contact: "Contact",
   notSaved: "This number is not in your contacts.",
   contactFacts: { name: "Name", phone: "Phone", aiCalls: "AI calls" },
