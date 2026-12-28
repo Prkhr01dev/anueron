@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+from collections.abc import Mapping
 from pathlib import Path
 from uuid import UUID
 
@@ -21,17 +22,18 @@ from app.identity.repository import only_business
 async def evaluate(sessions: SessionFactory, folder: Path) -> Path:
     """For the business in force. Replaces the report only when everything could be measured."""
     inputs = read_inputs(folder)
+    asked = {name: consultant.measured(folder, name) for name in consultant.ROUNDS}
     async with sessions() as session, session.begin():
         read_only = {"isolation_level": "REPEATABLE READ", "postgresql_readonly": True}
         await session.connection(execution_options=read_only)
-        results = await _measure(session, inputs, consultant.measured(folder))
+        results = await _measure(session, inputs, asked)
     report = folder / REPORT
     report.write_text(write(results))
     return report
 
 
 async def _measure(
-    session: AsyncSession, inputs: Inputs, asked: consultant.Measured | str
+    session: AsyncSession, inputs: Inputs, asked: Mapping[str, consultant.Measured | str]
 ) -> Results:
     scores = {}
     for name, persona in inputs.personas.items():

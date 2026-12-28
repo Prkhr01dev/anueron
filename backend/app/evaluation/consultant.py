@@ -1,6 +1,7 @@
-"""The 20 fixed questions for the consultant (FR-12, PRD 10), and what counts as right.
+"""The fixed questions for the consultant (FR-12, PRD 10), 20 a round, and what counts as right.
 
-`make eval-consultant` asks them once and saves every reply. This only reads and counts.
+`make eval-consultant` asks the newest round once and saves every reply. This only reads and counts.
+After a change to the assistant, a new round is written first: the old one was looked at.
 """
 
 import json
@@ -16,7 +17,10 @@ from app.assistant.choice import Period, Tool
 from app.assistant.wording import NO_DATA, NOT_POSSIBLE, Tongue
 from app.core.schemas import Schema
 
-QUESTIONS, REPLIES = "consultant.json", "consultant-replies.json"
+ROUNDS = ("consultant", "consultant-2")
+# In the first round nobody counted the language. Since the second, a reply in another is wrong.
+_ANY_LANGUAGE = ROUNDS[0]
+_HINDI = re.compile(r"[\u0900-\u097f]")
 _DECLINES = frozenset(line[tongue] for line in (NO_DATA, NOT_POSSIBLE) for tongue in Tongue)
 
 
@@ -63,12 +67,28 @@ class Measured(Schema):
     about: str
 
 
-def is_right(question: Question, reply: str) -> bool:
+def questions_file(folder: Path, name: str) -> Path:
+    return folder / f"{name}.json"
+
+
+def replies_file(folder: Path, name: str) -> Path:
+    return folder / f"{name}-replies.json"
+
+
+def is_right(question: Question, reply: str, *, any_language: bool = False) -> bool:
     if question.no_answer is not None:
         return reply.strip() in _DECLINES
     # The last line names the records and their dates, so a figure there answers nothing.
     answer = reply.rpartition("\n\n")[0]
+    if not (any_language or _in_its_letters(question, answer)):
+        return False
     return all(_stands_in(answer, wanted) for wanted in question.shows)
+
+
+def _in_its_letters(question: Question, answer: str) -> bool:
+    """Only up to the first colon, because saved names and questions keep their own letters."""
+    is_hindi = bool(_HINDI.search(re.split(r":|\n", answer)[0]))
+    return is_hindi == (question.language is Tongue.HINDI)
 
 
 def _stands_in(text: str, wanted: str) -> bool:
@@ -76,26 +96,30 @@ def _stands_in(text: str, wanted: str) -> bool:
     return bool(re.search(rf"(?<![\w.,]){re.escape(wanted)}(?![\w]|[.,]\d)", text))
 
 
-def read_questions(folder: Path) -> list[Question]:
-    return TypeAdapter(list[Question]).validate_json((folder / QUESTIONS).read_bytes())
+def read_questions(folder: Path, name: str) -> list[Question]:
+    return TypeAdapter(list[Question]).validate_json(questions_file(folder, name).read_bytes())
 
 
-def fingerprint(folder: Path) -> str:
-    return sha256((folder / QUESTIONS).read_bytes()).hexdigest()
+def fingerprint(folder: Path, name: str) -> str:
+    return sha256(questions_file(folder, name).read_bytes()).hexdigest()
 
 
-def measured(folder: Path) -> Measured | str:
-    """The result, or why there is none."""
+def measured(folder: Path, name: str) -> Measured | str:
+    """The result of one round, or why there is none."""
     try:
-        saved = Replies.model_validate_json((folder / REPLIES).read_bytes())
-        questions = read_questions(folder)
+        saved = Replies.model_validate_json(replies_file(folder, name).read_bytes())
+        questions = read_questions(folder, name)
     except FileNotFoundError:
         return "run `make eval-consultant`"
     except (json.JSONDecodeError, ValidationError):
-        return f"{REPLIES} cannot be read"
-    if saved.questions_sha256 != fingerprint(folder):
+        return f"{replies_file(folder, name).name} cannot be read"
+    if saved.questions_sha256 != fingerprint(folder, name):
         return "the questions changed after they were asked"
-    wrong = [each for each in questions if not is_right(each, saved.replies.get(each.id, ""))]
+    wrong = [
+        each
+        for each in questions
+        if not is_right(each, saved.replies.get(each.id, ""), any_language=name == _ANY_LANGUAGE)
+    ]
     return Measured(
         right=len(questions) - len(wrong),
         total=len(questions),
@@ -111,8 +135,14 @@ def _error(question: Question, reply: str | None) -> str:
     return f"{question.id}, {question.text} Wanted: {wanted}. Reply: {said}"
 
 
-def lines(result: Measured | str) -> Sequence[str]:
-    """The section of the report."""
+def lines(name: str, result: Measured | str) -> Sequence[str]:
+    """One round in the report."""
     if isinstance(result, str):
-        return [f"Not measured: {result}."]
-    return [f"- {result.about}", *[f"- {error}" for error in result.errors or ["No errors."]]]
+        return [f"**{name}:** not measured, {result}."]
+    title = f"**{name}:** {result.right} of {result.total}"
+    return [
+        title,
+        "",
+        f"- {result.about}",
+        *[f"- {error}" for error in result.errors or ["No errors."]],
+    ]
