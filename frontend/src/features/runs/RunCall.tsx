@@ -28,7 +28,7 @@ export function RunCall({ run, person, onClose }: RunCallProps) {
     onClose();
   }
   return (
-    <Page title={runs.call.title(describe(person))} intro={runs.run.nextHint}>
+    <Page title={runs.call.title(describe(person))} tab={calls.call} intro={runs.run.nextHint}>
       {call ? (
         <LiveCall
           call={call}

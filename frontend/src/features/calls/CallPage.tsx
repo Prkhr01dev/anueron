@@ -54,6 +54,7 @@ function CallView({ call }: { call: Call }) {
   return (
     <Page
       title={call.contact_name}
+      tab={calls.call}
       back={{ href: "/calls", label: calls.title }}
       aside={<CallStateTag state={state} />}
     >
