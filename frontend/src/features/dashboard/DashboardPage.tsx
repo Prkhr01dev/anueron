@@ -3,7 +3,7 @@ import { Bones } from "../../components/Bones.tsx";
 import { Page } from "../../components/Page.tsx";
 import { strings } from "../../strings/index.ts";
 import { CanITrustIt } from "./CanITrustIt.tsx";
-import { FEWEST_FOR_CHARTS } from "./callRows.ts";
+import { FEWEST_FOR_CHARTS } from "./figures.ts";
 import { HowItWent } from "./HowItWent.tsx";
 import { NeedsYou } from "./NeedsYou.tsx";
 import { callFiguresQuery } from "./queries.ts";

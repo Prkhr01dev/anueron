@@ -73,10 +73,8 @@ export const approvals = {
   review: "Review",
   allRequests: "All requests",
   next: "Next request",
-  today: "Today",
-  yesterday: "Yesterday",
   notComplete: (action: string) => `${action}, details unclear`,
-  orderUnclear: "Order, details unclear",
+  orderUnclear: "An order, nothing clear yet",
   callBackOn: (day: string) => `Call back on ${day}`,
 
   sentence: {

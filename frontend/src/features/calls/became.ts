@@ -1,11 +1,9 @@
-import type { Schemas } from "../../api/client.ts";
+import { useQuery } from "@tanstack/react-query";
+import { api, type Schemas } from "../../api/client.ts";
+import { dayName } from "../../components/period.ts";
 import { formatTime, todayInIndia } from "../../format.ts";
-import { dayName } from "../approvals/days.ts";
-import { isOpen } from "../approvals/queries.ts";
-import { timeOf } from "../calls/callState.ts";
-
-/** Below this the calls are listed one by one: so few make no pattern to draw. */
-export const FEWEST_FOR_CHARTS = 10;
+import { isOpen, PROPOSALS_KEY } from "../approvals/queries.ts";
+import { timeOf } from "./callState.ts";
 
 type Call = Schemas["CallSummary"];
 type Request = Schemas["ProposalSummary"];
@@ -46,4 +44,25 @@ export function whenOf(
   const time = timeOf(call);
   const day = dayName(todayInIndia(new Date(time)), today);
   return isOneDay ? formatTime(time) : `${day}, ${formatTime(time)}`;
+}
+
+/** The most that the server gives at once. */
+const LIMIT = 100;
+
+/**
+ * What the calls on a page became, for `becameOf`. The requests are asked for by the days of these
+ * calls. When there are more than one answer holds, or none comes, they are not known.
+ */
+export function useRequestsOf(
+  calls: readonly Pick<Call, "started_at" | "created_at">[] | undefined,
+): Requests {
+  const days = (calls ?? []).map((call) => todayInIndia(new Date(timeOf(call)))).toSorted();
+  const query = { from: days[0] ?? null, to: days.at(-1) ?? null, limit: LIMIT };
+  const { data, isError } = useQuery({
+    queryKey: [...PROPOSALS_KEY, "of-calls", query],
+    queryFn: ({ signal }) => api("get", "/api/v1/proposals", { query, signal }),
+    enabled: days.length > 0,
+  });
+  if (isError || data?.next_before) return null;
+  return data?.items;
 }

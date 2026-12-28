@@ -104,7 +104,7 @@ function shownValue(filter: Filter): string {
   return filter.options.find(({ value }) => value === filter.value)?.label ?? filter.value;
 }
 
-/** Waits for a pause in the typing, so each letter is not a request. */
+/** Waits for a pause in the typing, so each letter is not a request. Escape clears it at once. */
 export function SearchBox({ id, label, value, onChange }: Search) {
   const [text, setText] = useState(value);
   const [given, setGiven] = useState(value);
@@ -131,6 +131,15 @@ export function SearchBox({ id, label, value, onChange }: Search) {
           setText(target.value);
           clearTimeout(pause.current);
           pause.current = window.setTimeout(() => onChange(target.value.trim()), TYPING_PAUSE_MS);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !text) return;
+          // Around it, the key would also close a drawer.
+          event.preventDefault();
+          event.stopPropagation();
+          clearTimeout(pause.current);
+          setText("");
+          onChange("");
         }}
       />
     </label>

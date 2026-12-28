@@ -22,7 +22,7 @@ void test("what is in doubt is not said as if it were certain", () => {
   );
   assert.equal(
     arrivalText([{ ...order, status: "needs_review", summary: null }], false),
-    "Sample Stores: Order, details unclear. Some details need checking.",
+    "Sample Stores: An order, nothing clear yet. Some details need checking.",
   );
 });
 

@@ -23,6 +23,24 @@
   fill: var(--edge);
 }
 
+.data.waiting {
+  fill: var(--data-waiting);
+}
+
+/* Waits for a person now, and what a person approved. */
+.data.pressing {
+  fill: var(--plum);
+}
+
+.data.approved {
+  fill: var(--green);
+}
+
+/* Only for speech. */
+.data.spoken {
+  fill: var(--voice);
+}
+
 .data.rest {
   fill: var(--data-rest);
 }

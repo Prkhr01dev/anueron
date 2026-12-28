@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Schemas } from "../../api/client.ts";
-import { becameOf, newestFirst, whenOf } from "./callRows.ts";
+import { becameOf, newestFirst, whenOf } from "./became.ts";
 
 const request = (id: string, call_id: string, status: Schemas["ProposalStatus"]) =>
   ({ id, call_id, status }) as Schemas["ProposalSummary"];

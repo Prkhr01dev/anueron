@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bandsFor, heightOf, labelledBands, linePath, stackOf, ticksFor } from "./scale.ts";
+import {
+  bandsFor,
+  heightOf,
+  labelledBands,
+  linePath,
+  spotAfter,
+  stackOf,
+  ticksFor,
+} from "./scale.ts";
 
 void test("ticks are whole, round and reach the highest value", () => {
   assert.deepEqual(ticksFor(0), [0, 1]);
@@ -46,4 +54,20 @@ void test("the line joins the middles of the bars", () => {
     (value) => 5 - value,
   );
   assert.equal(path, "M5 4L15 2");
+});
+
+test("arrow keys go along a row, and to the closest in the next one that has any", () => {
+  const spots = [
+    { row: 1, at: 10 },
+    { row: 1, at: 12 },
+    { row: 4, at: 12 },
+  ];
+  const [first, second, third] = spots;
+  assert.ok(first && second && third);
+  assert.equal(spotAfter(spots, first, "ArrowRight"), second);
+  assert.equal(spotAfter(spots, second, "ArrowLeft"), first);
+  assert.equal(spotAfter(spots, first, "ArrowDown"), third);
+  assert.equal(spotAfter(spots, third, "ArrowUp"), second);
+  assert.equal(spotAfter(spots, third, "ArrowDown"), undefined);
+  assert.equal(spotAfter(spots, third, "Enter"), undefined);
 });

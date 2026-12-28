@@ -75,3 +75,40 @@ export function linePath(
     .map((value, index) => `${index === 0 ? "M" : "L"}${center(index)} ${heightAt(value)}`)
     .join("");
 }
+
+/** Something that can be opened: its row, and how far along that row it is. */
+export interface Spot {
+  row: number;
+  at: number;
+}
+
+/** Where an arrow key goes from one spot: along its row, or to the closest in the next row that has any. */
+export function spotAfter<Found extends Spot>(
+  spots: readonly Found[],
+  from: Spot,
+  key: string,
+): Found | undefined {
+  const inRow = spots.filter(({ row }) => row === from.row);
+  switch (key) {
+    case "ArrowLeft":
+      return inRow.findLast(({ at }) => at < from.at);
+    case "ArrowRight":
+      return inRow.find(({ at }) => at > from.at);
+    case "ArrowUp":
+      return closestIn(spots.findLast(({ row }) => row < from.row)?.row, spots, from.at);
+    case "ArrowDown":
+      return closestIn(spots.find(({ row }) => row > from.row)?.row, spots, from.at);
+    default:
+      return undefined;
+  }
+}
+
+function closestIn<Found extends Spot>(
+  row: number | undefined,
+  spots: readonly Found[],
+  at: number,
+): Found | undefined {
+  return spots
+    .filter((spot) => spot.row === row)
+    .toSorted((one, other) => Math.abs(one.at - at) - Math.abs(other.at - at))[0];
+}

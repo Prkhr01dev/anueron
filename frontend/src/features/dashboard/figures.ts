@@ -121,39 +121,6 @@ export function shadeOf(calls: number, most: number): number {
   return calls === 0 ? 0 : Math.ceil((calls / most) * 5);
 }
 
-/** Where an arrow key goes from one cell with calls: only to other cells with calls. */
-export function cellAfter(
-  cells: readonly Pick<Hour, "weekday" | "hour">[],
-  from: Pick<Hour, "weekday" | "hour">,
-  key: string,
-): Pick<Hour, "weekday" | "hour"> | undefined {
-  const inRow = cells.filter(({ weekday }) => weekday === from.weekday);
-  const above = cells.filter(({ weekday }) => weekday < from.weekday);
-  const below = cells.filter(({ weekday }) => weekday > from.weekday);
-  switch (key) {
-    case "ArrowLeft":
-      return inRow.findLast(({ hour }) => hour < from.hour);
-    case "ArrowRight":
-      return inRow.find(({ hour }) => hour > from.hour);
-    case "ArrowUp":
-      return closest(above, above.at(-1)?.weekday, from.hour);
-    case "ArrowDown":
-      return closest(below, below[0]?.weekday, from.hour);
-    default:
-      return undefined;
-  }
-}
-
-function closest(
-  cells: readonly Pick<Hour, "weekday" | "hour">[],
-  row: number | undefined,
-  hour: number,
-) {
-  return cells
-    .filter(({ weekday }) => weekday === row)
-    .toSorted((one, other) => Math.abs(one.hour - hour) - Math.abs(other.hour - hour))[0];
-}
-
 export interface Phrase {
   text: string;
   href: string;
@@ -196,3 +163,6 @@ export function needsOf(attention: Attention) {
   return all.filter(({ count }) => count > 0);
 }
 export type NeedName = ReturnType<typeof needsOf>[number]["name"];
+
+/** Below this the calls are listed one by one: so few make no pattern to draw. */
+export const FEWEST_FOR_CHARTS = 10;
