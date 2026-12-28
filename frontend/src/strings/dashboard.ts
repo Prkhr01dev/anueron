@@ -269,30 +269,35 @@ export const dashboard = {
     parts: [
       {
         title: "How did it go?",
+        icon: "chart",
         text: "Each day’s calls, and how many became orders.",
         start: { action: "Make a test call", href: "/calls/new", isOwners: false },
       },
       {
         title: "When do people call?",
+        icon: "clock",
         text: "When your calls come in.",
         start: null,
       },
       {
         title: "What do they want?",
+        icon: "products",
         text: "The products they order, and how long your stock lasts.",
         start: { action: "Add products", href: "/products/import", isOwners: true },
       },
       {
         title: "Who should I talk to?",
+        icon: "contacts",
         text: "Your best customers, and those who went quiet.",
         start: { action: "Add contacts", href: "/contacts/import", isOwners: true },
       },
       {
         title: "Can I trust it?",
+        icon: "verified",
         text: "How many values were checked against the recording, and what was changed before approval.",
         start: null,
       },
-    ],
+    ] as const,
   },
 };
 

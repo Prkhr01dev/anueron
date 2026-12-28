@@ -211,6 +211,7 @@ export const home = {
     waiting: (count: number) => counted(count, "request waits", "requests wait"),
     nothingWaits: "Nothing waits for you",
     openAll: "Open all",
+    callBacks: "To call back",
     orders: "Orders to finish",
     openOrders: "Orders",
     lateOrders: "late",

@@ -710,6 +710,12 @@
   text-align: right;
 }
 
+/* The column has its own inside, and the rows keep to it. */
+.now .entry {
+  min-height: 52px;
+  padding: 7px 0;
+}
+
 .setup li {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto;

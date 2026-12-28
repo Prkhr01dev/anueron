@@ -99,12 +99,18 @@
 .request > a {
   display: grid;
   grid-column: 2;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0 8px;
   padding: 8px 0 9px;
   border-bottom: 1px solid var(--line);
   outline-offset: -2px;
   text-decoration: none;
+}
+
+.request [data-slot="avatar"] {
+  grid-row: span 2;
+  align-self: center;
+  margin-right: 2px;
 }
 
 .request-check {
