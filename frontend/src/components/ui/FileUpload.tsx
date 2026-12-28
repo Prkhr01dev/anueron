@@ -57,14 +57,14 @@ export function FileUpload(props: FileUploadProps) {
         <rect
           x="0.75"
           y="0.75"
-          rx="15.25"
+          rx="11.25"
           pathLength="240"
           className={cn("upload-edge", isOver && "over", isBusy && "running")}
         />
       </svg>
       <span
         className={cn(
-          "flex size-12 items-center justify-center rounded-full border bg-background text-info-foreground shadow-sm/5 transition-transform duration-200 ease-out motion-reduce:transition-none [&_svg]:size-6",
+          "flex size-12 items-center justify-center rounded-full border bg-background text-info-foreground transition-transform duration-200 ease-out motion-reduce:transition-none [&_svg]:size-6",
           isOver && "-translate-y-1 scale-105",
         )}
       >
@@ -79,7 +79,7 @@ export function FileUpload(props: FileUploadProps) {
         <>
           <div className="grid max-w-md gap-1">
             <p className="font-heading text-xl">{title}</p>
-            <p className="text-[0.8125rem] text-muted-foreground">{hint}</p>
+            <p className="text-sm text-muted-foreground">{hint}</p>
           </div>
           <label className="button dark relative cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
             {choose}

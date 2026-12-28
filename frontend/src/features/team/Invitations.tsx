@@ -60,7 +60,7 @@ function InvitationRow({ id, email, role, expires_at }: Schemas["InvitationDetai
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
         <div className="min-w-0 flex-[1_1_12rem]">
           <strong className="font-semibold wrap-anywhere">{email}</strong>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {team.expires(formatDateTime(expires_at))}
           </p>
         </div>

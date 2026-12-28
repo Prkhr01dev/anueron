@@ -9,18 +9,18 @@ interface SectionProps {
   children: ReactNode;
 }
 
-/** A white card with a heading. */
+/** A white card with a heading, and a line under it. */
 export function Section({ title, headingId, aside, children }: SectionProps) {
   const ownId = useId();
   const id = headingId ?? ownId;
   return (
     <section className="card" aria-labelledby={id}>
-      <div className="split">
+      <header className="card-head">
         <h2 id={id} tabIndex={headingId ? -1 : undefined}>
           {title}
         </h2>
         {aside}
-      </div>
+      </header>
       {children}
     </section>
   );

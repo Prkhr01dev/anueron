@@ -14,7 +14,7 @@
   margin: 0;
   padding: 0;
   color: var(--soft);
-  font-size: 0.875rem;
+  font-size: var(--text-body);
   list-style: none;
 }
 
@@ -54,7 +54,7 @@
 }
 
 .entry h1 {
-  font-size: 2.25rem;
+  font-size: var(--text-request);
 }
 
 .entry form .button {

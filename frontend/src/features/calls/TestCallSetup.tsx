@@ -102,13 +102,13 @@ function Ready({ playbookId, error, onStart }: SetupProps & { playbookId: string
             <CallStage
               look="waiting"
               head={
-                <h2 className="font-sans text-sm font-semibold tracking-normal">
+                <h2 className="font-sans text-base font-semibold tracking-normal">
                   <PlainText text={name} />
                 </h2>
               }
             >
               <div className="grid max-w-xl gap-2">
-                <p className="text-[0.8125rem] text-night-soft">{test.opening}</p>
+                <p className="text-sm text-night-soft">{test.opening}</p>
                 <blockquote
                   lang={spec.languages[0]}
                   className="text-xl leading-relaxed wrap-anywhere max-sm:text-lg"
@@ -130,7 +130,7 @@ function Ready({ playbookId, error, onStart }: SetupProps & { playbookId: string
                   {test.start}
                 </Button>
               )}
-              {!whyNot && <p className="text-[0.8125rem] text-night-soft">{test.microphone}</p>}
+              {!whyNot && <p className="text-sm text-night-soft">{test.microphone}</p>}
             </CallStage>
             <ErrorNotice error={error} />
             <div className="grid items-start gap-5 sm:grid-cols-2">

@@ -52,8 +52,8 @@ export function RadioCards<Value extends string>({
             key={option.value}
             className={cn(
               option.text ? "items-start" : "items-center",
-              "group relative flex min-h-12 min-w-0 cursor-pointer gap-3 rounded-xl border bg-background px-4 py-3.5 shadow-xs/5",
-              "transition-[background-color,border-color,box-shadow] duration-150 hover:border-edge hover:bg-muted",
+              "group relative flex min-h-12 min-w-0 cursor-pointer gap-3 rounded-xl border bg-background px-4 py-3.5",
+              "transition-[background-color,border-color] duration-150 hover:border-edge hover:bg-muted",
               "has-data-checked:border-accent has-data-checked:bg-selected has-data-checked:ring-1 has-data-checked:ring-accent",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
             )}
@@ -65,9 +65,7 @@ export function RadioCards<Value extends string>({
             )}
             <span className="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
               <span className="font-semibold">{option.label}</span>
-              {option.text && (
-                <span className="text-[0.8125rem] text-muted-foreground">{option.text}</span>
-              )}
+              {option.text && <span className="text-sm text-muted-foreground">{option.text}</span>}
             </span>
             <Radio.Root
               value={option.value}

@@ -72,7 +72,7 @@
 }
 
 .dash-sentence {
-  font-size: 2.125rem;
+  font-size: var(--text-sentence);
   line-height: 1.16;
   letter-spacing: -0.025em;
 }
@@ -179,7 +179,7 @@
 }
 
 .dash-figure {
-  font: 400 1.75rem/1.2 var(--serif);
+  font: 400 var(--text-figure)/1.2 var(--serif);
   letter-spacing: -0.02em;
 }
 
@@ -242,7 +242,7 @@
 .hours th {
   padding: 0 0 4px;
   color: var(--soft);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
   text-align: center;
   white-space: nowrap;
@@ -268,8 +268,8 @@
   height: 26px;
   padding: 0;
   border-radius: 4px;
-  background: #f3f3f8;
-  font-size: 0.75rem;
+  background: var(--frame);
+  font-size: var(--text-label);
   font-weight: 500;
   text-align: center;
 }
@@ -287,25 +287,25 @@
 }
 
 .hours .shade-1 {
-  background: #dadcf5;
+  background: var(--heat-1);
 }
 
 .hours .shade-2 {
-  background: #b5b9ec;
+  background: var(--heat-2);
 }
 
 .hours .shade-3 {
-  background: #9a9ee2;
+  background: var(--heat-3);
 }
 
 .hours .shade-4 {
-  background: #5a5dcb;
-  color: #fff;
+  background: var(--heat-4);
+  color: var(--on-night);
 }
 
 .hours .shade-5 {
-  background: #3435a6;
-  color: #fff;
+  background: var(--heat-5);
+  color: var(--on-night);
 }
 
 .dash-table {
@@ -317,7 +317,7 @@
 .dash-table thead th {
   padding: 0 10px 6px 0;
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -555,10 +555,6 @@
 
   .dash {
     padding: 18px var(--pad) calc(var(--phone-bar) + 3rem);
-  }
-
-  .dash-sentence {
-    font-size: 1.75rem;
   }
 
   /* One row from edge to edge, which scrolls sideways. */

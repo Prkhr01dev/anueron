@@ -95,7 +95,7 @@ function PlaybookCard({ playbook }: { playbook: Schemas["PlaybookSummary"] }) {
       : []),
   ];
   return (
-    <li className="group relative flex min-w-0 flex-col rounded-2xl border bg-background shadow-xs/5 transition-[border-color,box-shadow] duration-150 hover:border-edge hover:shadow-md/5">
+    <li className="group relative flex min-w-0 flex-col rounded-2xl border bg-background transition-colors duration-150 hover:border-edge">
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start gap-3">
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-info text-info-foreground">
@@ -112,7 +112,7 @@ function PlaybookCard({ playbook }: { playbook: Schemas["PlaybookSummary"] }) {
               </Link>
             </h2>
             {spec && (
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {playbooks.directions[spec.direction]}
               </p>
             )}

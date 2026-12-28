@@ -125,7 +125,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
             // It is spoken as one line.
             onChange={(text) => setMessage(text.replace(/\s*\n\s*/g, " "))}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {plan.messageLeft(MAX_MESSAGE - message.length)}
           </p>
         </PlanStep>
@@ -137,7 +137,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
             {plan.reviewStep}
           </FrameTitle>
           {audience && !callPlan.isCurrent && (
-            <span className="text-[0.8125rem] text-muted-foreground" role="status">
+            <span className="text-sm text-muted-foreground" role="status">
               {runs.review.updating}
             </span>
           )}

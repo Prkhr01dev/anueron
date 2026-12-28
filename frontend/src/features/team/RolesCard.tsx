@@ -15,7 +15,7 @@ export function RolesCard() {
       <FramePanel className="px-0 py-1">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b text-[0.8125rem] text-muted-foreground">
+            <tr className="border-b text-sm text-muted-foreground">
               <td />
               {ROLES.map((role) => (
                 <th key={role} scope="col" className="w-20 px-2 py-2.5 text-center font-semibold">

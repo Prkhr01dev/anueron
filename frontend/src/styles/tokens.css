@@ -28,16 +28,27 @@
   --paper: #fff;
   --frame: #f5f5f8;
   --wash: #f7f7fb;
+  /* Under the pointer, and the menu entry of this page. */
+  --hover: #ececf4;
   --selected: #eeeffc;
   --indigo: #2b2bb8;
+  --link-line: rgb(43 43 184 / 0.3);
   /* The voice strip, and the few small things that use the same ink. */
   --night: #1f2130;
   --night-2: #2f3248;
+  --night-hover: #34374e;
+  --on-night: #fff;
   --night-soft: #b9bdd8;
+  /* The part of a wave that was not played yet. Too pale for text. */
+  --night-faint: #6b6f96;
+  /* Decoration only. */
+  --night-line: #5a5e7e;
   /* Only for what somebody said. */
   --voice: #a78bfa;
+  --hang-up: #c2386b;
   /* Only for finished states. */
   --green: #1e6b43;
+  --green-tint: #e3f1d8;
   /* Needs a person. */
   --plum: #5b3fb0;
   --plum-tint: #f3effd;
@@ -46,18 +57,38 @@
   --rose-tint: #fdf0f5;
   --rose-ink: #7f1b41;
 
-  /* What became of a call, in charts. Checked for colour blindness against white. */
+  /* What became of a call, in charts. Each has 3:1 or more on white, and any two stay apart for
+     readers with protanopia, deuteranopia or tritanopia. Text never wears them. */
   --data-completed: #3d3fbd;
-  --data-early: #4f9fe0;
+  --data-ended-early: #3a8fd4;
   --data-missed: #c86b98;
+  --data-processing: var(--control-line);
   --data-rest: #e8e9f2;
+  /* How many calls an hour had. Its number is in the cell: ink on 1 to 3, white on 4 and 5. */
+  --heat-1: #dadcf5;
+  --heat-2: #b5b9ec;
+  --heat-3: #9a9ee2;
+  --heat-4: #5a5dcb;
+  --heat-5: #3435a6;
 
   --serif: Newsreader, Deva, Georgia, serif;
   --sans: Figtree, Deva, system-ui, sans-serif;
 
+  /* Table heads, times and counts. Then explanations and states. Then everything else. */
+  --text-label: 0.75rem;
+  --text-note: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-section: 1.375rem;
+  --text-figure: 1.75rem;
+  /* The first sentence of a page, and what somebody asks for. */
+  --text-sentence: 2.125rem;
+  --text-request: 2.25rem;
+
   /* 8 for what is pressed or typed in, 12 for what holds other things. */
   --r: 8px;
   --r-box: 12px;
+  /* Only the top of what comes up from the bottom of a phone. */
+  --r-sheet: 16px;
   /* The height of buttons and fields. */
   --control: 34px;
   --small-control: 28px;
@@ -71,20 +102,6 @@
   --veil: rgb(19 19 30 / 0.32);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-
-  /* Names that home.css, dashboard.css and charts.css still use. */
-  --page: var(--paper);
-  --tint: var(--selected);
-  --pale: var(--wash);
-  --neutral-tint: var(--data-rest);
-  --green-tint: #e3f1d8;
-  --radius: var(--r-box);
-  --touch: var(--control);
-  --shadow: 0 0 0 1px var(--line);
-  --chart-completed: var(--data-completed);
-  --chart-ended-early: var(--data-early);
-  --chart-not-reached: var(--data-missed);
-  --chart-processing: var(--control-line);
 }
 
 @media (pointer: coarse), (max-width: 760px) {
@@ -96,6 +113,9 @@
 
 @media (max-width: 760px) {
   :root {
+    --text-body: 0.9375rem;
+    --text-sentence: 1.75rem;
+    --text-request: 1.875rem;
     --pad: 16px;
     --phone-bar: calc(58px + env(safe-area-inset-bottom, 0px));
   }

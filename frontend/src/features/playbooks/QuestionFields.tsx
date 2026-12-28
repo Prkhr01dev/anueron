@@ -109,7 +109,7 @@ function Summary({ number, question }: { number: number; question: QuestionDraft
         <span className="truncate font-medium">
           {ask ? <PlainText text={ask} /> : playbooks.noText}
         </span>
-        <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
+        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Icon name={ANSWER_ICONS[type]} look="small" />
           {playbooks.types[type]}
           {required && ` · ${playbooks.required}`}

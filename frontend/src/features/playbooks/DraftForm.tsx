@@ -110,7 +110,7 @@ export function DraftForm({ id, base, loadLatest }: DraftFormProps) {
               <>
                 <ErrorNotice error={save.error} />
                 <div className="flex items-center justify-between gap-4 pl-2">
-                  <p className="text-[0.8125rem] text-muted-foreground" role="status">
+                  <p className="text-sm text-muted-foreground" role="status">
                     {isDirty ? playbooks.unsaved : playbooks.allSaved}
                   </p>
                   <Button type="submit" look="dark" isBusy={save.isBusy}>

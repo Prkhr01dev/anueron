@@ -81,7 +81,7 @@
   background: var(--paper);
   border-bottom: 1px solid var(--line);
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 
@@ -126,7 +126,7 @@
 }
 
 .request .when {
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   line-height: 1.3125rem;
 }
 
@@ -139,7 +139,7 @@
 }
 
 .request[data-picked] {
-  background: #f4f4fb;
+  background: var(--wash);
 }
 
 .request.shown {
@@ -197,7 +197,7 @@
   align-items: center;
   gap: 0 12px;
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 /* Beside the list there is nothing to go back to. */
@@ -233,7 +233,7 @@
 .ledger th {
   padding: 0 12px 5px 0;
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -312,7 +312,7 @@
 }
 
 .stock-bar .moved {
-  fill: #a9aee8;
+  fill: var(--heat-3);
 }
 
 .stock-after li {
@@ -332,7 +332,7 @@
 
 .exchange :is(.at, .by) {
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   line-height: 1.5rem;
 }
 
@@ -410,7 +410,7 @@
 
 .pairs dt {
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .pairs a {
@@ -453,7 +453,7 @@
   gap: 4px;
   margin-left: auto;
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
