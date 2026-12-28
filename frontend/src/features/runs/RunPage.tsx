@@ -8,6 +8,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
 import { RecordPage } from "../../components/RecordPage.tsx";
 import type { MenuItem } from "../../components/RowMenu.tsx";
 import { Section } from "../../components/Section.tsx";
@@ -15,8 +16,9 @@ import { toast } from "../../components/toast.ts";
 import { formatDateTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { browserCallsQuery } from "../calls/queries.ts";
-import { describe } from "../contacts/describe.ts";
-import { doneIn } from "./progress.ts";
+import { describe, nameOf } from "../contacts/describe.ts";
+import { WhatTheySaid, PlanAgain } from "./AfterRound.tsx";
+import { notReachedIn, reachedIn, unknownIn } from "./progress.ts";
 import { nextPersonQuery, REFRESH_MS, runQuery, RUNS_KEY } from "./queries.ts";
 import { RunBar } from "./RunBar.tsx";
 import { RunCall } from "./RunCall.tsx";
@@ -56,14 +58,35 @@ function RunView({ run }: { run: Run }) {
         </>
       }
     >
-      <Section title={text.counts[run.state]} aside={runs.done(doneIn(run.counts), run.people)}>
+      <Section
+        title={text.counts[run.state]}
+        aside={runs.reached(reachedIn(run.counts), run.people)}
+      >
         <RunBar run={run} isLarge />
         {run.state === "live" && <p className="muted small">{text.settling}</p>}
         <About run={run} />
+        <Afterwards run={run} />
       </Section>
       <RunPeople run={run} onCall={setCalling} />
       {isStopping && <StopDialog id={run.id} onClose={() => setIsStopping(false)} />}
     </Page>
+  );
+}
+
+/** What the round is good for now: its answers, and those who were not reached. */
+function Afterwards({ run }: { run: Run }) {
+  const unknown = unknownIn(run.counts);
+  if (reachedIn(run.counts) + notReachedIn(run.counts) + unknown === 0) return null;
+  return (
+    <div className="after-round">
+      {reachedIn(run.counts) > 0 && (
+        <p>
+          <WhatTheySaid run={run} /> <span className="faint small">{runs.allAnswers}</span>
+        </p>
+      )}
+      {unknown > 0 && <p className="muted small">{runs.unknown(unknown)}</p>}
+      <PlanAgain run={run} />
+    </div>
   );
 }
 
@@ -90,7 +113,7 @@ function columnsOf(run: Run): readonly Column<Person>[] {
     {
       key: "name",
       header: text.person,
-      cell: ({ name }) => name ?? contacts.unnamed,
+      cell: (person) => <PlainText text={nameOf(person)} />,
       phone: "title",
     },
     { key: "kind", header: text.type, cell: ({ kind }) => contacts.kinds[kind] },

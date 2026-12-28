@@ -11,6 +11,7 @@ import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { PickButton } from "../../components/PickButton.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
 import { Tag } from "../../components/Tag.tsx";
 import { optionsFrom, Toolbar, type Filter } from "../../components/Toolbar.tsx";
@@ -21,7 +22,7 @@ import { strings } from "../../strings/index.ts";
 import { callPeople } from "../runs/handOver.ts";
 import { consentOf, mayBeCalled } from "./agreed.ts";
 import { ContactPanel } from "./ContactPanel.tsx";
-import { describe } from "./describe.ts";
+import { describe, nameOf } from "./describe.ts";
 import { CONTACTS_KEY } from "./queries.ts";
 import { StopContacting } from "./StopContacting.tsx";
 
@@ -34,7 +35,7 @@ const COLUMNS: readonly Column<Contact>[] = [
   {
     key: "name",
     header: contacts.name,
-    cell: ({ name }) => name ?? contacts.unnamed,
+    cell: (contact) => <PlainText text={nameOf(contact)} />,
     phone: "title",
   },
   { key: "kind", header: contacts.kind, cell: ({ kind }) => contacts.kinds[kind] },

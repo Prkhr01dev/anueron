@@ -51,7 +51,7 @@ export const contacts = {
   phone: (last4: string) => `Number ending ${last4}`,
   kinds,
   consents,
-  noConsent: "No consent",
+  mayBeCalled: "Can be called",
   agreed: {
     both: "Agreed to calls and WhatsApp",
     calls: "Agreed to calls, not to WhatsApp",

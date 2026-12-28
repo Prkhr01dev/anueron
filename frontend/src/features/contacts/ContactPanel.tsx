@@ -24,6 +24,7 @@ import { StageTag } from "../orders/tags.tsx";
 import { callPeople } from "../runs/handOver.ts";
 import { Consent } from "./Consent.tsx";
 import { mayBeCalled } from "./agreed.ts";
+import { nameOf } from "./describe.ts";
 import { contactQuery, optOutsQuery } from "./queries.ts";
 import { StopContacting } from "./StopContacting.tsx";
 
@@ -44,7 +45,7 @@ export function ContactPanel({ id, onStopped, onClose }: ContactPanelProps) {
   const query = useQuery(contactQuery(id));
   const { data } = query;
   return (
-    <Drawer title={data ? (data.name ?? contacts.unnamed) : contacts.contact} onClose={onClose}>
+    <Drawer title={data ? nameOf(data) : contacts.contact} onClose={onClose}>
       <QueryView query={query}>
         {(contact) =>
           contact ? (

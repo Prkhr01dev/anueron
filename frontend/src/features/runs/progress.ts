@@ -6,9 +6,37 @@ type State = Schemas["PeopleInState"]["state"];
 
 /** How many people nobody has to wait for any more. */
 export function doneIn(counts: Counts): number {
-  return counts
-    .filter(({ state }) => state && state !== "dial_unknown" && !isLive(state))
-    .reduce((sum, { count }) => sum + count, 0);
+  return countOf(counts, (state) => state !== null && state !== "dial_unknown" && !isLive(state));
+}
+
+const REACHED: ReadonlySet<State> = new Set([
+  "in_progress",
+  "processing",
+  "completed",
+  "ended_early",
+]);
+
+/** People who picked up. */
+export function reachedIn(counts: Counts): number {
+  return countOf(counts, (state) => REACHED.has(state));
+}
+
+/** People who can be tried again in another round. A person whose result is unknown is not one. */
+export function notReachedIn(counts: Counts): number {
+  return countOf(counts, isNotReached);
+}
+
+/** People whose phone may have rung. Nobody knows, so nothing is planned for them. */
+export function unknownIn(counts: Counts): number {
+  return countOf(counts, (state) => state === "dial_unknown");
+}
+
+export function isNotReached(state: State): boolean {
+  return state === "not_reached";
+}
+
+function countOf(counts: Counts, isMeant: (state: State) => boolean): number {
+  return counts.filter(({ state }) => isMeant(state)).reduce((sum, { count }) => sum + count, 0);
 }
 
 /** In the order of the bar, with the look of each on the dashboard. */

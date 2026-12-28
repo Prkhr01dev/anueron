@@ -60,6 +60,18 @@ export const runs = {
   waiting: "Waiting",
   done: (done: number, all: number) => `${done} of ${all} done`,
   state: "State",
+  reached: (reached: number, all: number) => `${reached} of ${all} reached`,
+  whatTheySaid: "What they said",
+  whatTheySaidOf: (playbook: string) => `What they said: ${playbook}`,
+  allAnswers: "All answers to this playbook on these days, not only from this round.",
+  planAgain: (count: number) =>
+    count === 1 ? "Plan a call to this person" : `Plan calls to these ${count}`,
+  planAgainNote: "Nobody is called yet. You see the plan first.",
+  notReached: (count: number) => `${people(count)} not reached`,
+  unknown: (count: number) =>
+    count === 1
+      ? "1 result is unknown and is left out."
+      : `${count} results are unknown and are left out.`,
 
   plan: {
     intro: "Choose who to call and what to say. Nothing starts until you launch it.",

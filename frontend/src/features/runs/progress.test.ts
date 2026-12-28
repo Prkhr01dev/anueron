@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Schemas } from "../../api/client.ts";
-import { doneIn, partsOf } from "./progress.ts";
+import { doneIn, notReachedIn, partsOf, reachedIn, unknownIn } from "./progress.ts";
 
 test("only people whose call is over are done", () => {
   const counts = [
@@ -14,6 +14,21 @@ test("only people whose call is over are done", () => {
   ] as const;
   assert.equal(doneIn(counts), 56);
   assert.equal(doneIn([]), 0);
+});
+
+test("somebody whose result is unknown is neither reached nor planned again", () => {
+  const counts = [
+    { state: "completed", count: 1 },
+    { state: "ended_early", count: 2 },
+    { state: "processing", count: 4 },
+    { state: "not_reached", count: 8 },
+    { state: "dial_unknown", count: 16 },
+    { state: "cancelled", count: 32 },
+    { state: null, count: 64 },
+  ] as const;
+  assert.equal(reachedIn(counts), 7);
+  assert.equal(notReachedIn(counts), 8);
+  assert.equal(unknownIn(counts), 16);
 });
 
 test("the parts of the bar are all people, in one order, and fill it", () => {
