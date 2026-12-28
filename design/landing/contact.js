@@ -4,14 +4,37 @@ const ADDRESS = /^[\w.+-]{1,64}@[\w-]+(\.[\w-]+)+$/;
 
 async function findAddress() {
   try {
-    const answer = await fetch(`${app}/api/v1/contact`, { signal: AbortSignal.timeout(5000) });
+    const answer = await fetch(`${app}/api/v1/contact`, {
+      signal: AbortSignal.timeout(5000),
+    });
     const { email } = answer.ok ? await answer.json() : {};
-    return typeof email === "string" && email.length <= 254 && ADDRESS.test(email) ? email : null;
+    return typeof email === "string" &&
+      email.length <= 254 &&
+      ADDRESS.test(email)
+      ? email
+      : null;
   } catch {
     return null;
   }
 }
 
+/* Only readers who come to the prices need it, so nobody else's browser asks the app. */
+function comesIntoView(section) {
+  return new Promise((resolve) => {
+    const watcher = new IntersectionObserver(
+      (seen) => {
+        if (!seen.some((entry) => entry.isIntersecting)) return;
+        watcher.disconnect();
+        resolve();
+      },
+      { rootMargin: "300px" },
+    );
+    watcher.observe(section);
+  });
+}
+
+const prices = document.querySelector("#prices");
+if (prices) await comesIntoView(prices);
 const email = await findAddress();
 if (email) {
   document.querySelectorAll("[data-contact]").forEach((link) => {
