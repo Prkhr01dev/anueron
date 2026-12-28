@@ -47,7 +47,6 @@ export const contacts = {
     text: "An owner can import them from an Excel, CSV or PDF file.",
   },
   emptyForOwner: "Bring your list as an Excel, CSV or PDF file. You check every row first.",
-  unnamed: "No name",
   nameless: "Name",
   phone: (last4: string) => `Number ending ${last4}`,
   kinds,
