@@ -1,9 +1,10 @@
 import { counted } from "./counted.ts";
 
 export const alerts = {
-  title: "New requests",
+  title: "Alerts",
   /** The bell's name. `unseen` is a number, or one such as "20+". Empty when all were seen. */
-  bell: (unseen: string) => (unseen ? `New requests, ${unseen} not seen` : "New requests"),
+  bell: (unseen: string) => (unseen ? `Alerts, ${unseen} new` : "Alerts"),
+  countNew: (unseen: string) => `${unseen} new`,
   empty: "Nothing waits for a decision. A new request from a call appears here.",
   wants: " wants ",
   needsChecking: "Some details need checking.",

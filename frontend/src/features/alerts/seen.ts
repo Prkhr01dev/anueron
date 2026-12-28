@@ -30,6 +30,16 @@ export function unseenOf<Row extends Request>(rows: readonly Row[], { upTo, also
   return rows.filter(({ id }) => id > upTo && !also.includes(id));
 }
 
+/** "13", or "20+" when all that were read are new and there are more. Empty when none is. */
+export function countNew(
+  { items, next_before }: { items: readonly Request[]; next_before: string | null },
+  seen: Seen,
+): string {
+  const { length } = unseenOf(items, seen);
+  if (length === 0) return "";
+  return length === items.length && next_before ? `${length}+` : String(length);
+}
+
 export function seeAll(rows: readonly Request[], seen: Seen): Seen {
   return { upTo: newestOf(rows, seen.upTo), also: [] };
 }

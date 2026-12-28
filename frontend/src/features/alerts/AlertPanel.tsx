@@ -14,7 +14,7 @@ import { strings } from "../../strings/index.ts";
 import { mayDecide } from "../approvals/bulk.ts";
 import { REQUEST_ID } from "../approvals/queries.ts";
 import type { useDeviceAlerts } from "./deviceAlerts.ts";
-import { unseenOf, type Seen } from "./seen.ts";
+import { countNew, unseenOf, type Seen } from "./seen.ts";
 import { needsChecking, whatOf } from "./words.ts";
 
 const { alerts, approvals } = strings;
@@ -30,8 +30,14 @@ interface AlertPanelProps {
 }
 
 export function AlertPanel({ query, seen, device, onClose }: AlertPanelProps) {
+  const count = query.data ? countNew(query.data, seen) : "";
+  const title = (
+    <>
+      {alerts.title} {count && <span className="alert-count">{alerts.countNew(count)}</span>}
+    </>
+  );
   return (
-    <Drawer title={alerts.title} onClose={onClose}>
+    <Drawer title={title} onClose={onClose}>
       <div className="stack">
         <QueryView query={query}>
           {({ items }) =>

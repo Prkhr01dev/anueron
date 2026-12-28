@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { arrivedSince, newestOf, readSeen, seeAll, seeOne, unseenOf } from "./seen.ts";
+import { arrivedSince, countNew, newestOf, readSeen, seeAll, seeOne, unseenOf } from "./seen.ts";
 
 /** As the server lists them: newest first, with IDs that grow with time. */
 const rows = (...ids: string[]) => ids.map((id) => ({ id }));
@@ -43,4 +43,12 @@ void test("what this device kept survives a reload, and anything unreadable coun
   for (const saved of ["", "{", "7", "[]", '{"upTo":1,"also":[]}', '{"upTo":"a"}']) {
     assert.deepEqual(readSeen(saved), nothing);
   }
+});
+
+void test("the bell counts only what is new, and says when there may be more", () => {
+  const items = rows("c", "b", "a");
+  assert.equal(countNew({ items, next_before: null }, nothing), "3");
+  assert.equal(countNew({ items, next_before: "a" }, nothing), "3+");
+  assert.equal(countNew({ items, next_before: "a" }, seeOne("b", nothing)), "2");
+  assert.equal(countNew({ items, next_before: "a" }, seeAll(items, nothing)), "");
 });

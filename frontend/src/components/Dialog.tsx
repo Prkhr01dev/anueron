@@ -4,7 +4,7 @@ import { isOwnEvent } from "./dialogEvent.ts";
 import { Icon } from "./Icon.tsx";
 
 interface DialogProps {
-  title: string;
+  title: ReactNode;
   onClose: () => void;
   /** Escape does nothing while this is true, so an action's answer is always seen. */
   isBusy?: boolean;
