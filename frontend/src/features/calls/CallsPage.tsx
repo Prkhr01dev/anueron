@@ -26,6 +26,7 @@ import { playbooksQuery } from "../playbooks/queries.ts";
 import { lengthOf, timeOf } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { CALLS_KEY } from "./queries.ts";
+import { WordsSearch } from "./WordsSearch.tsx";
 import { useLinkedCalls } from "./useLinkedCalls.ts";
 
 const { calls, playbooks } = strings;
@@ -101,6 +102,7 @@ function dayOf(call: Call): string {
 export function CallsPage() {
   // Not in the address: a search can hold a person's name.
   const [q, setSearch] = useState("");
+  const [searchIn, setSearchIn] = useState<keyof typeof calls.searchModes>("names");
   const [directionParam, setDirection] = useSearchParam("direction");
   const [stateParam, setState] = useSearchParam("state");
   const [outcomeParam, setOutcome] = useSearchParam("outcome");
@@ -170,60 +172,79 @@ export function CallsPage() {
     <Page
       title={calls.title}
       views={
-        <Segmented
-          look="views"
-          label={calls.direction}
-          options={[
-            { value: "", label: calls.allCalls },
-            { value: "inbound", label: calls.directions.inbound },
-            { value: "outbound", label: calls.directions.outbound },
-          ]}
-          value={filters.direction ?? ""}
-          onChange={setDirection}
-        />
+        searchIn === "names" && (
+          <Segmented
+            look="views"
+            label={calls.direction}
+            options={[
+              { value: "", label: calls.allCalls },
+              { value: "inbound", label: calls.directions.inbound },
+              { value: "outbound", label: calls.directions.outbound },
+            ]}
+            value={filters.direction ?? ""}
+            onChange={setDirection}
+          />
+        )
       }
       aside={!isEmpty && startTest}
     >
-      {!isEmpty && (
-        <Toolbar
-          {...(!isShort && {
-            search: { label: calls.search, value: q, onChange: setSearch },
-            filters: choices,
-          })}
-        >
-          <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filters)} />
-          <PickButton {...selection.picking} />
-        </Toolbar>
-      )}
-      <ErrorNotice error={excel.error} />
-      <div id={LIST_ID} tabIndex={-1}>
-        <DataTable
-          label={calls.title}
-          columns={COLUMNS}
-          query={query}
-          groupOf={dayOf}
-          empty={
-            isFiltered
-              ? noMatch(calls.noMatch, LIST_ID, () => {
-                  setSearch("");
-                  setDirection("");
-                  clearAll(choices);
-                })
-              : { icon: "calls", ...calls.empty, children: startTest }
-          }
-          rowName={({ contact_name }) => contact_name}
-          rowHref={({ id }) => href("/calls/:id", { id })}
-          selection={selection.table}
-          menu={(call) => [excel.actionFor([call])]}
+      {!isShort && !isEmpty && (
+        <Segmented
+          label={calls.searchIn}
+          options={[
+            { value: "names", label: calls.searchModes.names },
+            { value: "words", label: calls.searchModes.words },
+          ]}
+          value={searchIn}
+          onChange={setSearchIn}
         />
-      </div>
-      <BulkBar
-        count={selection.chosen.length}
-        listId={LIST_ID}
-        hasOtherPages={selection.hasOtherPages}
-        onClear={selection.clear}
-        actions={[{ ...excel.actionFor(selection.chosen), look: "main" }]}
-      />
+      )}
+      {searchIn === "words" ? (
+        <WordsSearch />
+      ) : (
+        <>
+          {!isEmpty && (
+            <Toolbar
+              {...(!isShort && {
+                search: { label: calls.search, value: q, onChange: setSearch },
+                filters: choices,
+              })}
+            >
+              <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filters)} />
+              <PickButton {...selection.picking} />
+            </Toolbar>
+          )}
+          <ErrorNotice error={excel.error} />
+          <div id={LIST_ID} tabIndex={-1}>
+            <DataTable
+              label={calls.title}
+              columns={COLUMNS}
+              query={query}
+              groupOf={dayOf}
+              empty={
+                isFiltered
+                  ? noMatch(calls.noMatch, LIST_ID, () => {
+                      setSearch("");
+                      setDirection("");
+                      clearAll(choices);
+                    })
+                  : { icon: "calls", ...calls.empty, children: startTest }
+              }
+              rowName={({ contact_name }) => contact_name}
+              rowHref={({ id }) => href("/calls/:id", { id })}
+              selection={selection.table}
+              menu={(call) => [excel.actionFor([call])]}
+            />
+          </div>
+          <BulkBar
+            count={selection.chosen.length}
+            listId={LIST_ID}
+            hasOtherPages={selection.hasOtherPages}
+            onClear={selection.clear}
+            actions={[{ ...excel.actionFor(selection.chosen), look: "main" }]}
+          />
+        </>
+      )}
     </Page>
   );
 }
