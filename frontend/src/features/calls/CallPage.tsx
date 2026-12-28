@@ -13,6 +13,7 @@ import { strings } from "../../strings/index.ts";
 import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
 import { CapturedValues } from "../evidence/CapturedValues.tsx";
 import { orderOfQuery } from "../orders/queries.ts";
+import { planQuery } from "../plan/queries.ts";
 import { isBeingRead, isLive, isSettling } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { Conversation } from "./Conversation.tsx";
@@ -168,7 +169,9 @@ function Request({ id, status }: Schemas["CallProposal"]) {
 
 function About({ call }: { call: Call }) {
   const { started_at, cost_paise, contact_id: contact } = call;
-  const cost = cost_paise === null ? null : formatPaise(cost_paise);
+  // A free account pays nothing for its call, so it is not told what the call cost us.
+  const isPaid = useQuery(planQuery).data?.kind === "full";
+  const cost = isPaid && cost_paise !== null ? formatPaise(cost_paise) : null;
   return (
     <Facts
       facts={{

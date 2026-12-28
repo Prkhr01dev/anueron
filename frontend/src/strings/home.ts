@@ -166,7 +166,7 @@ export const home = {
   cards: {
     publishChanged: "It has changed since, so this can no longer publish it. Open it first.",
     startTest: "Open the test call",
-    testNote: "The call uses paid voice credits. It starts only when you press the button there.",
+    testNote: "The call starts only when you press the button there.",
     readBefore: "You see each one again before you decide.",
     approve: (count: number) => `Check and approve ${count}`,
     decline: (count: number) => `Check and decline ${count}`,
