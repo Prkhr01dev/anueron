@@ -222,6 +222,13 @@
   border-radius: var(--r-box);
 }
 
+/* A drawer is narrow, and what came of a call must not be cut. */
+.contact-lately .moment-main {
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .contact-more {
   display: flex;
   flex-wrap: wrap;
@@ -530,6 +537,11 @@
 }
 
 @media (max-width: 760px) {
+  /* Below the name, not below the picture beside it. */
+  .table tbody tr:has(.who) td.phone-detail:not(:has(.name-form)) {
+    padding-left: 48px;
+  }
+
   .drop {
     padding-block: 1.6rem;
   }

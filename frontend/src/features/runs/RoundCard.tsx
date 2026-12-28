@@ -4,13 +4,10 @@ import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { formatDayTime } from "../../format.ts";
-import { strings } from "../../strings/index.ts";
 import { PlanAgain, WhatTheySaid } from "./AfterRound.tsx";
-import { reachedIn } from "./progress.ts";
+import { Reached } from "./Reached.tsx";
 import { RunBar } from "./RunBar.tsx";
 import { RunStateTag } from "./RunStateTag.tsx";
-
-const { runs } = strings;
 
 /** One call round while there are few. The whole card opens it. */
 export function RoundCard({ run }: { run: Schemas["RunSummary"] }) {
@@ -27,12 +24,7 @@ export function RoundCard({ run }: { run: Schemas["RunSummary"] }) {
         <RunStateTag state={run.state} />
       </header>
       <div className="card-body">
-        <p>
-          <strong className="round-figure">
-            {runs.reachedOf(reachedIn(run.counts), run.people)}
-          </strong>{" "}
-          {runs.reachedWord}
-        </p>
+        <Reached run={run} />
         <RunBar run={run} />
       </div>
       <footer className="card-foot">

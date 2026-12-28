@@ -21,6 +21,7 @@ import { Who } from "../contacts/Who.tsx";
 import { WhatTheySaid, PlanAgain } from "./AfterRound.tsx";
 import { notReachedIn, reachedIn, unknownIn } from "./progress.ts";
 import { nextPersonQuery, REFRESH_MS, runQuery, RUNS_KEY } from "./queries.ts";
+import { Reached } from "./Reached.tsx";
 import { RunBar } from "./RunBar.tsx";
 import { RunCall } from "./RunCall.tsx";
 import { useBecame } from "./useBecame.ts";
@@ -60,10 +61,8 @@ function RunView({ run }: { run: Run }) {
         </>
       }
     >
-      <Section
-        title={text.counts[run.state]}
-        aside={runs.reached(reachedIn(run.counts), run.people)}
-      >
+      <Section title={text.counts[run.state]}>
+        <Reached run={run} />
         <RunBar run={run} isLarge />
         {run.state === "live" && <p className="muted small">{text.settling}</p>}
         <About run={run} />
@@ -144,7 +143,7 @@ function columnsOf(run: Run, became: ReturnType<typeof useBecame>): readonly Col
           <PersonStateTag state={person.state} run={run.state} />
         );
       },
-      phone: "status",
+      phone: "detail",
     },
   ];
 }

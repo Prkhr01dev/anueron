@@ -446,6 +446,11 @@
   gap: 4px 8px;
 }
 
+/* It stays for screen readers, but takes no room before the button. */
+.name-buttons .saved-note:empty {
+  position: absolute;
+}
+
 .name-form {
   display: grid;
   gap: 10px;

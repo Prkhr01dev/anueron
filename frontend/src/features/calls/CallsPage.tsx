@@ -74,7 +74,7 @@ function columnsOf(requests: Requests): readonly Column<Call>[] {
       key: "state",
       header: calls.stateFilter,
       cell: (call) => <CameOfItTag call={call} became={becameOf(call, requests)} />,
-      phone: "status",
+      phone: "detail",
     },
   ];
 }
