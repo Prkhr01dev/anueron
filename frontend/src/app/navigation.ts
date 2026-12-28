@@ -26,7 +26,7 @@ const NAVIGATION: readonly NavigationGroup[] = [
       { href: "/dashboard", label: dashboard.title, icon: "chart", roles: STAFF },
       { href: "/approvals", label: approvals.title, icon: "approvals", roles: STAFF },
       { href: "/calls", label: calls.title, icon: "calls", roles: STAFF },
-      { href: "/runs", label: runs.title, icon: "run", roles: STAFF },
+      { href: "/runs", label: runs.callPeople, icon: "run", roles: STAFF },
     ],
   },
   {
@@ -47,7 +47,7 @@ const NAVIGATION: readonly NavigationGroup[] = [
   },
 ];
 
-/** On phones, the bar at the bottom. The rest is under More. */
+/** On phones, the bar at the bottom. */
 const TABS: readonly string[] = ["/home", "/approvals", "/calls", "/dashboard"];
 
 export function groupsFor(role: Role): NavigationGroup[] {
@@ -66,9 +66,14 @@ export function tabsFor(role: Role): NavigationItem[] {
   return TABS.flatMap((href) => items.find((item) => item.href === href) ?? []);
 }
 
+/** The rest, under More. The profile is the card on top of that page. */
 export function moreFor(role: Role): NavigationGroup[] {
+  const elsewhere = [...TABS, "/account"];
   return groupsFor(role)
-    .map(({ name, items }) => ({ name, items: items.filter(({ href }) => !TABS.includes(href)) }))
+    .map(({ name, items }) => ({
+      name,
+      items: items.filter(({ href }) => !elsewhere.includes(href)),
+    }))
     .filter(({ items }) => items.length > 0);
 }
 
