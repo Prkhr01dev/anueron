@@ -3,7 +3,7 @@ import type { Schemas } from "../../api/client.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
-import { Meter } from "../../components/charts/PathChart.tsx";
+import { ShareBar } from "../../components/charts/ShareBar.tsx";
 import { strings } from "../../strings/index.ts";
 import { ClipButton } from "../evidence/ClipButton.tsx";
 import { linkTo } from "../evidence/links.ts";
@@ -61,7 +61,7 @@ function FindingView({ finding }: { finding: Finding }) {
                 summary={
                   <>
                     <span className="small">{option}</span>
-                    <Meter value={count} outOf={sample_size} />
+                    <ShareBar parts={[{ look: "completed", count }]} whole={sample_size} />
                     <span>{count}</span>
                   </>
                 }
@@ -70,7 +70,6 @@ function FindingView({ finding }: { finding: Finding }) {
           ))}
         </ul>
       )}
-      {!isSummed && sample_size > 0 && <p className="muted small">{wants.tooFew}</p>}
       {first && <Said question={question} answer={first} />}
       {others.length > 0 && (
         <details>

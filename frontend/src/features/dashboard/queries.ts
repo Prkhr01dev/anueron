@@ -4,6 +4,7 @@ import { daysOf, type Days } from "../../components/period.ts";
 import { todayInIndia } from "../../format.ts";
 import { PROPOSALS_KEY } from "../approvals/queries.ts";
 import { CALLS_KEY } from "../calls/queries.ts";
+import { CONTACTS_KEY } from "../contacts/queries.ts";
 
 const REFRESH_MS = 60_000;
 export const DASHBOARD_KEY = ["dashboard"] as const;
@@ -50,30 +51,53 @@ export function callFiguresQuery(scope: Scope) {
   });
 }
 
-/** The most that the server gives at once, and far more than a few calls lead to. */
+/** As many as the first panel has room for. */
+const WAITING_SHOWN = 4;
+
+/** The newest requests that wait, whatever days the page shows. */
+export const newestWaitingQuery = queryOptions({
+  queryKey: [...PROPOSALS_KEY, "waiting", WAITING_SHOWN],
+  queryFn: ({ signal }) =>
+    api("get", "/api/v1/proposals", { query: { is_open: true, limit: WAITING_SHOWN }, signal }),
+  staleTime: 0,
+  refetchInterval: REFRESH_MS,
+});
+
+/** The most that the server gives at once. */
 const LIMIT = 100;
 
 /** Never the calls or requests of the choice before: put together, they would say wrong things. */
-function fewFreshness({ days }: Scope) {
+function listFreshness({ days }: Scope) {
   return { ...freshness(days.last === todayInIndia()), placeholderData: undefined };
 }
 
-export function fewCallsQuery(scope: Scope) {
+/** The newest calls that the figures count. */
+export function callsQuery(scope: Scope) {
   const query = { ...filtersOf(scope), outcome: "attempted" as const, limit: LIMIT };
   return queryOptions({
-    queryKey: [...CALLS_KEY, "few", query],
+    queryKey: [...CALLS_KEY, "of-days", query],
     queryFn: ({ signal }) => api("get", "/api/v1/calls", { query, signal }),
-    ...fewFreshness(scope),
+    ...listFreshness(scope),
   });
 }
 
 /** What came of those calls. */
-export function fewRequestsQuery(scope: Scope) {
+export function requestsQuery(scope: Scope) {
   const query = { ...filtersOf(scope), limit: LIMIT };
   return queryOptions({
-    queryKey: [...PROPOSALS_KEY, "few", query],
+    queryKey: [...PROPOSALS_KEY, "of-days", query],
     queryFn: ({ signal }) => api("get", "/api/v1/proposals", { query, signal }),
-    ...fewFreshness(scope),
+    ...listFreshness(scope),
+  });
+}
+
+/** Who called for the first time on these days, whatever they called about. */
+export function newContactsQuery({ days }: Scope) {
+  const query = { first_call_from: days.first, first_call_to: days.last, limit: LIMIT };
+  return queryOptions({
+    queryKey: [...CONTACTS_KEY, "new", query],
+    queryFn: ({ signal }) => api("get", "/api/v1/contacts", { query, signal }),
+    ...freshness(false),
   });
 }
 

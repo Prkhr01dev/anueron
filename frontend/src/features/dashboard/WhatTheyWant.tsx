@@ -1,147 +1,148 @@
-import { Tag } from "../../components/Tag.tsx";
 import { useQuery } from "@tanstack/react-query";
-import { urlOf, type Schemas } from "../../api/client.ts";
+import { useState } from "react";
+import type { Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
-import { Meter } from "../../components/charts/PathChart.tsx";
+import { Button } from "../../components/Button.tsx";
+import { ShareBar } from "../../components/charts/ShareBar.tsx";
 import { DownloadButton } from "../../components/DownloadButton.tsx";
+import { Icon } from "../../components/Icon.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
+import { ProductMark } from "../../components/ProductMark.tsx";
+import { Row, RowBones, RowList } from "../../components/Row.tsx";
+import { Section } from "../../components/Section.tsx";
 import { useDownload } from "../../components/useDownload.ts";
 import { strings } from "../../strings/index.ts";
-import { Part, Question, type SectionProps } from "./Block.tsx";
+import { Nothing, Panel } from "./Block.tsx";
 import { Findings } from "./Findings.tsx";
+import { answeredIn } from "./figures.ts";
 import { filtersOf, findingsQuery, listOf, productsQuery, type Scope } from "./queries.ts";
 
-const { wants } = strings.dashboard;
-/** A full line. More than three weeks of stock looks the same. */
-const LONG_DAYS = 21;
-const SOON_DAYS = 7;
+const { dashboard } = strings;
+const { wants } = dashboard;
+const SHOWN = 5;
 
-/** Section 4. Its two parts have a request each. */
-export function WhatTheyWant({ scope, hasBefore, isOptional }: SectionProps) {
-  const products = useQuery(productsQuery(scope));
-  const findings = useQuery(findingsQuery(scope));
-  const noProducts = products.data?.items.length === 0;
-  const noFindings = findings.data?.items.length === 0;
-  const isLoading = products.isPending || findings.isPending;
-  if (isOptional && (isLoading || (noProducts && noFindings))) return null;
+/** What approved orders were for, and whether the questions of the playbooks have answers. */
+export function WhatTheyWant({ scope }: { scope: Scope }) {
+  const query = useQuery(productsQuery(scope));
+  const { data: findings } = useQuery(findingsQuery(scope));
+  const [showsAll, setShowsAll] = useState(false);
+  const count = query.data?.items.length ?? 0;
   return (
-    <Question title={wants.title}>
-      {noProducts && noFindings ? (
-        <p className="muted">{wants.noProducts}</p>
-      ) : (
-        <div className={noProducts || noFindings ? undefined : "dash-pair"}>
-          {!noProducts && (
-            <div>
-              <Part name={wants.products} query={products}>
-                {({ items }) => <Products products={items} scope={scope} hasBefore={hasBefore} />}
-              </Part>
-            </div>
-          )}
-          {!noFindings && (
-            <div>
-              <Part name={wants.findings} query={findings}>
-                {({ items }) => (
-                  <>
-                    {/* The file also has what is never counted here, such as free text. */}
-                    <Results scope={scope} />
-                    <Findings findings={items} />
-                  </>
-                )}
-              </Part>
-            </div>
-          )}
-        </div>
+    <Panel
+      title={wants.title}
+      note={wants.note}
+      aside={
+        <Link className="text-link small" href="/products">
+          {wants.openStock}
+        </Link>
+      }
+      query={query}
+      loading={<RowBones rows={3} />}
+      foot={
+        count > SHOWN && (
+          <Button size="small" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+            {showsAll ? dashboard.showFewer : dashboard.showAll(count)}
+          </Button>
+        )
+      }
+    >
+      {({ items }) => (
+        <>
+          {items.length === 0 && <Nothing>{wants.noProducts}</Nothing>}
+          <RowList>
+            {items.slice(0, showsAll ? undefined : SHOWN).map((product) => (
+              <Product key={`${product.id} ${product.unit}`} product={product} scope={scope} />
+            ))}
+            {findings && findings.items.length > 0 && (
+              <Answers findings={findings.items} scope={scope} />
+            )}
+          </RowList>
+        </>
       )}
-    </Question>
+    </Panel>
   );
 }
 
-/** What the answers below are counted from: each answer with its status, and a link to hear it. */
-function Results({ scope }: { scope: Scope }) {
-  const excel = useDownload("/api/v1/results/export.xlsx");
-  return (
-    <>
-      <div className="dash-sub">
-        <h3>{wants.findings}</h3>
-        <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filtersOf(scope))} />
-      </div>
-      <ErrorNotice error={excel.error} />
-    </>
-  );
-}
-
-type Product = Schemas["OrderedProduct"];
-
-interface ProductsProps {
-  products: readonly Product[];
+interface ProductProps {
+  product: Schemas["OrderedProduct"];
   scope: Scope;
-  hasBefore: boolean;
 }
 
-function Products({ products, scope, hasBefore }: ProductsProps) {
+function Product({ product, scope }: ProductProps) {
+  const { id, name, unit, quantity, available, stock_unit, days_left } = product;
+  const isSameUnit = unit === stock_unit;
   return (
-    <table className="dash-table">
-      <caption className="visually-hidden">{wants.products}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{wants.ordered}</th>
-          <th scope="col" className="number">
-            {wants.quantity}
-          </th>
-          {hasBefore && <th scope="col">{wants.change}</th>}
-          <th scope="col" className="number">
-            {wants.stock}
-          </th>
-          <th scope="col">{wants.lasts}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {products.map((product) => {
-          const { id, name, unit, quantity, previous_quantity, available } = product;
-          return (
-            <tr key={`${id} ${unit}`}>
-              <th scope="row">
-                <Link href={listOf("/orders", scope, { product: id })}>{name}</Link>
-              </th>
-              <td className="number">
-                {quantity} <span className="faint">{wants.unitOf(quantity, unit)}</span>
-              </td>
-              {hasBefore && (
-                <td className="faint small">{wants.compared(quantity, previous_quantity)}</td>
-              )}
-              <td className="number">
-                <Link href={urlOf("/products", { query: { ids: id } })}>
-                  {available} <span className="phone-only faint">{wants.inStock}</span>
-                </Link>
-              </td>
-              <td className="lasts">
-                <Lasts product={product} />
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <Row
+      mark={<ProductMark name={name} />}
+      title={name}
+      href={listOf("/orders", scope, { product: id })}
+      sub={
+        <>
+          {available === 0 ? wants.noneLeft : wants.stockLeft(available, stock_unit, days_left)}
+          {isSameUnit && (
+            <ShareBar
+              parts={[{ look: "completed", count: quantity }]}
+              whole={quantity + available}
+            />
+          )}
+        </>
+      }
+      end={
+        <span>
+          <strong className="row-figure">{quantity}</strong>{" "}
+          {isSameUnit ? wants.ordered : wants.orderedIn(quantity, unit)}
+        </span>
+      }
+    />
   );
 }
 
-function Lasts({ product: { available, days_left, unit, stock_unit } }: { product: Product }) {
-  if (available === 0) return <Runway days={0} text={wants.noneLeft} isSoon />;
-  if (days_left === null) {
-    return (
-      <span className="faint small">
-        {unit === stock_unit ? wants.noEstimate : wants.otherUnit}
-      </span>
-    );
-  }
-  return <Runway days={days_left} text={wants.left(days_left)} isSoon={days_left <= SOON_DAYS} />;
+interface AnswersProps {
+  findings: readonly Schemas["Finding"][];
+  scope: Scope;
 }
 
-function Runway({ days, text, isSoon }: { days: number; text: string; isSoon: boolean }) {
+function Answers({ findings, scope }: AnswersProps) {
+  const verified = answeredIn(findings);
   return (
-    <span className="runway">
-      <Meter value={days} outOf={LONG_DAYS} look={isSoon ? "not_reached" : "completed"} />
-      {isSoon ? <Tag tone="attention" text={text} /> : <span className="muted small">{text}</span>}
-    </span>
+    <Row
+      mark={
+        <span className="product-mark">
+          <Icon name="message" look="small" />
+        </span>
+      }
+      title={wants.asked(findings.length)}
+      sub={verified === 0 ? wants.noAnswer : wants.answers(verified)}
+      end={
+        verified === 0 && (
+          <Link
+            className="text-link small"
+            href={listOf("/calls", scope, { needs: "value_check" })}
+          >
+            {wants.listen}
+          </Link>
+        )
+      }
+    />
+  );
+}
+
+/** Only once an answer is verified. Until then the panel above says that there is none. */
+export function WhatTheyAnswered({ scope }: { scope: Scope }) {
+  const { data } = useQuery(findingsQuery(scope));
+  const excel = useDownload("/api/v1/results/export.xlsx");
+  const answered = data?.items.filter(({ sample_size }) => sample_size > 0) ?? [];
+  if (answered.length === 0) return null;
+  return (
+    <Section
+      title={wants.findings}
+      aside={
+        // The file also has what is never counted here, such as free text.
+        <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filtersOf(scope))} />
+      }
+    >
+      <ErrorNotice error={excel.error} />
+      <Findings findings={answered} />
+    </Section>
   );
 }

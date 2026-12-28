@@ -11,9 +11,9 @@ export function Starter() {
     <>
       <h2 className="dash-sentence">{starter.sentence}</h2>
       {starter.parts.map(({ title, text, start }) => (
-        <section key={title} className="dash-section dash-starter">
+        <section key={title} className="dash-starter">
           <div>
-            <h2>{title}</h2>
+            <h3>{title}</h3>
             <p className="muted">{text}</p>
           </div>
           {start && (isOwner || !start.isOwners) && (

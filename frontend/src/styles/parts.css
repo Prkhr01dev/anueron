@@ -193,7 +193,7 @@
   background: var(--paper);
 }
 
-.figure {
+.figure-cell {
   display: grid;
   grid-template:
     "label label" auto
@@ -206,7 +206,7 @@
   text-decoration: none;
 }
 
-.figure:focus-visible {
+.figure-cell:focus-visible {
   border-radius: var(--r-box);
   outline-offset: -3px;
 }
@@ -494,7 +494,7 @@
 @media (hover: hover) and (pointer: fine) {
   .entry:has(.opens:hover),
   .moment:has(.opens:hover),
-  a.figure:hover {
+  a.figure-cell:hover {
     background: var(--hover);
   }
 
@@ -547,6 +547,12 @@
     padding: 10px 16px;
   }
 
+  /* The end of a name or a number is what tells two of them apart. */
+  .entry-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .entry-end {
     flex-direction: column;
     align-items: flex-end;
@@ -569,7 +575,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .figure {
+  .figure-cell {
     grid-template: "label" auto "value" auto "note" auto "picture" 1fr / minmax(0, 1fr);
     min-height: 128px;
     padding: 12px 14px;

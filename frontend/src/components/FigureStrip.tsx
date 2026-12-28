@@ -19,11 +19,11 @@ export function FigureStrip({ label, figures }: { label: string; figures: readon
       {figures.map((figure) => (
         <li key={figure.label}>
           {figure.href ? (
-            <Link className="figure" href={figure.href}>
+            <Link className="figure-cell" href={figure.href}>
               <Cell {...figure} />
             </Link>
           ) : (
-            <span className="figure">
+            <span className="figure-cell">
               <Cell {...figure} />
             </span>
           )}
@@ -49,7 +49,7 @@ export function FigureBones({ cells = 4 }: { cells?: number }) {
     <div className="figures figure-bones" role="status">
       <span className="visually-hidden">{strings.common.loading}</span>
       {Array.from({ length: cells }, (_, index) => (
-        <span key={index} className="figure">
+        <span key={index} className="figure-cell">
           <i />
           <i />
           <i />

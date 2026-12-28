@@ -1,33 +1,53 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Schemas } from "../../api/client.ts";
+import { urlOf, type Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
+import type { Look } from "../../components/charts/parts.ts";
+import { ShareBar } from "../../components/charts/ShareBar.tsx";
+import { Icon, type IconName } from "../../components/Icon.tsx";
 import { strings } from "../../strings/index.ts";
-import { Part, Question, type SectionProps } from "./Block.tsx";
+import { Nothing, Panel } from "./Block.tsx";
 import { Costs } from "./Costs.tsx";
 import { decidedListOf, listOf, qualityQuery, type Scope } from "./queries.ts";
 
 const { trust } = strings.dashboard;
 
 type Counts = Schemas["QualityCounts"];
+type Status = Schemas["ValueStatus"];
 
-/** Section 6. */
-export function CanITrustIt({ scope, isOptional }: Omit<SectionProps, "hasBefore">) {
+/** What was heard, what a person still has to hear, and what nobody said. */
+const PARTS: readonly { status: Status; look: Look; icon: IconName; tone: string }[] = [
+  { status: "verified", look: "approved", icon: "verified", tone: "good" },
+  { status: "needs_review", look: "waiting", icon: "warning", tone: "attention" },
+  { status: "not_stated", look: "rest", icon: "unsaid", tone: "" },
+  { status: "refused", look: "unclear", icon: "refused", tone: "" },
+];
+
+export function CanITrustIt({ scope }: { scope: Scope }) {
   const query = useQuery(qualityQuery(scope));
-  const now = query.data?.now;
-  const isEmpty = now && valuesIn(now) === 0 && now.approved === 0;
-  if (isOptional && (isEmpty ?? query.isPending)) return null;
+  const toHear = query.data ? countOf(query.data.now, "needs_review") : 0;
   return (
-    <Question title={query.data?.costs ? trust.titleWithCosts : trust.title}>
-      <Part name={trust.part} query={query}>
-        {({ now, costs }) => (
-          <div className="trust-parts">
-            <Values now={now} scope={scope} />
-            <Decisions now={now} scope={scope} />
-            {costs && <Costs costs={costs} />}
-          </div>
-        )}
-      </Part>
-    </Question>
+    <Panel
+      title={trust.title}
+      query={query}
+      foot={
+        toHear > 0 && (
+          <Link
+            className="text-link small"
+            href={urlOf("/calls", { query: { needs: "value_check" } })}
+          >
+            {trust.listen}
+          </Link>
+        )
+      }
+    >
+      {({ now, costs }) => (
+        <>
+          <Values now={now} scope={scope} />
+          <Decisions now={now} scope={scope} />
+          {costs && <Costs costs={costs} />}
+        </>
+      )}
+    </Panel>
   );
 }
 
@@ -36,57 +56,54 @@ interface PartProps {
   scope: Scope;
 }
 
-function valuesIn({ values }: Counts): number {
-  return values.reduce((sum, { values }) => sum + values, 0);
+function countOf({ values }: Counts, status: Status): number {
+  return values.find((each) => each.status === status)?.values ?? 0;
 }
 
 function Values({ now, scope }: PartProps) {
-  const all = valuesIn(now);
-  const verified = now.values.find(({ status }) => status === "verified")?.values ?? 0;
-  const figure = trust.of(verified, all);
+  const parts = PARTS.map((part) => ({ ...part, count: countOf(now, part.status) })).filter(
+    ({ count, status }) => count > 0 || status === "verified",
+  );
+  if (parts.every(({ count }) => count === 0)) return <Nothing>{trust.none}</Nothing>;
   return (
-    <section>
-      <h3>{trust.checked}</h3>
-      {all === 0 ? (
-        <p className="muted">{trust.none}</p>
-      ) : (
-        <>
-          <p className="dash-figure">
-            {verified > 0 ? (
-              <Link href={listOf("/calls", scope, { value: "verified" })}>{figure}</Link>
-            ) : (
-              figure
-            )}
-          </p>
-          <p className="muted">{trust.verified}</p>
-        </>
-      )}
-    </section>
+    <div className="card-body trust-values">
+      <ShareBar parts={parts} isThick />
+      <ul>
+        {parts.map(({ status, count, icon, tone }) => (
+          <li key={status}>
+            <Link href={listOf("/calls", scope, { value: status })}>
+              <span className={`status ${tone}`}>
+                <Icon name={icon} look="small" />
+              </span>
+              <span>
+                <strong>{count === 0 ? strings.common.none : count}</strong> {trust.values[status]}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-function Decisions({ now: { approved, changed }, scope }: PartProps) {
+function Decisions({ now: { approved, changed, decided }, scope }: PartProps) {
+  if (decided === 0) return null;
   const isChanged = changed > 0;
   return (
-    <section>
-      <h3>{trust.decisions}</h3>
-      {approved === 0 ? (
-        <p className="muted">{trust.noneApproved}</p>
-      ) : (
-        <>
-          <p className="dash-figure">
-            <Link
-              href={decidedListOf(scope, {
-                status: "approved",
-                ...(isChanged && { changed: "yes" }),
-              })}
-            >
-              {isChanged ? trust.of(changed, approved) : trust.all(approved)}
-            </Link>
-          </p>
-          <p className="muted">{isChanged ? trust.changed : trust.asHeard}</p>
-        </>
+    <div className="trust-line">
+      <Link href={decidedListOf(scope, { status: "all" })}>
+        {trust.decided(approved, decided - approved)}
+      </Link>
+      {approved > 0 && (
+        <Link
+          href={decidedListOf(scope, {
+            status: "approved",
+            ...(isChanged && { changed: "yes" }),
+          })}
+        >
+          {isChanged ? trust.changed(changed, approved) : trust.asHeard(approved)}
+        </Link>
       )}
-    </section>
+    </div>
   );
 }

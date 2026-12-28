@@ -1,14 +1,15 @@
-import { Tag } from "../../components/Tag.tsx";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
+import { Icon } from "../../components/Icon.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { formatDateTime, formatTime, humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { explainReason } from "../notifications/reason.ts";
-import { Part } from "./Block.tsx";
+import { Panel, PanelBones } from "./Block.tsx";
 import { listOf, type Scope } from "./queries.ts";
 
 const { calls, dashboard, notifications } = strings;
@@ -32,30 +33,28 @@ function summaryQuery({ days: { first }, playbook }: Scope) {
 export function ThatDay({ scope }: { scope: Scope }) {
   const query = useQuery(summaryQuery(scope));
   return (
-    <section className="that-day" aria-label={day.problems}>
-      <Part name={day.problems} query={query} lines={2}>
-        {({ status, updated_at, calls: { connected }, waiting }) => (
-          <>
-            <p className="muted small">
-              {day.statuses[status]} {updated_at && day.changed(formatDateTime(updated_at))}{" "}
-              {/* The daily summary does not know directions. */}
-              {scope.direction === null && (
-                <>
-                  <Link
-                    className="text-link"
-                    href={listOf("/calls", scope, { outcome: "connected" })}
-                  >
-                    {day.connected(connected)}
-                  </Link>{" "}
-                  {day.connectedEnd}
-                </>
-              )}
-            </p>
-            <Problems waiting={waiting} />
-          </>
-        )}
-      </Part>
-    </section>
+    <Panel title={day.problems} query={query} loading={<PanelBones lines={2} />}>
+      {({ status, updated_at, calls: { connected }, waiting }) => (
+        <>
+          <p className="card-body muted small">
+            {day.statuses[status]} {updated_at && day.changed(formatDateTime(updated_at))}{" "}
+            {/* The daily summary does not know directions. */}
+            {scope.direction === null && (
+              <>
+                <Link
+                  className="text-link"
+                  href={listOf("/calls", scope, { outcome: "connected" })}
+                >
+                  {day.connected(connected)}
+                </Link>{" "}
+                {day.connectedEnd}
+              </>
+            )}
+          </p>
+          <Problems waiting={waiting} />
+        </>
+      )}
+    </Panel>
   );
 }
 
@@ -101,10 +100,16 @@ function problemsOf(waiting: Summary["waiting"]): Problem[] {
 function Problems({ waiting }: Pick<Summary, "waiting">) {
   const [showsAll, setShowsAll] = useState(false);
   const problems = problemsOf(waiting);
-  if (problems.length === 0) return null;
+  if (problems.length === 0) {
+    return (
+      <p className="nothing-waits">
+        <Icon name="check" />
+        {day.noProblems}
+      </p>
+    );
+  }
   return (
     <>
-      <h3>{day.problems}</h3>
       <ul className="problems">
         {problems.slice(0, showsAll ? undefined : SHOWN).map(({ id, to, name, detail, state }) => (
           <li key={id}>
@@ -117,9 +122,11 @@ function Problems({ waiting }: Pick<Summary, "waiting">) {
         ))}
       </ul>
       {problems.length > SHOWN && (
-        <Button aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
-          {showsAll ? dashboard.showFewer : dashboard.showAll(problems.length)}
-        </Button>
+        <div className="rows-foot">
+          <Button size="small" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+            {showsAll ? dashboard.showFewer : dashboard.showAll(problems.length)}
+          </Button>
+        </div>
       )}
     </>
   );

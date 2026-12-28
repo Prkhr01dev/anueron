@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { barsOf, busiestHours, hourGridOf, linked, needsOf, pathOf, shadeOf } from "./figures.ts";
+import {
+  barsOf,
+  busiestHours,
+  hourGridOf,
+  linked,
+  needsOf,
+  pathOf,
+  roomFor,
+  shadeOf,
+} from "./figures.ts";
 
 const PATH = {
   calls: 20,
@@ -116,4 +125,30 @@ void test("only what is not zero needs somebody", () => {
     { name: "value_calls", count: 2 },
     { name: "unknown_calls", count: 1 },
   ]);
+});
+
+void test("in a few calls no step is called the worst", () => {
+  const few = { ...PATH, calls: 15, completed: 10, waiting: 0 };
+  assert.ok(pathOf(few).every(({ isWorst }) => !isWorst));
+});
+
+void test("the people to talk to fit into five rows, the most urgent first", () => {
+  assert.deepEqual(roomFor({ missed: 1, unnamed: 2, quiet: 0, regular: 0 }), {
+    missed: 1,
+    unnamed: 2,
+    quiet: 0,
+    regular: 0,
+  });
+  assert.deepEqual(roomFor({ missed: 9, unnamed: 9, quiet: 9, regular: 9 }), {
+    missed: 3,
+    unnamed: 0,
+    quiet: 2,
+    regular: 0,
+  });
+  assert.deepEqual(roomFor({ missed: 0, unnamed: 1, quiet: 1, regular: 9 }), {
+    missed: 0,
+    unnamed: 1,
+    quiet: 1,
+    regular: 3,
+  });
 });
