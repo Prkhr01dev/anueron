@@ -17,6 +17,8 @@ interface StepFormProps {
   change: ReturnType<typeof useProposalChange>;
   /** The confirming button takes the focus, unless a field does. */
   hasField?: boolean;
+  /** What is shown could not be brought up to date, so it has to be loaded before it is sent. */
+  isOld?: boolean;
   onSubmit?: () => void;
   onCancel: () => void;
   children: ReactNode;
@@ -27,11 +29,13 @@ export function StepForm({
   confirm,
   change,
   hasField = false,
+  isOld = false,
   onSubmit,
   onCancel,
   children,
 }: StepFormProps) {
   const { submit, isBusy, error, isStale, loadCurrent } = change;
+  const mustLoad = isStale || isOld;
   const openedAt = useRef(0);
   useEffect(() => {
     openedAt.current = performance.now();
@@ -42,7 +46,7 @@ export function StepForm({
       className="decide asking"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!isStale) (onSubmit ?? submit)();
+        if (!mustLoad) (onSubmit ?? submit)();
       }}
       onKeyDown={(event) => {
         // The Enter key that opened this question may still be held down.
@@ -56,7 +60,7 @@ export function StepForm({
         {common.cancel}
         <kbd aria-hidden="true">Esc</kbd>
       </Button>
-      {isStale ? (
+      {mustLoad ? (
         <Button look="dark" isBusy={isBusy} onClick={() => loadCurrent.submit()}>
           {approvals.loadCurrent}
         </Button>

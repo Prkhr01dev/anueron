@@ -1,15 +1,3 @@
-.captured .item-main {
-  font-weight: 600;
-}
-
-.captured :is(h3, .small) {
-  font-weight: 400;
-}
-
-.captured > .notice {
-  width: 100%;
-}
-
 .speech-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

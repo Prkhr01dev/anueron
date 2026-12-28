@@ -23,7 +23,7 @@ interface StepProps {
 }
 
 /** The one deliberate step, for exactly the version that is shown above it. */
-export function ApproveStep({ proposal, onCancel, ...on }: StepProps) {
+export function ApproveStep({ proposal, isOld, onCancel, ...on }: StepProps & { isOld: boolean }) {
   const { id, version, action, preview } = proposal;
   const approve = useProposalChange({
     id,
@@ -36,7 +36,7 @@ export function ApproveStep({ proposal, onCancel, ...on }: StepProps) {
   });
   const words = Object.hasOwn(approvals.actions, action) ? approvals.actions[action] : undefined;
   return (
-    <StepForm confirm={approvals.confirmApprove} change={approve} onCancel={onCancel}>
+    <StepForm confirm={approvals.confirmApprove} change={approve} isOld={isOld} onCancel={onCancel}>
       <p>
         <strong>
           {words?.ask ?? approvals.approveOther(humanise(action))} {effectText(preview)}

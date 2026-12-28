@@ -9,6 +9,11 @@
   color: var(--on-night);
 }
 
+.strip.silent {
+  display: block;
+  color: var(--night-soft);
+}
+
 .strip .play {
   background: var(--paper);
   color: var(--night);
@@ -101,6 +106,34 @@ mark {
   fill: none;
   stroke: var(--on-night);
   stroke-width: 1.25;
+}
+
+/* What was captured. Its status and its button stay at the right at every width. */
+.captured {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.captured .item-main {
+  font-weight: 600;
+}
+
+.captured .small {
+  font-weight: 400;
+}
+
+.captured .text-link {
+  justify-self: start;
+}
+
+.captured > .notice {
+  grid-column: 1 / -1;
+}
+
+.captured-label {
+  color: var(--faint);
+  font-size: var(--text-note);
+  font-weight: 400;
 }
 
 @media (hover: hover) and (pointer: fine) {

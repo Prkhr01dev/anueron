@@ -1,6 +1,7 @@
 import type { Role, Schemas } from "../../api/client.ts";
 import { ApiError } from "../../api/errors.ts";
 import { strings } from "../../strings/index.ts";
+import { shortOf } from "./lines.ts";
 
 const { approvals } = strings;
 
@@ -15,14 +16,32 @@ export function mayDecide(role: Role, { approver }: Pick<Checked, "approver">): 
   return role === "owner" || approver === "manager";
 }
 
+/** Never from data that may be old, and never what the server has to refuse. */
+export function canApprove(role: Role, proposal: Checked, isOld: boolean): boolean {
+  return proposal.status === "ready" && mayDecide(role, proposal) && !shortText(proposal) && !isOld;
+}
+
 /** Whether it can be picked. What still needs review is then left out, with the reason. */
 export function canSelect(role: Role, proposal: Pick<Checked, "approver" | "status">): boolean {
   const { status } = proposal;
   return (status === "ready" || status === "needs_review") && mayDecide(role, proposal);
 }
 
+/** Without the server's sentence for each short product: `shortText` says it with both numbers. */
 export function warningsOf({ warnings, preview }: Pick<Checked, "warnings" | "preview">): string[] {
-  return [...warnings, ...(preview?.warnings ?? [])];
+  const shortages = (preview?.effects ?? [])
+    .filter(({ after }) => after < 0)
+    .map(({ label, before, unit }) => `${label}: only ${before} ${unit} available.`);
+  const others = (preview?.warnings ?? []).filter((text) => !shortages.includes(text));
+  return [...warnings, ...others];
+}
+
+/** "12 asked, 3 in stock", or how many products are short. Null when there is enough of all. */
+export function shortText(proposal: Pick<Checked, "preview">): string | null {
+  const [first, ...others] = shortOf(proposal);
+  if (!first) return null;
+  const { short } = approvals;
+  return others.length > 0 ? short.several(others.length + 1) : short.one(first);
 }
 
 /** Why a request cannot be decided together with others, or null when it can. */
@@ -31,7 +50,7 @@ export function reasonToLeaveOut(proposal: Checked, decision: Decision, role: Ro
   if (status !== "ready") return approvals.bulk.leftOut[status];
   if (!mayDecide(role, proposal)) return approvals.ownerOnly;
   // A person has to look at these one by one. Declining changes nothing, so it needs no care.
-  return decision === "approved" ? (warningsOf(proposal)[0] ?? null) : null;
+  return decision === "approved" ? (shortText(proposal) ?? warningsOf(proposal)[0] ?? null) : null;
 }
 
 /**

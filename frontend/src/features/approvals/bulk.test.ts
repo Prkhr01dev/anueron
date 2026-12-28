@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../../api/errors.ts";
 import {
+  canApprove,
   canSelect,
   decideEach,
   reasonToLeaveOut,
+  shortText,
   summaryOfAll,
   totalsOf,
+  warningsOf,
   type Checked,
   type Outcome,
 } from "./bulk.ts";
@@ -112,4 +115,41 @@ test("the stock after several requests is that of all of them together", () => {
       ["Brush", 9],
     ],
   );
+});
+
+const effect = (label: string, before: number, after: number) => ({
+  item_id: label,
+  label,
+  unit: "bottle",
+  before,
+  after,
+});
+const SHORTAGE = "Dish liquid: only 3 bottle available.";
+const SHORT: Checked = {
+  ...READY,
+  preview: {
+    effects: [effect("Soap", 10, 0), effect("Dish liquid", 3, -9)],
+    warnings: [SHORTAGE, "Possible duplicate"],
+  },
+};
+
+test("too little stock cannot be approved, and says how much was asked", () => {
+  assert.ok(canApprove("manager", READY, false));
+  assert.ok(!canApprove("owner", SHORT, false));
+  assert.equal(shortText(READY), null);
+  assert.equal(shortText(SHORT), "12 asked, 3 in stock");
+  assert.equal(reasonToLeaveOut(SHORT, "approved", "owner"), "12 asked, 3 in stock");
+  assert.equal(reasonToLeaveOut(SHORT, "declined", "owner"), null);
+  const two = [effect("Dish liquid", 3, -9), effect("Brush", 0, -1)];
+  assert.equal(shortText({ preview: { effects: two, warnings: [] } }), "2 products are short");
+});
+
+test("the server's sentence about stock is not shown a second time", () => {
+  assert.deepEqual(warningsOf(SHORT), ["Possible duplicate"]);
+});
+
+test("nothing is approved from data that may be old, or without the right", () => {
+  assert.ok(!canApprove("owner", READY, true));
+  assert.ok(!canApprove("manager", { ...READY, approver: "owner" }, false));
+  assert.ok(!canApprove("owner", { ...READY, status: "needs_review" }, false));
 });

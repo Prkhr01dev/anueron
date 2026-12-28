@@ -1,7 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { announce } from "../../app/announce.ts";
-import { navigate } from "../../app/router.tsx";
+import { navigate, useSearchParam } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { Bones } from "../../components/Bones.tsx";
 import { Button } from "../../components/Button.tsx";
@@ -9,7 +9,9 @@ import { refusalOf, type Refusal } from "../../components/fileImport/file.ts";
 import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { strings } from "../../strings/index.ts";
+import { hasEverCalledQuery } from "../dashboard/starting.ts";
 import type { FileKind } from "./assistant.ts";
+import { readyQuestions } from "./chat.ts";
 import { ChatHistory, NEW_CHAT_HREF } from "./ChatHistory.tsx";
 import { Composer } from "./Composer.tsx";
 import { Conversation } from "./Conversation.tsx";
@@ -42,6 +44,23 @@ export function HomePage() {
   // Only an owner can publish a playbook, so only an owner is asked to describe one.
   const isFirst =
     isOwner && isSettled && !hasMessages && steps?.every(({ isDone }) => !isDone) === true;
+
+  const isFresh = isSettled && !hasMessages;
+  const ever = useQuery(hasEverCalledQuery);
+  const questions = readyQuestions(ever.data ?? (ever.isError || undefined), isOwner);
+
+  const [asksNew] = useSearchParam("new");
+  const wantsBox = useRef(false);
+  useEffect(() => {
+    if (asksNew) {
+      wantsBox.current = true;
+      navigate(NEW_CHAT_HREF, { replace: true });
+    } else if (wantsBox.current && isSettled) {
+      // Only now is it known which of the two boxes is drawn.
+      wantsBox.current = false;
+      box.current?.focus();
+    }
+  }, [asksNew, isSettled]);
 
   function finish(text: string): void {
     announce(text);
@@ -136,16 +155,22 @@ export function HomePage() {
           <FirstVisit composer={composer} guide={guide} onUse={write} />
         ) : (
           <div className="chat-columns">
-            <section className="chat" aria-label={home.chat}>
+            <section className={isFresh ? "chat fresh" : "chat"} aria-label={home.chat}>
               <div className="thread">
                 {!isSettled && <Bones lines={8} />}
-                {isSettled && !hasMessages && (
-                  <>
-                    <Welcome onAsk={chat.say} />
-                    <Glance />
-                  </>
+                {isFresh && (
+                  <div className="welcome">
+                    <h2>{home.welcome.title}</h2>
+                    <p className="muted">{home.welcome.text}</p>
+                  </div>
                 )}
-                <Conversation chat={chat} onSuggestion={write} onAsk={chat.say} onDone={finish} />
+                <Conversation
+                  chat={chat}
+                  questions={questions}
+                  onSuggestion={write}
+                  onAsk={chat.say}
+                  onDone={finish}
+                />
               </div>
               <div className="dock">
                 {next && <NextStep step={next} {...actions} />}
@@ -159,6 +184,20 @@ export function HomePage() {
                 )}
                 {composer}
               </div>
+              {isFresh && (
+                <div className="fresh-more">
+                  <ul className="ideas" aria-label={home.questions}>
+                    {questions.map((text) => (
+                      <li key={text}>
+                        <Button size="small" onClick={() => chat.say(text)}>
+                          {text}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  <Glance />
+                </div>
+              )}
             </section>
             <aside className="now" aria-label={home.now.label}>
               <Now guide={guide} />
@@ -178,24 +217,5 @@ export function HomePage() {
         />
       )}
     </Page>
-  );
-}
-
-/** An empty conversation in a business that already works. */
-function Welcome({ onAsk }: { onAsk: (text: string) => void }) {
-  return (
-    <div className="welcome">
-      <h2>{home.welcome.title}</h2>
-      <p className="muted">{home.welcome.text}</p>
-      <ul className="ideas" aria-label={home.questions}>
-        {home.welcome.ready.map((text) => (
-          <li key={text}>
-            <Button size="small" onClick={() => onAsk(text)}>
-              {text}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

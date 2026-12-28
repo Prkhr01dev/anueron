@@ -171,6 +171,36 @@ export function addressOf(payload: JsonObject): string {
   return textOf(payload.address) ?? "";
 }
 
+/** What approving would take below zero, which the server refuses. */
+export interface Short {
+  productId: string;
+  name: string;
+  asked: number;
+  inStock: number;
+}
+
+export function shortOf({ preview }: Pick<Schemas["ProposalDetail"], "preview">): Short[] {
+  return (preview?.effects ?? [])
+    .filter(({ after }) => after < 0)
+    .map(({ item_id, label, before, after }) => ({
+      productId: item_id,
+      name: label,
+      asked: before - after,
+      inStock: Math.max(0, before),
+    }));
+}
+
+/** The line that a person has to look at first: an unclear one, then a short one. */
+export function firstToCheck(lines: readonly Line[], short: readonly Short[]): number {
+  const unclear = lines.findIndex(({ amount }) => amount === null);
+  return Math.max(0, unclear >= 0 ? unclear : firstShort(lines, short));
+}
+
+/** -1 when none is short. */
+export function firstShort(lines: readonly Line[], short: readonly Short[]): number {
+  return lines.findIndex(({ productId }) => short.some((each) => each.productId === productId));
+}
+
 function numberFrom(text: string): number | null {
   const plain = text.trim().replace("−", "-");
   return /^[+-]?\d{1,7}$/.test(plain) ? Number(plain) : null;

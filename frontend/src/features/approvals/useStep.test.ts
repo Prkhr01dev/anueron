@@ -23,7 +23,11 @@ test("a step cannot be cancelled while it is being sent", async () => {
   const ended: boolean[] = [];
   let cancel = () => {};
   function Case() {
-    ({ cancel } = useStep(PROPOSAL, (isOpen) => ended.push(!isOpen)));
+    ({ cancel } = useStep(PROPOSAL, {
+      isOld: false,
+      onStep: (isOpen) => ended.push(!isOpen),
+      onBegin: () => {},
+    }));
     return null;
   }
   renderToString(

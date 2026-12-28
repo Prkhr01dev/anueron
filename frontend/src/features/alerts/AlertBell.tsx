@@ -11,7 +11,16 @@ import { strings } from "../../strings/index.ts";
 import { newestOpenQuery, refreshLists, REQUEST_ID } from "../approvals/queries.ts";
 import { AlertPanel } from "./AlertPanel.tsx";
 import { showDeviceAlert, useDeviceAlerts } from "./deviceAlerts.ts";
-import { arrivedSince, newestOf, readSeen, seeAll, seeOne, unseenOf, type Seen } from "./seen.ts";
+import {
+  arrivedSince,
+  countNew,
+  newestOf,
+  readSeen,
+  seeAll,
+  seeOne,
+  unseenOf,
+  type Seen,
+} from "./seen.ts";
 import { arrivalText } from "./words.ts";
 
 const { alerts } = strings;
@@ -61,9 +70,7 @@ export function AlertBell({ userId }: { userId: string }) {
 
   const rows = data?.items ?? [];
   const seeShown = () => see((current) => seeAll(rows, current));
-  const unseen = isOpen ? 0 : unseenOf(rows, seen).length;
-  const isMore = unseen === rows.length && Boolean(data?.next_before);
-  const count = unseen === 0 ? "" : `${unseen}${isMore ? "+" : ""}`;
+  const count = isOpen || !data ? "" : countNew(data, seen);
   return (
     <div className="bell">
       <Button
@@ -78,7 +85,7 @@ export function AlertBell({ userId }: { userId: string }) {
         }}
       >
         <Icon name="bell" />
-        {count && <span className="bell-count">{count}</span>}
+        {count && <span className="bell-dot" />}
       </Button>
       {seenBefore && (
         <AlertPanel

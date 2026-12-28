@@ -95,6 +95,11 @@ export const home = {
   welcome: {
     title: "What can I do for you?",
     text: "Ask about your calls, or say what should happen next. Nothing is called, published or approved without your click.",
+    /** Before the first call there is nothing to ask about. The first one is for an owner. */
+    beforeCalls: [
+      "Call the shops on my list and ask what is running low",
+      "What can you do for me?",
+    ],
     ready: ["Which requests wait for me?", "What is in stock?", "How were the last 7 days?"],
   },
 

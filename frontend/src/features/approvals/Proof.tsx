@@ -7,6 +7,8 @@ interface ProofProps {
   /** Null for something that a person added. */
   evidence: Schemas["CheckedValue"] | null;
   name: string;
+  /** It is about the one answer that is saved, not about a line of several. */
+  isAnswer?: boolean;
   callId: string;
   /** Underlined in the words. */
   value: Json;
@@ -15,13 +17,18 @@ interface ProofProps {
   plays: number;
 }
 
-/** The words behind the chosen line. Without any, it says why instead of showing an empty strip. */
-export function Proof({ evidence, ...strip }: ProofProps) {
+/** The words behind the chosen line. Without any, the strip says so, and why. */
+export function Proof({ evidence, isAnswer = false, ...strip }: ProofProps) {
   const { noWords, noQuote } = strings.approvals;
-  if (!evidence) return <p className="muted">{noWords}</p>;
-  const { id, quotes, review_reason: reason } = evidence;
-  if (quotes.length === 0) {
-    return <p className="muted">{reason ? strings.evidence.reviewReasons[reason] : noQuote}</p>;
+  if (evidence && evidence.quotes.length > 0) {
+    const { id, quotes } = evidence;
+    return <MainVoiceStrip key={id} valueId={id} quotes={quotes} {...strip} />;
   }
-  return <MainVoiceStrip key={id} valueId={id} quotes={quotes} {...strip} />;
+  const reason = evidence?.review_reason;
+  return (
+    <>
+      <p className="strip silent">{isAnswer ? noQuote : noWords}</p>
+      {reason && <p className="muted">{strings.evidence.reviewReasons[reason]}</p>}
+    </>
+  );
 }
