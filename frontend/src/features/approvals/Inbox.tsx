@@ -4,6 +4,7 @@ import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { PlainText } from "../../components/PlainText.tsx";
+import { Avatar } from "../../components/ui/Avatar.tsx";
 import { formatShortDay, formatTime, todayInIndia } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { canSelect } from "./bulk.ts";
@@ -99,6 +100,7 @@ function Row({ row, isToday, isShown, isSelected, search, onPick }: RowProps) {
         href={href("/approvals/:id", { id }) + search}
         aria-current={isShown || undefined}
       >
+        <Avatar name={name} size="row" />
         <strong className="cut">
           <PlainText text={name} />
         </strong>

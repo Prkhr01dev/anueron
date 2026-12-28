@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../../api/errors.ts";
 import {
+  joinEqual,
   canApprove,
   canSelect,
   decideEach,
@@ -152,4 +153,13 @@ test("nothing is approved from data that may be old, or without the right", () =
   assert.ok(!canApprove("owner", READY, true));
   assert.ok(!canApprove("manager", { ...READY, approver: "owner" }, false));
   assert.ok(!canApprove("owner", { ...READY, status: "needs_review" }, false));
+});
+
+test("equal reasons are said once, with the names of all that they are about", () => {
+  assert.deepEqual(joinEqual(["Saree: Listen.", "Towel: Listen.", "Lamp: Choose.", "Duplicate"]), [
+    "Saree and Towel: Listen.",
+    "Lamp: Choose.",
+    "Duplicate",
+  ]);
+  assert.deepEqual(joinEqual([]), []);
 });

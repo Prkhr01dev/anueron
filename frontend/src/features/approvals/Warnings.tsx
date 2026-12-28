@@ -3,7 +3,7 @@ import { urlOf } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { strings } from "../../strings/index.ts";
-import { warningsOf } from "./bulk.ts";
+import { joinEqual, warningsOf } from "./bulk.ts";
 import { shortOf } from "./lines.ts";
 
 const { short: text } = strings.approvals;
@@ -14,7 +14,7 @@ interface WarningsProps {
 
 /** What to be careful about before approving. */
 export function Warnings({ proposal }: WarningsProps) {
-  const warnings = warningsOf(proposal);
+  const warnings = joinEqual(warningsOf(proposal));
   const short = shortOf(proposal);
   const ids = short.map(({ productId }) => productId).join(",");
   return (
