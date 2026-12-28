@@ -1181,6 +1181,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/orders/dispatch-suggestions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Suggest Dispatch */
+    get: operations["suggest_dispatch_api_v1_orders_dispatch_suggestions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orders/{order_id}": {
     parameters: {
       query?: never;
@@ -1209,6 +1226,77 @@ export interface paths {
     put?: never;
     /** Set Order Stage */
     post: operations["set_order_stage_api_v1_orders__order_id__steps_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{order_id}/dispatch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Dispatch */
+    put: operations["set_dispatch_api_v1_orders__order_id__dispatch_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orders/{order_id}/bills": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Make Bill */
+    post: operations["make_bill_api_v1_orders__order_id__bills_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bills/last-seller": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Last Seller
+     * @description The business's own details from its newest bill, to start the next one with.
+     */
+    get: operations["last_seller_api_v1_bills_last_seller_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bills/{bill_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Bill */
+    get: operations["get_bill_api_v1_bills__bill_id__get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1695,6 +1783,90 @@ export interface components {
       last_ordered_on: string;
       /** Previous Orders */
       previous_orders: number;
+    };
+    /** BillBrief */
+    BillBrief: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Total Paise */
+      total_paise: number;
+    };
+    /** BillDetail */
+    BillDetail: {
+      /** Seller Address */
+      seller_address?: string | null;
+      /** Seller Phone */
+      seller_phone?: string | null;
+      /** Seller Gstin */
+      seller_gstin?: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Total Paise */
+      total_paise: number;
+      /**
+       * Order Id
+       * Format: uuid
+       */
+      order_id: string;
+      /** Seller */
+      seller: string;
+      /** Customer */
+      customer: string;
+      /** Address */
+      address: string | null;
+      /** Created By */
+      created_by: string;
+      /** Is Replaced */
+      is_replaced: boolean;
+      /** Lines */
+      lines: components["schemas"]["BillLineDetail"][];
+      /** Goods Paise */
+      goods_paise: number;
+      /** Discount Paise */
+      discount_paise: number;
+      /** Delivery Paise */
+      delivery_paise: number;
+      /** Note */
+      note: string | null;
+      dispatch: components["schemas"]["DispatchDetail"] | null;
+    };
+    /** BillLineDetail */
+    BillLineDetail: {
+      /**
+       * Product Id
+       * Format: uuid
+       */
+      product_id: string;
+      /** Product Name */
+      product_name: string;
+      /** Quantity */
+      quantity: number;
+      /** Unit */
+      unit: string;
+      /** Price Paise */
+      price_paise: number;
+      /** Amount Paise */
+      amount_paise: number;
     };
     /**
      * Briefing
@@ -2358,6 +2530,42 @@ export interface components {
        */
       key: string;
     };
+    /** DispatchDetail */
+    DispatchDetail: {
+      way: components["schemas"]["DispatchWay"];
+      /** Vehicle */
+      vehicle?: string | null;
+      /** Vehicle Number */
+      vehicle_number?: string | null;
+      /** Driver */
+      driver?: string | null;
+      /** Supervisor */
+      supervisor: string;
+      /** Set By */
+      set_by: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * DispatchSuggestions
+     * @description What the business typed lately, the newest first.
+     */
+    DispatchSuggestions: {
+      /** Vehicles */
+      vehicles: components["schemas"]["EarlierVehicle"][];
+      /** Drivers */
+      drivers: string[];
+      /** Supervisors */
+      supervisors: string[];
+    };
+    /**
+     * DispatchWay
+     * @enum {string}
+     */
+    DispatchWay: "vehicle" | "collected";
     /** DraftEdit */
     DraftEdit: {
       /** Version */
@@ -2365,6 +2573,13 @@ export interface components {
       /** Revision */
       revision: number;
       spec: components["schemas"]["PlaybookSpec"];
+    };
+    /** EarlierVehicle */
+    EarlierVehicle: {
+      /** Vehicle */
+      vehicle: string;
+      /** Vehicle Number */
+      vehicle_number: string;
     };
     /** EditDetail */
     EditDetail: {
@@ -2609,6 +2824,18 @@ export interface components {
       /** Calls */
       calls: number;
     };
+    /** HowItLeft */
+    HowItLeft: {
+      way: components["schemas"]["DispatchWay"];
+      /** Vehicle */
+      vehicle?: string | null;
+      /** Vehicle Number */
+      vehicle_number?: string | null;
+      /** Driver */
+      driver?: string | null;
+      /** Supervisor */
+      supervisor: string;
+    };
     /** ImportReport */
     ImportReport: {
       /** Dry Run */
@@ -2720,6 +2947,16 @@ export interface components {
       /** Phone */
       phone: string | null;
     };
+    /** LinePrice */
+    LinePrice: {
+      /**
+       * Product Id
+       * Format: uuid
+       */
+      product_id: string;
+      /** Price */
+      price: string;
+    };
     /** LookupRequest */
     LookupRequest: {
       /** Names */
@@ -2757,6 +2994,25 @@ export interface components {
        */
       created_at: string;
     };
+    /** NewBill */
+    NewBill: {
+      /** Seller Address */
+      seller_address?: string | null;
+      /** Seller Phone */
+      seller_phone?: string | null;
+      /** Seller Gstin */
+      seller_gstin?: string | null;
+      /** Prices */
+      prices: components["schemas"]["LinePrice"][];
+      /** Delivery */
+      delivery: string;
+      /** Discount */
+      discount: string;
+      /** Note */
+      note?: string | null;
+      /** Seen Bills */
+      seen_bills: number;
+    };
     /** NewBrowserCall */
     NewBrowserCall: {
       /**
@@ -2780,6 +3036,20 @@ export interface components {
        */
       password: string;
     };
+    /** NewDispatch */
+    NewDispatch: {
+      way: components["schemas"]["DispatchWay"];
+      /** Vehicle */
+      vehicle?: string | null;
+      /** Vehicle Number */
+      vehicle_number?: string | null;
+      /** Driver */
+      driver?: string | null;
+      /** Supervisor */
+      supervisor: string;
+      /** Seen Dispatches */
+      seen_dispatches: number;
+    };
     /** NewInvitation */
     NewInvitation: {
       /** Email */
@@ -2797,6 +3067,7 @@ export interface components {
     /** NewOrderStage */
     NewOrderStage: {
       stage: components["schemas"]["OrderStage"];
+      dispatch?: components["schemas"]["HowItLeft"] | null;
       /** Seen Steps */
       seen_steps: number;
     };
@@ -3009,6 +3280,11 @@ export interface components {
       steps: components["schemas"]["OrderStepDetail"][];
       /** Lines */
       lines: components["schemas"]["OrderLineDetail"][];
+      dispatch: components["schemas"]["DispatchDetail"] | null;
+      /** Dispatches */
+      dispatches: number;
+      /** Bills */
+      bills: components["schemas"]["BillBrief"][];
       /** Notifications */
       notifications: components["schemas"]["NotificationDetail"][];
     };
@@ -3031,6 +3307,8 @@ export interface components {
       quantity: number;
       /** Unit */
       unit: string;
+      /** Price Paise */
+      price_paise: number | null;
     };
     /**
      * OrderStage
@@ -3900,6 +4178,18 @@ export interface components {
       version: number;
       /** Revision */
       revision: number;
+    };
+    /**
+     * SellerDetails
+     * @description What the business prints about itself, beside its name.
+     */
+    SellerDetails: {
+      /** Seller Address */
+      seller_address?: string | null;
+      /** Seller Phone */
+      seller_phone?: string | null;
+      /** Seller Gstin */
+      seller_gstin?: string | null;
     };
     /** ShareCall */
     ShareCall: {
@@ -6754,6 +7044,26 @@ export interface operations {
       };
     };
   };
+  suggest_dispatch_api_v1_orders_dispatch_suggestions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DispatchSuggestions"];
+        };
+      };
+    };
+  };
   get_order_api_v1_orders__order_id__get: {
     parameters: {
       query?: never;
@@ -6807,6 +7117,127 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_dispatch_api_v1_orders__order_id__dispatch_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewDispatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  make_bill_api_v1_orders__order_id__bills_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewBill"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BillDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  last_seller_api_v1_bills_last_seller_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SellerDetails"];
+        };
+      };
+    };
+  };
+  get_bill_api_v1_bills__bill_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bill_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BillDetail"];
         };
       };
       /** @description Validation Error */

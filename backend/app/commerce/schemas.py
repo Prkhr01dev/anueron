@@ -1,20 +1,30 @@
+import re
 from datetime import date as Day
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BeforeValidator, Field, NonNegativeInt, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BeforeValidator,
+    Field,
+    NonNegativeInt,
+    StringConstraints,
+    model_validator,
+)
 
 from app.calls.models import Direction
 from app.calls.selection import CallDay, DayRange
-from app.commerce.models import OrderStage, StockReason
+from app.commerce.models import DispatchWay, OrderStage, StockReason
 from app.core.imports import SheetText
-from app.core.money import Paise, Rupees
+from app.core.money import Charge, Paise, Rupees
+from app.core.phone import without_phone
 from app.core.schemas import Schema, UtcDatetime
 from app.core.search import SearchRequest
 from app.core.text import OneLine
 from app.notifications.models import NotificationStatus
 from app.notifications.schemas import NotificationDetail
+from app.playbooks.spec import MAX_ADDRESS
 from app.runs.schemas import PlannedPerson
 
 MAX_QUANTITY = 1_000_000
@@ -120,6 +130,8 @@ class OrderLineDetail(Schema):
     product_name: str
     quantity: int
     unit: str
+    price_paise: int | None
+    """What one unit costs in the catalogue today. A bill keeps its own prices."""
 
 
 class OrderStepDetail(Schema):
@@ -128,10 +140,135 @@ class OrderStepDetail(Schema):
     created_at: UtcDatetime
 
 
+PlainName = Annotated[OneLine, StringConstraints(max_length=80), AfterValidator(without_phone)]
+PlateNumber = Annotated[
+    OneLine, StringConstraints(max_length=20, to_upper=True), AfterValidator(without_phone)
+]
+
+
+class HowItLeft(Schema):
+    way: DispatchWay
+    vehicle: PlainName | None = None
+    """What it is, such as "Tata Ace"."""
+    vehicle_number: PlateNumber | None = None
+    driver: PlainName | None = None
+    supervisor: PlainName
+    """Who is responsible for sending it."""
+
+    @model_validator(mode="after")
+    def _details_fit(self) -> Self:
+        given = [self.vehicle, self.vehicle_number, self.driver]
+        if self.way is DispatchWay.VEHICLE and None in given:
+            raise ValueError("needs the vehicle, its number and the driver")
+        if self.way is DispatchWay.COLLECTED and any(given):
+            raise ValueError("the customer collected it, so there is no vehicle or driver")
+        return self
+
+
+class DispatchDetail(HowItLeft):
+    set_by: str
+    created_at: UtcDatetime
+
+
+class NewDispatch(HowItLeft):
+    seen_dispatches: NonNegativeInt
+    """How many the person saw. If somebody added one since, it stops."""
+
+
+class EarlierVehicle(Schema):
+    vehicle: str
+    vehicle_number: str
+
+
+class DispatchSuggestions(Schema):
+    """What the business typed lately, the newest first."""
+
+    vehicles: list[EarlierVehicle]
+    drivers: list[str]
+    supervisors: list[str]
+
+
 class NewOrderStage(Schema):
     stage: OrderStage
+    dispatch: HowItLeft | None = None
+    """How it left. An order is handed over only with this, and nothing else takes it."""
     seen_steps: NonNegativeInt
     """How many steps the person saw. If somebody added one since, it stops."""
+
+
+class LinePrice(Schema):
+    product_id: UUID
+    price: Rupees
+
+
+def _own_phone(text: str) -> str:
+    if not re.fullmatch(r"\+?[0-9][0-9 -]{5,18}", text):
+        raise ValueError("must be a phone number")
+    return text
+
+
+def _gstin(text: str) -> str:
+    if not re.fullmatch(r"[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]", text):
+        raise ValueError("must be a GSTIN of 15 letters and digits")
+    return text
+
+
+class SellerDetails(Schema):
+    """What the business prints about itself, beside its name."""
+
+    seller_address: Annotated[OneLine, StringConstraints(max_length=MAX_ADDRESS)] | None = None
+    seller_phone: Annotated[OneLine, AfterValidator(_own_phone)] | None = None
+    seller_gstin: (
+        Annotated[OneLine, StringConstraints(to_upper=True), AfterValidator(_gstin)] | None
+    ) = None
+
+
+class NewBill(SellerDetails):
+    prices: Annotated[list[LinePrice], Field(min_length=1, max_length=50)]
+    """One for each product of the order."""
+    delivery: Charge
+    discount: Charge
+    """Off the goods, for the whole bill."""
+    note: (
+        Annotated[OneLine, StringConstraints(max_length=200), AfterValidator(without_phone)] | None
+    ) = None
+    seen_bills: NonNegativeInt
+    """How many the person saw. A second click, or a colleague's bill, stops it."""
+
+
+class BillBrief(Schema):
+    id: UUID
+    number: str
+    """Such as "2026-27/0014"."""
+    created_at: UtcDatetime
+    total_paise: int
+
+
+class BillLineDetail(Schema):
+    product_id: UUID
+    product_name: str
+    quantity: int
+    unit: str
+    price_paise: int
+    amount_paise: int
+
+
+class BillDetail(BillBrief, SellerDetails):
+    order_id: UUID
+    seller: str
+    customer: str
+    address: str | None
+    """As on the order. Null when nobody said, or it was deleted."""
+    created_by: str
+    is_replaced: bool
+    """A later bill for the same order counts instead."""
+    lines: list[BillLineDetail]
+    goods_paise: int
+    discount_paise: int
+    delivery_paise: int
+    note: str | None
+    dispatch: DispatchDetail | None
+    """Only while the order is handed over."""
 
 
 class OpenOrders(Schema):
@@ -162,6 +299,11 @@ class OrderDetail(Schema):
     steps: list[OrderStepDetail]
     """What people said about its progress, the oldest first. Empty for a new order."""
     lines: list[OrderLineDetail]
+    dispatch: DispatchDetail | None
+    """The last one that was typed, also after the order was taken back."""
+    dispatches: int
+    bills: list[BillBrief]
+    """The oldest first. The last one counts."""
     notifications: list[NotificationDetail]
 
 
