@@ -7,12 +7,13 @@ import { Link, useSearchParam } from "../../app/router.tsx";
 import { BulkBar } from "../../components/BulkBar.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { DownloadButton } from "../../components/DownloadButton.tsx";
+import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { PickButton } from "../../components/PickButton.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
 import { Tag } from "../../components/Tag.tsx";
-import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
+import { optionsFrom, Toolbar, type Filter } from "../../components/Toolbar.tsx";
 import { useDownload } from "../../components/useDownload.ts";
 import { useLinkedDays } from "../../components/useLinkedDays.ts";
 import { useSelection } from "../../components/useSelection.ts";
@@ -29,6 +30,8 @@ import { useLinkedCalls } from "./useLinkedCalls.ts";
 
 const { calls, playbooks } = strings;
 const LIST_ID = "calls";
+/** All in sight at once, so nobody has to search. */
+const FEW = 3;
 
 type Call = Schemas["CallSummary"];
 
@@ -124,6 +127,45 @@ export function CallsPage() {
   });
   const selection = useSelection(query.data, query);
   const excel = useDownload("/api/v1/calls/export.xlsx");
+  const isEmpty = hasAtMost(0, query, isFiltered);
+  const isShort = hasAtMost(FEW, query, isFiltered);
+  const choices: Filter[] = [
+    ...linked.filters,
+    ...asked.pills,
+    {
+      key: "date",
+      type: "date",
+      label: calls.dayFilter,
+      value: filters.date ?? "",
+      onChange: setDate,
+    },
+    {
+      key: "playbook",
+      label: playbooks.filter,
+      value: playbook,
+      options: known.map(({ id, name }) => ({ value: id, label: name })),
+      onChange: setPlaybook,
+    },
+    {
+      key: "outcome",
+      label: calls.outcomeFilter,
+      value: filters.outcome ?? "",
+      options: optionsFrom(calls.outcomes),
+      onChange: setOutcome,
+    },
+    {
+      key: "state",
+      label: calls.stateFilter,
+      value: filters.state ?? "",
+      options: optionsFrom(calls.states),
+      onChange: setState,
+    },
+  ];
+  const startTest = (
+    <Link className="button dark" href="/calls/new">
+      {calls.startTest}
+    </Link>
+  );
   return (
     <Page
       title={calls.title}
@@ -140,50 +182,19 @@ export function CallsPage() {
           onChange={setDirection}
         />
       }
-      aside={
-        <Link className="button dark" href="/calls/new">
-          {calls.startTest}
-        </Link>
-      }
+      aside={!isEmpty && startTest}
     >
-      <Toolbar
-        search={{ label: calls.search, value: q, onChange: setSearch }}
-        filters={[
-          ...linked.filters,
-          ...asked.pills,
-          {
-            key: "date",
-            type: "date",
-            label: calls.dayFilter,
-            value: filters.date ?? "",
-            onChange: setDate,
-          },
-          {
-            key: "playbook",
-            label: playbooks.filter,
-            value: playbook,
-            options: known.map(({ id, name }) => ({ value: id, label: name })),
-            onChange: setPlaybook,
-          },
-          {
-            key: "outcome",
-            label: calls.outcomeFilter,
-            value: filters.outcome ?? "",
-            options: optionsFrom(calls.outcomes),
-            onChange: setOutcome,
-          },
-          {
-            key: "state",
-            label: calls.stateFilter,
-            value: filters.state ?? "",
-            options: optionsFrom(calls.states),
-            onChange: setState,
-          },
-        ]}
-      >
-        <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filters)} />
-        <PickButton {...selection.picking} />
-      </Toolbar>
+      {!isEmpty && (
+        <Toolbar
+          {...(!isShort && {
+            search: { label: calls.search, value: q, onChange: setSearch },
+            filters: choices,
+          })}
+        >
+          <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filters)} />
+          <PickButton {...selection.picking} />
+        </Toolbar>
+      )}
       <ErrorNotice error={excel.error} />
       <div id={LIST_ID} tabIndex={-1}>
         <DataTable
@@ -193,8 +204,12 @@ export function CallsPage() {
           groupOf={dayOf}
           empty={
             isFiltered
-              ? { icon: "search", title: calls.noMatch, text: strings.common.noMatchHint }
-              : { icon: "calls", ...calls.empty }
+              ? noMatch(calls.noMatch, LIST_ID, () => {
+                  setSearch("");
+                  setDirection("");
+                  clearAll(choices);
+                })
+              : { icon: "calls", ...calls.empty, children: startTest }
           }
           rowName={({ contact_name }) => contact_name}
           rowHref={({ id }) => href("/calls/:id", { id })}

@@ -6,10 +6,11 @@ import { href } from "../../app/match.ts";
 import { productNamesQuery } from "../../app/references.ts";
 import { Link, useSearchParam } from "../../app/router.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
+import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
 import { ErrorNotice, Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
+import { optionsFrom, Toolbar, type Filter } from "../../components/Toolbar.tsx";
 import { useLinkedDays } from "../../components/useLinkedDays.ts";
 import { todayInIndia } from "../../format.ts";
 import { dayFrom } from "../../json.ts";
@@ -126,6 +127,48 @@ export function OrdersPage() {
   // The server sorts by approval, so only a list on one page can be put in another order.
   const isWhole = query.page === 1 && !query.hasNextPage;
   const isByDueDay = BY_DUE_DAY.includes(view) && isWhole;
+  const choices: Filter[] = [
+    ...linked.filters,
+    {
+      key: "product",
+      type: "fixed",
+      label: references.product,
+      value: product,
+      shown: productName,
+      onChange: setProduct,
+    },
+    {
+      key: "contact",
+      type: "fixed",
+      label: orders.contact,
+      value: contact,
+      // The address holds only an ID, and every row shows the name.
+      shown: orders.oneContact,
+      onChange: setContact,
+    },
+    { key: "date", label: orders.day, value: date, onChange: setDate, type: "date" },
+    {
+      key: "status",
+      label: orders.messages,
+      value: status ?? "",
+      onChange: setStatus,
+      options: optionsFrom(notifications.statuses),
+    },
+    {
+      key: "playbook",
+      label: playbooks.filter,
+      value: playbook,
+      onChange: setPlaybook,
+      options: known.map(({ id, name }) => ({ value: id, label: name })),
+    },
+    {
+      key: "direction",
+      label: calls.direction,
+      value: direction ?? "",
+      onChange: setDirection,
+      options: optionsFrom(calls.directions),
+    },
+  ];
   return (
     <Page
       title={orders.title}
@@ -143,51 +186,9 @@ export function OrdersPage() {
         />
       }
     >
-      <Toolbar
-        search={{ label: orders.search, value: q, onChange: setQ }}
-        filters={[
-          ...linked.filters,
-          {
-            key: "product",
-            type: "fixed",
-            label: references.product,
-            value: product,
-            shown: productName,
-            onChange: setProduct,
-          },
-          {
-            key: "contact",
-            type: "fixed",
-            label: orders.contact,
-            value: contact,
-            // The address holds only an ID, and every row shows the name.
-            shown: orders.oneContact,
-            onChange: setContact,
-          },
-          { key: "date", label: orders.day, value: date, onChange: setDate, type: "date" },
-          {
-            key: "status",
-            label: orders.messages,
-            value: status ?? "",
-            onChange: setStatus,
-            options: optionsFrom(notifications.statuses),
-          },
-          {
-            key: "playbook",
-            label: playbooks.filter,
-            value: playbook,
-            onChange: setPlaybook,
-            options: known.map(({ id, name }) => ({ value: id, label: name })),
-          },
-          {
-            key: "direction",
-            label: calls.direction,
-            value: direction ?? "",
-            onChange: setDirection,
-            options: optionsFrom(calls.directions),
-          },
-        ]}
-      />
+      {!hasAtMost(0, query, isFiltered) && (
+        <Toolbar search={{ label: orders.search, value: q, onChange: setQ }} filters={choices} />
+      )}
       {change.isStale ? (
         <Notice tone="attention">{orders.changedMeanwhile}</Notice>
       ) : (
@@ -209,7 +210,10 @@ export function OrdersPage() {
           groupOf={isByDueDay ? (order) => dueGroupOf(order) : dayOf}
           empty={
             isFiltered
-              ? { icon: "search", title: orders.noMatch, text: strings.common.noMatchHint }
+              ? noMatch(orders.noMatch, LIST_ID, () => {
+                  setQ("");
+                  clearAll(choices);
+                })
               : { icon: "orders", title: orders.empty[view], text: orders.emptyHint }
           }
           rowName={nameOf}

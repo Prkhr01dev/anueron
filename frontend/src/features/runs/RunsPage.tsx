@@ -4,6 +4,7 @@ import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
+import { hasAtMost } from "../../components/emptyList.tsx";
 import { Page } from "../../components/Page.tsx";
 import { formatDayTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
@@ -54,7 +55,8 @@ export function RunsPage() {
       title={runs.title}
       intro={runs.intro}
       aside={
-        isOwner && (
+        isOwner &&
+        !hasAtMost(0, query, false) && (
           <Link className="button dark" href="/runs/new">
             {runs.newRound}
           </Link>
@@ -71,7 +73,7 @@ export function RunsPage() {
           ...(isOwner && {
             text: runs.emptyForOwner,
             children: (
-              <Link className="button" href="/runs/new">
+              <Link className="button dark" href="/runs/new">
                 {runs.newRound}
               </Link>
             ),
