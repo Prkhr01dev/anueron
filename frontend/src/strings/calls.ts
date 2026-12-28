@@ -129,7 +129,6 @@ export const calls = {
   },
   /** Whether the manager answered a caller who asked for a person. Null says nothing. */
   manager: {
-    took: "The manager took this call",
     tookNote: "The manager took this call. Our record ends where the agent passed it on.",
     missed: "The manager did not answer. Call back.",
   },
