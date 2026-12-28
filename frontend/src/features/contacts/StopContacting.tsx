@@ -25,6 +25,7 @@ export function StopContacting({ people, onStopped, onClose }: StopContactingPro
       title={contacts.suppressTitle(who)}
       text={contacts.suppressText}
       confirm={contacts.suppress}
+      isDestructive
       // One after another. Stopping someone twice changes nothing, so trying again is safe.
       send={async () => {
         for (const { id } of people) {

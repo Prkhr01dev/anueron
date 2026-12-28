@@ -110,6 +110,7 @@ function ChangeMember({ id, email, action, onClose }: ChangeMemberProps) {
       title={action.title}
       text={action.text}
       confirm={action.label}
+      isDestructive={action.change.is_active === false}
       send={() =>
         api("patch", "/api/v1/users/{user_id}", { path: { user_id: id }, body: action.change })
       }

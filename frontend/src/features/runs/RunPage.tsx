@@ -188,6 +188,7 @@ function StopDialog({ id, onClose }: { id: string; onClose: () => void }) {
       title={text.stopTitle}
       text={text.stopText}
       confirm={text.stop}
+      isDestructive
       send={() => api("post", "/api/v1/runs/{run_id}/stop", { path: { run_id: id } })}
       onSuccess={async () => {
         await refresh();

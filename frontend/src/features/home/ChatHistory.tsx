@@ -73,6 +73,7 @@ export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryP
           title={home.history.deleteTitle}
           text={home.history.deleteText}
           confirm={home.history.delete}
+          isDestructive
           send={() => deleteChat(deleting.id)}
           onSuccess={async () => {
             announce(home.history.deleted);

@@ -75,6 +75,7 @@ function InvitationRow({ id, email, role, expires_at }: Schemas["InvitationDetai
           title={team.revokeTitle(email)}
           text={team.revokeText}
           confirm={team.revoke}
+          isDestructive
           send={() =>
             api("delete", "/api/v1/invitations/{invitation_id}", { path: { invitation_id: id } })
           }
