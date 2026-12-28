@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client.ts";
 import { usePages } from "../../api/usePages.ts";
-import { announce } from "../../app/announce.ts";
+import { afterDrawing } from "../../app/announce.ts";
 import { Link } from "../../app/router.tsx";
 import { Bones } from "../../components/Bones.tsx";
 import { Button } from "../../components/Button.tsx";
@@ -11,6 +11,8 @@ import { Drawer } from "../../components/Drawer.tsx";
 import { Paged } from "../../components/Paged.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
+import { SavedNote } from "../../components/SavedNote.tsx";
+import { toast } from "../../components/toast.ts";
 import { formatDayTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { CHATS_KEY, deleteChat, hrefOf, messagesKey, NEW, type Chat } from "./assistant.ts";
@@ -33,8 +35,10 @@ export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryP
     load: (query, signal) => api("get", "/api/v1/assistant/chats", { query, signal }),
   });
   const [deleting, setDeleting] = useState<Chat | null>(null);
+  const [result, setResult] = useState("");
   return (
     <Drawer title={home.history.title} onClose={onClose}>
+      <SavedNote text={result} />
       <QueryView query={query} loading={<Bones lines={6} />}>
         {(chats) =>
           chats.length === 0 ? (
@@ -57,7 +61,10 @@ export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryP
                       look="bare"
                       size="small"
                       aria-label={home.history.deleteOne(chat.title)}
-                      onClick={() => setDeleting(chat)}
+                      onClick={() => {
+                        setResult("");
+                        setDeleting(chat);
+                      }}
                     >
                       {home.history.delete}
                     </Button>
@@ -76,12 +83,16 @@ export function ChatHistory({ current, onClose, onCurrentDeleted }: ChatHistoryP
           isDestructive
           send={() => deleteChat(deleting.id)}
           onSuccess={async () => {
-            announce(home.history.deleted);
             setDeleting(null);
             client.removeQueries({ queryKey: messagesKey(deleting.id) });
             client.removeQueries({ queryKey: messagesKey("") });
             await client.invalidateQueries({ queryKey: CHATS_KEY });
-            if (deleting.id === current) onCurrentDeleted();
+            if (deleting.id === current) {
+              onCurrentDeleted();
+              toast(home.history.deleted);
+            } else {
+              afterDrawing(() => setResult(home.history.deleted));
+            }
           }}
           onClose={() => setDeleting(null)}
         />

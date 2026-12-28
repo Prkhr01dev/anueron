@@ -240,7 +240,7 @@ export function ContactsPage() {
             : []),
         ]}
       />
-      {id && <ContactPanel id={id} onStop={(contact) => setStopping([contact])} onClose={close} />}
+      {id && <ContactPanel id={id} onStopped={selection.clear} onClose={close} />}
       {stopping && (
         <StopContacting
           people={stopping}

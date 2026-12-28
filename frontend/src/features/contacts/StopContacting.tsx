@@ -12,10 +12,12 @@ interface StopContactingProps {
   /** Chosen when this opened: a refreshed list must not change who it is about. */
   people: readonly [Schemas["ContactSummary"], ...Schemas["ContactSummary"][]];
   onStopped: () => void;
+  /** Takes the words instead of a toast, where a drawer would cover that. */
+  onNote?: (text: string) => void;
   onClose: () => void;
 }
 
-export function StopContacting({ people, onStopped, onClose }: StopContactingProps) {
+export function StopContacting({ people, onStopped, onNote, onClose }: StopContactingProps) {
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: CONTACTS_KEY });
   const [first] = people;
@@ -35,7 +37,9 @@ export function StopContacting({ people, onStopped, onClose }: StopContactingPro
       onSuccess={() => {
         void refresh();
         onStopped();
-        toast(contacts.suppressedNow(who), first.id);
+        const text = contacts.suppressedNow(who);
+        if (onNote) onNote(text);
+        else toast(text, first.id);
       }}
       onError={refresh}
       onClose={onClose}

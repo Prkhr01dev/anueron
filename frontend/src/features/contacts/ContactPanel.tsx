@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { api, urlOf, type Schemas } from "../../api/client.ts";
+import { afterDrawing } from "../../app/announce.ts";
 import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
@@ -9,6 +10,7 @@ import { Button } from "../../components/Button.tsx";
 import { Drawer } from "../../components/Drawer.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
+import { SavedNote } from "../../components/SavedNote.tsx";
 import { formatDayTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { timeOf } from "../calls/callState.ts";
@@ -22,6 +24,7 @@ import { StageTag } from "../orders/tags.tsx";
 import { callPeople } from "../runs/handOver.ts";
 import { Consent } from "./Consent.tsx";
 import { contactQuery, optOutsQuery } from "./queries.ts";
+import { StopContacting } from "./StopContacting.tsx";
 
 type Contact = Schemas["ContactSummary"];
 
@@ -31,12 +34,12 @@ const PURPOSES = ["ai_call", "whatsapp"] as const;
 
 interface ContactPanelProps {
   id: string;
-  onStop: (contact: Contact) => void;
+  onStopped: () => void;
   onClose: () => void;
 }
 
 /** One person: what they agreed to, and what happened with them lately. */
-export function ContactPanel({ id, onStop, onClose }: ContactPanelProps) {
+export function ContactPanel({ id, onStopped, onClose }: ContactPanelProps) {
   const query = useQuery(contactQuery(id));
   const { data } = query;
   return (
@@ -44,7 +47,7 @@ export function ContactPanel({ id, onStop, onClose }: ContactPanelProps) {
       <QueryView query={query}>
         {(contact) =>
           contact ? (
-            <Details contact={contact} onStop={() => onStop(contact)} />
+            <Details contact={contact} onStopped={onStopped} />
           ) : (
             <EmptyState
               icon="search"
@@ -58,44 +61,63 @@ export function ContactPanel({ id, onStop, onClose }: ContactPanelProps) {
   );
 }
 
-function Details({ contact, onStop }: { contact: Contact; onStop: () => void }) {
+function Details({ contact, onStopped }: { contact: Contact; onStopped: () => void }) {
   const { id, kind, phone_last4, is_suppressed } = contact;
   const isOwner = useUser().role === "owner";
+  const [isStopping, setIsStopping] = useState(false);
+  const [result, setResult] = useState("");
+  // Their place says that it worked, once stopping has taken them away.
+  const [hadButtons] = useState(!is_suppressed);
   return (
-    <div className="stack">
-      <div className="details">
-        <p className="muted">
-          {contacts.kinds[kind]}. {contacts.endsIn(phone_last4)}
-        </p>
-        <section>
-          <h3>{contacts.consent}</h3>
-          <dl className="lines">
-            {PURPOSES.map((purpose) => (
-              <div key={purpose}>
-                <dt>{contacts.consents[purpose]}</dt>
-                <dd>
-                  <Consent contact={contact} purpose={purpose} isNamed />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {is_suppressed && <p className="muted small">{contacts.stoppedNote}</p>}
-        </section>
-        <OptOuts id={id} />
-        <LatestOrders id={id} />
-        <LatestCalls id={id} />
-      </div>
-      {!is_suppressed && (
-        <div className="actions">
-          <Button onClick={onStop}>{contacts.suppress}</Button>
-          {isOwner && (
-            <Button look="dark" onClick={() => callPeople([contact])}>
-              {contacts.call}
-            </Button>
-          )}
+    <>
+      <div className="stack">
+        <div className="details">
+          <p className="muted">
+            {contacts.kinds[kind]}. {contacts.endsIn(phone_last4)}
+          </p>
+          <section>
+            <h3>{contacts.consent}</h3>
+            <dl className="lines">
+              {PURPOSES.map((purpose) => (
+                <div key={purpose}>
+                  <dt>{contacts.consents[purpose]}</dt>
+                  <dd>
+                    <Consent contact={contact} purpose={purpose} isNamed />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {is_suppressed && <p className="muted small">{contacts.stoppedNote}</p>}
+          </section>
+          <OptOuts id={id} />
+          <LatestOrders id={id} />
+          <LatestCalls id={id} />
         </div>
+        {hadButtons && (
+          <div className="actions">
+            <SavedNote text={result} />
+            {!is_suppressed && (
+              <>
+                <Button onClick={() => setIsStopping(true)}>{contacts.suppress}</Button>
+                {isOwner && (
+                  <Button look="dark" onClick={() => callPeople([contact])}>
+                    {contacts.call}
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {isStopping && (
+        <StopContacting
+          people={[contact]}
+          onStopped={onStopped}
+          onNote={(text) => afterDrawing(() => setResult(text))}
+          onClose={() => setIsStopping(false)}
+        />
       )}
-    </div>
+    </>
   );
 }
 
