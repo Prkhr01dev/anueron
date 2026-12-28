@@ -11,6 +11,7 @@ import { ErrorNotice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { PickButton } from "../../components/PickButton.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
 import { useDownload } from "../../components/useDownload.ts";
 import { useLinkedDays } from "../../components/useLinkedDays.ts";
@@ -47,7 +48,13 @@ const COLUMNS: Column<Call>[] = [
   {
     key: "playbook",
     header: calls.playbookLabel,
-    cell: ({ playbook }) => playbook,
+    cell: (call) => (
+      <>
+        {call.playbook}
+        {/* Beside the state it would leave no room for the name. */}
+        <Missed call={call} className="mt-1 hidden max-sm:block" />
+      </>
+    ),
     phone: "detail",
   },
   {
@@ -64,10 +71,25 @@ const COLUMNS: Column<Call>[] = [
   {
     key: "state",
     header: calls.stateFilter,
-    cell: ({ state }) => <CallStateTag state={state} />,
+    cell: (call) => (
+      <>
+        <CallStateTag state={call.state} />
+        <Missed call={call} className="mt-1 block max-sm:hidden" />
+      </>
+    ),
     phone: "status",
   },
 ];
+
+/** The manager did not take a caller who asked for a person, so somebody has to call back. */
+function Missed({ call, className }: { call: Call; className: string }) {
+  if (call.manager_answered !== false) return null;
+  return (
+    <span className={className}>
+      <Tag tone="attention" icon="calls" text={calls.manager.missedShort} />
+    </span>
+  );
+}
 
 function dayOf(call: Call): string {
   return dayName(todayInIndia(new Date(timeOf(call))));

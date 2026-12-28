@@ -59,6 +59,7 @@ function CallView({ call }: { call: Call }) {
       aside={<CallStateTag state={state} />}
     >
       <Headline call={call} isUnfinished={isUnfinished(call)} />
+      <ManagerNote call={call} />
       {paused_by ? (
         <Notice tone="attention">{calls.paused[paused_by]}</Notice>
       ) : (
@@ -102,6 +103,26 @@ function CallView({ call }: { call: Call }) {
         </div>
       )}
     </Page>
+  );
+}
+
+/** Whether the manager answered. The record can come long after the call, so without it: nothing. */
+function ManagerNote({
+  call: { manager_answered: answered, contact_id: contact },
+}: {
+  call: Call;
+}) {
+  if (answered === null) return null;
+  if (answered) return <Notice>{calls.manager.tookNote}</Notice>;
+  return (
+    <Notice tone="attention">
+      {calls.manager.missed}{" "}
+      {contact && (
+        <Link className="text-link" href={urlOf("/contacts", { query: { id: contact } })}>
+          {calls.openContact}
+        </Link>
+      )}
+    </Notice>
   );
 }
 
