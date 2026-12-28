@@ -8,6 +8,8 @@ interface NavigationItem {
   label: string;
   icon: IconName;
   roles: readonly Role[];
+  /** Only for an account on the free plan. */
+  isForFree?: boolean;
 }
 
 interface NavigationGroup {
@@ -16,7 +18,7 @@ interface NavigationGroup {
 }
 
 const { approvals, calls, contacts, dashboard, home, shell } = strings;
-const { orders, playbooks, products, runs, team } = strings;
+const { orders, plan, playbooks, products, runs, team } = strings;
 
 const NAVIGATION: readonly NavigationGroup[] = [
   {
@@ -42,6 +44,7 @@ const NAVIGATION: readonly NavigationGroup[] = [
     items: [
       { href: "/playbooks", label: playbooks.title, icon: "playbooks", roles: STAFF },
       { href: "/team", label: team.title, icon: "team", roles: OWNER },
+      { href: "/plan", label: plan.title, icon: "clock", roles: OWNER, isForFree: true },
       { href: "/account", label: team.profile.title, icon: "account", roles: STAFF },
     ],
   },
@@ -50,10 +53,10 @@ const NAVIGATION: readonly NavigationGroup[] = [
 /** On phones, the bar at the bottom. */
 const TABS: readonly string[] = ["/home", "/approvals", "/calls", "/dashboard"];
 
-export function groupsFor(role: Role): NavigationGroup[] {
+export function groupsFor(role: Role, isFree = false): NavigationGroup[] {
   return NAVIGATION.map(({ name, items }) => ({
     name,
-    items: items.filter(({ roles }) => roles.includes(role)),
+    items: items.filter(({ roles, isForFree }) => roles.includes(role) && (isFree || !isForFree)),
   })).filter(({ items }) => items.length > 0);
 }
 
@@ -67,9 +70,9 @@ export function tabsFor(role: Role): NavigationItem[] {
 }
 
 /** The rest, under More. The profile is the card on top of that page. */
-export function moreFor(role: Role): NavigationGroup[] {
+export function moreFor(role: Role, isFree: boolean): NavigationGroup[] {
   const elsewhere = [...TABS, "/account"];
-  return groupsFor(role)
+  return groupsFor(role, isFree)
     .map(({ name, items }) => ({
       name,
       items: items.filter(({ href }) => !elsewhere.includes(href)),

@@ -11,6 +11,7 @@ import { TodayRedirect } from "../features/dashboard/TodayRedirect.tsx";
 import { HomePage } from "../features/home/HomePage.tsx";
 import { OrderPage } from "../features/orders/OrderPage.tsx";
 import { OrdersPage } from "../features/orders/OrdersPage.tsx";
+import { PlanPage } from "../features/plan/PlanPage.tsx";
 import { EditPlaybookPage } from "../features/playbooks/EditPlaybookPage.tsx";
 import { PlaybookPage } from "../features/playbooks/PlaybookPage.tsx";
 import { PlaybooksPage } from "../features/playbooks/PlaybooksPage.tsx";
@@ -68,6 +69,7 @@ export const SCREENS: readonly Screen[] = [
   screen("/playbooks/:id", STAFF, ({ id }) => <PlaybookPage key={id} id={id} />),
   screen("/playbooks/:id/edit", OWNER, ({ id }) => <EditPlaybookPage key={id} id={id} />),
   screen("/team", OWNER, () => <TeamPage />),
+  screen("/plan", STAFF, () => <PlanPage />),
   screen("/account", STAFF, () => <AccountPage />),
   screen("/more", EVERYONE, () => <MorePage />),
 ];

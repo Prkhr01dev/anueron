@@ -24,5 +24,5 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 /* Only the files that use them, or an ordinary word in another file would become a class. */
 @source "../components/{ui/*,Steps,FileImport,fileImport/Review}.tsx";
-@source "../features/{playbooks,team,session,runs,calls}/*.tsx";
+@source "../features/{playbooks,plan,team,session,runs,calls}/*.tsx";
 @source "../app/MorePage.tsx";

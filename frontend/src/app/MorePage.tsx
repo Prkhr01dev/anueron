@@ -5,6 +5,7 @@ import { Page } from "../components/Page.tsx";
 import { PlainText } from "../components/PlainText.tsx";
 import { Avatar } from "../components/ui/Avatar.tsx";
 import { Badge } from "../components/ui/Badge.tsx";
+import { useIsFreeOwner } from "../features/plan/queries.ts";
 import { useSignOut } from "../features/session/session.ts";
 import { strings } from "../strings/index.ts";
 import { moreFor } from "./navigation.ts";
@@ -17,12 +18,13 @@ const { session, shell } = strings;
 /** What the phone's bottom bar has no room for. */
 export function MorePage() {
   const { role } = useUser();
+  const isFree = useIsFreeOwner();
   const signOut = useSignOut();
   return (
     <Page title={shell.more}>
       <div className="grid max-w-xl gap-6">
         <Who />
-        {moreFor(role).map(({ name, items }) => (
+        {moreFor(role, isFree).map(({ name, items }) => (
           <section key={name} aria-label={name}>
             <h2 className="mb-2 px-1 font-sans text-sm font-medium tracking-normal text-faint">
               {name}

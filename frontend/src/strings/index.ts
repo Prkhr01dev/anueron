@@ -11,6 +11,7 @@ import { home } from "./home.ts";
 import { contacts } from "./contacts.ts";
 import { notifications } from "./notifications.ts";
 import { orders } from "./orders.ts";
+import { plan } from "./plan.ts";
 import { playbooks } from "./playbooks.ts";
 import { products } from "./products.ts";
 import { runs } from "./runs.ts";
@@ -39,6 +40,7 @@ export const strings = {
   home,
   notifications,
   orders,
+  plan,
   playbooks,
   products,
   runs,

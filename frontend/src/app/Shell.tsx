@@ -8,6 +8,7 @@ import { Page } from "../components/Page.tsx";
 import { ToastArea } from "../components/ToastArea.tsx";
 import { AlertBell } from "../features/alerts/AlertBell.tsx";
 import { openCountQuery } from "../features/approvals/queries.ts";
+import { useIsFreeOwner } from "../features/plan/queries.ts";
 import { Account } from "../features/session/Account.tsx";
 import { remember, remembered } from "../remembered.ts";
 import { strings } from "../strings/index.ts";
@@ -23,6 +24,7 @@ import { useUser } from "./user.ts";
 
 export function Shell() {
   const { id, role } = useUser();
+  const isFree = useIsFreeOwner();
   const path = useScreenPath();
   const address = useAddress();
   const [isNarrow, setIsNarrow] = useState(() => remembered("menu") === "narrow");
@@ -54,7 +56,7 @@ export function Shell() {
           </Button>
         </div>
         <nav aria-label={strings.shell.sections}>
-          {groupsFor(role).map(({ name, items }) => (
+          {groupsFor(role, isFree).map(({ name, items }) => (
             <div key={name} className="navigation-group">
               <h2>{name}</h2>
               <ul>
