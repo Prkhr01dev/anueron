@@ -347,6 +347,14 @@ main > .page {
     padding-block: 0;
   }
 
+  /* Beside the way back and a button there is no room left for the title. */
+  .bar-screen:has(> .back):not(:has(.scope)) .page-aside:has(button) {
+    grid-area: 3 / 1 / auto / -1;
+    justify-content: space-between;
+    margin-left: 0;
+    padding-top: 5px;
+  }
+
   .bar-screen > .back {
     grid-row: 1 / span 2;
     margin-right: 0.6rem;
