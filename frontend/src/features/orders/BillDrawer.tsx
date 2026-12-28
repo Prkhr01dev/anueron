@@ -116,7 +116,7 @@ function BillForm({ order, corrected, seller, typed, onType, onBusy, onClose }: 
   }, [made]);
 
   const problems = problemsOf(save.error);
-  const fields = useFirstProblem(save.error);
+  const fields = useFirstProblem(save.error, check.result);
   const beside = [...lines.map((_, index) => `prices.${index}.price`), ...CHARGES, ...SELLER_PARTS];
   const isHidden =
     taken !== null ||
