@@ -99,7 +99,7 @@ export function DispatchDialog({ order, focusId, onStale, onClose }: DispatchDia
   const id = useId();
   const prefix = isLater ? "" : "dispatch.";
   const problems = problemsOf(save.error);
-  const fields = useFirstProblem(save.error);
+  const fields = useFirstProblem(save.error, check.result);
   const isHidden =
     check.isUnknown ||
     check.result === "not_saved" ||
