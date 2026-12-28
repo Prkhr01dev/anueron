@@ -76,6 +76,11 @@ export function requestsQuery(ids: readonly string[]) {
   });
 }
 
+/** Of everything that changes this request. */
+export function changeKey(id: string) {
+  return ["proposal-change", id] as const;
+}
+
 export function isOpen({ status }: Pick<Schemas["ProposalDetail"], "status">): boolean {
   return status === "ready" || status === "needs_review";
 }

@@ -71,7 +71,7 @@ export function ApprovalDetail({ id, ...rest }: ApprovalDetailProps) {
 type CaseProps = Omit<ApprovalDetailProps, "id"> & { current: Proposal };
 
 function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
-  const { step, change, begin, end } = useStep(current, onStep);
+  const { step, change, begin, cancel, end } = useStep(current, onStep);
   const proposal = step?.proposal ?? current;
   const { call_id: callId, decision } = proposal;
   const call = useQuery(callQuery(callId));
@@ -90,7 +90,7 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
   const stepProps = {
     proposal,
     onReload: (newest: Proposal) => step && begin(step.kind, newest),
-    onCancel: end,
+    onCancel: cancel,
     onSaved: (saved: Proposal) => {
       end();
       if (saved.decision) onDecided(saved);
@@ -108,7 +108,7 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
           // Also from inside a field, where the keys of the page are silent.
           if (event.key !== "Escape" || !step) return;
           event.preventDefault();
-          end();
+          cancel();
         }}
       >
         <div className="case-scroll">

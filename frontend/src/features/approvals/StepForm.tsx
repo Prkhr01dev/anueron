@@ -31,8 +31,7 @@ export function StepForm({
   onCancel,
   children,
 }: StepFormProps) {
-  const { submit, error, isStale, loadCurrent } = change;
-  const isBusy = change.isBusy || loadCurrent.isBusy;
+  const { submit, isBusy, error, isStale, loadCurrent } = change;
   const openedAt = useRef(0);
   useEffect(() => {
     openedAt.current = performance.now();

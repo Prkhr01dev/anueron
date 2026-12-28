@@ -31,9 +31,9 @@ export function toast(text: string, focusId?: string, link?: ToastLink): void {
   say(text, "check", focusId, link);
 }
 
-/** Says briefly why a key did nothing. */
-export function refuse(text: string): void {
-  say(text, "warning");
+/** Says briefly why a key did nothing, or that something failed. */
+export function refuse(text: string, link?: ToastLink): void {
+  say(text, "warning", undefined, link);
 }
 
 /** Says that something arrived by itself, with a way to it. */
