@@ -6,7 +6,7 @@ import { PROPOSALS_KEY } from "../approvals/queries.ts";
 import { CALLS_KEY } from "../calls/queries.ts";
 
 const REFRESH_MS = 60_000;
-const DASHBOARD_KEY = ["dashboard"] as const;
+export const DASHBOARD_KEY = ["dashboard"] as const;
 
 /** What every number on the page is counted with. */
 export interface Scope {

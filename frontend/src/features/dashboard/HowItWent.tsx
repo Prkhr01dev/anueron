@@ -8,8 +8,7 @@ import { todayInIndia } from "../../format.ts";
 import { dayAfter } from "../../json.ts";
 import { strings } from "../../strings/index.ts";
 import { Part } from "./Block.tsx";
-import { FEWEST_FOR_CHARTS } from "./callRows.ts";
-import { barsOf, linked, OUTCOMES, pathOf, type StepName } from "./figures.ts";
+import { barsOf, FEWEST_FOR_CHARTS, linked, OUTCOMES, pathOf, type StepName } from "./figures.ts";
 import { listOf, type Scope } from "./queries.ts";
 
 type Figures = Schemas["CallFigures"];

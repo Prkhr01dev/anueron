@@ -15,5 +15,9 @@ void test("units are plural, and other numbers are left alone", () => {
 });
 
 void test("an incomplete order says what is unclear", () => {
-  assert.equal(summaryOf({ action: "create_order", summary: null }), "Order, details unclear");
+  assert.equal(summaryOf({ action: "create_order", summary: null }), "An order, nothing clear yet");
+  assert.equal(
+    summaryOf({ action: "request_callback", summary: null }),
+    "Note a call back, details unclear",
+  );
 });

@@ -252,6 +252,15 @@
   color: var(--faint);
 }
 
+/* Where the whole page has nothing yet. */
+.empty.whole {
+  padding-top: 48px;
+}
+
+.empty.whole > .button {
+  margin-top: 12px;
+}
+
 .empty > .button {
   margin-top: 8px;
 }
