@@ -88,10 +88,21 @@ export const team = {
     openPlaybooks: "Open Playbooks",
     askOwner: "Only an owner can change it.",
   },
+  /** Which playbook answers a number. */
+  answers: {
+    by: "Answered by",
+    change: "Change playbook",
+    field: "Which playbook answers this number?",
+    hint: "The next call is answered with it. Calls that run now do not change.",
+    choose: "Choose",
+    save: "Save",
+    saved: (name: string) => `Saved. The next call is answered by ${name}.`,
+    none: "Publish a playbook for incoming calls first.",
+  },
   /** The person a phone call is passed on to. */
   manager: {
-    title: "When a caller asks for a person",
-    note: "The AI can pass a phone call on to your manager.",
+    title: "Phone line",
+    note: "Which playbook answers your number, and who takes over when a caller asks for a person.",
     notLoaded: "The phone line could not be loaded. Try again.",
     line: (last4: string) => `Line that ends in ${last4}`,
     none: "No number set. The agent promises that somebody calls back.",
