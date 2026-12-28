@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.core.errors import Conflict, found
 from app.core.paging import AnyRow
 from app.core.phone import seal_phone
+from app.core.tenancy import across_businesses
 from app.identity.businesses import require_permission_to_reach_people
 
 
@@ -29,10 +30,30 @@ async def assign_line(
             raise Conflict("Only a published playbook for incoming calls can answer a number.")
         await require_permission_to_reach_people(session)
         phone = seal_phone(line.phone, settings)
+        if await repository.is_manager(session, phone.hash):
+            raise Conflict("This is the number of a person who takes calls, so it stays theirs.")
         line_id = await repository.save_line(session, phone, line.playbook_id)
         if line_id is None:
             raise Conflict("This number already answers for another business.")
         record(session, owner_id, "phone_line.assigned", line_id, playbook_id=str(line.playbook_id))
+
+
+async def set_manager(
+    session: AsyncSession, settings: Settings, line_id: UUID, number: str | None, owner_id: UUID
+) -> None:
+    """Whose phone rings when a caller asks for a person."""
+    phone = seal_phone(number, settings) if number else None
+    if phone:
+        # Another agent would answer, and the two would talk until the credits are gone.
+        async with session.begin(), across_businesses(session):
+            is_line = await repository.business_of_line(session, phone.hash) is not None
+        if is_line:
+            raise Conflict("The AI answers this number. Give the number of a person.")
+    async with session.begin():
+        await require_permission_to_reach_people(session)
+        found(await repository.set_manager(session, line_id, phone), "Phone line")
+        # Without the number: the log is kept for longer than some data (SECURITY D3).
+        record(session, owner_id, "phone_line.manager_changed", line_id, is_set=phone is not None)
 
 
 async def remove_line(session: AsyncSession, line_id: UUID, owner_id: UUID) -> None:

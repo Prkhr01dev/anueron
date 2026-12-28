@@ -112,6 +112,7 @@ def body_for(path: str, ids: Mapping[str, UUID], spec: Json) -> Json | None:
         "/proposals/{proposal_id}/approve": {"version": 1},
         "/proposals/{proposal_id}/decline": {"version": 1, "reason": "No"},
         "/phone-lines/{line_id}": None,
+        "/phone-lines/{line_id}/manager": {"phone": "+919000000009"},
         "/phone-lines": {"phone": "+919000000001", "playbook_id": str(ids["playbook_id"])},
         "/browser-calls": {"playbook_id": str(ids["playbook_id"]), "version": 1},
     }

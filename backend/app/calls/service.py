@@ -32,6 +32,7 @@ async def get_call(session: AsyncSession, call_id: UUID) -> CallDetail:
         state=call.state,
         cost_paise=call.cost_paise,
         recording_ms=call.recording_ms,
+        manager_answered=call.manager_answered,
         started_at=call.started_at,
         ended_at=call.ended_at,
         created_at=call.created_at,

@@ -590,4 +590,6 @@ def test_calls_from_before_opt_outs_are_searched_too(
     with DbSession(engine) as db:
         jobs = select(Job.subject_id).where(Job.kind == FIND_OPT_OUT)
         assert sorted(db.scalars(jobs)) == sorted(unread)
-        assert db.get_one(Call, refused_id).refusal is NotCalled.SUPPRESSED
+        # Only this column: at this revision the table lacks the newer ones.
+        refusal = db.scalar(select(Call.refusal).where(Call.id == refused_id))
+        assert refusal is NotCalled.SUPPRESSED

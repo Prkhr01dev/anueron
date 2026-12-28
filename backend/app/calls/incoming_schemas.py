@@ -21,7 +21,11 @@ class Briefing(Schema):
     goal: str
     questions: str
     hand_over_when: str
+    hand_over_how: str
     languages: str
+    # Not for the model either: the number Sarvam rings when the agent uses `call_transfer`.
+    # Empty when the owner has set none.
+    manager_phone: str
     # Not for the model: the product lookup tool sends it back, to say whose products it means.
     business: str
 
@@ -31,8 +35,14 @@ class LineAssignment(Schema):
     playbook_id: UUID
 
 
+class LineManager(Schema):
+    phone: Annotated[str, AfterValidator(normalise_phone)] | None
+    """Null takes the number away. Callers who ask for a person are then promised a call back."""
+
+
 class PhoneLineDetail(Schema):
     id: UUID
     phone_last4: str
+    manager_phone_last4: str | None
     playbook_id: UUID
     playbook: str

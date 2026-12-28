@@ -273,7 +273,7 @@ def test_the_playbook_does_not_greet_a_second_time(opening: str, spoken: str) ->
 
 def test_the_agents_own_rules_come_before_the_job() -> None:
     """What no wish for a natural voice may weaken (SECURITY C4, C5, M1)."""
-    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v4.md").read_text(encoding="utf-8")
+    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v5.md").read_text(encoding="utf-8")
     rules = prompt[: prompt.index("{{goal}}")]
     for rule in (
         "Never deny being an AI, and never claim or hint that you are a person",
@@ -320,7 +320,7 @@ def test_a_message_follows_the_notice_and_never_reaches_the_instructions(
 
 
 def test_the_agents_instructions_use_exactly_the_variables_we_send() -> None:
-    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v4.md").read_text(encoding="utf-8")
+    prompt = (REPO_ROOT / "backend" / "prompts" / "voice_agent.v5.md").read_text(encoding="utf-8")
     names = {part.partition("}}")[0] for part in prompt.split("{{")[1:]}
     [spec, *_] = SPECS.values()
     assert names == set(agent_variables(spec))

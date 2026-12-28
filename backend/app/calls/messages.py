@@ -31,6 +31,8 @@ _BESIDE = {
     FieldType.ADDRESS: read_prompt("address.v2"),
 }
 
+_CALL_BACK, _TRANSFER = read_prompt("hand_over_callback.v1"), read_prompt("hand_over_transfer.v1")
+
 # Sarvam's record of a call shows a variable cut after 4,096 characters, and the agent then did not
 # know the goods (27 Dec 2026). Its docs name no limit, so every variable stays below that.
 MAX_VARIABLE = 3_900
@@ -173,8 +175,12 @@ def _client_message(type_: str, **fields: object) -> str:
     return json.dumps(message, ensure_ascii=False)
 
 
-def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
-    """The names used in `prompts/voice_agent.v4.md`, each at most `MAX_VARIABLE` long.
+def agent_variables(
+    spec: PlaybookSpec, stock: str = "", *, has_manager: bool = False
+) -> dict[str, str]:
+    """The names used in `prompts/voice_agent.v5.md`, each at most `MAX_VARIABLE` long.
+
+    `has_manager`: whether a person's phone is set for this call. Only a phone call can have one.
 
     `stock` comes right after the job and may take `room_for_stock`. How to talk goes with the
     questions, so a release changes it for every call, whatever instructions Sarvam's agent has.
@@ -185,6 +191,7 @@ def agent_variables(spec: PlaybookSpec, stock: str = "") -> dict[str, str]:
         "hand_over_when": "\n".join(
             _clipped([f"- {rule}" for rule in spec.hand_over_when], MAX_VARIABLE)
         ),
+        "hand_over_how": (_TRANSFER if has_manager else _CALL_BACK).text.strip(),
         "languages": ", ".join(language.spoken_name for language in spec.languages),
     }
 

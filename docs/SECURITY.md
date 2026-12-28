@@ -28,6 +28,7 @@
   - A browser test call never suppresses anyone, because one of us is speaking. A withheld number cannot be suppressed. Both are shown on the call.
   - **Not covered:** a caller's own incoming call is unknown to us until Sarvam reports its end, or the reconciler finds it. Until then a queued call to them may ring. WhatsApp messages check suppressions when sent, but do not wait for a call to be read.
   - **Sarvam's DND list is not updated by us.** Its docs mention a DND API but do not describe one, and say only that the list applies to campaigns, which we do not use. Whoever starts a campaign in Sarvam's dashboard must add the numbers there by hand first.
+- **C12. MUST** hand a call only to the number an owner set for that line, never to one a caller or a model names. It may not be a number the AI answers, because two agents would talk until the credits are gone. The number is encrypted, shown by its last 4 digits, and kept from the model by a setting in Sarvam (DEPLOYMENT, section 7). Sarvam receives it with every incoming call. The manager must know that the call may still be recorded.
 - **C6. MUST NOT** automatically retry a call request whose outcome is unknown.
 - **C7. MUST NOT** call purchased, scraped or public-directory numbers.
 - **C8. MUST NOT** clone or imitate a real person's voice.

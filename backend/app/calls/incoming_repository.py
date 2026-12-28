@@ -17,6 +17,7 @@ async def lines(session: AsyncSession) -> Sequence[AnyRow]:
         select(
             PhoneLine.id,
             PhoneLine.phone_last4,
+            PhoneLine.manager_phone_last4,
             PhoneLine.playbook_id,
             Playbook.name.label("playbook"),
         )
@@ -44,15 +45,33 @@ async def business_of_only_line(session: AsyncSession) -> UUID | None:
     return owning[0] if len(owning) == 1 else None
 
 
-async def playbook_of(session: AsyncSession, phone_hash: bytes) -> UUID | None:
-    return await session.scalar(
-        select(PhoneLine.playbook_id).where(PhoneLine.phone_hash == phone_hash)
-    )
+async def line(session: AsyncSession, phone_hash: bytes) -> PhoneLine | None:
+    return await session.scalar(select(PhoneLine).where(PhoneLine.phone_hash == phone_hash))
 
 
-async def playbook_of_only_line(session: AsyncSession) -> UUID | None:
-    answering = (await session.scalars(select(PhoneLine.playbook_id).limit(2))).all()
+async def only_line(session: AsyncSession) -> PhoneLine | None:
+    answering = (await session.scalars(select(PhoneLine).limit(2))).all()
     return answering[0] if len(answering) == 1 else None
+
+
+async def is_manager(session: AsyncSession, phone_hash: bytes) -> bool:
+    statement = select(PhoneLine.id).where(PhoneLine.manager_phone_hash == phone_hash).limit(1)
+    return await session.scalar(statement) is not None
+
+
+async def set_manager(
+    session: AsyncSession, line_id: UUID, phone: SealedPhone | None
+) -> UUID | None:
+    return await session.scalar(
+        update(PhoneLine)
+        .where(PhoneLine.id == line_id)
+        .values(
+            manager_phone_encrypted=phone.encrypted if phone else None,
+            manager_phone_hash=phone.hash if phone else None,
+            manager_phone_last4=phone.last4 if phone else None,
+        )
+        .returning(PhoneLine.id)
+    )
 
 
 async def save_line(session: AsyncSession, phone: SealedPhone, playbook_id: UUID) -> UUID | None:
@@ -86,6 +105,15 @@ async def caller(session: AsyncSession, phone: SealedPhone) -> UUID:
 
 async def call_id_of(session: AsyncSession, interaction_id: str) -> UUID | None:
     return await session.scalar(select(Call.id).where(Call.interaction_id == interaction_id))
+
+
+async def note_handover(session: AsyncSession, interaction_id: str, *, answered: bool) -> None:
+    """Whether the manager took the call. A later try that worked replaces one that did not."""
+    await session.execute(
+        update(Call)
+        .where(Call.interaction_id == interaction_id, Call.manager_answered.is_distinct_from(True))
+        .values(manager_answered=answered)
+    )
 
 
 async def recorded(session: AsyncSession, interaction_ids: Collection[str]) -> Collection[str]:

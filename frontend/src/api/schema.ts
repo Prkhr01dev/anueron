@@ -677,6 +677,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/phone-lines/{line_id}/manager": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Line Manager */
+    put: operations["set_line_manager_api_v1_phone_lines__line_id__manager_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/phone-lines/{line_id}": {
     parameters: {
       query?: never;
@@ -1658,8 +1675,12 @@ export interface components {
       questions: string;
       /** Hand Over When */
       hand_over_when: string;
+      /** Hand Over How */
+      hand_over_how: string;
       /** Languages */
       languages: string;
+      /** Manager Phone */
+      manager_phone: string;
       /** Business */
       business: string;
     };
@@ -1714,6 +1735,8 @@ export interface components {
       cost_paise: number | null;
       /** Recording Ms */
       recording_ms: number | null;
+      /** Manager Answered */
+      manager_answered: boolean | null;
       /** Started At */
       started_at: string | null;
       /** Ended At */
@@ -1889,6 +1912,8 @@ export interface components {
       cost_paise: number | null;
       /** Recording Ms */
       recording_ms: number | null;
+      /** Manager Answered */
+      manager_answered: boolean | null;
       /** Started At */
       started_at: string | null;
       /** Ended At */
@@ -2651,6 +2676,11 @@ export interface components {
        */
       max_quantity: number;
     };
+    /** LineManager */
+    LineManager: {
+      /** Phone */
+      phone: string | null;
+    };
     /** LookupRequest */
     LookupRequest: {
       /** Names */
@@ -3172,6 +3202,8 @@ export interface components {
       id: string;
       /** Phone Last4 */
       phone_last4: string;
+      /** Manager Phone Last4 */
+      manager_phone_last4: string | null;
       /**
        * Playbook Id
        * Format: uuid
@@ -5653,6 +5685,39 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["LineAssignment"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_line_manager_api_v1_phone_lines__line_id__manager_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        line_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LineManager"];
       };
     };
     responses: {

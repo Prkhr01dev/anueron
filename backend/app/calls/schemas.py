@@ -80,6 +80,8 @@ class CallSummary(Schema):
     state: CallState
     cost_paise: int | None
     recording_ms: int | None
+    manager_answered: bool | None
+    """Whether a person took the call when the agent handed it over. Null when it did not."""
     started_at: UtcDatetime | None
     ended_at: UtcDatetime | None
     created_at: UtcDatetime

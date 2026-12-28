@@ -46,6 +46,13 @@ from tests.db.world import (
     user,
 )
 
+MANAGER_HASH = b"m" * 32
+MANAGER: dict[str, object] = {
+    "manager_phone_encrypted": b"sealed",
+    "manager_phone_hash": MANAGER_HASH,
+    "manager_phone_last4": "0001",
+}
+
 EARLIER = NOW.replace(year=2025)
 PLAINTEXT_PHONE = b"+910000000000"
 
@@ -156,6 +163,19 @@ REJECTED_ROWS: list[tuple[str, Callable[[World], Base]]] = [
     ("uq_phone_lines_phone_hash", lambda w: w.phone_line(phone_hash=LINE_HASH)),
     ("ck_phone_lines_phone_hash_length", lambda w: w.phone_line(phone_hash=PLAINTEXT_PHONE)),
     ("ck_phone_lines_phone_last4_digits", lambda w: w.phone_line(phone_last4="0000000000")),
+    ("ck_phone_lines_manager_phone_whole", lambda w: w.phone_line(manager_phone_last4="0001")),
+    (
+        "ck_phone_lines_manager_phone_hash_length",
+        lambda w: w.phone_line(**MANAGER | {"manager_phone_hash": PLAINTEXT_PHONE}),
+    ),
+    (
+        "ck_phone_lines_manager_phone_last4_digits",
+        lambda w: w.phone_line(**MANAGER | {"manager_phone_last4": "0000000000"}),
+    ),
+    (
+        "ck_phone_lines_manager_is_not_the_line",
+        lambda w: w.phone_line(**MANAGER | {"phone_hash": MANAGER_HASH}),
+    ),
     ("fk_phone_lines_playbook_id", lambda w: w.phone_line(playbook_id=new_id())),
     ("uq_webhook_events_event_key", lambda w: w.webhook_event()),
     ("fk_webhook_events_call_id", lambda w: w.webhook_event(event_key="2", call_id=new_id())),

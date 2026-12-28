@@ -112,7 +112,7 @@ P0 is required to submit. P1 starts only after every P0 passes.
 | FR-22 | P0 | Home page and Dashboard | **Home:** a new owner describes the job in their own words and is led to a published, tested and launched playbook. The assistant only suggests: each action needs its own button and confirmation. **Dashboard:** for today, 7 or 30 days, this month or chosen dates, shows what waits for a person, how calls went, when people call, what they want, who to talk to, and what was corrected and spent. Every count opens the records behind it. |
 | FR-16 | P1 | Visitor calls | Judges can call the order desk from the browser in a private sandbox with strict time and cost limits. |
 | FR-19 | P1 | Summary on WhatsApp | Owner receives the day's totals and a link at a chosen time, if opted in. |
-| FR-17 | P1 | Handover | Agent transfers a phone call to a person on request. |
+| FR-17 | P1 | Handover | Agent transfers an incoming phone call to the manager's phone on request. If the manager does not answer, it promises a call back, and the call says so. |
 
 ## 8. Decision rules
 

@@ -148,6 +148,7 @@ def _matching(query: CallCriteria) -> Select[*tuple[Any, ...]]:
         Call.state,
         Call.cost_paise,
         Call.recording_ms,
+        Call.manager_answered,
         Call.started_at,
         Call.ended_at,
         Call.created_at,

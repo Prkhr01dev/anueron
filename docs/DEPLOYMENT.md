@@ -331,9 +331,9 @@ After changing the agent, **commit a new version in Sarvam**, set `SARVAM_AGENT_
 
 ### How the agent talks and sounds
 
-The opening line is ours and changes with a deployment. **The instructions and the voice live only in Sarvam's agent.** Its API accepts a first message, a starting language, a starting state and variables for a call, and nothing about the voice ([OpenAPI](https://docs.sarvam.ai/openapi/voice-agents.json), `OutboundAppOverrides`; [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)). The list of goods and the rules in `goods` and `call_manners` go with every call, so they need only a deployment and nothing in Sarvam. A new `backend/prompts/voice_agent.v4.md` has no effect until these steps are done:
+The opening line is ours and changes with a deployment. **The instructions and the voice live only in Sarvam's agent.** Its API accepts a first message, a starting language, a starting state and variables for a call, and nothing about the voice ([OpenAPI](https://docs.sarvam.ai/openapi/voice-agents.json), `OutboundAppOverrides`; [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)). The list of goods and the rules in `goods` and `call_manners` go with every call, so they need only a deployment and nothing in Sarvam. A new `backend/prompts/voice_agent.v5.md` has no effect until these steps are done:
 
-1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v4.md`. Its four `{{names}}` must become the variables `goal`, `questions`, `hand_over_when` and `languages`; type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
+1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v5.md`. Its five `{{names}}` must become the variables `goal`, `questions`, `hand_over_when`, `hand_over_how` and `languages`; type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
 2. **Settings, Speaking:** the values below. Play each voice with your own opening line before you choose. **We have not heard them.**
 3. **Settings:** the other values below.
 4. **Commit agent** in the version menu, and note the new number.
@@ -362,6 +362,17 @@ The opening line is ours and changes with a deployment. **The instructions and t
 The names in Sarvam's agent settings may differ from the API's. Do not use voice cloning (SECURITY C8).
 
 **Names that are said wrongly:** write the business name in the playbook as it sounds, in Hindi letters, as Sarvam advises. For other words, upload a pronunciation dictionary under Speaking, such as `{"pronunciations": {"Hindi": {"Roshni Fabrics": "रोशनी फ़ैब्रिक्स"}}}`. It belongs to the agent, so all businesses share it, and it cannot be sent with a call.
+
+### Letting a caller reach a person
+
+Only for calls people make to us, on a number rented from Sarvam or connected through Vobiz, Plivo, Exotel or SIP ([Sarvam's page](https://docs.sarvam.ai/voice-agents/build/tools/call-transfer)). Without these steps the agent promises a call back.
+
+1. **Variables** tab: add `hand_over_how` with the text of `backend/prompts/hand_over_callback.v1.md` as its default, and `manager_phone` with an empty default. **Turn off sending `manager_phone` to the model** (SECURITY M6). Fill both from the answer of `on_start`.
+2. **Settings, In Call Actions:** turn on **Call forwarding**, type **Phone number**, value from the variable `manager_phone`.
+3. **Instruction** tab: version 5 of the instructions names `call_transfer`. Type `@` to insert the tool there.
+4. Commit, set `SARVAM_AGENT_VERSION` and restart, as above.
+5. In Anueron, an owner sets the manager's number for the phone line. It must be a phone that a person answers.
+6. Test with a real call, once with the manager answering and once not. The browser cannot test a transfer. **We have not done this yet**, and do not know whether the part after the transfer is billed or has a time limit.
 
 ## 8. Kill switch
 

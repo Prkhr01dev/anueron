@@ -90,7 +90,9 @@ notify:
 
 **One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
 
-**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v4.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v4.md`, or `call_manners_english.v3.md` when the opening is English, is sent with every call at the end of `questions`, so a release changes it: how to answer before asking anything, to ask once for the name, the shop and the owner, and to say everything once at the end. **Every variable stays within 3,900 characters** (`MAX_VARIABLE` in `calls/messages.py`), because Sarvam cut a longer one (section 14): long questions of a playbook are shortened, and the last rules on talking are left out if they do not fit. `prompts/amounts.v1.md` goes with every question about goods. A name given that way is heard and transcribed but is no answer of the playbook.
+**Handing a call to a person (FR-17):** the owner sets a manager's number for each phone line. `on_start` sends it as `manager_phone`, and Sarvam's own call transfer rings it when the caller asks for a person or another `hand_over_when` case comes up. After that the agent is off the call: Sarvam documents no call with all three. `hand_over_how` tells the agent whether it may transfer or must promise a call back, so a line without a number, and every browser call, works as before. Our record and evidence end where the agent stopped. Sarvam's webhook does not say whether the manager answered, so the reconciler reads it from the list of calls and saves it as `calls.manager_answered`, up to about 15 minutes later. **Not tried on a real call yet** (section 14, row 15).
+
+**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v5.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v4.md`, or `call_manners_english.v3.md` when the opening is English, is sent with every call at the end of `questions`, so a release changes it: how to answer before asking anything, to ask once for the name, the shop and the owner, and to say everything once at the end. **Every variable stays within 3,900 characters** (`MAX_VARIABLE` in `calls/messages.py`), because Sarvam cut a longer one (section 14): long questions of a playbook are shortened, and the last rules on talking are left out if they do not fit. `prompts/amounts.v1.md` goes with every question about goods. A name given that way is heard and transcribed but is no answer of the playbook.
 
 ## 5. Call pipeline
 
@@ -145,7 +147,7 @@ While phones are not dialled, a tester plays the people of a run here. The call 
 
 ### 5.4 Stock during a call
 
-When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list comes right after the job, with the unit, the price in digits and in Hindi words, and up to three other names of each product, and does not change during the call. If it does not fit, other names are left out first and then products, some of those in stock and some of those not; about 23 products with names of 25 characters fit. As soon as anything is left out, the agent is told so, and says of a thing it does not see that the manager will check, never that we do not have it. It is read when each call starts, for browser calls, phone calls and calls people make to us alike. If it cannot be read, the call goes on as if nothing had been imported: the agent says that it does not know. If the whole answer to `on_start` fails, no list arrives at all; `voice_agent.v4` then still says that only what the job names is sold. The order is still checked against the real stock at approval.
+When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list comes right after the job, with the unit, the price in digits and in Hindi words, and up to three other names of each product, and does not change during the call. If it does not fit, other names are left out first and then products, some of those in stock and some of those not; about 23 products with names of 25 characters fit. As soon as anything is left out, the agent is told so, and says of a thing it does not see that the manager will check, never that we do not have it. It is read when each call starts, for browser calls, phone calls and calls people make to us alike. If it cannot be read, the call goes on as if nothing had been imported: the agent says that it does not know. If the whole answer to `on_start` fails, no list arrives at all; `voice_agent.v5` then still says that only what the job names is sold. The order is still checked against the real stock at approval.
 
 **What is not sold.** The code decides which rule the agent gets, because it knows whether the list is whole:
 
@@ -364,7 +366,7 @@ erDiagram
 | `stock_movements` | product, change, reason, approval; append-only |
 | `notifications` | approval, recipient, template, language, approved text, status, reason; unique (approval, recipient, template); never queued again once sent or ended |
 | `assistant_messages` | user, text, file summary, reply, cards JSON, prompt versions; phone numbers sealed in their own columns; `chat_id`; a chat is its messages, and the person can open, continue or delete each one |
-| `phone_lines` | number we own (hash and last 4 digits), playbook that answers it |
+| `phone_lines` | number we own (hash and last 4 digits), playbook that answers it, and the manager who takes a call on request (encrypted number, hash, last 4 digits) |
 | `answer_groupings`, `themes`, `grouped_answers` | playbook, question, day, model, prompt_version; a label without digits; each answer once per grouping, in one theme or none |
 | `exchanges` | call, first and last line of a question and its reply, `embedding real[768]`, model; no copy of the words |
 | `jobs`, `webhook_events`, `usage_events`, `audit_events` | Operations |
@@ -412,6 +414,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET` · `POST /browser-calls` · `/sarvam-proxy/*` | Owner, manager | Whether calls can start now. Test a playbook, or call a person of a run, in the browser |
 | `POST /voice/products/lookup` · `/voice/on-start` | Voice agent token | Read-only call context |
 | `GET` · `PUT` · `DELETE /phone-lines` | Owner | Which playbook answers which number |
+| `PUT /phone-lines/{id}/manager` | Owner | Whose phone rings when a caller asks for a person |
 | `POST /webhooks/sarvam/calls` · `/webhooks/whatsapp` | Signature | Events |
 | `POST /webhooks/sarvam/outbound-calls` | Per-call nonce | How a dialled call ended |
 | `GET /webhooks/whatsapp` | Verify token | Meta's one-time check of our address |
@@ -527,6 +530,7 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 | 11 | Is the agent's longest call set to 5 minutes in Sarvam? The highest cost assumes it. | Raise the reserved cost |
 | 12 | Are unanswered calls billed? | We already count one minute for each |
 | 13 | Is there a DND API, and does the list also stop instant outbound calls? The docs name it without describing it | Add numbers by hand before a campaign; our own gate protects our calls |
+| 15 | Does the agent use `call_transfer` with a number from `on_start`, stay on the line when nobody answers, and is the transferred part billed or limited in length? | Leave the number empty: the agent promises a call back, as before |
 | 14 | Does the model find opt-outs in real Hindi and Hinglish calls? Only invented answers were tested | Change the prompt; staff can stop a number at any time |
 
 **Seen on 25 Dec, in one 83-second browser call:**
