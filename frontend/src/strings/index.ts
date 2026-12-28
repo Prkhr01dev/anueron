@@ -1,5 +1,6 @@
 import { alerts } from "./alerts.ts";
 import { approvals } from "./approvals.ts";
+import { bills } from "./bills.ts";
 import { calls } from "./calls.ts";
 import { actionName, calendar, charts, common, errors, json, references, shell } from "./common.ts";
 import { session } from "./session.ts";
@@ -31,6 +32,7 @@ export const strings = {
   session,
   alerts,
   approvals,
+  bills,
   calls,
   contacts,
   dashboard,
