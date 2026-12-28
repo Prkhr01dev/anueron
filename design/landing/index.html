@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Anueron: AI takes the call. You approve.</title>
-<meta name="description" content="A voice agent for small businesses. It answers and makes calls, notes what was said, and waits for a person to approve.">
+<title>Anueron: The call is just the start.</title>
+<meta name="description" content="It answers the phone, writes the order, updates the stock and tells you how the day went. Nothing changes until you say yes.">
 <meta name="theme-color" content="#A78BFA">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,14 +12,14 @@
 <link rel="canonical" href="https://anueron.amplify.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Anueron">
-<meta property="og:title" content="Anueron: AI takes the call. You approve.">
-<meta property="og:description" content="A voice agent for small businesses. It answers and makes calls, notes what was said, and waits for a person to approve.">
+<meta property="og:title" content="Anueron: The call is just the start.">
+<meta property="og:description" content="It answers the phone, writes the order, updates the stock and tells you how the day went. Nothing changes until you say yes.">
 <meta property="og:url" content="https://anueron.amplify.app/">
 <meta property="og:image" content="https://anueron.amplify.app/preview.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Anueron: AI takes the call. You approve.">
+<meta property="og:image:alt" content="Anueron: The call is just the start.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
@@ -34,123 +34,222 @@
       <svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 8v4M8 4v12M14 1v18M20 5v10M26 8v4"/></svg>Anueron
     </a>
     <nav aria-label="Main">
-      <a href="#jobs">Jobs</a><a href="#proof">Proof</a><a href="#day">Daily result</a><a href="#questions">Questions</a>
+      <a href="#setup">The day</a><a href="#proof">Proof</a><a href="#sarvam">Sarvam</a><a href="#questions">Questions</a>
     </nav>
     <a class="btn small light" href="https://anueron-app.amplify.app/">Sign in</a>
     </div>
   </header>
 
-<div class="sky">
+<main id="main">
+<div class="sky tall">
   <div class="glow" aria-hidden="true"></div>
-
-  <main id="main">
-    <section class="hero wrap">
-      <h1>AI takes the call.<br>You approve.</h1>
-      <p class="lead">Anueron answers your business calls, notes what people need and gets it ready for you. Nothing changes until you say yes.</p>
-      <div class="cta">
-        <a class="btn dark" href="https://anueron-app.amplify.app/sign-up">Create account</a>
-        <button class="btn light" type="button" data-hear>Hear a sample call</button>
-      </div>
-      <p class="when">Open to try. Calls run in your browser for now.</p>
-    </section>
-
-    <section class="stage wrap" id="demo" aria-label="Sample order call">
-      <article class="card call" id="call">
-        <header>
-          <h2 id="calltitle">Shop 04 is calling</h2>
-          <span class="tools"><span class="time" id="clock">00:00</span><button type="button" class="sound" id="sound" aria-pressed="false">Sound off</button><button type="button" class="sound" id="pause">Pause</button></span>
-        </header>
-        <div class="wave" aria-hidden="true" id="wave"></div>
-        <div class="room">
-          <ol class="talk" id="talk">
-            <li class="ai off"><b>Anueron</b><p lang="hi">नमस्ते, मैं AI सहायक हूँ। कॉल रिकॉर्ड हो रही है। क्या भेजना है?</p><small>Hello, I'm an AI assistant. This call is recorded. What should we send?</small></li>
-            <li class="shop off" data-proof><b>Shopkeeper</b><p lang="hi">दस पैकेट वॉशिंग पाउडर भेज दो।</p><small>Send 10 packets of washing powder.</small></li>
-            <li class="ai off" data-proof><b>Anueron</b><p lang="hi">एक किलो वाले दस पैकेट, सही है?</p><small>10 of the 1 kg packets, is that right?</small></li>
-            <li class="shop off" data-proof><b>Shopkeeper</b><p lang="hi">हाँ, सही है।</p><small>Yes, that's right.</small></li>
-          </ol>
-        </div>
-      </article>
-
-      <div class="side">
-        <article class="card order" id="order">
-          <header><h2>New order</h2><span class="tag none" id="state">No order yet</span></header>
-          <dl>
-            <div><dt>Washing powder, 1 kg</dt><dd><span class="qty" id="qty">–</span></dd></div>
-            <div><dt>Powder in stock</dt><dd id="stock">140</dd></div>
-          </dl>
-          <p class="hint" id="qtyhint">The order fills in from the call.</p>
-          <div class="acts">
-            <span class="btn dark" id="approve">Approve order</span>
-            <span class="btn quiet" id="decline">Decline</span>
-          </div>
-        </article>
-
-        <article class="card wa" id="wa">
-          <header><h2>WhatsApp</h2><span class="muted" id="wastate">Waiting</span></header>
-          <p class="empty muted" id="waempty">Messages go out after you approve.</p>
-          <ul class="chat">
-            <li class="off"><b>To Shop 04</b><p lang="hi" id="toshop"></p><span class="meta"><time></time><span class="ticks" aria-hidden="true"></span></span></li>
-            <li class="off"><b>To the owner</b><p id="toowner"></p><span class="meta"><time></time><span class="ticks" aria-hidden="true"></span></span></li>
-          </ul>
-        </article>
-      </div>
-      <p class="note">A sample that plays by itself. No real call is placed and no message is sent. The voice comes from your device, not Sarvam.</p>
-    </section>
-  </main>
+  <section class="hero wrap">
+    <h1>The call is<br>just the start.</h1>
+    <p class="lead">Anueron answers the phone, writes the order, updates the stock, follows it to handover and tells you how the day went. Nothing changes until you say yes.</p>
+    <div class="cta">
+      <a class="btn dark" href="https://anueron-app.amplify.app/sign-up">Create account</a>
+      <button class="btn light" type="button" data-hear>Hear a sample call</button>
+    </div>
+    <div class="voice"><div class="strip" id="voice" aria-hidden="true"></div></div>
+    <p class="follow">Follow one order through the day.</p>
+  </section>
 </div>
 
-<section class="block wrap" id="jobs">
-  <h2 class="h">One agent, many jobs</h2>
-  <p class="sub">Tell it the job in plain words. Check the plan it drafts, then put it to work.</p>
-  <div class="jobs">
-    <div class="tabs" role="tablist" aria-label="Jobs">
-      <button role="tab" id="t1" aria-controls="p1" aria-selected="true">Take orders</button>
-      <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Restock shops</button>
-      <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Collect feedback</button>
-    </div>
-    <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
-      <p class="ask">“Answer when shops call and take their order.”</p>
-      <dl><div><dt>Who starts</dt><dd>The shop calls you</dd></div><div><dt>It finds out</dt><dd>Product, quantity, date needed</dd></div><div><dt>It prepares</dt><dd>An order and a stock change</dd></div><div><dt>You decide</dt><dd>Approve, edit or decline</dd></div></dl>
-    </div>
-    <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
-      <p class="ask">“Call my regular shops and ask what is running low.”</p>
-      <dl><div><dt>Who starts</dt><dd>Anueron calls shops that agreed</dd></div><div><dt>It finds out</dt><dd>Stock left, quantity to refill</dd></div><div><dt>It prepares</dt><dd>A repeat order for each shop</dd></div><div><dt>You decide</dt><dd>Approve, edit or decline</dd></div></dl>
-    </div>
-    <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
-      <p class="ask">“Ask customers what they think of our washing powder.”</p>
-      <dl><div><dt>Who starts</dt><dd>Anueron calls customers who agreed</dd></div><div><dt>It finds out</dt><dd>Rating, complaints, suggestions</dd></div><div><dt>It prepares</dt><dd>Saved feedback and callback requests</dd></div><div><dt>You decide</dt><dd>Who to call back, what to fix</dd></div></dl>
+<div class="day-sky">
+<div class="journey wrap" id="journey">
+  <div class="lane">
+    <div class="hands" role="group" aria-label="Sample controls">
+      <button type="button" class="sound" id="pause">Pause</button>
+      <button type="button" class="sound" id="sound" aria-pressed="false">Sound off</button>
     </div>
   </div>
-</section>
 
-<section class="proof" id="proof">
-  <div class="wrap split">
-    <div>
-      <h2 class="h">Hear it before you trust it</h2>
-      <p class="sub">Every verified detail links to the moment someone said it. If a detail is unclear, Anueron asks you to check. If nobody said it, the space stays empty.</p>
+  <section class="chapter" aria-labelledby="c1">
+    <div class="say" id="setup">
+      <span class="rail" aria-hidden="true"><i></i></span>
+      <p class="when-at">9:00 AM</p>
+      <h2 id="c1">Say what your phone should do.</h2>
+      <p>Describe the job in your own words. Anueron drafts the call, and nothing answers until you have read it and published it.</p>
+      <p>Your products and contacts come from the Excel, CSV or PDF you already have.</p>
     </div>
-    <ul class="states">
-      <li><span class="big">10</span><span>The words, the quantity and the product all match</span><span class="tag ok">Verified</span></li>
-      <li><span class="big">10 or 12</span><span>The caller changed their mind or the line was noisy</span><span class="tag rev">Needs review</span></li>
-      <li><span class="big">–</span><span>Nobody mentioned it on the call</span><span class="tag none">Not stated</span></li>
-    </ul>
-  </div>
-</section>
+    <article class="card scene" data-thread="0:rest">
+      <header><h3>New job</h3><span class="swap"><span class="tag none" data-until="3400" aria-hidden="true">Draft</span><span class="tag ok" data-at="3400">Published</span></span></header>
+      <div class="strip" aria-hidden="true"></div>
+      <div class="body">
+        <p class="said-by" data-at="200">“When shops call, take their order and let me approve it.”</p>
+        <dl class="rows">
+          <div data-at="1000"><dt>Says first</dt><dd>I am an AI. This call is recorded.</dd></div>
+          <div data-at="1300"><dt>Asks</dt><dd>What, how many, which day, where</dd></div>
+          <div data-at="1600"><dt>Prepares</dt><dd>An order, for you to approve</dd></div>
+          <div data-at="1900"><dt>Knows</dt><dd>42 products, from products.xlsx</dd></div>
+        </dl>
+        <div class="acts"><span class="btn dark" data-tap="3000"><span class="swap"><span data-until="3400" aria-hidden="true">Publish</span><span data-at="3400">Published by you</span></span></span></div>
+      </div>
+    </article>
+  </section>
 
-<section class="block wrap" id="day">
-  <h2 class="h">End the day with an answer</h2>
-  <p class="sub">See how many calls were made, what people said and what still needs you.</p>
-  <div class="day card">
-    <header><h3>Today: product feedback</h3><span class="tag ok">Final</span></header>
-    <ul class="counts"><li><b>24</b>Calls made</li><li><b>18</b>Completed</li><li><b>2</b>Ended early</li><li><b>4</b>Not reached</li></ul>
-    <div class="found">
-      <div><p class="row"><span>Cleaning score</span><b>4.1 of 5</b></p><div class="bar" aria-hidden="true"><i></i></div><p class="muted">16 answers, 2 not stated</p></div>
-      <div><p class="row"><span>Top complaint</span><b>7 of 18</b></p><p class="q" lang="hi">“खुशबू थोड़ी तेज़ है।”</p><p class="muted">The fragrance is a bit strong.</p></div>
+  <section class="chapter" aria-labelledby="c2">
+    <div class="say" id="ring">
+      <span class="rail" aria-hidden="true"><i></i></span>
+      <p class="when-at">11:02 AM</p>
+      <h2 id="c2">A shop rings. It picks up.</h2>
+      <p>You are driving, or serving someone else. Anueron answers your number in Hindi, Hinglish or English.</p>
+      <p>The first thing it says is that it is an AI, and that the call is recorded.</p>
     </div>
-    <p class="todo"><b>Needs you</b><span>2 customers asked for a callback</span></p>
-  </div>
-  <p class="note left">Sample data.</p>
-</section>
+    <article class="card scene" data-thread="0:ring 1700:voice 5600:said">
+      <header><h3 class="swap"><span data-until="1500" aria-hidden="true">Shop 04 is calling</span><span data-at="1500">Shop 04 is on the line</span></h3><span class="swap"><span class="tag wait" data-until="1500" aria-hidden="true">Ringing</span><span class="tag ok" data-at="1500">Answered</span></span></header>
+      <div class="strip" aria-hidden="true"></div>
+      <div class="body">
+        <ol class="talk"><li class="ai" data-at="1900"><b>Anueron</b><p lang="hi">नमस्ते, मैं AI सहायक हूँ। कॉल रिकॉर्ड हो रही है। क्या भेजना है?</p><small>Hello, I am an AI assistant. This call is recorded. What should we send?</small></li></ol>
+        <dl class="rows low">
+          <div data-at="300"><dt>Caller</dt><dd>Shop 04, in your contacts</dd></div>
+          <div data-at="1500"><dt>Job</dt><dd>Take orders</dd></div>
+          <div data-at="4200"><dt>Language</dt><dd>Hindi</dd></div>
+        </dl>
+      </div>
+    </article>
+  </section>
+
+  <section class="chapter" aria-labelledby="c3">
+    <div class="say" id="talk">
+      <span class="rail" aria-hidden="true"><i></i></span>
+      <p class="when-at">11:03 AM</p>
+      <h2 id="c3">It knows what is on your shelf.</h2>
+      <p>What you sell, what it costs and what has run out. It asks for the day and the address, then reads the order back.</p>
+      <p>It never says “confirmed”. That part is yours.</p>
+    </div>
+    <article class="card scene" id="talk-scene" data-thread="0:voice 11200:said">
+      <header><h3>Shop 04 is ordering</h3><span class="swap"><span class="tag wait" data-until="11200" aria-hidden="true">On the call</span><span class="tag none" data-at="11200">Call ended</span></span></header>
+      <div class="strip" aria-hidden="true"></div>
+      <div class="body"><div class="room">
+        <ol class="talk">
+          <li class="shop" data-at="300"><b>Shopkeeper</b><p lang="hi">दस पैकेट वॉशिंग पाउडर, और पाँच साबुन।</p><small>10 packets of washing powder, and 5 soaps.</small></li>
+          <li class="ai" data-at="2200"><b>Anueron</b><p lang="hi">पाउडर है, एक पैकेट 120 रुपये। साबुन अभी खत्म है। कब और कहाँ भेजें?</p><small>Powder is here, ₹120 a packet. Soap has run out. When and where?</small></li>
+          <li class="shop" data-at="5000"><b>Shopkeeper</b><p lang="hi">कल। मेन रोड पर।</p><small>Tomorrow. On Main Road.</small></li>
+          <li class="ai" data-at="6900"><b>Anueron</b><p lang="hi">कल, वॉशिंग पाउडर के दस पैकेट, मेन रोड पर। सही है?</p><small>Tomorrow, 10 packets of washing powder, Main Road. Right?</small></li>
+          <li class="shop" data-at="9500"><b>Shopkeeper</b><p lang="hi">हाँ, सही है।</p><small>Yes, that is right.</small></li>
+        </ol></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="chapter" aria-labelledby="c4">
+    <div class="say" id="proof">
+      <span class="rail" aria-hidden="true"><i></i></span>
+      <p class="when-at">11:05 AM</p>
+      <h2 id="c4">Every detail has a voice behind it.</h2>
+      <p>The call becomes a recording, a transcript and a short list. Pick any detail and hear the words it came from.</p>
+      <p>If something was unclear, it asks you. If nobody said it, the space stays empty.</p>
+    </div>
+    <article class="card scene" data-thread="0:said 500:clip">
+      <header><h3>What Shop 04 said</h3><span class="muted">Recorded, 0:41</span></header>
+      <div class="strip" aria-hidden="true"></div>
+      <div class="body">
+        <div class="heard" data-at="700"><p lang="hi">“दस पैकेट वॉशिंग पाउडर”</p><small><span>10 packets of washing powder</span><span>0:09 to 0:12</span></small></div>
+        <dl class="rows">
+          <div data-at="1300"><dt>Powder, 1 kg</dt><dd>10 packets</dd><dd class="tag ok">Verified</dd></div>
+          <div data-at="1700"><dt>Needed</dt><dd>Tomorrow</dd><dd class="tag ok">Verified</dd></div>
+          <div data-at="2100"><dt>Address</dt><dd>Main Road, shop unclear</dd><dd class="tag rev">Needs review</dd></div>
+          <div data-at="2500"><dt>Time of day</dt><dd>–</dd><dd class="tag none">Not stated</dd></div>
+        </dl>
+        <p class="muted" data-at="3000">Soap was asked for but is out of stock, so it is not in the order.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="chapter" aria-labelledby="c5">
+    <div class="say" id="approve">
+      <span class="rail" aria-hidden="true"><i></i></span>
+      <p class="when-at">11:20 AM</p>
+      <h2 id="c5">You say yes. Only you can.</h2>
+      <p>Approve the request, change it or decline it. Until then there is no order and no stock has moved.</p>
+      <p>The AI cannot approve. Neither can the caller.</p>
+    </div>
+    <article class="card scene" data-thread="0:said 3700:line">
+      <header><h3>Shop 04 asks for 10 packets</h3><span class="swap"><span class="tag rev" data-until="1500" aria-hidden="true">Needs review</span><span class="tag wait" data-at="1500" data-until="3700" aria-hidden="true">Ready to approve</span><span class="tag ok" data-at="3700">Approved</span></span></header>
+      <div class="strip" aria-hidden="true"></div>
+      <div class="body">
+        <dl class="rows">
+          <div><dt>Powder, 1 kg</dt><dd>10 packets</dd></div>
+          <div><dt>Needed</dt><dd>Tomorrow</dd></div>
+          <div><dt>Address</dt><dd class="swap"><span data-until="1500" aria-hidden="true">Main Road, shop unclear</span><span data-at="1500">12, Main Road</span></dd><dd class="tag wait" data-at="1500">Set by you</dd></div>
+          <div><dt>Stock</dt><dd>140 now, 130 if you approve</dd></div>
+        </dl>
+        <div class="acts"><span class="btn dark" data-tap="3300"><span class="swap"><span data-until="3700" aria-hidden="true">Approve order</span><span data-at="3700">Approved</span></span></span><span class="btn quiet" data-tap="900">Edit</span><span class="btn quiet">Decline</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="chapter" aria-labelledby="c6">
+    <div class="say" id="order">
+      <span class="rail" aria-hidden="true"><i></i></span>
+      <p class="when-at">4:10 PM</p>
+      <h2 id="c6">One yes moves everything.</h2>
+      <p>The order and the stock change together. Then the order is followed: to prepare, ready, handed over. Your team marks each step.</p>
+      <p class="plain">The WhatsApp confirmations are a preview for now. They go out once WhatsApp is connected.</p>
+    </div>
+    <article class="card scene" data-thread="0:line 500:prepare 3400:ready">
+      <header><h3>Order for Shop 04</h3><span class="swap"><span class="tag wait" data-until="3400" aria-hidden="true">To prepare</span><span class="tag ok" data-at="3400">Ready</span></span></header>
+      <div class="strip" aria-hidden="true"></div>
+      <div class="under"><span>To prepare</span><span>Ready</span><span>Handed over</span></div>
+      <div class="body">
+        <div class="big-row"><div><b class="swap"><span data-until="900" aria-hidden="true">140</span><span data-at="900">130</span></b><span>Powder in stock</span></div><div><b>Tomorrow</b><span>To 12, Main Road</span></div></div>
+        <ul class="notes">
+          <li data-at="1700"><b>To Shop 04, preview</b><p lang="hi">ऑर्डर पक्का: वॉशिंग पाउडर 1 kg, 10 पैकेट।</p><small>Order confirmed: washing powder 1 kg, 10 packets.</small></li>
+          <li data-at="2300"><b>To the owner, preview</b><p>Shop 04: 10 packets approved. 130 left in stock.</p></li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="chapter" aria-labelledby="c7">
+    <div class="say" id="calls">
+      <span class="rail" aria-hidden="true"><i></i></span>
+      <p class="when-at">5:00 PM</p>
+      <h2 id="c7">Then it makes the calls you never get to.</h2>
+      <p>Who is running low? How was the product? The soap is back. You choose the job and the people, and it calls only those who agreed.</p>
+      <p class="plain">These calls run in the browser for now. They ring phones once the telecom declaration is done.</p>
+    </div>
+    <article class="card scene" data-thread="0:calls 4200:said">
+      <header><h3>Restock calls</h3><span class="swap"><span class="tag wait" data-until="4200" aria-hidden="true">Under way</span><span class="tag none" data-at="4200">Finished</span></span></header>
+      <div class="strip" aria-hidden="true"></div>
+      <div class="body">
+        <ul class="run">
+          <li data-at="700"><span>Shop 07<small>Asks for 5 packets of powder</small></span><span class="tag wait">Waits for you</span></li>
+          <li data-at="1600"><span>Shop 11<small>Nobody picked up</small></span><span class="tag none">Not reached</span></li>
+          <li data-at="2500"><span>Shop 15<small>“Do not call me again.”</small></span><span class="tag rev">Never called again</span></li>
+          <li data-at="3400"><span>Shop 21<small>Has enough for now</small></span><span class="tag ok">Completed</span></li>
+        </ul>
+        <p class="muted low" data-at="4200">The same way: product feedback, and back in stock.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="chapter" aria-labelledby="c8">
+    <div class="say" id="day">
+      <span class="rail" aria-hidden="true"><i></i></span>
+      <p class="when-at">7:30 PM</p>
+      <h2 id="c8">At closing time, just ask.</h2>
+      <p>The day is already added up. Ask in your own words, and the answer comes from your saved records, with the figures behind it.</p>
+      <p>Prefer a sheet? Download it for Excel.</p>
+    </div>
+    <article class="card scene" data-thread="0:said 300:day">
+      <header><h3>Today</h3><span class="muted">Calls by hour</span></header>
+      <div class="strip" aria-hidden="true"></div>
+      <div class="under"><span>9 AM</span><span>2 PM</span><span>7 PM</span></div>
+      <div class="body">
+        <ul class="sum"><li data-at="700"><b>24</b><span>Calls</span></li><li data-at="800"><b>18</b><span>Completed</span></li><li data-at="900"><b>9</b><span>Approved</span></li><li data-at="1000"><b>2</b><span>Need you</span></li></ul>
+        <p class="ask-q" data-at="1800">What is left for tomorrow?</p>
+        <div class="ask-a" data-at="2900"><p>One order to hand over: 10 packets of washing powder for Shop 04. Two requests still wait for your yes.</p><small>From 9 orders and 2 requests</small></div>
+        <div class="acts" data-at="3500"><span class="btn quiet">Download Excel</span></div>
+      </div>
+    </article>
+  </section>
+
+  <div class="card frame" aria-hidden="true"><div class="strip" id="thread"></div></div>
+</div>
+<p class="note wrap">Everything here is made-up sample data. No real call is placed and no message is sent. The voice comes from your device, not Sarvam.</p>
+</div>
 
 <section class="block wrap" id="sarvam">
   <h2 class="h">Built on Sarvam AI</h2>
@@ -168,9 +267,11 @@
     <details open><summary>Can the AI change my stock by itself?</summary><p>No. It can only prepare a change. A person has to approve it before anything is saved.</p></details>
     <details><summary>Will callers know they are talking to an AI?</summary><p>Yes. It says so at the start, along with the fact that the call is recorded.</p></details>
     <details><summary>Which languages does it speak?</summary><p>We are testing Hindi, Hinglish and English first. We will add others once we have measured how well they work.</p></details>
-    <details><summary>Can I use it today?</summary><p>Yes, as an early version. <a href="https://anueron-app.amplify.app/sign-up">Create an account</a>, describe the job and try a call in your browser. It does not ring real phones or send WhatsApp messages yet, and each business has a small limit on paid use.</p></details>
+    <details><summary>Can I use it today?</summary><p>Yes, as an early version. <a href="https://anueron-app.amplify.app/sign-up">Create an account</a>, describe the job and try a call in your browser. Anueron can also answer a real phone number, which we switch on for each business. Calls to other people run in the browser until the telecom declaration is done, and WhatsApp messages are a preview until WhatsApp is connected. Each business has a small limit on paid use.</p></details>
+    <details><summary>What does it leave to you?</summary><p>The yes, the packing and the handover. It does not deliver goods, take payments or write invoices.</p></details>
   </div>
 </section>
+</main>
 
 <footer>
   <div class="wrap">
@@ -180,7 +281,7 @@
     </div>
     <div class="cols">
       <div><p class="brand">Anueron</p><p>A voice agent for small businesses. AI proposes, people approve.</p></div>
-      <nav aria-label="Page sections"><h2>Explore</h2><ul><li><a href="#jobs">Jobs</a></li><li><a href="#proof">Proof</a></li><li><a href="#day">Daily result</a></li><li><a href="#questions">Questions</a></li></ul></nav>
+      <nav aria-label="Page sections"><h2>Explore</h2><ul><li><a href="#setup">The day</a></li><li><a href="#proof">Proof</a></li><li><a href="#sarvam">Sarvam</a></li><li><a href="#questions">Questions</a></li></ul></nav>
       <nav aria-label="Project links"><h2>Project</h2><ul><li><a href="https://github.com/Prkhr01dev/anueron">GitHub</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/PRD.md">Product plan</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/ARCHITECTURE.md">Architecture</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/SECURITY.md">Security</a></li></ul></nav>
       <nav aria-label="About and legal"><h2>Anueron</h2><ul><li><a href="about.html">About</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
     </div>
