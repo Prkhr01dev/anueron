@@ -408,13 +408,19 @@
 }
 
 /* What each part will show, before the first call. */
+.dash-starters {
+  margin-top: 20px;
+}
+
 .dash-starter {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 20px;
-  margin-top: 18px;
-  padding-top: 18px;
+  gap: 4px 14px;
+  padding: 14px 20px;
+}
+
+.dash-starter + .dash-starter {
   border-top: 1px solid var(--line);
 }
 

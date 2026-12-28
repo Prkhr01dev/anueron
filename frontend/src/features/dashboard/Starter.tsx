@@ -1,5 +1,6 @@
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
+import { Icon } from "../../components/Icon.tsx";
 import { strings } from "../../strings/index.ts";
 
 const { starter } = strings.dashboard;
@@ -10,19 +11,24 @@ export function Starter() {
   return (
     <>
       <h2 className="dash-sentence">{starter.sentence}</h2>
-      {starter.parts.map(({ title, text, start }) => (
-        <section key={title} className="dash-starter">
-          <div>
-            <h3>{title}</h3>
-            <p className="muted">{text}</p>
-          </div>
-          {start && (isOwner || !start.isOwners) && (
-            <Link className="button quiet" href={start.href}>
-              {start.action}
-            </Link>
-          )}
-        </section>
-      ))}
+      <div className="card framed dash-starters">
+        {starter.parts.map(({ title, text, icon, start }) => (
+          <section key={title} className="dash-starter">
+            <span className="product-mark">
+              <Icon name={icon} look="small" />
+            </span>
+            <div>
+              <h3>{title}</h3>
+              <p className="muted">{text}</p>
+            </div>
+            {start && (isOwner || !start.isOwners) && (
+              <Link className="button quiet" href={start.href}>
+                {start.action}
+              </Link>
+            )}
+          </section>
+        ))}
+      </div>
     </>
   );
 }
