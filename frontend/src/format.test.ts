@@ -31,6 +31,7 @@ test("a day stays the same day", () => {
 test("lengths and positions", () => {
   assert.equal(formatDuration(59_600), "1 min");
   assert.equal(formatDuration(5_000), "5 s");
+  assert.equal(formatDuration(65_000), "1 min 05 s");
   assert.equal(formatPosition(59_999), "00:59");
   assert.equal(formatPosition(83_000), "01:23");
 });

@@ -138,8 +138,6 @@ export const calls = {
   search: "Search by contact",
   contact: "Contact",
   time: "Time",
-  needsDecision: "This call needs a decision",
-  ledTo: "What this call led to",
   openRequest: "Open the request",
   stateFilter: "State",
   states,
