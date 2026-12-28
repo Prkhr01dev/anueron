@@ -66,7 +66,7 @@ export function Page({
           bar,
         )}
       <div className={isFullWidth ? "full-page" : "page"}>
-        {!bar && <div className="page-title">{name}</div>}
+        {!bar && name}
         {intro && <p className="page-intro">{intro}</p>}
         {children}
       </div>
