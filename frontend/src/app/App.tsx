@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { QueryView } from "../components/QueryView.tsx";
+import { DemoPage } from "../features/demo/DemoPage.tsx";
 import type { LinkToken } from "../features/session/linkToken.ts";
 import { ResetPasswordPage } from "../features/session/ResetPasswordPage.tsx";
 import { sessionQuery } from "../features/session/session.ts";
@@ -24,6 +25,7 @@ function AnyPage({ link }: { link: LinkToken | null }) {
   const path = usePath();
   if (path === "/sign-up") return <SignUpPage link={link} />;
   if (path === "/reset-password") return <ResetPasswordPage link={link} />;
+  if (path === "/demo") return <DemoPage link={link} />;
   return <SignedInApp />;
 }
 

@@ -3,9 +3,11 @@ import { ApiError } from "../../api/errors.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { usePlayback } from "../../components/usePlayback.ts";
 import { strings } from "../../strings/index.ts";
-import { CLIP } from "./usePeaks.ts";
+import { clipProblem } from "../demo/problem.ts";
 
 const { evidence } = strings;
+const CLIP = "/api/v1/values/{value_id}/clip";
+const DEMO_CLIP = "/api/v1/demo/values/{value_id}/clip";
 const OPT_OUT_CLIP = "/api/v1/calls/{call_id}/opt-out/clip";
 
 export type Clip = ReturnType<typeof useClip>;
@@ -20,6 +22,16 @@ export function useClip(valueId: string) {
 export function useOptOutClip(callId: string): Clip {
   const path = { call_id: callId };
   return useSound(urlOf(OPT_OUT_CLIP, { path }), () => api("get", OPT_OUT_CLIP, { path }));
+}
+
+/** The same for a visitor of the demo, whom the server knows by the demo's own cookie. */
+export function useDemoClip(valueId: string): Clip {
+  const path = { value_id: valueId };
+  return useSound(urlOf(DEMO_CLIP, { path }), () =>
+    api("get", DEMO_CLIP, { path }).catch((cause: unknown) => {
+      throw clipProblem(cause);
+    }),
+  );
 }
 
 /** Nothing is loaded before it is played. `ask` gets the same clip, to learn why it failed. */

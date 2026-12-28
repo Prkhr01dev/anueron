@@ -4,6 +4,7 @@ import { calls } from "./calls.ts";
 import { calendar, charts, common, errors, json, references, shell } from "./common.ts";
 import { session } from "./session.ts";
 import { files } from "./files.ts";
+import { demo } from "./demo.ts";
 import { evidence } from "./evidence.ts";
 import { dashboard } from "./dashboard.ts";
 import { home } from "./home.ts";
@@ -31,6 +32,7 @@ export const strings = {
   calls,
   contacts,
   dashboard,
+  demo,
   evidence,
   files,
   home,

@@ -9,6 +9,7 @@
 @import "./controls.css" layer(components);
 @import "./table.css" layer(components);
 @import "./voice.css" layer(components);
+@import "./demo.css" layer(components);
 @import "./overlays.css" layer(components);
 @import "./approvals.css" layer(components);
 @import "./orders.css" layer(components);
