@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from app.actions.registry import ActionRegistry
 from app.assistant import wording
 from app.assistant.choice import (
+    MAY_CALL,
     OWNER_INTENTS,
     Answer,
     Choice,
@@ -17,7 +18,7 @@ from app.assistant.choice import (
     check_choice,
 )
 from app.assistant.context import KnownPlaybook, Turn, load_turn
-from app.assistant.figures import Fact, cites, fill, outline, problems_in
+from app.assistant.figures import Fact, cites, fill, list_problems, outline, problems_in
 from app.assistant.lookups import Reader, Result
 from app.assistant.plans import (
     CALLS_CARD,
@@ -29,7 +30,7 @@ from app.assistant.plans import (
     upload_card,
 )
 from app.assistant.schemas import MAX_SUGGESTIONS, NewMessage, PlaybookDraftCard, Step, UploadCard
-from app.assistant.wording import Tongue, tongue_of
+from app.assistant.wording import Tongue, in_hindi, tongue_of
 from app.core.config import Settings
 from app.core.db import JsonObject
 from app.core.deps import SessionFactory
@@ -68,7 +69,7 @@ class Pipeline:
     """Read-only: the pipeline has no way to change a record."""
     drafter: Drafter
     choose: Prompt = field(default_factory=lambda: read_prompt("assistant_choose.v3"))
-    word: Prompt = field(default_factory=lambda: read_prompt("assistant_answer.v2"))
+    word: Prompt = field(default_factory=lambda: read_prompt("assistant_answer.v3"))
 
     async def answer(
         self, user: CurrentUser, message: NewMessage, on_step: OnStep
@@ -87,8 +88,8 @@ class Pipeline:
 
     async def _choose(self, turn: Turn) -> Choice:
         def check(choice: Choice) -> Choice:
-            refs = [each.ref for each in turn.playbooks]
-            return check_choice(choice, playbooks=refs, said=turn.said)
+            names = {each.ref: each.name for each in turn.playbooks}
+            return check_choice(choice, playbooks=names, said=turn.said)
 
         data = turn.for_model() | {
             "actions_a_playbook_can_prepare": {
@@ -145,18 +146,16 @@ class Pipeline:
         }
 
         def check(answer: Answer) -> Answer:
-            problems = problems_in(answer.reply, facts)
-            if not cites(answer.reply):
-                problems.append("It uses no placeholder, so it does not answer from the results.")
-            if problems:
-                raise Rejected(problems)
-            return answer
+            return _checked_answer(answer, turn.text, choice, results, facts)
 
         on_step(Step.WRITE)
         try:
             answer = await write_checked(self.models, Answer, self.word, data, check)
         except Rejected:
             return _plain_figures(results, facts, choice.language, self.word)
+        if not answer.is_answered:
+            nothing = say(wording.NO_DATA, choice.language, suggest=_usable(answer.suggestions))
+            return replace(nothing, prompts=[self.word.version])
         told_calls = any(lookup.tool is Tool.RECENT_CALLS for lookup in choice.lookups)
         return Outcome(
             f"{fill(answer.reply, facts)}\n\n{_sources(results)}",
@@ -219,6 +218,34 @@ def _with_file(turn: Turn, outcome: Outcome) -> Outcome:
     if any(isinstance(card, UploadCard) for card in outcome.cards):
         return outcome
     return replace(outcome, cards=[upload_card(turn.file.kind), *outcome.cards])
+
+
+def _checked_answer(
+    answer: Answer,
+    text: str,
+    choice: Choice,
+    results: Mapping[str, Result],
+    facts: Mapping[str, Fact],
+) -> Answer:
+    named = {
+        f"{ref}.list": lookup.tool
+        for lookup, ref in zip(choice.lookups, results, strict=True)
+        if lookup.name.strip() and f"{ref}.list" in facts
+    }
+    if not answer.is_answered:
+        if Tool.FIND_CONTACT in named.values() and MAY_CALL.search(text):
+            raise Rejected(["is_answered: `may_be_called` in the list answers this."])
+        return answer
+    problems = problems_in(answer.reply, facts)
+    if not cites(answer.reply):
+        problems.append("It uses no placeholder, so it does not answer from the results.")
+    if not problems:
+        problems += list_problems(answer.reply, facts, named.keys())
+    if in_hindi(outline(answer.reply)) != (choice.language is Tongue.HINDI):
+        problems.append(f"The reply is not in {choice.language}.")
+    if problems:
+        raise Rejected(problems)
+    return answer
 
 
 def _plain_figures(

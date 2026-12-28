@@ -23,8 +23,12 @@ class Line:
 
 def tongue_of(text: str) -> Tongue:
     """For when no model has told us."""
-    is_hindi = any("\u0900" <= char <= "\u097f" for char in text)
-    return Tongue.HINDI if is_hindi else Tongue.ENGLISH
+    return Tongue.HINDI if in_hindi(text) else Tongue.ENGLISH
+
+
+def in_hindi(text: str) -> bool:
+    """Whether it has a Devanagari letter. Hindi here often has English words in it."""
+    return any("\u0900" <= char <= "\u097f" for char in text)
 
 
 PREPARED = Line(

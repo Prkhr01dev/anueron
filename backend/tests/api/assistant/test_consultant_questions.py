@@ -67,7 +67,7 @@ def test_the_shop_holds_every_answer(
         looks = [lookup(each.pop("tool"), **each) for each in reads]
         looks = [each | {"playbook": refs.get(each["playbook"], "")} for each in looks]
         # The second reply breaks a rule twice, so code lists every figure by itself.
-        no_reply = {"reply": "7", "suggestions": []}
+        no_reply = {"is_answered": True, "reply": "7", "suggestions": []}
         said = say(
             question.text,
             choice("look_up", lookups=looks, language=question.language),

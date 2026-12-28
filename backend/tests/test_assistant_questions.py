@@ -47,7 +47,7 @@ def test_each_expected_choice_is_one_that_the_server_accepts() -> None:
         fields = {RENAMED.get(name, name): value for name, value in want.items()}
         intent = fields.pop("intent")
         written = choice(intent, language=question["language"], lookups=tools, reply="?", **fields)
-        check_choice(Choice.model_validate(written), playbooks=[], said=[said])
+        check_choice(Choice.model_validate(written), playbooks={}, said=[said])
 
 
 @pytest.mark.parametrize(
@@ -66,7 +66,7 @@ def test_what_nobody_wrote_and_what_advertises_is_refused(
 ) -> None:
     written = choice("plan_calls", reply="?", playbook="b1", everyone=True, **changes)
     with pytest.raises(Rejected, match=reason):
-        check_choice(Choice.model_validate(written), playbooks=["b1"], said=[said])
+        check_choice(Choice.model_validate(written), playbooks={"b1": "Order desk"}, said=[said])
 
 
 def test_the_held_out_questions_are_not_among_those_we_improve_on() -> None:

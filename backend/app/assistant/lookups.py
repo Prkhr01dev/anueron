@@ -3,6 +3,7 @@
 The session is read-only in PostgreSQL itself, so not even a mistake here could change a record.
 """
 
+from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -97,7 +98,11 @@ class Reader:
     async def _find_contact(self, session: AsyncSession, lookup: Lookup, turn: Turn) -> Result:
         contacts = await matching_contacts(session, self.settings, turn.phones, lookup.name)
         lines = [_contact_line(contact) for contact in contacts]
-        return Result("Saved contacts", {"list": _listed("Contacts", lines)} if lines else {})
+        states = Counter(_may_be_called(contact) for contact in contacts)
+        if not lines:
+            return Result("Saved contacts", {})
+        facts = {"list": _listed("Contacts", lines, seen={"may_be_called": states})}
+        return Result("Saved contacts", facts)
 
 
 async def matching_contacts(
@@ -307,14 +312,16 @@ def _order_line(order: OrderDetail) -> str:
     return f"{order.contact_name}: {items}"
 
 
-def _contact_line(contact: ContactSummary) -> str:
+def _may_be_called(contact: ContactSummary) -> str:
     if contact.is_suppressed:
-        state = "do not contact"
-    elif ConsentPurpose.AI_CALL in contact.consents:
-        state = "agreed to calls"
-    else:
-        state = "no consent for calls"
-    return f"{contact.name} ({contact.kind}): {state}"
+        return "do not contact"
+    if ConsentPurpose.AI_CALL in contact.consents:
+        return "agreed to calls"
+    return "no consent for calls"
+
+
+def _contact_line(contact: ContactSummary) -> str:
+    return f"{contact.name} ({contact.kind}): {_may_be_called(contact)}"
 
 
 def _search(lookup: Lookup) -> str | None:

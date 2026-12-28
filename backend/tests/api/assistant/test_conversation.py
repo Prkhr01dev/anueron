@@ -26,7 +26,7 @@ from tests.fake_sarvam import FakeSarvam
 from tests.sample_chat import choice, draft, lookup, sample_chat, use_fake_models
 
 Json = dict[str, Any]
-FIGURE = {"reply": "{{r1.completed}} completed.", "suggestions": []}
+FIGURE = {"is_answered": True, "reply": "{{r1.completed}} completed.", "suggestions": []}
 HELLO = choice("explain", reply="Tell me which calls you need.")
 
 
@@ -170,7 +170,8 @@ def test_a_reply_that_breaks_a_rule_is_never_shown(
 def test_what_must_not_be_done_is_refused_with_a_next_step(
     say: Say, refusal: str, language: str, part: str
 ) -> None:
-    reply = say("please", choice("refuse", refusal=refusal, language=language))
+    text = "कृपया" if language == "hindi" else "please"
+    reply = say(text, choice("refuse", refusal=refusal, language=language))
     assert part in reply["text"]
     assert reply["cards"] == []
 
