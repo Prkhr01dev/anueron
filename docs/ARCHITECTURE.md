@@ -397,7 +397,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `PUT /session/profile` | Owner, manager | One's own name |
 | `PUT /business` | Owner | The business name in the app. Playbooks keep the name they say in calls |
 | `GET /plan` | Staff | Free or full, how long a call may last, and whether the free call is used |
-| `GET /contact` | Public | The address for paid plans (`CONTACT_EMAIL`), or none |
+| `GET /contact` | Public | The address for paid plans (`CONTACT_EMAIL`), or none. The only answer that pages of other sites may read, because the landing page shows it |
 | `GET /sign-up/business` | Public | Whether anyone may open a business |
 | `POST /sign-up/business` | Public, limited | Opens a business with its first owner, and signs them in |
 | `POST /sign-up` | Invitation link | Joins the inviter's business |

@@ -1,6 +1,6 @@
 """What one's own business may call, and whom to ask for more (FR-26)."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from app.calls.ending import CALL_MINUTES
 from app.calls.repository import has_called
@@ -36,5 +36,7 @@ async def plan(_: Staff, session: SessionDep) -> PlanDetail:
 
 
 @router.get("/contact", dependencies=[Depends(public)])
-async def contact(settings: SettingsDep) -> Contact:
+async def contact(settings: SettingsDep, response: Response) -> Contact:
+    # The landing page has another address. Without credentials, this opens nothing else.
+    response.headers["Access-Control-Allow-Origin"] = "*"
     return Contact(email=settings.contact_email)

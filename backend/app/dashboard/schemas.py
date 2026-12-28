@@ -276,4 +276,5 @@ class QualityFigures(Labelled):
     previous: QualityCounts
     changed_fields: list[ChangedField]
     costs: Costs | None
+    """Only for owners. A business with only the free call pays nothing, so it sees none."""
     """Only for the owner."""

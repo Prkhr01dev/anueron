@@ -109,4 +109,7 @@ def test_only_staff_see_the_plan_and_anyone_the_contact(
     assert api.get(PLAN).status_code == 401
     assert api.get("/api/v1/contact").json() == {"email": None}
     app.state.settings = settings.model_copy(update={"contact_email": "sales@example.test"})
-    assert api.get("/api/v1/contact").json() == {"email": "sales@example.test"}
+    contact = api.get("/api/v1/contact")
+    assert contact.json() == {"email": "sales@example.test"}
+    assert contact.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-origin" not in api.get(PLAN).headers
