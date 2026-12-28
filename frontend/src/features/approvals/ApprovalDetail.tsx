@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import type { Schemas } from "../../api/client.ts";
 import { useMedia } from "../../app/useIsPhone.ts";
 import { useKeys } from "../../app/useKeys.ts";
@@ -19,7 +19,15 @@ import { Exchange } from "./Exchange.tsx";
 import { nameOf } from "./Inbox.tsx";
 import { Ledger } from "./Ledger.tsx";
 import { LedgerEditor } from "./LedgerEditor.tsx";
-import { amountText, linesOf, problemsOf, saidAddress } from "./lines.ts";
+import {
+  amountText,
+  firstShort,
+  firstToCheck,
+  linesOf,
+  problemsOf,
+  saidAddress,
+  shortOf,
+} from "./lines.ts";
 import { originalPayloadOf } from "./payload.ts";
 import { Proof } from "./Proof.tsx";
 import { proposalQuery, REQUEST_ID } from "./queries.ts";
@@ -47,6 +55,9 @@ interface ApprovalDetailProps {
 
 export function ApprovalDetail({ id, ...rest }: ApprovalDetailProps) {
   const query = useQuery(proposalQuery(id));
+  // What another screen loaded a while ago is shown at once, but nobody may approve it yet.
+  const { isError, isFetching, isStale, isFetchedAfterMount } = query;
+  const isOld = isError || (isStale && isFetching && !isFetchedAfterMount);
   const loading = (
     <div className="case">
       <div className="case-body">
@@ -63,15 +74,27 @@ export function ApprovalDetail({ id, ...rest }: ApprovalDetailProps) {
         list: { href: rest.listHref, label: approvals.title },
       }}
     >
-      {(proposal) => <Case current={proposal} {...rest} />}
+      {(proposal) => <Case current={proposal} isOld={isOld} {...rest} />}
     </QueryView>
   );
 }
 
-type CaseProps = Omit<ApprovalDetailProps, "id"> & { current: Proposal };
+type CaseProps = Omit<ApprovalDetailProps, "id"> & { current: Proposal; isOld: boolean };
 
-function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
-  const { step, change, begin, cancel, end } = useStep(current, onStep);
+function Case({ current, isOld, listHref, nextHref, onStep, onDecided }: CaseProps) {
+  const [chosen, setChosen] = useState<Chosen>(() => ({
+    line: firstToCheck(linesOf(current)?.lines ?? [], shortOf(current)),
+    plays: 0,
+  }));
+  const { step, change, begin, cancel, end } = useStep(current, {
+    isOld,
+    onStep,
+    onBegin: (kind, from) => {
+      if (kind !== "edit" || from.status === "needs_review") return;
+      const line = firstShort(linesOf(from)?.lines ?? [], shortOf(from));
+      if (line >= 0) setChosen({ line, plays: 0 });
+    },
+  });
   const proposal = step?.proposal ?? current;
   const { call_id: callId, decision } = proposal;
   const call = useQuery(callQuery(callId));
@@ -80,6 +103,7 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
   const { subject, lines, amountKey, catalogue, selected, select, hear } = useSubject(
     proposal,
     step === null,
+    [chosen, setChosen],
   );
   const hasColumn = useMedia("(min-width: 1241px)");
   const context = (
@@ -116,7 +140,14 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
             <CaseHead proposal={proposal} call={call.data} listHref={listHref} />
             <Sentence {...{ heading, proposal, lines, amountKey }} onHear={hear} />
             {!decision && <Warnings proposal={proposal} />}
-            {subject && <Proof {...subject} callId={callId} lines={call.data?.transcript} />}
+            {subject && (
+              <Proof
+                {...subject}
+                isAnswer={lines === null}
+                callId={callId}
+                lines={call.data?.transcript}
+              />
+            )}
             {lines && step?.kind === "edit" && (
               <LedgerEditor
                 form={STEP_FORM}
@@ -158,9 +189,13 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
           <SettledBar proposalId={proposal.id} decision={decision} nextHref={nextHref} />
         )}
         {!decision && !step && (
-          <DecisionBar proposal={proposal} onStart={(kind) => begin(kind, proposal)} />
+          <DecisionBar
+            proposal={proposal}
+            isOld={isOld}
+            onStart={(kind) => begin(kind, proposal)}
+          />
         )}
-        {step?.kind === "approve" && <ApproveStep key={key} {...stepProps} />}
+        {step?.kind === "approve" && <ApproveStep key={key} {...stepProps} isOld={isOld} />}
         {step?.kind === "decline" && <DeclineStep key={key} {...stepProps} />}
         {step?.kind === "edit" && !lines && <EditPayloadStep key={key} {...stepProps} />}
         {step?.kind === "edit" && lines && (
@@ -181,15 +216,21 @@ function Case({ current, listHref, nextHref, onStep, onDecided }: CaseProps) {
   );
 }
 
+/** The marked line is always the one that the strip plays. */
+interface Chosen {
+  line: number;
+  /** Grows with each press that plays it. */
+  plays: number;
+}
+
 /** What the voice strip is about: the chosen line, or the one answer that the action saves. */
-function useSubject(proposal: Proposal, hasKeys: boolean) {
+function useSubject(
+  proposal: Proposal,
+  hasKeys: boolean,
+  [chosen, setChosen]: readonly [Chosen, Dispatch<SetStateAction<Chosen>>],
+) {
   const found = linesOf(proposal);
   const { named, catalogue } = useNamedLines(found?.lines ?? []);
-  const [chosen, setChosen] = useState(() => ({
-    // The line that needs a person comes first.
-    line: Math.max(0, found?.lines.findIndex(({ amount }) => amount === null) ?? 0),
-    plays: 0,
-  }));
   const selected = Math.max(0, Math.min(chosen.line, named.length - 1));
   const select = (line: number) => setChosen({ line, plays: 0 });
   const moveBy = (by: number) => () =>

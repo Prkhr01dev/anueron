@@ -1,4 +1,6 @@
+import { useEffect, useRef } from "react";
 import type { Schemas } from "../../api/client.ts";
+import { useIsPhone } from "../../app/useIsPhone.ts";
 import { Tag } from "../../components/Tag.tsx";
 import { formatChange, formatCount } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
@@ -23,6 +25,12 @@ interface LedgerProps {
 export function Ledger(props: LedgerProps) {
   const { proposal, lines, amountKey, selected, onSelect, onHear } = props;
   const isOpen = !proposal.decision;
+  const marked = useRef<HTMLTableRowElement>(null);
+  // A phone has no column of its own to move: it would lose the sentence above.
+  const isPhone = useIsPhone();
+  useEffect(() => {
+    if (!isPhone) marked.current?.scrollIntoView({ block: "nearest" });
+  }, [selected, isPhone]);
   return (
     <table className="ledger">
       <caption className="visually-hidden">{text.caption}</caption>
@@ -40,6 +48,7 @@ export function Ledger(props: LedgerProps) {
         {lines.map((line, index) => (
           <tr
             key={index}
+            ref={index === selected ? marked : undefined}
             className={index === selected ? "on" : undefined}
             onClick={() => onSelect(index)}
           >
@@ -82,8 +91,8 @@ interface StockProps {
 }
 
 /** The server works out what approving leaves. Without that, only what is there now is shown. */
-function Stock({ line: { name, unit, available }, preview }: StockProps) {
-  const effect = preview?.effects.find((each) => each.label === name && each.unit === unit);
+function Stock({ line: { productId, available }, preview }: StockProps) {
+  const effect = preview?.effects.find(({ item_id }) => item_id === productId);
   if (effect) return <StockChange {...effect} />;
   return available === null ? null : (
     <span className="muted">{text.inStock(formatCount(available))}</span>

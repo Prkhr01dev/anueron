@@ -256,11 +256,11 @@
 }
 
 .ledger .on td {
-  background: var(--wash);
+  background: var(--selected);
 }
 
 .ledger .on td:first-child {
-  box-shadow: -10px 0 0 var(--wash);
+  box-shadow: -10px 0 0 var(--selected);
 }
 
 .ledger .on button {
@@ -633,8 +633,8 @@
   }
 
   .ledger .on {
-    background: var(--wash);
-    box-shadow: 0 0 0 100vmax var(--wash);
+    background: var(--selected);
+    box-shadow: 0 0 0 100vmax var(--selected);
     clip-path: inset(0 -100vmax);
   }
 

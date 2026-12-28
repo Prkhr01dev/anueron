@@ -9,6 +9,11 @@
   color: var(--on-night);
 }
 
+.strip.silent {
+  display: block;
+  color: var(--night-soft);
+}
+
 .strip .play {
   background: var(--paper);
   color: var(--night);
