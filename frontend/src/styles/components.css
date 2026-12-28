@@ -257,6 +257,10 @@
   padding-top: 48px;
 }
 
+.empty.whole > svg {
+  margin-bottom: 14px;
+}
+
 .empty.whole > .button {
   margin-top: 12px;
 }
