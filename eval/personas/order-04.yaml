@@ -1,0 +1,9 @@
+# What to do in the call:
+# English. Ask first whether floor cleaner is available. Then order 8 bottles for 3 days from
+# now. Do not give an address.
+playbook: order-desk
+facts:
+  items:
+    - {product: Floor cleaner 1 L, quantity: 8, unit: bottle}
+  needed_by: {in_days: 3}
+  deliver_to: null

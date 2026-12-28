@@ -1,0 +1,11 @@
+# What to do in the call:
+# Hindi. The 1 kg washing powder and soap bars are running low. Order 14 packets and 25 bars for
+# 4 days from now. Send it to the made-up address on this card.
+playbook: restock-calls
+facts:
+  running_low: 1 kg washing powder and soap bars
+  items:
+    - {product: Washing powder 1 kg, quantity: 14, unit: packet}
+    - {product: Soap bar, quantity: 25, unit: piece}
+  needed_by: {in_days: 4}
+  deliver_to: "Shop 12, Example Road, opposite the bus stand"

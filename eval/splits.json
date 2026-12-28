@@ -1,0 +1,36 @@
+{
+  "tuning": [
+    "order-01",
+    "order-03",
+    "order-06",
+    "order-12",
+    "restock-01",
+    "restock-02",
+    "restock-04",
+    "feedback-01",
+    "feedback-04",
+    "feedback-06"
+  ],
+  "held_out": [
+    "order-02",
+    "order-04",
+    "order-05",
+    "order-07",
+    "order-08",
+    "order-09",
+    "order-10",
+    "order-11",
+    "restock-03",
+    "restock-05",
+    "restock-06",
+    "restock-07",
+    "restock-08",
+    "feedback-02",
+    "feedback-03",
+    "feedback-05",
+    "feedback-07",
+    "feedback-08",
+    "feedback-09",
+    "feedback-10"
+  ]
+}

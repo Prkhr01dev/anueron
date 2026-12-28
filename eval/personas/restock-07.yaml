@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hinglish. Interrupt the agent while it speaks. Floor cleaner is running low. Order 9 bottles
+# for tomorrow. Do not give an address.
+playbook: restock-calls
+facts:
+  running_low: Floor cleaner
+  items:
+    - {product: Floor cleaner 1 L, quantity: 9, unit: bottle}
+  needed_by: {in_days: 1}
+  deliver_to: null

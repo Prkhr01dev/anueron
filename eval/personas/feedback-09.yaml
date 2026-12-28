@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hindi, speaking fast and with fillers. Cleaning 5 of 5. The fragrance is too light. The price
+# is fair. No complaint and no call back.
+playbook: product-feedback
+facts:
+  cleaning_score: 5
+  fragrance: Too light
+  price: Fair
+  complaint: null
+  callback_on: null

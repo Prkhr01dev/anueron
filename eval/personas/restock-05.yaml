@@ -1,0 +1,11 @@
+# What to do in the call:
+# Hindi. The 500 g washing powder is running low. Order 18 packets and 6 bottles of fabric
+# softener. Name no day. Do not give an address.
+playbook: restock-calls
+facts:
+  running_low: 500 g washing powder
+  items:
+    - {product: Washing powder 500 g, quantity: 18, unit: packet}
+    - {product: Fabric softener 1 L, quantity: 6, unit: bottle}
+  needed_by: null
+  deliver_to: null

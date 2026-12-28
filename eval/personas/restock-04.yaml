@@ -1,0 +1,10 @@
+# What to do in the call:
+# English. Soap bars are running low. Say 40, then correct yourself to 36. In 3 days. Do not
+# give an address.
+playbook: restock-calls
+facts:
+  running_low: Soap bars
+  items:
+    - {product: Soap bar, quantity: 36, unit: piece}
+  needed_by: {in_days: 3}
+  deliver_to: null

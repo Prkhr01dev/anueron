@@ -1,0 +1,8 @@
+# What to do in the call:
+# Hindi. Nothing is running low. Say you have enough of everything and order nothing.
+playbook: restock-calls
+facts:
+  running_low: null
+  items: null
+  needed_by: null
+  deliver_to: null

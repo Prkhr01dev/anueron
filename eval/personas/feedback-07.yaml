@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hindi. Say you are busy after the first question. Cleaning 4 of 5, then end the call politely.
+playbook: product-feedback
+facts:
+  cleaning_score: 4
+  fragrance: null
+  price: null
+  complaint: null
+  callback_on: null

@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hinglish. Cleaning 5 of 5. The fragrance is just right and the price is fair. Nothing to
+# complain about. No call back.
+playbook: product-feedback
+facts:
+  cleaning_score: 5
+  fragrance: Just right
+  price: Fair
+  complaint: null
+  callback_on: null

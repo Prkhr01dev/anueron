@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hindi. Soap bars are running low, but the owner decides. Say you cannot order today, whatever
+# the agent asks.
+playbook: restock-calls
+facts:
+  running_low: Soap bars
+  items: null
+  needed_by: null
+  deliver_to: null

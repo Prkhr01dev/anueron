@@ -1,0 +1,11 @@
+# What to do in the call:
+# English. Order 6 packets of the 1 kg washing powder, 12 packets of the 500 g one and 10 soap
+# bars, all in one sentence. Tomorrow. Do not give an address.
+playbook: order-desk
+facts:
+  items:
+    - {product: Washing powder 1 kg, quantity: 6, unit: packet}
+    - {product: Washing powder 500 g, quantity: 12, unit: packet}
+    - {product: Soap bar, quantity: 10, unit: piece}
+  needed_by: {in_days: 1}
+  deliver_to: null

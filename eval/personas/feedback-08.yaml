@@ -1,0 +1,10 @@
+# What to do in the call:
+# English. Cleaning 1 of 5. The fragrance is too strong and the price is high. Complain that it
+# does not dissolve in cold water. Ask for a call in 2 days.
+playbook: product-feedback
+facts:
+  cleaning_score: 1
+  fragrance: Too strong
+  price: High
+  complaint: It does not dissolve in cold water
+  callback_on: {in_days: 2}

@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hindi. Order 20 soap bars and 5 bottles of fabric softener. Before you finish, take the fabric
+# softener off again. In 2 days. Do not give an address.
+playbook: order-desk
+facts:
+  items:
+    - {product: Soap bar, quantity: 20, unit: piece}
+  needed_by: {in_days: 2}
+  deliver_to: null

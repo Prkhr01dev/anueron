@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hindi. Say 3 for the cleaning, then think again and say 4. The fragrance is too strong, the
+# price fair. Complain that the packet tears easily. No call back.
+playbook: product-feedback
+facts:
+  cleaning_score: 4
+  fragrance: Too strong
+  price: Fair
+  complaint: The packet tears easily
+  callback_on: null
