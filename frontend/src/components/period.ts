@@ -1,5 +1,6 @@
-import { formatDayRange, todayInIndia } from "../format.ts";
+import { formatDayRange, formatShortDay, todayInIndia } from "../format.ts";
 import { dayAfter, dayFrom } from "../json.ts";
+import { strings } from "../strings/index.ts";
 
 /** Whole days in India as YYYY-MM-DD, both included. */
 export interface Days {
@@ -67,4 +68,27 @@ export function addressOf(chosen: Preset | Days): PeriodAddress {
 
 export function formatDays({ first, last }: Days): string {
   return formatDayRange(first, last);
+}
+
+/** The heading over what happened on a day: "Today", "Yesterday" or "24 Dec". */
+export function dayName(day: string, today = todayInIndia()): string {
+  if (day === today) return strings.common.today;
+  return day === dayAfter(today, -1) ? strings.common.yesterday : formatShortDay(day);
+}
+
+export interface DayOf<Row> {
+  day: string;
+  rows: Row[];
+}
+
+/** Neighbours from the same day in India, in the order that they came in. */
+export function groupByDay<Row>(rows: readonly Row[], timeOf: (row: Row) => string): DayOf<Row>[] {
+  const days: DayOf<Row>[] = [];
+  for (const row of rows) {
+    const day = todayInIndia(new Date(timeOf(row)));
+    const last = days.at(-1);
+    if (last?.day === day) last.rows.push(row);
+    else days.push({ day, rows: [row] });
+  }
+  return days;
 }

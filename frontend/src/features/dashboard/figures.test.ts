@@ -1,15 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  barsOf,
-  busiestHours,
-  cellAfter,
-  hourGridOf,
-  linked,
-  needsOf,
-  pathOf,
-  shadeOf,
-} from "./figures.ts";
+import { barsOf, busiestHours, hourGridOf, linked, needsOf, pathOf, shadeOf } from "./figures.ts";
 
 const PATH = {
   calls: 20,
@@ -106,17 +97,6 @@ void test("the busiest hours are counted over all weekdays", () => {
   const more = [...CELLS, { weekday: 5, hour: 9, calls: 7 }];
   assert.deepEqual(busiestHours(more), { hours: [9, 12], calls: 8 });
   assert.deepEqual(busiestHours([]), { hours: [], calls: 0 });
-});
-
-void test("arrow keys go to the next hour that has calls", () => {
-  const [first, second, third] = CELLS;
-  assert.ok(first && second && third);
-  assert.equal(cellAfter(CELLS, first, "ArrowRight"), second);
-  assert.equal(cellAfter(CELLS, second, "ArrowLeft"), first);
-  assert.equal(cellAfter(CELLS, first, "ArrowDown"), third);
-  assert.equal(cellAfter(CELLS, third, "ArrowUp"), second);
-  assert.equal(cellAfter(CELLS, third, "ArrowDown"), undefined);
-  assert.equal(cellAfter(CELLS, third, "Enter"), undefined);
 });
 
 void test("only what is not zero needs somebody", () => {

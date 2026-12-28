@@ -33,6 +33,7 @@ from app.core.external import ExternalFailure
 from app.core.ids import new_id
 from app.core.phone import seal_phone
 from app.core.prompts import read_prompt
+from app.identity.models import Business
 from app.jobs.models import Job
 from app.jobs.runner import run_next
 from app.playbooks.disclosure import spoken_opening
@@ -289,6 +290,26 @@ def test_only_an_owner_decides_which_playbook_answers(
         ("phone_line.assigned", {"playbook_id": other["id"]}),
         ("phone_line.removed", {}),
     ]
+
+
+def test_another_playbook_answers_the_same_number(
+    api: TestClient, owner: Headers, publish: Publish, playbook: Json, db: DbSession, audit: Audit
+) -> None:
+    other = publish("orders", name="Orders")
+    line = api.get(LINES, headers=owner).json()[0]
+    path = f"{LINES}/{line['id']}/playbook"
+    assert line["playbook_id"] == playbook["id"]
+    assert api.put(path, json={"playbook_id": other["id"]}, headers=owner).status_code == 204
+    (changed,) = api.get(LINES, headers=owner).json()
+    assert changed == line | {"playbook_id": other["id"], "playbook": "Orders"}
+    assert ("phone_line.assigned", {"playbook_id": other["id"]}) in audit()
+
+    unknown = {"playbook_id": str(UUID(int=1))}
+    assert api.put(path, json=unknown, headers=owner).status_code == 409
+    db.rollback()
+    db.execute(update(Business).values(may_reach_people=False))
+    db.commit()
+    assert api.put(path, json={"playbook_id": playbook["id"]}, headers=owner).status_code == 403
 
 
 def set_manager(api: TestClient, owner: Headers, phone: str | None) -> Response:

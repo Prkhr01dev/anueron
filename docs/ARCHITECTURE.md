@@ -429,6 +429,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /voice/products/lookup` · `/voice/on-start` | Voice agent token | Read-only call context |
 | `GET` · `PUT` · `DELETE /phone-lines` | Owner | Which playbook answers which number |
 | `PUT /phone-lines/{id}/manager` | Owner | Whose phone rings when a caller asks for a person |
+| `PUT /phone-lines/{id}/playbook` | Owner | Another playbook for the same number |
 | `POST /webhooks/sarvam/calls` · `/webhooks/whatsapp` | Signature | Events |
 | `POST /webhooks/sarvam/outbound-calls` | Per-call nonce | How a dialled call ended |
 | `GET /webhooks/whatsapp` | Verify token | Meta's one-time check of our address |

@@ -126,6 +126,7 @@ def body_for(path: str, ids: Mapping[str, UUID], spec: Json) -> Json | None:
         "/proposals/{proposal_id}/decline": {"version": 1, "reason": "No"},
         "/phone-lines/{line_id}": None,
         "/phone-lines/{line_id}/manager": {"phone": "+919000000009"},
+        "/phone-lines/{line_id}/playbook": {"playbook_id": str(ids["playbook_id"])},
         "/phone-lines": {"phone": "+919000000001", "playbook_id": str(ids["playbook_id"])},
         "/browser-calls": {"playbook_id": str(ids["playbook_id"]), "version": 1},
     }
@@ -199,8 +200,9 @@ def test_an_id_of_another_business_answers_like_one_that_does_not_exist(
     theirs = answer(ids)
     nobodys = answer({name: uuid4() for name in ids})
     assert theirs == nobodys
-    # Assigning a number says 409, that the playbook cannot answer it, for unknown ones too.
-    assert theirs[0] == (409 if path.endswith("/phone-lines") else 404)
+    # A playbook that cannot answer a number says 409, for unknown ones too.
+    names_playbook = path.endswith(("/phone-lines", "/phone-lines/{line_id}/playbook"))
+    assert theirs[0] == (409 if names_playbook else 404)
     assert everything(db, business_id) == before
 
 

@@ -2,11 +2,12 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
+import { spotAfter } from "../../components/charts/scale.ts";
 import { lengthOf } from "../../components/period.ts";
 import { formatDuration, WEEKDAYS } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { Part, Question } from "./Block.tsx";
-import { busiestHours, cellAfter, hourGridOf, shadeOf } from "./figures.ts";
+import { busiestHours, hourGridOf, shadeOf } from "./figures.ts";
 import { listOf, type Scope } from "./queries.ts";
 
 type Figures = Schemas["CallFigures"];
@@ -152,12 +153,13 @@ function Hours({ cells, busiest, scope }: HoursProps) {
   const top = new Set(busiest.length <= MOST_BUSIEST ? busiest.map(idOf) : []);
 
   function onKeyDown(event: KeyboardEvent): void {
-    const from = cells.find((cell) => idOf(cell) === current);
-    const to = from && cellAfter(cells, from, event.key);
+    const spots = cells.map((cell) => ({ row: cell.weekday, at: cell.hour, id: idOf(cell) }));
+    const from = spots.find(({ id }) => id === current);
+    const to = from && spotAfter(spots, from, event.key);
     if (!to) return;
     event.preventDefault();
-    setStop(idOf(to));
-    table.current?.querySelector<HTMLElement>(`[data-cell="${idOf(to)}"]`)?.focus();
+    setStop(to.id);
+    table.current?.querySelector<HTMLElement>(`[data-cell="${to.id}"]`)?.focus();
   }
 
   return (

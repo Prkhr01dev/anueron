@@ -8,9 +8,10 @@ import { PlainText } from "../../components/PlainText.tsx";
 import { strings } from "../../strings/index.ts";
 import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
 import { summaryOf } from "../approvals/summary.ts";
+import { becameOf, newestFirst, whenOf, type Became, type Requests } from "../calls/became.ts";
 import { CallStateTag } from "../calls/CallStateTag.tsx";
 import { Part } from "./Block.tsx";
-import { becameOf, newestFirst, whenOf, type Became, type Requests } from "./callRows.ts";
+
 import { fewCallsQuery, fewRequestsQuery, listOf, type Scope } from "./queries.ts";
 
 const { calls: callWords, common, dashboard } = strings;

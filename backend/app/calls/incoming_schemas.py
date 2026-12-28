@@ -35,6 +35,10 @@ class LineAssignment(Schema):
     playbook_id: UUID
 
 
+class LinePlaybook(Schema):
+    playbook_id: UUID
+
+
 class LineManager(Schema):
     phone: Annotated[str, AfterValidator(normalise_phone)] | None
     """Null takes the number away. Callers who ask for a person are then promised a call back."""
