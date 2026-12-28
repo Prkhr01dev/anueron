@@ -17,7 +17,7 @@ export function CanITrustIt({ scope, isOptional }: Omit<SectionProps, "hasBefore
   const isEmpty = now && valuesIn(now) === 0 && now.approved === 0;
   if (isOptional && (isEmpty ?? query.isPending)) return null;
   return (
-    <Question title={trust.title}>
+    <Question title={query.data?.costs ? trust.titleWithCosts : trust.title}>
       <Part name={trust.part} query={query}>
         {({ now, costs }) => (
           <div className="trust-parts">

@@ -238,8 +238,10 @@ export const dashboard = {
   },
 
   trust: {
-    title: "Can I trust it, and what does it cost?",
-    part: "Checks and costs",
+    title: "Can I trust it?",
+    /** Only where the server sends costs. */
+    titleWithCosts: "Can I trust it, and what does it cost?",
+    part: "Checks and decisions",
     none: "After the first completed call, this shows how many values were checked against the recording.",
     checked: "Checked",
     of: (part: number, whole: number) => `${part} of ${whole}`,
@@ -282,7 +284,7 @@ export const dashboard = {
       },
       {
         title: "Can I trust it?",
-        text: "How many values were checked, and what the calls cost.",
+        text: "How many values were checked against the recording, and what was changed before approval.",
         start: null,
       },
     ],
