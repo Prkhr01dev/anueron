@@ -5,17 +5,21 @@ import { usePages } from "../../api/usePages.ts";
 import { Link, useSearchParam } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
-import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
+import { hasAtMost, noMatch } from "../../components/emptyList.tsx";
+import { ShareBar } from "../../components/charts/ShareBar.tsx";
 import { Page } from "../../components/Page.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
+import { ProductMark } from "../../components/ProductMark.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import { Toolbar, type Filter } from "../../components/Toolbar.tsx";
-import { formatPaise } from "../../format.ts";
+import { FiltersInUse, Toolbar, type Filter } from "../../components/Toolbar.tsx";
+import { formatCount, formatPaise } from "../../format.ts";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 import { daysOf } from "../../components/period.ts";
 import { attentionQuery, productsQuery } from "../dashboard/queries.ts";
 import { NeedsStock } from "./NeedsStock.tsx";
 import { MOST_IDS, PRODUCTS_KEY } from "./queries.ts";
+import { largestByUnit } from "./quantity.ts";
 import { StockHistory } from "./StockHistory.tsx";
 import { NoneLeft } from "./NoneLeft.tsx";
 
@@ -24,30 +28,53 @@ type Product = Schemas["ProductDetail"];
 const { products } = strings;
 const LIST_ID = "products";
 
-/** `daysLeft` is known only for what was ordered lately. */
-function columnsFor(daysLeft: ReadonlyMap<string, number>): Column<Product>[] {
+interface Known {
+  /** Only for what was ordered lately. */
+  daysLeft: ReadonlyMap<string, number>;
+  /** The largest quantity on this page, by unit. */
+  largest: ReadonlyMap<string, number>;
+}
+
+function columnsFor({ daysLeft, largest }: Known): Column<Product>[] {
   return [
-    { key: "name", header: products.product, cell: ({ name }) => name, phone: "title" },
     {
-      key: "aliases",
-      header: products.aliases,
-      hasValue: ({ aliases }) => aliases.length > 0,
-      cell: ({ aliases }) => <span className="muted">{aliases.join(", ")}</span>,
+      key: "name",
+      header: products.product,
+      phone: "title",
+      cell: ({ name, aliases }) => (
+        <span className="product-cell">
+          <ProductMark name={name} />
+          <span>
+            <PlainText text={name} />
+            {aliases.length > 0 && (
+              <span className="product-aliases">
+                <PlainText text={aliases.join(", ")} />
+              </span>
+            )}
+          </span>
+        </span>
+      ),
     },
     {
       key: "available",
       header: products.left,
       phone: "detail",
-      isNumber: true,
       cell: ({ id, available, unit }) => {
         const days = available > 0 ? daysLeft.get(id) : undefined;
+        const whole = largest.get(unit);
         return (
-          <>
-            <span className="stock-count">{available}</span> {unitOf(available, unit)}
-            {days !== undefined && (
-              <span className="faint small block">{strings.dashboard.wants.left(days)}</span>
+          <div className="quantity">
+            <span className="no-wrap">
+              <span className="stock-count">{formatCount(available)}</span>{" "}
+              {unitOf(available, unit)}
+            </span>
+            {whole !== undefined && (
+              <ShareBar parts={[{ look: "completed", count: available }]} whole={whole} />
             )}
-          </>
+            {days !== undefined && (
+              <span className="faint small">{strings.dashboard.wants.left(days)}</span>
+            )}
+          </div>
         );
       },
     },
@@ -101,7 +128,7 @@ export function ProductsPage() {
       }),
   });
   const isEmpty = hasAtMost(0, query, isNarrowed);
-  const choices: Filter[] = [
+  const linked: Filter[] = [
     {
       key: "ids",
       type: "fixed",
@@ -134,23 +161,26 @@ export function ProductsPage() {
       }
     >
       {!isEmpty && (
-        <Toolbar search={{ label: products.search, value: q, onChange: setQ }} filters={choices} />
+        <>
+          <Toolbar search={{ label: products.search, value: q, onChange: setQ }} />
+          <FiltersInUse filters={linked} focusId={LIST_ID} />
+        </>
       )}
       {!isNarrowed && attention && <NeedsStock attention={attention} onOpen={setShown} />}
       <div id={LIST_ID} tabIndex={-1}>
         <DataTable
           label={products.title}
-          columns={columnsFor(daysLeft)}
+          columns={columnsFor({ daysLeft, largest: largestByUnit(query.data ?? []) })}
           query={query}
           empty={
             isNarrowed
               ? noMatch(products.noMatch, LIST_ID, () => {
                   setQ("");
                   setStock("");
-                  clearAll(choices);
+                  setIds("");
                 })
               : {
-                  icon: "products",
+                  isPage: true,
                   ...products.empty,
                   ...(isOwner && {
                     text: products.emptyForOwner,

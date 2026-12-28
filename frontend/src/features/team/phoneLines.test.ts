@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import type { Schemas } from "../../api/client.ts";
 import { ApiError } from "../../api/errors.ts";
 import { strings } from "../../strings/index.ts";
-import { phoneLinesQuery, refusalOf, setManager } from "./phoneLines.ts";
+import { answering, phoneLinesQuery, refusalOf, setManager } from "./phoneLines.ts";
 
 const TYPED = "+915550005678";
 
@@ -82,4 +83,19 @@ void test("with an unknown outcome it is sent once, and the page shows what was 
   assert.equal(sent.length, 1);
   await client.query({ ...phoneLinesQuery, staleTime: 0 });
   assert.equal(onScreen(), "5678");
+});
+
+void test("only a published playbook for incoming calls can answer a number", () => {
+  const playbook = (id: string, published: number | null, direction: string) =>
+    ({ id, published_version: published, spec: { direction } }) as Schemas["PlaybookSummary"];
+  const all = [
+    playbook("in", 1, "inbound"),
+    playbook("both", 2, "both"),
+    playbook("out", 1, "outbound"),
+    playbook("draft", null, "inbound"),
+  ];
+  assert.deepEqual(
+    answering(all).map(({ id }) => id),
+    ["in", "both"],
+  );
 });

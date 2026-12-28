@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Schemas } from "../api/client.ts";
 import { useSubmit } from "../api/useSubmit.ts";
 import { announce } from "../app/announce.ts";
+import { useMedia } from "../app/useIsPhone.ts";
 import { Link } from "../app/router.tsx";
 import { strings } from "../strings/index.ts";
 import { Button } from "./Button.tsx";
@@ -38,6 +39,7 @@ interface FileImportProps {
 /** From an Excel, CSV or PDF file to saved rows. A person sees and can change all of it first. */
 export function FileImport({ kind, compact = false, given = null, onImported }: FileImportProps) {
   const client = useQueryClient();
+  const canDrop = useMedia("(hover: hover) and (pointer: fine)");
   const [file, setFile] = useState<File | null>(given?.file ?? null);
   const [read, setRead] = useState<ReadFile | null>(given);
   const [saved, setSaved] = useState<ImportReport | null>(null);
@@ -72,7 +74,7 @@ export function FileImport({ kind, compact = false, given = null, onImported }: 
         {!compact && (!file || upload.isBusy) ? (
           <>
             <FileUpload
-              title={files.drop}
+              title={canDrop ? files.drop : files.pick}
               hint={importHint}
               choose={files.choose}
               accept=".xlsx,.csv,.pdf"

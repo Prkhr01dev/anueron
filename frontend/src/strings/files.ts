@@ -4,6 +4,8 @@ function rows(count: number): string {
   return count === 1 ? "1 row" : `${count} rows`;
 }
 
+const MOST_NAMED = 4;
+
 const fields = {
   phone: "Phone number",
   name: "Name",
@@ -28,6 +30,8 @@ const how: Record<Schemas["MatchedBy"], string> = {
 export const files = {
   steps: ["Choose a file", "Check what we read", "Finish"],
   drop: "Drop an Excel, CSV or PDF file here",
+  /** A phone has nothing to drop. */
+  pick: "Choose an Excel, CSV or PDF file",
   choose: "Choose a file",
   replace: "Replace file",
   tooLarge: "The file is larger than 2 MB. Remove pictures or split it.",
@@ -52,8 +56,20 @@ export const files = {
   chooseOne: "Choose",
 
   consent: "Did these people agree?",
-  consentNone:
-    "Your file does not say who agreed. Without consent they are saved, but Anueron cannot call or message them.",
+  consentNone: "Your file does not say who agreed.",
+  /** When some columns were not understood, the file may say it after all. */
+  consentUnused: (names: readonly string[]) => {
+    const more = names.length - MOST_NAMED;
+    const listed = names.slice(0, MOST_NAMED).join(", ") + (more > 0 ? ` and ${more} more` : "");
+    return `We did not find a column about consent. Not used: ${listed}.`;
+  },
+  consentMaybe: (name: string) =>
+    `What does “${name}” hold? If it says who agreed, choose that for the column. We never assume it.`,
+  consentEffect: "Without consent they are saved, but Anueron cannot call or message them.",
+  chooseColumn: "Choose a column",
+  proof: "When and how did they agree?",
+  proofHint:
+    "Your file says who agreed. A yes counts only with a date and a way. This is used for the people with a yes.",
   consentCalls: "Every person in this file agreed to AI calls that are recorded.",
   consentWhatsapp: "Every person in this file agreed to WhatsApp messages.",
   consentDate: "When they agreed",

@@ -22,6 +22,7 @@ import {
 } from "../../components/ui/Frame.tsx";
 import { formatDateTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
+import { phoneLinesQuery } from "../team/phoneLines.ts";
 import type { Spec } from "./draft.ts";
 import { Lately } from "./Lately.tsx";
 import { DIRECTION_ICONS } from "./looks.ts";
@@ -101,7 +102,7 @@ function Playbook({ playbook }: { playbook: Schemas["PlaybookDetail"] }) {
       </header>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <SpecView spec={spec} spokenOpening={shown.spoken_opening} />
-        <div className="grid gap-5 max-lg:row-start-1 sm:max-lg:grid-cols-2">
+        <div className="grid gap-5 sm:max-lg:grid-cols-2">
           <Frame>
             <FrameHeader>
               <FrameTitle>{playbooks.version}</FrameTitle>
@@ -128,13 +129,13 @@ function Playbook({ playbook }: { playbook: Schemas["PlaybookDetail"] }) {
               </p>
               {versions.some((each) => each.published_at) && (
                 <div className="border-t pt-3">
-                  <Lately id={id} spec={spec} />
+                  <Lately id={id} />
                 </div>
               )}
             </FramePanel>
             <FrameFooter>{playbooks.versionsNote}</FrameFooter>
           </Frame>
-          <AboutCalls spec={spec} />
+          <AboutCalls id={id} spec={spec} />
         </div>
       </div>
       {publishing && (
@@ -150,7 +151,7 @@ function Playbook({ playbook }: { playbook: Schemas["PlaybookDetail"] }) {
 }
 
 /** Who it speaks as, in which languages, and when it stops and hands over. */
-function AboutCalls({ spec }: { spec: Spec }) {
+function AboutCalls({ id, spec }: { id: string; spec: Spec }) {
   return (
     <Frame>
       <FrameHeader>
@@ -190,7 +191,24 @@ function AboutCalls({ spec }: { spec: Spec }) {
             ))}
           </ul>
         </div>
+        <Numbers playbookId={id} />
       </FramePanel>
     </Frame>
+  );
+}
+
+/** Which of our numbers it answers. Only owners may see them, and most playbooks have none. */
+function Numbers({ playbookId }: { playbookId: string }) {
+  const isOwner = useUser().role === "owner";
+  const { data = [] } = useQuery({ ...phoneLinesQuery, enabled: isOwner });
+  const lines = data.filter(({ playbook_id }) => playbook_id === playbookId);
+  if (!isOwner || lines.length === 0) return null;
+  return (
+    <div className="border-t pt-4">
+      {lines.map(({ id, phone_last4, manager_phone_last4 }) => (
+        <p key={id}>{playbooks.answersNumber(phone_last4, manager_phone_last4)}</p>
+      ))}
+      <Link href="/account">{playbooks.changeNumber}</Link>
+    </div>
   );
 }

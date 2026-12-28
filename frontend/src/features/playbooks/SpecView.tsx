@@ -3,10 +3,8 @@ import { Icon, type IconName } from "../../components/Icon.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "../../components/ui/Frame.tsx";
-import { humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import type { Question, Spec } from "./draft.ts";
-import { eventName } from "./eventName.ts";
 import { ANSWER_ICONS } from "./looks.ts";
 import { OpeningWords } from "./OpeningWords.tsx";
 
@@ -46,7 +44,9 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
                   <h3>{strings.actionName(use)}</h3>
                   <p className="text-muted-foreground">
                     {playbooks.basedOn}{" "}
-                    <PlainText text={fields.find(({ key }) => key === from)?.ask ?? from} />
+                    <q>
+                      <PlainText text={fields.find(({ key }) => key === from)?.ask ?? from} />
+                    </q>
                   </p>
                   <p className="flex items-center gap-2 text-info-foreground">
                     <Icon name="contacts" look="small" />
@@ -59,24 +59,9 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
           {notify.length > 0 && (
             <Part icon="send" title={playbooks.thenTells} isLast>
               <ul className="grid gap-2">
-                {notify.map(({ on, to, template }, index) => (
-                  <li
-                    key={index}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-4 py-3"
-                  >
-                    <span className="min-w-0 flex-1 basis-48">
-                      <strong className="block font-semibold">{eventName(on)}</strong>
-                      <span className="text-sm text-muted-foreground">
-                        {playbooks.template}: {humanise(template)}
-                      </span>
-                    </span>
-                    <span className="flex flex-wrap gap-1.5">
-                      {to.map((who) => (
-                        <Badge key={who} variant="muted">
-                          {playbooks.recipients[who]}
-                        </Badge>
-                      ))}
-                    </span>
+                {notify.map(({ on, to }, index) => (
+                  <li key={index} className="rounded-xl border px-4 py-3">
+                    {playbooks.told(on, to)}
                   </li>
                 ))}
               </ul>
@@ -122,11 +107,11 @@ function Part({ icon, title, isLast = false, children }: PartProps) {
 function QuestionRow({ number, question }: { number: number; question: Question }) {
   const { ask, type, required } = question;
   return (
-    <li className="flex gap-3 bg-background px-4 py-3">
+    <li className="flex gap-3 bg-background px-4 py-3 max-sm:flex-wrap max-sm:gap-y-2">
       <span className="w-4 shrink-0 text-faint" aria-hidden="true">
         {number}
       </span>
-      <div className="grid min-w-0 flex-1 gap-1">
+      <div className="grid min-w-0 flex-1 gap-1 max-sm:basis-[calc(100%-1.75rem)]">
         <span className="font-medium wrap-anywhere">
           <PlainText text={ask} />
         </span>
@@ -139,7 +124,7 @@ function QuestionRow({ number, question }: { number: number; question: Question 
         </span>
       </div>
       {required && (
-        <Badge variant="info" className="self-start whitespace-nowrap">
+        <Badge variant="info" className="self-start whitespace-nowrap max-sm:ml-7">
           {playbooks.required}
         </Badge>
       )}
