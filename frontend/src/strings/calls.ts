@@ -227,6 +227,8 @@ export const calls = {
       ended: "Ended",
     },
     choose: "Who should answer?",
+    change: "Change",
+    chosen: "Done",
     playbook: "Playbook",
     version: "Version",
     versionName: (version: number, isPublished: boolean) =>
