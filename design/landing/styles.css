@@ -161,7 +161,7 @@ h1{font:400 clamp(3.1rem,8.6vw,6.5rem)/.98 var(--serif);letter-spacing:-.035em}
 .aloud #pause{display:none}
 
 /* Sections */
-.block{padding-block:clamp(4.5rem,9vw,7.5rem) 0;scroll-margin-top:1rem}
+.block{padding-block:clamp(4.5rem,9vw,7.5rem) 0;scroll-margin-top:2rem}
 .h{font:400 clamp(2.2rem,4.8vw,3.6rem)/1.06 var(--serif);letter-spacing:-.022em;text-wrap:balance}
 .split{display:grid;grid-template-columns:1fr 1.25fr;gap:clamp(2rem,6vw,5rem);align-items:start}
 /* Prices: one ruled block. The parts of the four plans share their rows, so they stand on one line. */
@@ -292,7 +292,7 @@ footer :focus-visible{outline-color:var(--violet)}
   .plans>li+li{border-top:1px solid #cfd4ec}
   .plans>li>*{grid-column:1/-1}
   .plans h3{grid-area:1/1}.plans .for{grid-area:2/1}
-  .plans .price{grid-area:1/2;margin:0;font-size:1.9rem;text-align:right}.plans .per{grid-area:2/2;text-align:right}
+  .plans .price{grid-area:1/2;margin:0;font-size:clamp(1.6rem,8vw,1.9rem);text-align:right}.plans .per{grid-area:2/2;text-align:right}
   .plans ul{margin:1rem 0 .4rem}
   .plans .btn{justify-self:stretch;margin-top:.85rem}
   .ask-plan{display:grid}
@@ -338,5 +338,6 @@ html:not(.live) .strip:empty{display:none}
 .text a:not(.btn){color:var(--indigo);text-underline-offset:3px}
 .points{display:grid;gap:.75rem;margin-top:.75rem}
 .points li{padding-left:1.1rem;border-left:2px solid var(--violet)}
+.points a{overflow-wrap:anywhere}
 footer.plain{margin-top:0;padding-top:1rem;padding-bottom:3rem}
 footer.plain .cols{margin-top:0;border-top:0}
