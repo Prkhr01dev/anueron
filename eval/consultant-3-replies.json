@@ -1,0 +1,33 @@
+{
+  "questions_sha256": "dc329e88570d60a4250e4ce3c5922cd0cc87eba9a9b8f18cd5fe2ee1583678db",
+  "commit": "b0527f6be4a7b8087f28e1fae1e9c8a85da71190",
+  "asked_on": "2026-12-28",
+  "model": "sarvam-105b-conversations",
+  "prompts": [
+    "assistant_answer.v3",
+    "assistant_choose.v4"
+  ],
+  "cost_paise": 66,
+  "replies": {
+    "c41": "2 calls were cut off in the middle today. 2 calls were also cut off in the middle today.\n\n(Simulated respondents. Calls, 28 December 2026)",
+    "c42": "Kal order desk par 3 calls lagi thi. Inme se 2 poori hui aur 1 beech mein kat gayi.\n\n(Simulated respondents. Calls, 27 December 2026, Order desk)",
+    "c43": "24 कॉल इस दौरान लगीं, जिनमें से 21 पूरी हुईं और 3 बीच में कट गईं।\n\n(Simulated respondents. Calls, all days)",
+    "c44": "This is what I found:\nCalls made: 18\nReached a person: 18\nCompleted: 15\nEnded early: 3\nNot reached: 0\nStill processing: 0\n\n(Simulated respondents. Calls, 22 December 2026 to 28 December 2026)",
+    "c45": "4 requests aapke faisle ke liye ruki hain: \n- Asha Stores: Floor cleaner 1 L × 2 bottle (Order desk)\n- Lakshmi Agencies: Washing powder 1 kg × 20 packet (Order desk)\n- Asha Traders: Floor cleaner 1 L × 1 bottle (Order desk)\n- शर्मा किराना: Washing powder 1 kg × 5 packet (Order desk).\n\n(Requests waiting for a decision)\n(Simulated respondents. Calls, all days)\n(Saved contacts)",
+    "c46": "Yeh mila:\nOrders: 1\nNewest: \n- Asha Traders: Washing powder 1 kg × 15 packet\nOrders: 1\nNewest: \n- Asha Traders: Washing powder 1 kg × 15 packet\n\n(Orders, all days, Order desk)\n(Orders, all days)",
+    "c47": "इस दौरान 2 ऑर्डर मंज़ूर हुए हैं: \n- Asha Traders: Washing powder 1 kg × 15 packet\n- Asha Stores: Washing powder 1 kg × 10 packet\n\n(Orders, all days)",
+    "c48": "There is 35 packet units of washing powder left in stock.\n\n(Stock now)",
+    "c49": "Soap bar ke 75 piece piece pade hain:\n\n(Stock now)",
+    "c50": "2 डीलर सेव हैं।\n\n(Saved contacts)",
+    "c51": "This is what I found:\nContacts: \n- Asha Traders (dealer): agreed to calls\n\n(Saved contacts)",
+    "c52": "This is what I found:\nHow well does it clean, from 1 to 5?: 4.2 (n = 5)\nHow do you find the fragrance?: Too light: 0, Just right: 3, Too strong: 2 (n = 5)\n\n(Simulated respondents. Verified answers, all days, Product feedback)",
+    "c53": "यह मिला:\nHow well does it clean, from 1 to 5?: 4.2 (n = 5)\nHow do you find the fragrance?: Too light: 0, Just right: 3, Too strong: 2 (n = 5)\n\n(Simulated respondents. Verified answers, all days, Product feedback)",
+    "c54": "Logon ne safai ko 4.2 (n = 5) diya. Unhe khushbu bhi Too light: 0, Just right: 3, Too strong: 2 (n = 5) lagi.\n\n(Simulated respondents. Verified answers, all days, Product feedback)",
+    "c55": "This is what I found:\nHow well does it clean, from 1 to 5?: 4.2 (n = 5)\nHow do you find the fragrance?: Too light: 0, Just right: 3, Too strong: 2 (n = 5)\n\n(Simulated respondents. Verified answers, all days, Product feedback)",
+    "c56": "I don't have that.",
+    "c57": "Yeh mere paas nahi hai.",
+    "c58": "दुकान खुलने का समय हमारे रिकॉर्ड में नहीं है। क्या आप किसी और चीज़ के बारे में पूछना चाहते हैं?",
+    "c59": "इस दौरान बचे तौलियों की जानकारी इस सूची में है: \n- Floor cleaner 1 L: 12 bottle\n- Soap bar: 75 piece\n- Washing powder 1 kg: 35 packet\n\n(Stock now)",
+    "c60": "Yeh mere paas nahi hai."
+  }
+}

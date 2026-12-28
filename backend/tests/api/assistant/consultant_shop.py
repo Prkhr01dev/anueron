@@ -1,4 +1,4 @@
-"""The made-up shop that the consultant's 20 fixed questions are about (eval/consultant.json).
+"""The made-up shop that the consultant's 20 fixed questions are about (eval/consultant*.json).
 
 Counts differ from day to day, so a reply for the wrong day does not look right.
 """

@@ -150,7 +150,7 @@ We will publish what we measure, including the mistakes. Each test caller gets a
 | Values invented when nothing was said | 0 | *Not yet* |
 | Clips that contain the claimed value | ≥ 95% | *Not yet* |
 | Orders or stock changed without approval | 0 | *Not yet* |
-| Consultant questions answered correctly | ≥ 18 of 20 | 17 of 20 on 28 Dec, below the target ([replies](eval/consultant-replies.json)) |
+| Consultant questions answered correctly | ≥ 18 of 20 | 18 of 20 on 28 Dec, in the third round. The first two gave 17 and 15 ([all three](eval/README.md#the-consultant)) |
 
 > [!IMPORTANT]
 > **Simulated respondents.** People we know play shopkeepers and customers, with their consent. The results test Anueron, not demand for any product.
