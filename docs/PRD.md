@@ -103,7 +103,7 @@ P0 is required to submit. P1 starts only after every P0 passes.
 | FR-11 | P0 | WhatsApp confirmation | Sent to the owner and the contact only after approval is saved. Shows sent, delivered or failed. Without WhatsApp credentials, a clearly marked preview appears instead. |
 | FR-12 | P0 | Business consultant | Answers questions across orders and feedback. Figures come from the database, quotes from calls, each with sample size. Declines when data is missing. |
 | FR-13 | P0 | Excel export | Results with status and evidence links, for any playbook. Also calls, and contacts without full numbers. Each follows its list's filters or holds chosen rows, up to 5,000, and says so when it is cut. |
-| FR-14 | P0 | Public demo | Read-only, no login. Cannot place calls, approve or reveal phone numbers. |
+| FR-14 | P0 | Demo by private link | Read-only, no login, and opens only from a link that the owner hands out and can end. Cannot place calls, spend credits, approve or reveal phone numbers. |
 | FR-15 | P0 | Evaluation report | One command produces the accuracy tables in the README. |
 | FR-18 | P0 | Daily summary | For any day and playbook, shows calls attempted, connected, completed and not reached; the main findings with sample sizes and quotes; and what still needs a decision. Every count opens the calls behind it. Past days stay available. |
 | FR-23 | P0 | Business sign-up | When the operator opens it, anyone can create a business and starts with an empty one. No business can see or change another's data. New ones have a spend cap and cannot call or message people until the operator allows it. |

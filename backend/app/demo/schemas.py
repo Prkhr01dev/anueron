@@ -5,7 +5,10 @@ here may hold a contact's ID, name or phone, a cost, or the way to a whole recor
 """
 
 from datetime import date
+from typing import Annotated
 from uuid import UUID
+
+from pydantic import Field, SecretStr
 
 from app.actions.models import ProposalStatus
 from app.calls.models import Speaker
@@ -15,6 +18,10 @@ from app.core.paging import Page
 from app.core.schemas import Schema
 from app.evidence.models import ValueStatus
 from app.results.schemas import Labelled
+
+
+class DemoVisit(Schema):
+    key: Annotated[SecretStr, Field(max_length=200)]
 
 
 class DemoCall(Schema):

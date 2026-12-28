@@ -250,7 +250,7 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 | Safety | `CALLS_ENABLED`, `SPEND_CAP_PAISE` |
 | Models | `CHAT_MODEL`, `DECISION_MODEL`, `EMBEDDING_MODEL`, `EVIDENCE_THRESHOLD`: keep the values from `.env.example` |
 | Deletion after 45 days | `PURGE_ENABLED`. Turn it on once a restore has been practised; nothing brings the data back |
-| Public demo | `DEMO_BUSINESS_ID`, from `python -m app.cli businesses`. Empty means no demo |
+| Demo | `DEMO_BUSINESS_ID`, from `python -m app.cli businesses`, and `DEMO_KEY`, from `openssl rand -hex 32`. Without both there is no demo |
 | Sign-up | `SIGN_UP_ENABLED`, `DAILY_SPEND_CAP_PAISE`, `BUSINESS_SPEND_CAP_PAISE`. **Sign-up does not start without both caps** |
 | Leave empty | `DATABASE_URL`, `APP_ORIGIN`, `DATA_DIR`: `compose.yaml` sets them |
 
@@ -261,13 +261,13 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people.
 4. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
 
-**Open the public demo:**
+**Open the demo to chosen people:**
 
-1. Find the ID of the business that made the test calls with `python -m app.cli businesses`, set `DEMO_BUSINESS_ID` and run `dc up --detach`. `/demo` is now open and empty.
+1. Find the ID of the business that made the test calls with `python -m app.cli businesses`, set `DEMO_BUSINESS_ID` and `DEMO_KEY` and run `dc up --detach`.
 2. As its owner, open a finished call, listen to all of it, and share it under **Public demo**. The person must have agreed to exactly that. Calls without a contact, or in which an address may have been said, cannot be shared.
-3. Open `/demo` in a private window and play each clip.
+3. Open `/demo#token=` with the key behind it, in a private window, and play each clip. Send that link only to the people who may see it: they can pass it on.
 
-To close it, empty `DEMO_BUSINESS_ID` and run `dc up --detach`.
+To end every link, set a new `DEMO_KEY`. To close the demo, empty it. Then run `dc up --detach`.
 
 **Someone forgot their password.** The app sends no email, so they ask you. First make sure it is really them, for example by calling a number you already know: whoever has the link can open the account. Then:
 

@@ -54,7 +54,7 @@ Startup fails with a clear message if a required secret is missing.
 - **A1. MUST** deny by default: each route declares its access: `owner`, `manager`, `demo`, `voice agent`, `webhook` or `public`, and a test fails on any undeclared route.
 - **A2. MUST** store passwords as Argon2id hashes. Sessions use a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, expiring after 12 hours.
 - **A3. MUST** check `Origin` on state-changing requests.
-- **A4. MUST** check object access on every request. Demo access requires `is_public_demo = true` on the parent record, including for clips and exports. Return 404, not 403.
+- **A4. MUST** check object access on every request. Demo access requires `is_public_demo = true` on the parent record, including for clips and exports. Return 404, not 403. The demo without a login also needs the key of its private link.
 - **A5. MUST** build demo responses from a separate allow-list model with no phone, contact name or full recording. Do not filter the owner's response. Phone numbers are hidden by the server; a **name spoken aloud is not**, so an owner must listen to a call and confirm it before it is marked public.
 
 - **A6. MUST** give the voice agent its own token that can only look up products and read call context. It learns names, units, whether there is stock and the price that an owner entered, and never a count. It cannot create orders, change stock or approve.
@@ -209,7 +209,7 @@ A deletion request removes audio, transcript, answers, embeddings, contact, and 
 
 - [ ] `gitleaks` passes on the **full git history**
 - [ ] No phone number, recording or real name in the repo
-- [ ] In a private window: demo works; private routes, other records and full audio return 401 or 404
+- [ ] In a private window: the demo opens with its private link and not without it; private routes, other records and full audio return 401 or 404
 - [ ] The built frontend contains no key: search `dist/` for `sk_`, `EAA` and `SARVAM`
 - [ ] Every contact has consent; every demo clip has separate demo consent
 - [ ] Tests pass for prompt injection, formula injection, forged and duplicate webhooks, double approval, stale approval and simultaneous orders for the last item

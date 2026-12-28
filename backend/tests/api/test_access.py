@@ -110,6 +110,8 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("GET", "/api/v1/calls/{call_id}/public-demo"): {OWNER},
     ("PUT", "/api/v1/calls/{call_id}/public-demo"): {OWNER},
     ("DELETE", "/api/v1/calls/{call_id}/public-demo"): {OWNER},
+    # Admits only the key of the private link. Its tests are in `test_demo`.
+    ("POST", "/api/v1/demo/visit"): EVERYONE,
     ("GET", "/api/v1/demo/calls"): EVERYONE,
     ("GET", "/api/v1/demo/calls/{call_id}"): EVERYONE,
     ("GET", "/api/v1/demo/values/{value_id}/clip"): EVERYONE,

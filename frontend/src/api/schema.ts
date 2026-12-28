@@ -1267,6 +1267,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/demo/visit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Visit Demo
+     * @description Trades the key of the private link for a cookie, which the player of a clip sends too.
+     */
+    post: operations["visit_demo_api_v1_demo_visit_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/demo/calls": {
     parameters: {
       query?: never;
@@ -2265,6 +2285,14 @@ export interface components {
       quotes: components["schemas"]["DemoQuote"][];
       /** Has Clip */
       has_clip: boolean;
+    };
+    /** DemoVisit */
+    DemoVisit: {
+      /**
+       * Key
+       * Format: password
+       */
+      key: string;
     };
     /** DraftEdit */
     DraftEdit: {
@@ -6879,6 +6907,37 @@ export interface operations {
       };
     };
   };
+  visit_demo_api_v1_demo_visit_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DemoVisit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_demo_calls_api_v1_demo_calls_get: {
     parameters: {
       query?: {
@@ -6887,7 +6946,9 @@ export interface operations {
       };
       header?: never;
       path?: never;
-      cookie?: never;
+      cookie?: {
+        anueron_demo?: string;
+      };
     };
     requestBody?: never;
     responses: {
@@ -6918,7 +6979,9 @@ export interface operations {
       path: {
         call_id: string;
       };
-      cookie?: never;
+      cookie?: {
+        anueron_demo?: string;
+      };
     };
     requestBody?: never;
     responses: {
@@ -6949,7 +7012,9 @@ export interface operations {
       path: {
         value_id: string;
       };
-      cookie?: never;
+      cookie?: {
+        anueron_demo?: string;
+      };
     };
     requestBody?: never;
     responses: {

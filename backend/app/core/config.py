@@ -129,8 +129,10 @@ class Settings(BaseSettings):
     purge_enabled: bool = False
     # How many background jobs one worker process runs at once.
     worker_jobs: Annotated[int, Field(ge=1, le=16)] = 4
-    # The one business whose public calls visitors may see. Without it there is no public demo.
+    # The one business whose shared calls visitors may see, and the key in the private link that
+    # admits them. Without both there is no demo. A new key shuts out everyone who had the old one.
     demo_business_id: UUID | None = None
+    demo_key: Annotated[SecretStr, Field(min_length=32)] | None = None
     daily_spend_cap_paise: NonNegativeInt | None = None
     business_spend_cap_paise: NonNegativeInt | None = None
     # Lets anyone open a business here, so it needs both caps above.

@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session as DbSession
@@ -24,7 +25,7 @@ from app.core.deps import SessionFactory
 from app.core.limits import Limits
 from app.core.rate_limit import RateLimiter
 from app.core.schemas import IST
-from app.demo.access import demo_session
+from app.demo.access import demo_session, pass_for
 from app.evidence.models import ValueEvidence, ValueStatus
 from app.evidence.phones import HIDDEN
 from app.main import create_app
@@ -47,17 +48,22 @@ from tests.fake_sarvam import stereo
 CALLS = "/api/v1/demo/calls"
 LATE = datetime(2026, 12, 20, 0, 5, tzinfo=IST)
 PRIVATE = "sentinel"
+KEY = "demo-key-for-tests-only-0123456789"
+VISIT = "/api/v1/demo/visit"
 Json = dict[str, Any]
 
 
 @pytest.fixture
 def demo_app(settings: Settings) -> FastAPI:
-    return create_app(settings.model_copy(update={"demo_business_id": BUSINESS_ID}))
+    changes = {"demo_business_id": BUSINESS_ID, "demo_key": SecretStr(KEY)}
+    return create_app(settings.model_copy(update=changes))
 
 
 @pytest.fixture
 def visitor(demo_app: FastAPI) -> Iterator[TestClient]:
+    """Somebody who opened the private link."""
     with TestClient(demo_app, base_url=ORIGIN) as client:
+        assert client.post(VISIT, json={"key": KEY}).status_code == 204
         yield client
 
 
@@ -176,6 +182,39 @@ def test_a_visitor_sees_a_call_its_answers_and_its_request(desk: Desk, visitor: 
         ],
         "requests": [{"action": "create_order", "status": "ready"}],
     }
+
+
+def test_only_the_private_link_opens_the_demo(desk: Desk, demo_app: FastAPI) -> None:
+    call, value = desk.order()
+    pages = (CALLS, f"{CALLS}/{call}", clip_of(value))
+    with TestClient(demo_app, base_url=ORIGIN) as stranger:
+        assert [stranger.get(page).status_code for page in pages] == [401] * 3
+        for key in ("", KEY[:-1], KEY + "x"):
+            assert stranger.post(VISIT, json={"key": key}).status_code == 401
+        stranger.cookies.set("anueron_demo", KEY)
+        assert stranger.get(CALLS).status_code == 401
+        stranger.cookies.clear()
+        opened = stranger.post(VISIT, json={"key": KEY})
+        assert opened.status_code == 204
+        cookie = opened.headers["set-cookie"]
+        assert KEY not in cookie
+        assert all(part in cookie for part in ("HttpOnly", "Secure", "Path=/api/v1/demo;"))
+        assert [stranger.get(page).status_code for page in pages] == [200] * 3
+        demo_app.state.settings.demo_key = SecretStr("another" + KEY)
+        assert stranger.get(CALLS).status_code == 401
+
+
+def test_guessing_the_key_is_limited(demo_app: FastAPI) -> None:
+    with TestClient(demo_app, base_url=ORIGIN) as stranger:
+        tries = [stranger.post(VISIT, json={"key": "guess"}).status_code for _ in range(11)]
+    assert tries == [401] * 10 + [429]
+
+
+def test_without_a_key_there_is_no_demo(desk: Desk, settings: Settings) -> None:
+    app = create_app(settings.model_copy(update={"demo_business_id": BUSINESS_ID}))
+    with TestClient(app, base_url=ORIGIN) as stranger:
+        assert stranger.get(CALLS).status_code == 404
+        assert stranger.post(VISIT, json={"key": KEY}).status_code == 404
 
 
 def test_a_clip_is_a_few_seconds_long(desk: Desk, visitor: TestClient) -> None:
@@ -298,10 +337,13 @@ def test_the_database_refuses_a_change_from_a_demo_route(
     desk: Desk, settings: Settings, session_factory: SessionFactory
 ) -> None:
     call = desk.call()
-    chosen = settings.model_copy(update={"demo_business_id": BUSINESS_ID})
+    chosen = settings.model_copy(
+        update={"demo_business_id": BUSINESS_ID, "demo_key": SecretStr(KEY)}
+    )
+    admitted = pass_for(chosen, KEY)
 
     async def change() -> None:
-        async for session in demo_session(session_factory, chosen, Limits(), "address"):
+        async for session in demo_session(session_factory, chosen, Limits(), "address", admitted):
             await session.execute(update(Call).where(Call.id == call).values(cost_paise=0))
 
     with pytest.raises(DBAPIError, match="read-only transaction"):

@@ -21,6 +21,7 @@ class Limits:
         self.file_by_user = RateLimiter(30, 5 * 60)
         # Each search is a paid request.
         self.quote_search_by_user = RateLimiter(30, 60)
+        self.demo_visit_by_ip = RateLimiter(10, 60)
         self.demo_by_ip = RateLimiter(120, 60)
         self.demo_clip_by_ip = RateLimiter(30, 60)
         # Each may spend up to the cap for one business, so few are allowed.

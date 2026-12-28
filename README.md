@@ -178,7 +178,7 @@ The full rules are in [SECURITY.md](docs/SECURITY.md).
 | Restock and feedback playbooks, playbook builder, outgoing calls | 27 Dec | 🟨 Work in the app. Outgoing phone calls stay off until the telecom declaration; until then they run in the browser |
 | Daily summary, consultant and Excel export | 28 Dec | ✅ Built |
 | Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md) and the report command are ready. The calls are not made yet |
-| Public demo | 28 Dec | 🟨 Built. It opens once calls are shared with the callers' consent |
+| Demo by private link | 28 Dec | 🟨 Built. It opens once calls are shared with the callers' consent |
 | Demo video and submission | 29 Dec | ⬜ Planned |
 
 **Contributing now:** install [gitleaks](https://github.com/gitleaks/gitleaks), then run `make hooks`. Copy `.env.example` to `.env` for your own keys; Git ignores it. Setup steps, the live link and the demo video will be added as they become real.
