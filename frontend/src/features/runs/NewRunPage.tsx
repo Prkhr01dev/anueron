@@ -3,7 +3,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { problemsOf } from "../../api/errors.ts";
 import { problemOf } from "../../api/fieldNames.ts";
 import type { Schemas } from "../../api/client.ts";
-import { changeSearchParams, Link, useSearchParam } from "../../app/router.tsx";
+import { Link, useSearchParam } from "../../app/router.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { TextArea } from "../../components/Field.tsx";
 import { Page } from "../../components/Page.tsx";
@@ -69,14 +69,14 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
   const [suggestedId] = useState(() =>
     hasMessageHandedOver() ? (playbooks.find(takesOrders)?.id ?? "") : "",
   );
-  // In the address, so that a reload or a way back keeps them. Who was chosen by name is not.
+  // In the address, so that a reload or a way back keeps them.
   const [linkedId, setPlaybookId] = useSearchParam("playbook");
   const [linkedWay, setWay] = useSearchParam("who");
-  const [q] = useSearchParam("q");
-  const [kind] = useSearchParam("kind");
   const playbookId = linkedId || suggestedId;
   const way: Way = knownKey(plan.ways, linkedWay) ?? "chosen";
-  const filter: Filter = { q, kind: knownKey(strings.contacts.kinds, kind) };
+  // Not in the address: it can hold a person's name. The kind is not either, because a way back
+  // that kept it without the words would plan calls to more people than were chosen.
+  const [filter, setFilter] = useState<Filter>({ q: "", kind: null });
   const [chosen, setChosen] = useState(peopleHandedOver);
   useEffect(clearHandOver, []);
   const playbook = playbooks.find(({ id }) => id === playbookId) ?? playbooks[0];
@@ -110,7 +110,7 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
             way={way}
             onWay={setWay}
             filter={filter}
-            onFilter={({ q, kind }) => changeSearchParams({ q, kind: kind ?? "" })}
+            onFilter={setFilter}
             chosen={chosen}
             onChosen={setChosen}
           />
