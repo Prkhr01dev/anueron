@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { hasPages, rowsOn, SIZES, sizeFrom } from "../api/paging.ts";
+import { rowsOn, SIZES, sizeFrom } from "../api/paging.ts";
 import type { PageControl } from "../api/usePages.ts";
 import { strings } from "../strings/index.ts";
 import { Button } from "./Button.tsx";
@@ -26,7 +26,10 @@ export function Paged({ label, pages, className = "", children }: PagedProps) {
     if (isTurning || !isPressed.current) return;
     isPressed.current = false;
     const at = document.activeElement;
-    // Safari gives a pressed button no focus. Whoever has moved on meanwhile stays there.
+    // Somebody may still be going through the sizes.
+    if (at instanceof HTMLSelectElement) return;
+    // Safari gives a pressed button no focus, and a larger size can take this control away.
+    // Whoever has moved on meanwhile stays there.
     if (at === document.body || control.current?.contains(at)) showTop(list.current);
   }, [page, size, isTurning]);
 
@@ -65,8 +68,7 @@ interface PagerProps extends Pick<PagedProps, "label" | "pages"> {
 function Pager({ label, pages, turn }: PagerProps) {
   const { page, size, count, total, hasNextPage, isTurning } = pages;
   const sizeId = useId();
-  // Without rows there is only a way back, for a page that could not be loaded.
-  if (!hasPages(page, count ?? 0, hasNextPage)) return null;
+  if (page === 1 && !hasNextPage) return null;
   const { first, last } = rowsOn(page, size, count ?? 0);
   const all = total === undefined ? undefined : { pages: Math.ceil(total / size), rows: total };
   return (
@@ -79,7 +81,7 @@ function Pager({ label, pages, turn }: PagerProps) {
           value={size}
           onChange={({ target }) => {
             const chosen = sizeFrom(Number(target.value));
-            if (chosen) pages.setSize(chosen);
+            if (chosen) turn(() => pages.setSize(chosen));
           }}
         >
           {SIZES.map((each) => (

@@ -3,7 +3,6 @@ import { test } from "node:test";
 import {
   existingPage,
   firstPage,
-  hasPages,
   pageAfter,
   pageBefore,
   pageNumber,
@@ -106,14 +105,6 @@ test("the rows on a page are numbered through the whole list", () => {
   assert.deepEqual(rowsOn(1, 25, 25), { first: 1, last: 25 });
   assert.deepEqual(rowsOn(2, 25, 25), { first: 26, last: 50 });
   assert.deepEqual(rowsOn(3, 25, 1), { first: 51, last: 51 });
-});
-
-test("the control is there only when there is something to choose", () => {
-  assert.equal(hasPages(1, 10, false), false);
-  assert.equal(hasPages(1, 11, false), true);
-  assert.equal(hasPages(1, 10, true), true);
-  // On the way back from a page that is empty or could not be loaded.
-  assert.equal(hasPages(2, 0, false), true);
 });
 
 test("a list held here goes back when it no longer has the page", () => {
