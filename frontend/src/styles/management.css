@@ -193,6 +193,13 @@
   min-width: 0;
 }
 
+/* A long text beside it must not break every name. */
+@media (min-width: 761px) {
+  .table .who {
+    min-width: 14rem;
+  }
+}
+
 .who-sub {
   display: block;
   color: var(--faint);
@@ -223,10 +230,13 @@
 }
 
 /* A drawer is narrow, and what came of a call must not be cut. */
-.contact-lately .moment-main {
-  padding-block: 6px;
+.contact-lately :is(.moment-main, .entry-title) {
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+.contact-lately .moment-main {
+  padding-block: 6px;
 }
 
 .contact-more {

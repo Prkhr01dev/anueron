@@ -78,8 +78,6 @@ export const runs = {
   allAnswers: "All answers to this playbook on these days, not only from this round.",
   planAgain: (count: number) =>
     count === 1 ? "Plan a call to this person" : `Plan calls to these ${count}`,
-  planAgainNote: "Nobody is called yet. You see the plan first.",
-  notReached: (count: number) => `${people(count)} not reached`,
   unknown: (count: number) =>
     count === 1
       ? "1 result is unknown and is left out."

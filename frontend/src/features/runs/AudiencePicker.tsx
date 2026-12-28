@@ -43,7 +43,7 @@ const COLUMNS: readonly Column<Contact>[] = [
   {
     key: "phone",
     header: contacts.number,
-    cell: ({ phone_last4 }) => <span className="muted">{contacts.endsIn(phone_last4)}</span>,
+    cell: ({ phone_last4 }) => <span className="muted no-wrap">{contacts.endsIn(phone_last4)}</span>,
     phone: "detail",
   },
   {

@@ -72,7 +72,6 @@ export const contacts = {
   import: "Import contacts",
   call: "Call",
   happened: "What happened",
-  newest: "The newest first",
   nothingHappened: "No calls and no orders yet.",
   seeAllOrders: "See all orders",
   seeAllCalls: "See all calls",

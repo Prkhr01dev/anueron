@@ -80,7 +80,7 @@ function Cards({ query }: { query: Pages<Run> }) {
             <EmptyState isPage {...runs.empty} {...(isOwner && { text: runs.emptyForOwner })}>
               {isOwner && <NewRound />}
             </EmptyState>
-            <HowItWorks />
+            {isOwner && <HowItWorks />}
           </>
         ) : (
           <div className="round-cards">
