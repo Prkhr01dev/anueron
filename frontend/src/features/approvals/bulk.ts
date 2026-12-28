@@ -3,6 +3,8 @@ import { ApiError } from "../../api/errors.ts";
 import { strings } from "../../strings/index.ts";
 import { shortOf } from "./lines.ts";
 
+const listOfNames = new Intl.ListFormat("en-IN");
+
 const { approvals } = strings;
 
 export type Decision = Schemas["Decision"];
@@ -34,6 +36,22 @@ export function warningsOf({ warnings, preview }: Pick<Checked, "warnings" | "pr
     .map(({ label, before, unit }) => `${label}: only ${before} ${unit} available.`);
   const others = (preview?.warnings ?? []).filter((text) => !shortages.includes(text));
   return [...warnings, ...others];
+}
+
+/** One sentence for equal reasons, with the names of everything that it is about. */
+export function joinEqual(warnings: readonly string[]): string[] {
+  const namesOf = new Map<string, string[]>();
+  for (const warning of warnings) {
+    // The server writes the name of the product first, and no reason has a colon of its own.
+    const end = warning.lastIndexOf(": ");
+    const reason = warning.slice(end < 0 ? 0 : end + 2);
+    const names = namesOf.get(reason) ?? [];
+    if (end >= 0) names.push(warning.slice(0, end));
+    namesOf.set(reason, names);
+  }
+  return [...namesOf].map(([reason, names]) =>
+    names.length === 0 ? reason : `${listOfNames.format(names)}: ${reason}`,
+  );
 }
 
 /** "12 asked, 3 in stock", or how many products are short. Null when there is enough of all. */

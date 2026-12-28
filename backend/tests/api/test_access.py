@@ -57,6 +57,7 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("GET", "/api/v1/contacts/export.xlsx"): STAFF,
     ("POST", "/api/v1/contacts/import"): {OWNER},
     ("POST", "/api/v1/contacts/import/rows"): {OWNER},
+    ("PUT", "/api/v1/contacts/{contact_id}/name"): STAFF,
     ("POST", "/api/v1/contacts/{contact_id}/suppress"): STAFF,
     ("GET", "/api/v1/contacts/{contact_id}/opt-outs"): STAFF,
     ("GET", "/api/v1/contacts/{contact_id}/erasure"): {OWNER},
@@ -105,6 +106,7 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("PUT", "/api/v1/phone-lines"): {OWNER},
     ("DELETE", "/api/v1/phone-lines/{line_id}"): {OWNER},
     ("PUT", "/api/v1/phone-lines/{line_id}/manager"): {OWNER},
+    ("PUT", "/api/v1/phone-lines/{line_id}/playbook"): {OWNER},
     # Admits only a signed delivery. Its own tests are in `test_incoming_calls`.
     ("POST", "/api/v1/webhooks/sarvam/calls"): set(),
     # Admits only the nonce of a call we made. Its tests are in `runs`.

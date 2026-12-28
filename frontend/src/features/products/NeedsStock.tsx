@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
 import { api, type Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
+import { ProductMark } from "../../components/ProductMark.tsx";
+import { Row, RowList } from "../../components/Row.tsx";
+import { Section } from "../../components/Section.tsx";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 import { needHref } from "../dashboard/NeedsYou.tsx";
@@ -22,7 +24,6 @@ interface NeedsStockProps {
 /** What to buy first. Nothing is shown while nothing is short. */
 export function NeedsStock({ attention, onOpen }: NeedsStockProps) {
   const { empty_products: emptyCount, running_out: soon } = attention;
-  const titleId = useId();
   const shares = sharesOf(emptyCount, soon.length);
   const soonIds = soon.slice(0, shares.soon).map(({ id }) => id);
   const empty = useNamed({ in_stock: false, limit: shares.empty }, shares.empty > 0);
@@ -34,39 +35,46 @@ export function NeedsStock({ attention, onOpen }: NeedsStockProps) {
     ...soonIds.flatMap((id) => runningOut.find((each) => each.id === id && each.available) ?? []),
   ];
   if (shown.length === 0) return null;
+  const hasMore = emptyCount > shares.empty || soon.length > shares.soon;
   return (
-    <section className="needs-stock" aria-labelledby={titleId}>
-      <h2 id={titleId}>{text.title}</h2>
-      <ul>
+    <Section
+      title={text.title}
+      isFlush
+      foot={
+        hasMore && (
+          <>
+            {emptyCount > shares.empty && (
+              <Link className="text-link" href={needHref("empty_products", attention)}>
+                {text.allEmpty(emptyCount)}
+              </Link>
+            )}
+            {soon.length > shares.soon && (
+              <Link className="text-link" href={needHref("running_out", attention)}>
+                {soon.length > MOST_IDS
+                  ? text.someSoon(MOST_IDS, soon.length)
+                  : text.allSoon(soon.length)}
+              </Link>
+            )}
+          </>
+        )
+      }
+    >
+      <RowList label={text.title}>
         {shown.map((product) => (
-          <li key={product.id}>
-            <span>
-              <strong>{product.name}</strong>
-              <span className="small block">{leftOf(product, daysLeft.get(product.id))}</span>
-            </span>
-            <Button aria-label={text.add(product.name)} onClick={() => onOpen(product)}>
-              {products.arrival.add}
-            </Button>
-          </li>
+          <Row
+            key={product.id}
+            mark={<ProductMark name={product.name} />}
+            title={product.name}
+            sub={leftOf(product, daysLeft.get(product.id))}
+            end={
+              <Button aria-label={text.add(product.name)} onClick={() => onOpen(product)}>
+                {products.arrival.add}
+              </Button>
+            }
+          />
         ))}
-      </ul>
-      {(emptyCount > shares.empty || soon.length > shares.soon) && (
-        <p className="small">
-          {emptyCount > shares.empty && (
-            <Link className="text-link" href={needHref("empty_products", attention)}>
-              {text.allEmpty(emptyCount)}
-            </Link>
-          )}
-          {soon.length > shares.soon && (
-            <Link className="text-link" href={needHref("running_out", attention)}>
-              {soon.length > MOST_IDS
-                ? text.someSoon(MOST_IDS, soon.length)
-                : text.allSoon(soon.length)}
-            </Link>
-          )}
-        </p>
-      )}
-    </section>
+      </RowList>
+    </Section>
   );
 }
 

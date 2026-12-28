@@ -3,6 +3,7 @@ import { problemsOf } from "../../api/errors.ts";
 import { Button } from "../../components/Button.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { strings } from "../../strings/index.ts";
+import { goToProblem } from "./goToProblem.ts";
 import type { OrderCheck } from "./useOrderCheck.ts";
 
 const { unknown } = strings.orders;
@@ -52,11 +53,14 @@ export function isAllBeside(error: Error | null, fields: readonly string[]): boo
   return paths.length > 0 && paths.every((path) => fields.includes(path));
 }
 
-/** Goes to the first refused field. A long form can have it out of sight. */
-export function useFirstProblem(error: Error | null): RefObject<HTMLDivElement | null> {
+/** A long form can have it out of sight. `result` is what a look at the order said since. */
+export function useFirstProblem(
+  error: Error | null,
+  result: OrderCheck["result"],
+): RefObject<HTMLDivElement | null> {
   const fields = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (error) fields.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
-  }, [error]);
+    if (error && fields.current) goToProblem(fields.current);
+  }, [error, result]);
   return fields;
 }

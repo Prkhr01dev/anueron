@@ -9,13 +9,17 @@ import { Drawer } from "../../components/Drawer.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
-import { formatDayTime } from "../../format.ts";
+import { Row, RowList } from "../../components/Row.tsx";
+import { Avatar } from "../../components/ui/Avatar.tsx";
+import { formatDayTime, formatTime, todayInIndia } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { mayDecide } from "../approvals/bulk.ts";
 import { REQUEST_ID } from "../approvals/queries.ts";
+import { summaryOf } from "../approvals/summary.ts";
+import { RequestTag } from "../calls/CameOfIt.tsx";
 import type { useDeviceAlerts } from "./deviceAlerts.ts";
 import { countNew, unseenOf, type Seen } from "./seen.ts";
-import { needsChecking, whatOf } from "./words.ts";
+import { groupAlerts } from "./words.ts";
 
 const { alerts, approvals } = strings;
 type Request = Schemas["ProposalSummary"];
@@ -52,15 +56,21 @@ export function AlertPanel({ query, seen, device, onClose }: AlertPanelProps) {
                   moveFocus(REQUEST_ID);
                 }}
               >
-                <ul className="alert-list">
-                  {items.map((request) => (
-                    <Row
-                      key={request.id}
-                      request={request}
-                      isNew={unseenOf([request], seen).length > 0}
-                    />
-                  ))}
-                </ul>
+                {groupAlerts(items, todayInIndia()).map(({ title, rows, isOneDay }) => (
+                  <section key={title} className="alert-list">
+                    <h3>{title}</h3>
+                    <RowList label={title}>
+                      {rows.map((request) => (
+                        <Alert
+                          key={request.id}
+                          request={request}
+                          isNew={unseenOf([request], seen).length > 0}
+                          isOneDay={isOneDay}
+                        />
+                      ))}
+                    </RowList>
+                  </section>
+                ))}
                 <Link className="text-link" href="/approvals">
                   {alerts.openAll}
                 </Link>
@@ -74,25 +84,38 @@ export function AlertPanel({ query, seen, device, onClose }: AlertPanelProps) {
   );
 }
 
-function Row({ request, isNew }: { request: Request; isNew: boolean }) {
+interface AlertProps {
+  request: Request;
+  isNew: boolean;
+  isOneDay: boolean;
+}
+
+function Alert({ request, isNew, isOneDay }: AlertProps) {
   const { role } = useUser();
+  const { id, contact_name, created_at } = request;
   return (
-    <li>
-      <Link href={href("/approvals/:id", { id: request.id })}>
-        <span className="alert-what">
-          {isNew && <span className="new">{alerts.isNew}</span>}{" "}
-          <strong>
-            <PlainText text={request.contact_name} />
-          </strong>
-          <PlainText text={whatOf(request)} />
-        </span>
-        <span className="muted small">
-          {formatDayTime(request.created_at)}
-          {needsChecking(request) && ` · ${alerts.needsChecking}`}
-        </span>
-        {!mayDecide(role, request) && <span className="muted small">{approvals.ownerOnly}</span>}
-      </Link>
-    </li>
+    <Row
+      mark={<Avatar name={contact_name} size="row" />}
+      title={contact_name}
+      href={href("/approvals/:id", { id })}
+      sub={
+        <>
+          <PlainText text={summaryOf(request)} />
+          {!mayDecide(role, request) && <span className="block">{approvals.ownerOnly}</span>}
+        </>
+      }
+      end={
+        <>
+          <RequestTag {...request} />
+          <span className="alert-when">
+            {isNew && <span className="new">{alerts.isNew}</span>}
+            <time dateTime={created_at}>
+              {isOneDay ? formatTime(created_at) : formatDayTime(created_at)}
+            </time>
+          </span>
+        </>
+      }
+    />
   );
 }
 

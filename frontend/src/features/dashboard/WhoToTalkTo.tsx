@@ -1,79 +1,174 @@
-import { Tag } from "../../components/Tag.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { urlOf, type Schemas } from "../../api/client.ts";
+import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { Button } from "../../components/Button.tsx";
 import { Icon } from "../../components/Icon.tsx";
-import { lengthOf } from "../../components/period.ts";
+import { Row, RowBones, RowList } from "../../components/Row.tsx";
+import { Tag } from "../../components/Tag.tsx";
+import { Avatar } from "../../components/ui/Avatar.tsx";
 import { todayInIndia } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
+import { whenOf } from "../calls/became.ts";
+import { timeOf } from "../calls/callState.ts";
+import { NameForm } from "../contacts/NameForm.tsx";
 import { callPeople } from "../runs/handOver.ts";
-import { Part, Question, type SectionProps } from "./Block.tsx";
-import { listOf, peopleQuery, type Scope } from "./queries.ts";
+import { Nothing, Panel } from "./Block.tsx";
+import { roomFor } from "./figures.ts";
+import { listOf, newContactsQuery, peopleQuery, type Scope } from "./queries.ts";
 
-const { contacts, dashboard } = strings;
+const { came, contacts, dashboard } = strings;
 const { people } = dashboard;
 
 type Figures = Schemas["PeopleFigures"];
-type Person = Pick<Schemas["BestCustomer"], "id" | "name" | "phone_last4">;
+type Call = Schemas["CallSummary"];
+type Contact = Schemas["ContactSummary"];
 type QuietPerson = Schemas["QuietCustomer"];
 
-const SHOWN = 5;
+/** One order does not make anybody a regular customer. */
+const FEWEST_ORDERS = 2;
 
-/** Section 5. */
-export function WhoToTalkTo({ scope, hasBefore, isOptional }: SectionProps) {
+interface WhoToTalkToProps {
+  scope: Scope;
+  /** The newest calls of these days. */
+  calls: readonly Call[] | undefined;
+}
+
+/** The people for whom somebody can do something, the most urgent first. */
+export function WhoToTalkTo({ scope, calls }: WhoToTalkToProps) {
   const query = useQuery(peopleQuery(scope));
-  const { data } = query;
-  if (isOptional && (data ? !hasPeople(data) : query.isPending)) return null;
+  const { data: contactPage } = useQuery(newContactsQuery(scope));
+  // Whoever got a name here stays, so that it can be seen in its place.
+  const [named, setNamed] = useState<ReadonlySet<string>>(new Set());
+  const missed = calls?.filter(({ manager_answered }) => manager_answered === false) ?? [];
+  const unnamed = contactPage?.items.filter(({ id, name }) => name === null || named.has(id)) ?? [];
+  const regular = query.data?.best.filter(({ orders }) => orders >= FEWEST_ORDERS) ?? [];
+  const room = roomFor({
+    missed: missed.length,
+    unnamed: unnamed.length,
+    quiet: query.data?.quiet.items.length ?? 0,
+    regular: regular.length,
+  });
+  const isEmpty = Object.values(room).every((rows) => rows === 0);
   return (
-    <Question title={people.title}>
-      <Part name={people.part} query={query} lines={6}>
-        {(figures) => {
-          if (!hasPeople(figures)) return <p className="muted">{people.nobodyBest}</p>;
-          const isQuiet = figures.quiet.count > 0;
-          const hasOthers = figures.best.length > 0 || hasChanges(figures);
-          return (
+    <Panel
+      title={people.title}
+      note={query.data && <NewCallers count={query.data.new_callers} scope={scope} />}
+      aside={
+        <Link className="text-link small" href="/contacts">
+          {people.openContacts}
+        </Link>
+      }
+      query={query}
+      loading={<RowBones rows={3} />}
+      foot={query.data && footOf(query.data, scope)}
+    >
+      {({ quiet }) => (
+        <>
+          {isEmpty && <Nothing>{people.nobody}</Nothing>}
+          <RowList>
+            {missed.slice(0, room.missed).map((call) => (
+              <Missed key={call.id} call={call} />
+            ))}
+            {unnamed.slice(0, room.unnamed).map((contact) => (
+              <Unnamed
+                key={contact.id}
+                contact={contact}
+                onNamed={() => setNamed(new Set(named).add(contact.id))}
+              />
+            ))}
+          </RowList>
+          {room.quiet > 0 && <Quiet quiet={quiet} shown={room.quiet} />}
+          {room.regular > 0 && (
             <>
-              <div className={isQuiet && hasOthers ? "dash-pair" : undefined}>
-                {isQuiet && <Quiet quiet={figures.quiet} />}
-                {hasOthers && (
-                  <div>
-                    {figures.best.length > 0 && <Best best={figures.best} scope={scope} />}
-                    {hasChanges(figures) && (
-                      <Changes figures={figures} scope={scope} hasBefore={hasBefore} />
-                    )}
-                  </div>
-                )}
-              </div>
-              {(scope.playbook ?? scope.direction) && (
-                <p className="faint small">{people.unfiltered}</p>
-              )}
+              <h3 className="rows-head">{people.best}</h3>
+              <RowList>
+                {regular.slice(0, room.regular).map((person) => (
+                  <Row
+                    key={person.id}
+                    mark={<Avatar name={nameOf(person)} size="row" />}
+                    title={nameOf(person)}
+                    href={listOf("/orders", scope, { contact: person.id })}
+                    end={people.orders(person.orders)}
+                  />
+                ))}
+              </RowList>
             </>
-          );
-        }}
-      </Part>
-    </Question>
+          )}
+        </>
+      )}
+    </Panel>
   );
 }
 
-function hasChanges({ new_callers, opt_outs }: Figures): boolean {
-  return new_callers > 0 || opt_outs > 0;
+function NewCallers({ count, scope: { days } }: { count: number; scope: Scope }) {
+  if (count === 0) return null;
+  const query = { event: "first_call", from: days.first, to: days.last };
+  return (
+    <Link className="quiet-link" href={urlOf("/contacts", { query })}>
+      {people.newCallers(count)}
+    </Link>
+  );
 }
 
-function hasPeople(figures: Figures): boolean {
-  return figures.quiet.count > 0 || figures.best.length > 0 || hasChanges(figures);
+/** Nothing when there is nothing to add, or the card would end in an empty line. */
+function footOf({ opt_outs }: Figures, { days, playbook, direction }: Scope) {
+  const isNarrowed = (playbook ?? direction) !== null;
+  if (opt_outs === 0 && !isNarrowed) return undefined;
+  const query = { event: "stopped", from: days.first, to: days.last };
+  return (
+    <>
+      {isNarrowed && <span>{people.unfiltered}</span>}
+      {opt_outs > 0 && (
+        <Link className="quiet-link" href={urlOf("/contacts", { query })}>
+          {people.optOuts(opt_outs)}
+        </Link>
+      )}
+    </>
+  );
 }
 
-function Quiet({ quiet: { count, items } }: { quiet: Figures["quiet"] }) {
-  // Only an owner may launch calls.
+function Missed({ call }: { call: Call }) {
+  return (
+    <Row
+      mark={<Avatar name={call.contact_name} size="row" />}
+      title={call.contact_name}
+      sub={people.wantedManager}
+      href={href("/calls/:id", { id: call.id })}
+      end={
+        <>
+          <Tag tone="attention" icon="calls" text={came.callBack} />
+          <time dateTime={timeOf(call)}>{whenOf(call, false)}</time>
+        </>
+      }
+    />
+  );
+}
+
+function Unnamed({ contact, onNamed }: { contact: Contact; onNamed: () => void }) {
+  const { id, name, phone_last4 } = contact;
+  const phone = contacts.phone(phone_last4);
+  const titleId = `person-${id}`;
+  return (
+    <Row
+      mark={<Avatar name={name ?? phone} size="row" />}
+      title={name ?? phone}
+      titleId={titleId}
+      sub={people.firstCall}
+      end={<NameForm id={id} name={name} who={phone} titleId={titleId} onSaved={onNamed} />}
+    />
+  );
+}
+
+/** Whoever ordered before and has not for longer than usual. An owner can plan calls to them. */
+function Quiet({ quiet: { count, items }, shown }: { quiet: Figures["quiet"]; shown: number }) {
   const isOwner = useUser().role === "owner";
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [showsAll, setShowsAll] = useState(false);
   const callable = items.filter(({ may_be_called }) => may_be_called);
   const toCall = callable.filter(({ id }) => chosen.has(id));
-  const longest = Math.max(1, ...items.map(daysSince));
 
   function toggle(id: string): void {
     const next = new Set(chosen);
@@ -83,47 +178,37 @@ function Quiet({ quiet: { count, items } }: { quiet: Figures["quiet"] }) {
 
   return (
     <section aria-label={people.quiet}>
-      <div className="dash-sub">
-        <h3>{people.quiet}</h3>
-        <span className="faint small">{people.quietNote}</span>
-      </div>
-      <ul className="quiet">
-        {items.slice(0, showsAll ? undefined : SHOWN).map((person) => (
-          <li key={person.id}>
-            {isOwner && person.may_be_called ? (
-              <label className="quiet-check">
-                <input
-                  type="checkbox"
-                  checked={chosen.has(person.id)}
-                  onChange={() => toggle(person.id)}
-                />
-                <span className="visually-hidden">{people.choose(nameOf(person))}</span>
-              </label>
-            ) : (
-              <span />
-            )}
-            <PersonLink person={person} />
-            <Gap person={person} longest={longest} />
-            {person.may_be_called ? (
-              <span className="faint small">{people.ordersBefore(person.orders)}</span>
-            ) : (
-              <Tag tone="attention" text={people.notCallable} />
-            )}
-          </li>
+      <h3 className="rows-head">
+        {people.quiet} <span className="faint small">{people.quietNote}</span>
+      </h3>
+      <RowList>
+        {items.slice(0, showsAll ? undefined : shown).map((person) => (
+          <QuietRow
+            key={person.id}
+            person={person}
+            isChosen={chosen.has(person.id)}
+            onToggle={isOwner && person.may_be_called ? () => toggle(person.id) : null}
+          />
         ))}
-      </ul>
-      <div className="actions">
+      </RowList>
+      <div className="rows-foot actions">
         {isOwner && callable.length > 0 && (
           <Button
+            size="small"
             aria-disabled={toCall.length === 0 || undefined}
             onClick={() => toCall.length > 0 && callPeople(toCall)}
           >
-            <Icon name="calls" />
+            <Icon name="calls" look="small" />
             {toCall.length === 0 ? people.chooseFirst : people.plan(toCall.length)}
           </Button>
         )}
-        {items.length > SHOWN && (
-          <Button look="bare" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+        {items.length > shown && (
+          <Button
+            size="small"
+            look="bare"
+            aria-expanded={showsAll}
+            onClick={() => setShowsAll(!showsAll)}
+          >
             {showsAll ? dashboard.showFewer : dashboard.showAll(items.length)}
           </Button>
         )}
@@ -135,96 +220,43 @@ function Quiet({ quiet: { count, items } }: { quiet: Figures["quiet"] }) {
   );
 }
 
-function daysSince({ last_ordered_on }: QuietPerson): number {
-  return (Date.parse(todayInIndia()) - Date.parse(last_ordered_on)) / 86_400_000;
+interface QuietRowProps {
+  person: QuietPerson;
+  isChosen: boolean;
+  /** Null when this person or this member of staff cannot plan a call. */
+  onToggle: (() => void) | null;
 }
 
-/** Their usual gap, and by how much it is now longer. */
-function Gap({ person, longest }: { person: QuietPerson; longest: number }) {
-  const now = daysSince(person);
-  const usual = person.usual_gap_days;
+function QuietRow({ person, isChosen, onToggle }: QuietRowProps) {
+  const name = nameOf(person);
+  const now = (Date.parse(todayInIndia()) - Date.parse(person.last_ordered_on)) / 86_400_000;
   return (
-    <span className="runway">
-      <svg className="meter" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
-        <rect className="data not_reached" width={(now / longest) * 100} height="8" />
-        <rect
-          className="data completed"
-          width={(Math.min(usual, now) / longest) * 100}
-          height="8"
-        />
-      </svg>
-      <span className="muted small">{people.gap(usual, now)}</span>
-    </span>
-  );
-}
-
-function Best({ best, scope }: { best: Figures["best"]; scope: Scope }) {
-  return (
-    <section aria-label={people.best}>
-      <div className="dash-sub">
-        <h3>{people.best}</h3>
-      </div>
-      <ol className="rank">
-        {best.map((person, index) => (
-          <li key={person.id}>
-            <span className="faint" aria-hidden="true">
-              {index + 1}
-            </span>
-            <PersonLink person={person} scope={scope} />
-            <span className="muted">{people.orders(person.orders)}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function nameOf({ name, phone_last4 }: Person): string {
-  return name ?? `${contacts.unnamed}, ${contacts.endsIn(phone_last4)}`;
-}
-
-/** To their orders: those of the period, or all of them. */
-function PersonLink({ person, scope }: { person: Person; scope?: Scope }) {
-  const extra = { contact: person.id };
-  const to = scope ? listOf("/orders", scope, extra) : urlOf("/orders", { query: extra });
-  return (
-    // Two contacts can share a name, so the digits are always at hand.
-    <Link className="person" href={to} title={contacts.endsIn(person.phone_last4)}>
-      {nameOf(person)}
-    </Link>
-  );
-}
-
-interface ChangesProps {
-  figures: Figures;
-  scope: Scope;
-  hasBefore: boolean;
-}
-
-/** Nobody is not news, and a link to nobody leads nowhere. */
-function Changes({ figures, scope, hasBefore }: ChangesProps) {
-  const days = { from: scope.days.first, to: scope.days.last };
-  const length = hasBefore ? lengthOf(scope.days) : null;
-  const linkTo = (event: string) => urlOf("/contacts", { query: { event, ...days } });
-  const { new_callers, previous_new_callers, opt_outs, previous_opt_outs } = figures;
-  return (
-    <p className="muted small dash-changes">
-      {new_callers > 0 && (
+    <Row
+      mark={
         <>
-          <Link className="text-link" href={linkTo("first_call")}>
-            {people.newCallers(new_callers)}
-          </Link>{" "}
-          {people.newCallersEnd(previous_new_callers, length)}{" "}
+          {onToggle && (
+            <label className="row-check">
+              <input type="checkbox" checked={isChosen} onChange={onToggle} />
+              <span className="visually-hidden">{people.choose(name)}</span>
+            </label>
+          )}
+          <Avatar name={name} size="row" />
         </>
-      )}
-      {opt_outs > 0 && (
-        <>
-          <Link className="text-link" href={linkTo("stopped")}>
-            {people.optOuts(opt_outs)}
-          </Link>{" "}
-          {people.optOutsEnd(previous_opt_outs, length)}
-        </>
-      )}
-    </p>
+      }
+      title={name}
+      href={urlOf("/orders", { query: { contact: person.id } })}
+      sub={people.gap(person.usual_gap_days, now)}
+      end={
+        person.may_be_called ? (
+          people.ordersBefore(person.orders)
+        ) : (
+          <Tag tone="attention" text={people.notCallable} />
+        )
+      }
+    />
   );
+}
+
+function nameOf({ name, phone_last4 }: Pick<QuietPerson, "name" | "phone_last4">): string {
+  return name ?? contacts.phone(phone_last4);
 }

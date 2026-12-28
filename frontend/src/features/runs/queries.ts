@@ -1,5 +1,8 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api, type Schemas } from "../../api/client.ts";
+import { isNotReached } from "./progress.ts";
+
+type PersonInRun = Schemas["PersonInRun"];
 
 export const RUNS_KEY = ["runs"] as const;
 
@@ -25,20 +28,35 @@ export function nextPersonQuery({ id, source, state, counts }: Schemas["RunSumma
   });
 }
 
-async function findNext(id: string, signal: AbortSignal): Promise<Schemas["PersonInRun"] | null> {
+async function findNext(id: string, signal: AbortSignal): Promise<PersonInRun | null> {
+  for await (const people of pagesOfPeople(id, signal)) {
+    const next = people.find(({ can_call }) => can_call);
+    if (next) return next;
+  }
+  return null;
+}
+
+/** Everyone whom a round tried and did not reach, on whichever page they are. */
+export async function peopleNotReached(id: string): Promise<PersonInRun[]> {
+  const found: PersonInRun[] = [];
+  for await (const people of pagesOfPeople(id)) {
+    found.push(...people.filter(({ state }) => isNotReached(state)));
+  }
+  return found;
+}
+
+async function* pagesOfPeople(id: string, signal?: AbortSignal): AsyncGenerator<PersonInRun[]> {
   let before: string | null = null;
   do {
     const query: { limit: number; before: string | null } = { limit: 100, before };
     const page = await api("get", "/api/v1/runs/{run_id}/people", {
       path: { run_id: id },
       query,
-      signal,
+      ...(signal && { signal }),
     });
-    const next = page.items.find(({ can_call }) => can_call);
-    if (next) return next;
+    yield page.items;
     before = page.next_before;
   } while (before);
-  return null;
 }
 
 export function previewQuery(plan: Schemas["RunPlan"]) {

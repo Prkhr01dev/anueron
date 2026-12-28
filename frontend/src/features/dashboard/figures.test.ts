@@ -3,11 +3,11 @@ import { test } from "node:test";
 import {
   barsOf,
   busiestHours,
-  cellAfter,
   hourGridOf,
   linked,
   needsOf,
   pathOf,
+  roomFor,
   shadeOf,
 } from "./figures.ts";
 
@@ -108,17 +108,6 @@ void test("the busiest hours are counted over all weekdays", () => {
   assert.deepEqual(busiestHours([]), { hours: [], calls: 0 });
 });
 
-void test("arrow keys go to the next hour that has calls", () => {
-  const [first, second, third] = CELLS;
-  assert.ok(first && second && third);
-  assert.equal(cellAfter(CELLS, first, "ArrowRight"), second);
-  assert.equal(cellAfter(CELLS, second, "ArrowLeft"), first);
-  assert.equal(cellAfter(CELLS, first, "ArrowDown"), third);
-  assert.equal(cellAfter(CELLS, third, "ArrowUp"), second);
-  assert.equal(cellAfter(CELLS, third, "ArrowDown"), undefined);
-  assert.equal(cellAfter(CELLS, third, "Enter"), undefined);
-});
-
 void test("only what is not zero needs somebody", () => {
   const nothing = {
     requests: { count: 0, oldest_at: null },
@@ -136,4 +125,30 @@ void test("only what is not zero needs somebody", () => {
     { name: "value_calls", count: 2 },
     { name: "unknown_calls", count: 1 },
   ]);
+});
+
+void test("in a few calls no step is called the worst", () => {
+  const few = { ...PATH, calls: 15, completed: 10, waiting: 0 };
+  assert.ok(pathOf(few).every(({ isWorst }) => !isWorst));
+});
+
+void test("the people to talk to fit into five rows, the most urgent first", () => {
+  assert.deepEqual(roomFor({ missed: 1, unnamed: 2, quiet: 0, regular: 0 }), {
+    missed: 1,
+    unnamed: 2,
+    quiet: 0,
+    regular: 0,
+  });
+  assert.deepEqual(roomFor({ missed: 9, unnamed: 9, quiet: 9, regular: 9 }), {
+    missed: 3,
+    unnamed: 0,
+    quiet: 2,
+    regular: 0,
+  });
+  assert.deepEqual(roomFor({ missed: 0, unnamed: 1, quiet: 1, regular: 9 }), {
+    missed: 0,
+    unnamed: 1,
+    quiet: 1,
+    regular: 3,
+  });
 });

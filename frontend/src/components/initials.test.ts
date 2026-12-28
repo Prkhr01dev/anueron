@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { initialsOf } from "./initials.ts";
+import { strings } from "../strings/index.ts";
+import { initialsOf, isUnnamed } from "./initials.ts";
 
 test("a person is shown by the first letters of their name", () => {
   assert.equal(initialsOf("Asha Stores"), "AS");
@@ -17,4 +18,12 @@ test("an email stands for whoever has no name", () => {
 test("a Hindi name keeps the marks of its first letter", () => {
   assert.equal(initialsOf("शर्मा किराना"), "श");
   assert.equal(initialsOf("किरण"), "कि");
+});
+
+test("only the server's words for a number are no name", () => {
+  assert.equal(isUnnamed(null), true);
+  assert.equal(isUnnamed("Number ending 1574"), true);
+  assert.equal(isUnnamed(strings.contacts.phone("0141")), true);
+  assert.equal(isUnnamed("Number ending 1574 Stores"), false);
+  assert.equal(isUnnamed("Meera Textiles"), false);
 });

@@ -2,7 +2,20 @@ import { alerts } from "./alerts.ts";
 import { approvals } from "./approvals.ts";
 import { bills } from "./bills.ts";
 import { calls } from "./calls.ts";
-import { actionName, calendar, charts, common, errors, json, references, shell } from "./common.ts";
+import {
+  actionName,
+  calendar,
+  came,
+  charts,
+  common,
+  dots,
+  errors,
+  filterSheet,
+  json,
+  naming,
+  references,
+  shell,
+} from "./common.ts";
 import { session } from "./session.ts";
 import { files } from "./files.ts";
 import { demo } from "./demo.ts";
@@ -23,8 +36,12 @@ import { team } from "./team.ts";
 export const strings = {
   common,
   calendar,
+  came,
   charts,
+  dots,
   errors,
+  filterSheet,
+  naming,
   shell,
   json,
   references,

@@ -65,6 +65,8 @@
   --data-ended-early: #3a8fd4;
   --data-missed: #c86b98;
   --data-processing: var(--control-line);
+  /* Still waits for a person. Too close to the first one to touch it, so a gap stays between. */
+  --data-waiting: #8f7ad6;
   --data-rest: #e8e9f2;
   /* How many calls an hour had. Its number is in the cell: ink on 1 to 3, white on 4 and 5. */
   --heat-1: #dadcf5;

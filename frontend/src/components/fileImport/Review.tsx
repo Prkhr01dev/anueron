@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Schemas } from "../../api/client.ts";
 import { useSubmit } from "../../api/useSubmit.ts";
 import { strings } from "../../strings/index.ts";
@@ -11,12 +11,15 @@ import { ColumnMatch } from "./ColumnMatch.tsx";
 import { ConsentForAll } from "./ConsentForAll.tsx";
 import { ForAll } from "./ForAll.tsx";
 import {
+  askedAboutConsent,
   askedForAll,
   asksConsent,
   explain,
   firstChoices,
   isConsentIncomplete,
+  maybeConsent,
   missingKey,
+  unusedColumns,
   valuesOf,
   type Choices,
   type FieldName,
@@ -38,6 +41,10 @@ interface ReviewProps {
 export function Review({ kind, reading, compact, onSaved }: ReviewProps) {
   const [choices, setChoices] = useState(() => firstChoices(kind, reading));
   const change = (changes: Partial<Choices>) => setChoices((old) => ({ ...old, ...changes }));
+  const columnList = useRef<HTMLDetailsElement>(null);
+  const unused = unusedColumns(reading, choices);
+  const maybe = maybeConsent(reading, choices);
+  const nameOf = (at: number) => reading.columns[at]?.name ?? "";
   const missing = missingKey(kind, choices);
   const rows = reading.rows.map((read) => ({
     row: read.row,
@@ -60,6 +67,7 @@ export function Review({ kind, reading, compact, onSaved }: ReviewProps) {
   return (
     <>
       <ColumnMatch
+        ref={columnList}
         kind={kind}
         reading={reading}
         fields={choices.fields}
@@ -72,12 +80,27 @@ export function Review({ kind, reading, compact, onSaved }: ReviewProps) {
       ) : (
         <>
           <ForAll
+            title={files.sameForAll}
+            hint={files.sameForAllHint}
             fields={askedForAll(kind, choices)}
             values={choices.forAll}
             onChange={(forAll) => change({ forAll })}
           />
+          <ForAll
+            title={files.proof}
+            hint={files.proofHint}
+            fields={askedAboutConsent(kind, choices)}
+            values={choices.forAll}
+            onChange={(forAll) => change({ forAll })}
+          />
           {asksConsent(kind, choices) && (
-            <ConsentForAll consent={choices.consent} onChange={(consent) => change({ consent })} />
+            <ConsentForAll
+              unused={unused.map(nameOf)}
+              maybe={maybe === null ? null : nameOf(maybe)}
+              onChooseColumn={() => openColumn(columnList.current, maybe ?? unused[0] ?? 0)}
+              consent={choices.consent}
+              onChange={(consent) => change({ consent })}
+            />
           )}
           <Counts
             compact={compact}
@@ -113,6 +136,13 @@ export function Review({ kind, reading, compact, onSaved }: ReviewProps) {
       )}
     </>
   );
+}
+
+/** The list may be closed, and the choice of that column is the next step. */
+function openColumn(list: HTMLDetailsElement | null, at: number): void {
+  if (!list) return;
+  list.open = true;
+  list.querySelectorAll("select")[at]?.focus();
 }
 
 /** Which column of the file each field comes from, and whether a model only guessed it. */

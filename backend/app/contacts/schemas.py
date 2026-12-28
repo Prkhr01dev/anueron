@@ -3,7 +3,7 @@ from datetime import date, datetime
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import AfterValidator, BeforeValidator, Field, model_validator
+from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
 
 from app.calls.selection import CallDay
 from app.contacts.models import ConsentPurpose, ContactKind
@@ -115,6 +115,13 @@ class ContactFilter(ContactCriteria, PageRequest):
 
 class ContactExport(ContactCriteria, ChosenRows):
     pass
+
+
+class NewName(Schema):
+    name: Annotated[ContactText, StringConstraints(max_length=120)] | None
+    """Null takes the name away."""
+    seen_name: str | None
+    """The name the person was looking at. If somebody changed it since, it stops."""
 
 
 class ContactSummary(Schema):

@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type { Schemas } from "../../api/client.ts";
 import { strings } from "../../strings/index.ts";
 import { SelectField } from "../Field.tsx";
@@ -8,6 +9,7 @@ import { fieldsOf, masked, match, type Choices, type FieldName, type Kind } from
 const { files } = strings;
 
 interface ColumnMatchProps {
+  ref: Ref<HTMLDetailsElement>;
   kind: Kind;
   reading: Schemas["FileReading"];
   fields: Choices["fields"];
@@ -17,7 +19,7 @@ interface ColumnMatchProps {
 }
 
 /** Every column of the file with what it was taken for, and an example from it. */
-export function ColumnMatch({ kind, reading, fields, isOpen, onChange }: ColumnMatchProps) {
+export function ColumnMatch({ ref, kind, reading, fields, isOpen, onChange }: ColumnMatchProps) {
   const { columns, rows } = reading;
   const options = [
     { value: "", label: files.leaveColumn },
@@ -25,7 +27,7 @@ export function ColumnMatch({ kind, reading, fields, isOpen, onChange }: ColumnM
   ];
   const used = fields.filter((field) => field !== null).length;
   return (
-    <details className="column-match" open={isOpen}>
+    <details ref={ref} className="column-match" open={isOpen}>
       <summary>
         <span className="column-match-title">{files.whatWeRead}</span>
         <span className="muted small">{files.columnsMatched(used, columns.length)}</span>

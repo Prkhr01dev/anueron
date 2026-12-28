@@ -8,6 +8,7 @@ from app.calls.incoming_schemas import (
     Briefing,
     LineAssignment,
     LineManager,
+    LinePlaybook,
     PhoneLineDetail,
     StartOfCall,
 )
@@ -37,6 +38,13 @@ async def assign_phone_line(
     line: LineAssignment, owner: Owner, session: SessionDep, settings: SettingsDep
 ) -> None:
     await incoming_lines.assign_line(session, settings, line, owner.id)
+
+
+@router.put("/phone-lines/{line_id}/playbook", status_code=status.HTTP_204_NO_CONTENT)
+async def set_line_playbook(
+    line_id: UUID, wanted: LinePlaybook, owner: Owner, session: SessionDep
+) -> None:
+    await incoming_lines.set_playbook(session, line_id, wanted.playbook_id, owner.id)
 
 
 @router.put("/phone-lines/{line_id}/manager", status_code=status.HTTP_204_NO_CONTENT)

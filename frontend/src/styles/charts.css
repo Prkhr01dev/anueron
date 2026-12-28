@@ -23,16 +23,34 @@
   fill: var(--edge);
 }
 
+.data.waiting {
+  fill: var(--data-waiting);
+}
+
+/* Waits for a person now, and what a person approved. */
+.data.pressing {
+  fill: var(--plum);
+}
+
+.data.approved {
+  fill: var(--green);
+}
+
+/* Only for speech. */
+.data.spoken {
+  fill: var(--voice);
+}
+
 .data.rest {
   fill: var(--data-rest);
 }
 
-:is(.chart, .path-flow) svg {
+.chart svg {
   display: block;
   overflow: visible;
 }
 
-:is(.chart, .path-flow) text {
+.chart text {
   fill: var(--soft);
   font: 500 var(--text-label) var(--sans);
 }
@@ -40,7 +58,7 @@
 /* Kept while the width is measured, so nothing below it jumps. */
 .chart {
   min-width: 0;
-  height: 230px;
+  height: 200px;
 }
 
 .axes line {
@@ -64,15 +82,13 @@
   pointer-events: none;
 }
 
-.day-bar,
-.path-step {
+.day-bar {
   outline: none;
   touch-action: manipulation;
 }
 
 /* The whole height answers, not only the part that is drawn. */
-.day-slot,
-.path-slot {
+.day-slot {
   fill: transparent;
 }
 
@@ -80,61 +96,9 @@
   fill: var(--frame);
 }
 
-.day-bar:focus-visible .day-slot,
-.path-step:focus-visible .path-slot {
+.day-bar:focus-visible .day-slot {
   stroke: var(--indigo);
   stroke-width: 2;
-}
-
-.path-flow {
-  min-width: 0;
-  height: 252px;
-}
-
-.path-flow .path-value {
-  fill: var(--ink);
-  font: 400 1.625rem var(--serif);
-  letter-spacing: -0.02em;
-}
-
-.path-rest path {
-  fill: var(--heat-1);
-}
-
-.path-rest.worst path {
-  fill: color-mix(in srgb, var(--data-missed) 25%, var(--paper));
-}
-
-.path-flow .worst text {
-  fill: var(--rose-ink);
-  font-weight: 600;
-}
-
-.path-list a {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  align-items: center;
-  gap: 2px 10px;
-  min-height: 44px;
-  padding-block: 7px;
-  text-decoration: none;
-}
-
-.path-list strong {
-  grid-row: 1 / 3;
-  font: 400 1.5rem/1 var(--serif);
-}
-
-.path-list .worst {
-  color: var(--rose-ink);
-  font-weight: 600;
-}
-
-.meter {
-  display: block;
-  width: 100%;
-  height: 8px;
-  border-radius: 3px;
 }
 
 .tip-place {
@@ -196,14 +160,14 @@
   margin-top: 0.3rem;
 }
 
-.run-bar svg:not(.swatch) {
+.run-bar svg:not(.swatch, .pips) {
   display: block;
   width: 100%;
   height: 8px;
   border-radius: 4px;
 }
 
-.run-bar.large svg:not(.swatch) {
+.run-bar.large svg:not(.swatch, .pips) {
   height: 14px;
   border-radius: 5px;
 }
@@ -246,7 +210,7 @@
 
 /* As high as the chart it takes the place of. */
 .day-table {
-  max-height: 258px;
+  max-height: 200px;
   overflow: auto;
 }
 
@@ -295,13 +259,13 @@
   .touch-only {
     display: block;
   }
+
+  .mouse-only {
+    display: none;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .path-step:hover .path-slot {
-    fill: var(--frame);
-  }
-
   .legend a:hover {
     color: var(--ink);
     text-decoration: underline;

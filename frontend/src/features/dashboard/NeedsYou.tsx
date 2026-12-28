@@ -1,75 +1,134 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Schemas } from "../../api/client.ts";
-import { urlOf } from "../../api/client.ts";
+import { urlOf, type Schemas } from "../../api/client.ts";
+import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
-import { Icon } from "../../components/Icon.tsx";
-import { formatDayTime, formatTime, todayInIndia } from "../../format.ts";
+import { Icon, type IconName } from "../../components/Icon.tsx";
+import { dayName } from "../../components/period.ts";
+import { Row, RowBones, RowList } from "../../components/Row.tsx";
+import { Avatar } from "../../components/ui/Avatar.tsx";
+import { formatTime, todayInIndia } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
-import { Part } from "./Block.tsx";
+import { timeOf } from "../approvals/days.ts";
+import { summaryOf } from "../approvals/summary.ts";
+import { RequestTag } from "../calls/CameOfIt.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
+import { Panel, Part } from "./Block.tsx";
 import { needsOf, type NeedName } from "./figures.ts";
-import { attentionQuery } from "./queries.ts";
+import { attentionQuery, newestWaitingQuery } from "./queries.ts";
 
 type Attention = Schemas["Attention"];
+type Need = ReturnType<typeof needsOf>[number];
 
 const { needs } = strings.dashboard;
-const PRESSING: ReadonlySet<NeedName> = new Set(["late_orders", "running_out", "empty_products"]);
-const OLD_MS = 24 * 3_600_000;
 
-/** Section 1. Always about now, whatever the period below it is. */
+const ICONS: Record<NeedName, IconName> = {
+  requests: "approvals",
+  late_orders: "orders",
+  orders_due_today: "orders",
+  value_calls: "calls",
+  unread_calls: "calls",
+  message_problems: "message",
+  empty_products: "products",
+  running_out: "products",
+  unknown_calls: "calls",
+};
+
+/** Always about now, whatever days the page shows. */
 export function NeedsYou() {
   const query = useQuery(attentionQuery());
+  const newest = useQuery(newestWaitingQuery);
+  const waiting = query.data?.requests ?? { count: 0, oldest_at: null };
+  const shown = newest.data?.items.length ?? 0;
   return (
-    <section className="needs-now" aria-label={needs.title}>
-      <Part name={needs.title} query={query} lines={2}>
-        {(attention) => {
-          const items = needsOf(attention);
-          if (items.length === 0) {
-            return (
-              <p className="needs-none">
-                <Icon name="check" />
-                {needs.none}
-              </p>
-            );
-          }
+    <Panel
+      title={needs.title}
+      note={waiting.count > 0 && needs.waiting(waiting.count, firstDay(waiting.oldest_at))}
+      query={query}
+      loading={<RowBones />}
+      foot={
+        waiting.count > 0 && (
+          <>
+            <span>{shown > 0 && waiting.count > shown && needs.newest(shown, waiting.count)}</span>
+            <Link className="button dark" href="/approvals">
+              {needs.openApprovals}
+            </Link>
+          </>
+        )
+      }
+    >
+      {(attention) => {
+        const items = needsOf(attention);
+        const others = items.filter(({ name }) => name !== "requests");
+        if (items.length === 0) {
           return (
-            <ul>
-              {items.map(({ name, count }) => (
-                <li key={name}>
-                  <Link href={needHref(name, attention)}>
-                    <strong>{count}</strong>
-                    <span className="needs-what">{needs.items[name](count)}</span>
-                    <span
-                      className={isPressing(name, attention) ? "small pressing" : "muted small"}
-                    >
-                      {noteOf(name, attention)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <p className="nothing-waits">
+              <Icon name="check" />
+              {needs.none}
+            </p>
           );
-        }}
-      </Part>
-    </section>
+        }
+        return (
+          <>
+            {waiting.count > 0 && (
+              <Part name={needs.requests} query={newest} loading={<RowBones />}>
+                {({ items }) => (
+                  <RowList label={needs.requests}>
+                    {items.map((request) => (
+                      <Request key={request.id} request={request} />
+                    ))}
+                  </RowList>
+                )}
+              </Part>
+            )}
+            {others.length > 0 && <Others needs={others} attention={attention} />}
+          </>
+        );
+      }}
+    </Panel>
   );
 }
 
-function isPressing(name: NeedName, { requests }: Attention): boolean {
-  if (name !== "requests") return PRESSING.has(name);
-  return requests.oldest_at !== null && Date.now() - Date.parse(requests.oldest_at) > OLD_MS;
+function firstDay(iso: string | null): string | null {
+  return iso && dayName(todayInIndia(new Date(iso)));
 }
 
-function noteOf(name: NeedName, { requests, running_out }: Attention): string | null {
-  if (name === "requests") return requests.oldest_at && needs.since(shortTime(requests.oldest_at));
-  if (name === "running_out") {
-    const [first] = running_out;
-    return first ? needs.runsOut(first.name, first.days_left) : null;
-  }
-  return needs.notes[name];
+function Request({ request }: { request: Schemas["ProposalSummary"] }) {
+  const { id, contact_name } = request;
+  const at = timeOf(request);
+  return (
+    <Row
+      mark={<Avatar name={contact_name} size="row" />}
+      title={contact_name}
+      sub={<PlainText text={summaryOf(request)} />}
+      href={href("/approvals/:id", { id })}
+      end={
+        <>
+          <RequestTag {...request} />
+          <time dateTime={at}>
+            {dayName(todayInIndia(new Date(at)))}, {formatTime(at)}
+          </time>
+        </>
+      }
+    />
+  );
 }
 
-function shortTime(iso: string): string {
-  return todayInIndia(new Date(iso)) === todayInIndia() ? formatTime(iso) : formatDayTime(iso);
+function Others({ needs: others, attention }: { needs: readonly Need[]; attention: Attention }) {
+  return (
+    <ul className="other-needs">
+      {others.map(({ name, count }) => (
+        <li key={name}>
+          <Link href={needHref(name, attention)}>
+            <Icon name={ICONS[name]} />
+            <span>
+              <strong>{count}</strong> {needs.items[name](count)}
+            </span>
+            <Icon name="right" look="small" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** The list that has exactly what is counted. */

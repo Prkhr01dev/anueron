@@ -1,45 +1,64 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useId, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Bones } from "../../components/Bones.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
+import { Section } from "../../components/Section.tsx";
 import { strings } from "../../strings/index.ts";
-import type { Scope } from "./queries.ts";
 
 const { common, dashboard } = strings;
 
-/** A section that asks for its own figures. */
-export interface SectionProps {
-  scope: Scope;
-  /** Without calls in the period before, nothing is compared with it. */
-  hasBefore: boolean;
-  /** Drawn only once it is known to hold something. */
-  isOptional: boolean;
+/** Of the twelve columns of the page. Below 1080 px each panel has a row of its own. */
+type Columns = 5 | 6 | 7 | 12;
+
+/** Its place on the page. What stands beside it in the row is as high. */
+export function Place({ columns, children }: { columns: Columns; children: ReactNode }) {
+  return <div className={`place columns-${columns}`}>{children}</div>;
 }
 
-/** One question of the owner, with the parts that answer it. */
-export function Question({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
+type Query<Data> = Pick<
+  UseQueryResult<Data>,
+  "data" | "error" | "isFetching" | "isPlaceholderData"
+> & { refetch: () => unknown };
+
+interface PanelProps<Data> extends Pick<
+  ComponentProps<typeof Section>,
+  "title" | "note" | "aside" | "foot" | "isFlush"
+> {
+  query: Query<Data>;
+  /** Its shape while it loads. */
+  loading?: ReactNode;
+  children: (data: Data) => ReactNode;
+}
+
+/** One request in a card. Another one that is slow or fails changes nothing here. */
+export function Panel<Data>({
+  query,
+  loading,
+  children,
+  isFlush = true,
+  ...card
+}: PanelProps<Data>) {
   return (
-    <section className="dash-section" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      {children}
-    </section>
+    <Section {...card} isFlush={isFlush}>
+      <Part name={card.title} query={query} loading={loading}>
+        {children}
+      </Part>
+    </Section>
   );
 }
 
 interface PartProps<Data> {
   /** Names it when it cannot be loaded. */
   name: string;
-  query: UseQueryResult<Data>;
-  /** How many grey lines stand in while it loads. */
-  lines?: number;
+  query: Query<Data>;
+  loading?: ReactNode;
   children: (data: Data) => ReactNode;
 }
 
-/** One request. Another one that is slow or fails changes nothing here. */
-export function Part<Data>({ name, query, lines = 4, children }: PartProps<Data>) {
+/** Old numbers stay when a refresh fails, and are dimmed while others load. */
+export function Part<Data>({ name, query, loading, children }: PartProps<Data>) {
   const { data, error, isFetching, isPlaceholderData, refetch } = query;
   return (
     <>
@@ -63,8 +82,22 @@ export function Part<Data>({ name, query, lines = 4, children }: PartProps<Data>
           {children(data)}
         </div>
       ) : (
-        !error && <Bones lines={lines} />
+        !error && (loading ?? <PanelBones />)
       )}
     </>
   );
+}
+
+/** For a panel without rows. */
+export function PanelBones({ lines = 5 }: { lines?: number }) {
+  return (
+    <div className="card-body">
+      <Bones lines={lines} />
+    </div>
+  );
+}
+
+/** One line for a panel that has nothing, so that its place is not empty. */
+export function Nothing({ children }: { children: ReactNode }) {
+  return <p className="card-body muted">{children}</p>;
 }

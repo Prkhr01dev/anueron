@@ -45,7 +45,7 @@ export function PlaybooksPage() {
         {(items) =>
           items.length === 0 ? (
             <EmptyState
-              icon="playbooks"
+              isPage
               title={playbooks.empty}
               text={isOwner ? playbooks.emptyHint : playbooks.emptyForOthers}
             >
@@ -154,7 +154,7 @@ function PlaybookCard({ playbook }: { playbook: Schemas["PlaybookSummary"] }) {
       </div>
       {isPublished && (
         <div className="border-t px-5 py-3">
-          <Lately id={id} spec={spec} />
+          <Lately id={id} />
         </div>
       )}
     </li>

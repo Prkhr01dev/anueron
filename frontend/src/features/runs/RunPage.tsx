@@ -15,11 +15,16 @@ import { toast } from "../../components/toast.ts";
 import { formatDateTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { browserCallsQuery } from "../calls/queries.ts";
-import { describe } from "../contacts/describe.ts";
-import { doneIn } from "./progress.ts";
+import { CameOfIt, CameOfItTag } from "../calls/CameOfIt.tsx";
+import { describe, nameOf } from "../contacts/describe.ts";
+import { Who } from "../contacts/Who.tsx";
+import { WhatTheySaid, PlanAgain } from "./AfterRound.tsx";
+import { notReachedIn, reachedIn, unknownIn } from "./progress.ts";
 import { nextPersonQuery, REFRESH_MS, runQuery, RUNS_KEY } from "./queries.ts";
+import { Reached } from "./Reached.tsx";
 import { RunBar } from "./RunBar.tsx";
 import { RunCall } from "./RunCall.tsx";
+import { useBecame } from "./useBecame.ts";
 import { PersonStateTag, RunStateTag } from "./RunStateTag.tsx";
 
 type Run = Schemas["RunSummary"];
@@ -56,14 +61,33 @@ function RunView({ run }: { run: Run }) {
         </>
       }
     >
-      <Section title={text.counts[run.state]} aside={runs.done(doneIn(run.counts), run.people)}>
+      <Section title={text.counts[run.state]}>
+        <Reached run={run} />
         <RunBar run={run} isLarge />
         {run.state === "live" && <p className="muted small">{text.settling}</p>}
         <About run={run} />
+        <Afterwards run={run} />
       </Section>
       <RunPeople run={run} onCall={setCalling} />
       {isStopping && <StopDialog id={run.id} onClose={() => setIsStopping(false)} />}
     </Page>
+  );
+}
+
+/** What the round is good for now: its answers, and those who were not reached. */
+function Afterwards({ run }: { run: Run }) {
+  const unknown = unknownIn(run.counts);
+  if (reachedIn(run.counts) + notReachedIn(run.counts) + unknown === 0) return null;
+  return (
+    <div className="after-round">
+      {reachedIn(run.counts) > 0 && (
+        <p>
+          <WhatTheySaid run={run} /> <span className="faint small">{runs.allAnswers}</span>
+        </p>
+      )}
+      {unknown > 0 && <p className="muted small">{runs.unknown(unknown)}</p>}
+      <PlanAgain run={run} />
+    </div>
   );
 }
 
@@ -85,33 +109,41 @@ function About({ run }: { run: Run }) {
   );
 }
 
-function columnsOf(run: Run): readonly Column<Person>[] {
+function columnsOf(run: Run, became: ReturnType<typeof useBecame>): readonly Column<Person>[] {
   return [
     {
       key: "name",
       header: text.person,
-      cell: ({ name }) => name ?? contacts.unnamed,
+      cell: (person) => (
+        <Who name={nameOf(person)}>
+          {contacts.kinds[person.kind]}
+          {person.name && `, ${contacts.endsIn(person.phone_last4).toLowerCase()}`}
+        </Who>
+      ),
       phone: "title",
     },
-    { key: "kind", header: text.type, cell: ({ kind }) => contacts.kinds[kind] },
     {
-      key: "phone",
-      header: contacts.number,
-      cell: ({ phone_last4 }) => <span className="muted">{contacts.endsIn(phone_last4)}</span>,
-      phone: "detail",
-    },
-    {
-      key: "refusal",
-      header: text.why,
-      hasValue: ({ refusal }) => refusal !== null,
-      cell: ({ refusal }) => refusal && runs.refusals[refusal],
+      key: "became",
+      header: text.became,
+      cell: (person) => {
+        if (person.refusal) return runs.refusals[person.refusal];
+        const found = became(person);
+        return found && <CameOfIt {...found} />;
+      },
       phone: "detail",
     },
     {
       key: "state",
       header: text.result,
-      cell: ({ state }) => <PersonStateTag state={state} run={run.state} />,
-      phone: "status",
+      cell: (person) => {
+        const found = became(person);
+        return found ? (
+          <CameOfItTag {...found} />
+        ) : (
+          <PersonStateTag state={person.state} run={run.state} />
+        );
+      },
+      phone: "detail",
     },
   ];
 }
@@ -130,6 +162,7 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
       }),
     refetchInterval: isLive ? REFRESH_MS : false,
   });
+  const became = useBecame(run, query.data ?? []);
   const { data: following } = useQuery(nextPersonQuery(run));
   // The query keeps the last person it found, also after somebody has stopped the run.
   const next = isLive ? following : null;
@@ -151,7 +184,7 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
       )}
       <DataTable
         label={text.people}
-        columns={columnsOf(run)}
+        columns={columnsOf(run, became)}
         query={query}
         empty={{ icon: "contacts", text: text.noPeople }}
         rowName={describe}

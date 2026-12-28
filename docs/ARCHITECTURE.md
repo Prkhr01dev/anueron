@@ -429,6 +429,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /voice/products/lookup` · `/voice/on-start` | Voice agent token | Read-only call context |
 | `GET` · `PUT` · `DELETE /phone-lines` | Owner | Which playbook answers which number |
 | `PUT /phone-lines/{id}/manager` | Owner | Whose phone rings when a caller asks for a person |
+| `PUT /phone-lines/{id}/playbook` | Owner | Another playbook for the same number |
 | `POST /webhooks/sarvam/calls` · `/webhooks/whatsapp` | Signature | Events |
 | `POST /webhooks/sarvam/outbound-calls` | Per-call nonce | How a dialled call ended |
 | `GET /webhooks/whatsapp` | Verify token | Meta's one-time check of our address |
@@ -444,6 +445,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /orders/{id}/steps` | Owner, manager | How far the order is; needs the number of steps seen |
 | `PUT /orders/{id}/dispatch` · `GET /orders/dispatch-suggestions` | Owner, manager | Correct how it left; what was typed lately |
 | `POST /orders/{id}/bills` · `GET /bills/{id}` · `GET /bills/last-seller` | Owner, manager | Make and read a bill; the business's details from the last one |
+| `PUT /contacts/{id}/name` | Owner, manager | What staff call this person; needs the name seen |
 | `GET /calls/export.xlsx` · `/contacts/export.xlsx` · `/results/export.xlsx` | Owner, manager | Excel, with the list's filters or repeated `id`. Demo visitors get it with FR-14 |
 | `GET /summary?date=&playbook=` | Owner, manager, demo | Daily counts, findings and open items |
 | `GET /calls/{id}/public-demo` · `PUT` · `DELETE` | Owner | Whether a call is in the public demo, or why it cannot be; share it, or take it back |

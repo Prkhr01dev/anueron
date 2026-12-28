@@ -1,71 +1,3 @@
-/* What needs a person now, before anything about the past. */
-.needs-now {
-  border-bottom: 1px solid var(--line);
-  background: var(--wash);
-}
-
-.needs-now ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  /* The first line of each row is cut off, so that lines are only between things. */
-  overflow: hidden;
-}
-
-.needs-now li {
-  margin: -1px 0 0 -1px;
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-}
-
-.needs-now a {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: start;
-  gap: 0 12px;
-  height: 100%;
-  padding: 11px 16px 12px 19px;
-  text-decoration: none;
-}
-
-.needs-now li:first-child a {
-  padding-left: var(--pad);
-}
-
-.needs-now a:focus-visible {
-  outline-offset: -3px;
-}
-
-.needs-now a strong {
-  grid-row: 1 / 3;
-  min-width: 1ch;
-  font: 400 2rem/1.15 var(--serif);
-  letter-spacing: -0.03em;
-}
-
-.needs-what {
-  font-weight: 600;
-}
-
-.pressing {
-  color: var(--plum);
-  font-weight: 500;
-}
-
-.needs-none {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1rem var(--pad);
-}
-
-.needs-none .icon {
-  color: var(--green);
-}
-
-.needs-now :is(.bones, .part-failed) {
-  margin: 0.5rem var(--pad);
-}
-
 .dash {
   max-width: 1280px;
   padding: 20px var(--pad) 56px;
@@ -81,6 +13,7 @@
   text-decoration-color: var(--edge);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.14em;
+  white-space: nowrap;
 }
 
 .dash-sentence + p {
@@ -125,86 +58,197 @@
   color: var(--ink);
 }
 
-.dash-section {
-  margin-top: 34px;
-  padding-top: 18px;
-  border-top: 1px solid var(--ink);
-}
-
-.dash-section > h2 {
-  margin-bottom: 14px;
-}
-
-.dash-section :is(.actions, p + p) {
-  margin-top: 10px;
-}
-
-.dash-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 14px;
-  min-height: var(--small-control);
-  margin-bottom: 8px;
-}
-
-/* Two columns with a line between them. Below 1080 px they are under each other. */
-.dash-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  gap: 0 36px;
-}
-
-.dash-pair.even {
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  margin-top: 22px;
-}
-
-.dash-pair > * + * {
-  position: relative;
-}
-
-.dash-pair > * + *::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 -18px;
-  width: 1px;
-  background: var(--line);
-}
-
 .dash-figure {
   font: 400 var(--text-figure)/1.2 var(--serif);
   letter-spacing: -0.02em;
 }
 
-.dash-figure a {
-  text-decoration-color: var(--edge);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.14em;
+.dash .figures {
+  margin-top: 20px;
 }
 
-.dash-duo {
+/* The questions of the owner. Two cards side by side are equally high. */
+.panels {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 24px;
-  margin-top: 18px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 20px;
 }
 
-.dash-duo dt {
+.place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.columns-5 {
+  grid-column: span 5;
+}
+
+.columns-6 {
+  grid-column: span 6;
+}
+
+.columns-7 {
+  grid-column: span 7;
+}
+
+.columns-12,
+.panels > .card {
+  grid-column: 1 / -1;
+}
+
+/* A failed part keeps to the inside of its card. */
+.card .part-failed {
+  margin: 16px 20px;
+}
+
+.nothing-waits {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+}
+
+.nothing-waits .icon {
+  color: var(--green);
+}
+
+/* Whatever the card beside it leaves free goes to its rows, not to a gap below them. */
+.framed > .part {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.framed > .part > .part {
+  display: grid;
+  flex: 1;
+}
+
+.part > .part > .entries {
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+
+.other-needs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+}
+
+.entries + .other-needs,
+.part + .other-needs {
+  border-top: 1px solid var(--line);
+}
+
+.other-needs li {
+  background: var(--wash);
+}
+
+.other-needs li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.other-needs a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 20px;
+  text-decoration: none;
+}
+
+.other-needs a:focus-visible {
+  outline-offset: -3px;
+}
+
+.other-needs .icon {
   color: var(--soft);
 }
 
-.that-day {
-  margin-top: 22px;
+.other-needs .icon-right {
+  margin-left: auto;
+  color: var(--faint);
 }
 
-.that-day h3 {
-  margin-top: 10px;
+/* A second kind of people in the same card. */
+.rows-head {
+  padding: 12px 20px 4px;
 }
 
-.problems {
-  margin-block: 4px 10px;
+.entries:not(:empty) ~ .rows-head,
+.entries:not(:empty) + section,
+.entries:not(:empty) + .entries {
+  border-top: 1px solid var(--line);
+}
+
+.rows-foot {
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.rows-foot:empty {
+  display: none;
+}
+
+/* The box is small, and what can be pressed around it is not. */
+.row-check {
+  cursor: pointer;
+}
+
+.row-check::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+.row-figure {
+  color: var(--ink);
+  font: 400 1.375rem/1 var(--serif);
+}
+
+.entry-sub .share-bar {
+  margin-top: 5px;
+}
+
+.quiet-link {
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+
+.trust-values ul {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+}
+
+.trust-values a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--small-control);
+  text-decoration: none;
+}
+
+.trust-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-inline: 20px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.trust-line a {
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+
+.trust-line strong {
+  font: 400 1.375rem/1 var(--serif);
 }
 
 .problems a {
@@ -214,8 +258,18 @@
   gap: 0 14px;
   min-height: 42px;
   padding-block: 6px;
-  border-bottom: 1px solid var(--line);
+  padding-inline: 20px;
+  border-top: 1px solid var(--line);
   text-decoration: none;
+}
+
+.busiest-words {
+  margin-bottom: 14px;
+}
+
+.busiest-words strong {
+  display: block;
+  font: 400 var(--text-section)/1.3 var(--serif);
 }
 
 /* The more calls in an hour, the darker. The number says the same. */
@@ -303,53 +357,6 @@
   color: var(--on-night);
 }
 
-.dash-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.dash-table thead th {
-  padding: 0 10px 6px 0;
-  color: var(--faint);
-  font-size: var(--text-label);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.dash-table tbody :is(th, td) {
-  height: 42px;
-  padding: 4px 10px 4px 0;
-  border-top: 1px solid var(--line);
-}
-
-.dash-table tbody th {
-  font-weight: 600;
-}
-
-.dash-table .number {
-  padding-right: 18px;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.dash-table a {
-  text-decoration: none;
-}
-
-.runway {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-}
-
-.runway .meter {
-  flex: none;
-  width: 88px;
-  height: 6px;
-}
-
 .findings > li + li {
   margin-top: 18px;
   padding-top: 16px;
@@ -401,158 +408,21 @@
   grid-column: 1 / -1;
 }
 
-.quiet li {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 290px 108px;
-  align-items: center;
-  gap: 0 12px;
-  min-height: 52px;
-  padding-block: 6px;
-  border-top: 1px solid var(--line);
-}
-
-.quiet li:first-child {
-  border-top: 0;
-}
-
-.quiet li > :last-child {
-  justify-self: end;
-}
-
-/* The box is small, and what can be pressed around it is not. */
-.quiet-check {
-  position: relative;
-  cursor: pointer;
-}
-
-.quiet-check::before {
-  content: "";
-  position: absolute;
-  inset: -14px;
-}
-
-.person {
-  font-weight: 600;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.rank li {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-  border-top: 1px solid var(--line);
-}
-
-.rank li:first-child {
-  border-top: 0;
-}
-
-.dash-changes {
-  margin-top: 14px;
-}
-
-/* A label, its figure 8 below, and the note 4 below that. */
-.trust-parts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 20px 36px;
-}
-
-.trust-parts h3 {
-  margin-bottom: 8px;
-  color: var(--faint);
-  font-size: var(--text-note);
-  font-weight: 400;
-}
-
-.trust-parts .dash-figure + p {
-  margin-top: 4px;
-}
-
-/* Fewer than ten calls: one row each instead of charts. */
-.few-calls {
-  margin-top: 22px;
-}
-
-.few-calls > p {
-  margin-top: 10px;
-}
-
-.few-failed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin-top: 10px;
-  color: var(--rose);
-}
-
-.call-rows {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-box);
-}
-
-.call-rows li + li {
-  border-top: 1px solid var(--line);
-}
-
-.call-row {
-  display: grid;
-  grid-template:
-    "time who became state"
-    "time playbook became state" / 136px minmax(0, 1fr) minmax(0, 1.4fr) 136px;
-  align-items: baseline;
-  gap: 0 16px;
-  padding: 10px 20px;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.call-row:focus-visible {
-  outline-offset: -3px;
-}
-
-.call-time {
-  grid-area: time;
-  font-variant-numeric: tabular-nums;
-}
-
-.call-who {
-  grid-area: who;
-}
-
-.call-playbook {
-  grid-area: playbook;
-  color: var(--faint);
-  font-size: var(--text-note);
-}
-
-.call-became {
-  display: grid;
-  grid-area: became;
-}
-
-.call-state {
-  grid-area: state;
-  justify-self: end;
+/* What each part will show, before the first call. */
+.dash-starters {
+  margin-top: 20px;
 }
 
 .dash-starter {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 20px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-color: var(--line);
+  gap: 4px 14px;
+  padding: 14px 20px;
 }
 
-.dash-starter h2 {
-  margin: 0;
+.dash-starter + .dash-starter {
+  border-top: 1px solid var(--line);
 }
 
 /* One row in the bar of the screen. */
@@ -569,21 +439,17 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .needs-now a:hover {
-    background: var(--frame);
-  }
-
-  .call-row:hover {
+  .other-needs a:hover {
     background: var(--hover);
   }
 
-  :is(.dash-table a, .person, .problems strong):hover {
+  :is(.problems strong, .trust-values a > :last-child):hover {
     text-decoration: underline;
     text-decoration-color: var(--edge);
     text-underline-offset: 3px;
   }
 
-  .dash :is(.dash-sentence, .dash-figure) a:hover {
+  .dash :is(.dash-sentence a, .trust-line a, .quiet-link):hover {
     text-decoration-color: currentcolor;
   }
 
@@ -593,56 +459,43 @@
 }
 
 @media (max-width: 1080px) {
-  .dash-pair,
-  .dash-pair.even {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-  }
-
-  .dash-pair > * + *::before {
-    inset: -14px 0 auto;
-    width: auto;
-    height: 1px;
+  .panels > * {
+    grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 760px) {
-  .needs-now ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .needs-now a,
-  .needs-now li:first-child a {
-    grid-template-columns: 38px minmax(0, 1fr);
-    padding: 9px var(--pad);
-  }
-
-  .needs-now a strong {
-    font-size: 1.625rem;
-  }
-
   .dash {
     padding: 18px var(--pad) calc(var(--phone-bar) + 3rem);
   }
 
-  /* One row from edge to edge, which scrolls sideways. */
-  .screen-bar :is(.bar-end, .page-aside):has(.scope) {
-    width: 100%;
-    margin-left: 0;
+  .panels {
+    gap: 16px;
+    margin-top: 16px;
   }
 
-  .scope {
-    flex-wrap: nowrap;
-    /* Also below the bell, which takes the width of one button. */
-    width: calc(100% + 2 * var(--pad) + var(--control) - 6px);
-    margin-inline: calc(-1 * var(--pad)) calc(6px - var(--pad) - var(--control));
-    padding: 2px var(--pad) 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
+  .card .part-failed {
+    margin-inline: 16px;
   }
 
-  .scope > * {
-    flex: none;
+  .other-needs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.other-needs a, .rows-head, .rows-foot, .nothing-waits, .problems a) {
+    padding-inline: 16px;
+  }
+
+  .trust-line {
+    margin-inline: 16px;
+  }
+
+  /* What the button says is cut before it pushes the name of the page away. */
+  .page-aside .button:has(.cut) {
+    gap: 6px;
+    max-width: 47vw;
+    padding-inline: 10px;
+    font-size: var(--text-note);
   }
 
   .problems a {
@@ -677,68 +530,8 @@
     background: var(--paper);
   }
 
-  .call-row {
-    grid-template:
-      "who who state"
-      "became became became"
-      "time playbook playbook" / auto minmax(0, 1fr) auto;
-    gap: 2px 8px;
-    padding: 12px 16px;
-  }
-
-  .call-time {
-    color: var(--faint);
-    font-size: var(--text-note);
-  }
-
-  .dash-table,
-  .dash-table tbody {
-    display: block;
-  }
-
-  .dash-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .dash-table tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 12px;
-    padding-block: 10px;
-    border-top: 1px solid var(--line);
-  }
-
-  .dash-table tbody :is(th, td) {
-    height: auto;
-    padding: 0;
-    border: 0;
-  }
-
-  .dash-table .lasts {
-    grid-column: 1 / -1;
-  }
-
-  .quiet li {
-    grid-template-columns: 24px minmax(0, 1fr);
-    gap: 2px 12px;
-    padding-block: 12px;
-  }
-
-  .quiet li > :nth-child(n + 3) {
-    grid-column: 2;
-    justify-self: start;
-  }
-
-  .rank li,
   .finding-row {
     min-height: 44px;
-  }
-
-  .finding-row {
     padding-block: 10px;
   }
 }

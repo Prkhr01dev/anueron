@@ -1,5 +1,5 @@
 import type { Schemas } from "../../api/client.ts";
-import { formatShortDay, humanise } from "../../format.ts";
+import { formatShortDay } from "../../format.ts";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
 
@@ -15,7 +15,7 @@ export function summaryOf({
   if (summary === null) {
     return action === "create_order"
       ? approvals.orderUnclear
-      : approvals.notComplete(humanise(action));
+      : approvals.notComplete(strings.actionName(action));
   }
   if (action === "request_callback") {
     // Written as 28-12-2026.

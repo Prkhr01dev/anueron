@@ -5,18 +5,20 @@ import { ValueField } from "./ValueField.tsx";
 const { files } = strings;
 
 interface ForAllProps {
+  title: string;
+  hint: string;
   fields: readonly FieldName[];
   values: Values;
   onChange: (values: Values) => void;
 }
 
 /** What the import needs but the file has no column for. */
-export function ForAll({ fields, values, onChange }: ForAllProps) {
+export function ForAll({ title, hint, fields, values, onChange }: ForAllProps) {
   if (fields.length === 0) return null;
   return (
     <fieldset className="field-group">
-      <legend>{files.sameForAll}</legend>
-      <p className="muted small">{files.sameForAllHint}</p>
+      <legend>{title}</legend>
+      <p className="muted small">{hint}</p>
       <div className="field-row">
         {fields.map((field) => (
           <ValueField

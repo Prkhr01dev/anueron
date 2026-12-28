@@ -21,6 +21,11 @@ const SHARED: Record<Kind, readonly FieldName[]> = {
   products: ["unit", "stock"],
 };
 
+/** What makes a "yes" a consent. */
+const PROOF: readonly FieldName[] = ["consent_date", "consent_method"];
+const SOUNDS_LIKE_CONSENT = /whats\s*app|consent|agree|permission|opt.?in|ai call|सहमति|अनुमति/i;
+const IS_NUMBER = /^[\d ().+/-]{7,}$/;
+
 export interface Consent {
   calls: boolean;
   whatsapp: boolean;
@@ -80,6 +85,38 @@ export function asksConsent(kind: Kind, { fields }: Choices): boolean {
   );
 }
 
+/** A column says who agreed but not when or how. A "yes" without both is no consent. */
+export function askedAboutConsent(kind: Kind, choices: Choices): readonly FieldName[] {
+  if (kind !== "contacts" || asksConsent(kind, choices)) return [];
+  return PROOF.filter((field) => !choices.fields.includes(field));
+}
+
+/** Columns with something in them that nobody has given a meaning, by their place in the file. */
+export function unusedColumns(
+  { columns, rows }: Pick<Schemas["FileReading"], "columns" | "rows">,
+  { fields }: Choices,
+): readonly number[] {
+  return columns.flatMap((_, at) =>
+    fields[at] === null && rows.some(({ cells }) => cells[at]) ? [at] : [],
+  );
+}
+
+/**
+ * The unused column whose name sounds like consent, so that a person is asked what it holds. It is
+ * only ever a question: many such columns hold numbers, and nothing is taken from them.
+ */
+export function maybeConsent(
+  reading: Pick<Schemas["FileReading"], "columns" | "rows">,
+  choices: Choices,
+): number | null {
+  const found = unusedColumns(reading, choices).find(
+    (at) =>
+      SOUNDS_LIKE_CONSENT.test(reading.columns[at]?.name ?? "") &&
+      !reading.rows.every(({ cells }) => !cells[at] || IS_NUMBER.test(cells[at])),
+  );
+  return found ?? null;
+}
+
 export function isConsentIncomplete(kind: Kind, choices: Choices): boolean {
   const { calls, whatsapp, date, method } = choices.consent;
   return asksConsent(kind, choices) && (calls || whatsapp) && !(date && method.trim());
@@ -103,7 +140,8 @@ export function valuesOf(kind: Kind, { row, cells }: Schemas["ReadRow"], choices
   choices.fields.forEach((field, index) => {
     if (field) values[field] = cells[index] ?? "";
   });
-  for (const field of askedForAll(kind, choices)) values[field] = choices.forAll[field] ?? "";
+  for (const field of [...askedForAll(kind, choices), ...askedAboutConsent(kind, choices)])
+    values[field] = choices.forAll[field] ?? "";
   const edits = choices.edits.get(row) ?? {};
   const isAsked = asksConsent(kind, choices);
   for (const field of FIELDS[kind]) {

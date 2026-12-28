@@ -711,6 +711,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/phone-lines/{line_id}/playbook": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Line Playbook */
+    put: operations["set_line_playbook_api_v1_phone_lines__line_id__playbook_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/phone-lines/{line_id}/manager": {
     parameters: {
       query?: never;
@@ -841,6 +858,23 @@ export interface paths {
     put?: never;
     /** Import Contact Rows */
     post: operations["import_contact_rows_api_v1_contacts_import_rows_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/contacts/{contact_id}/name": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Name */
+    put: operations["set_name_api_v1_contacts__contact_id__name_put"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2947,6 +2981,14 @@ export interface components {
       /** Phone */
       phone: string | null;
     };
+    /** LinePlaybook */
+    LinePlaybook: {
+      /**
+       * Playbook Id
+       * Format: uuid
+       */
+      playbook_id: string;
+    };
     /** LinePrice */
     LinePrice: {
       /**
@@ -3063,6 +3105,13 @@ export interface components {
       file?: components["schemas"]["AttachedFile"] | null;
       /** Chat */
       chat?: string | null;
+    };
+    /** NewName */
+    NewName: {
+      /** Name */
+      name: string | null;
+      /** Seen Name */
+      seen_name: string | null;
     };
     /** NewOrderStage */
     NewOrderStage: {
@@ -6088,6 +6137,39 @@ export interface operations {
       };
     };
   };
+  set_line_playbook_api_v1_phone_lines__line_id__playbook_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        line_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LinePlaybook"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   set_line_manager_api_v1_phone_lines__line_id__manager_put: {
     parameters: {
       query?: never;
@@ -6329,6 +6411,41 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ImportReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_name_api_v1_contacts__contact_id__name_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        contact_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewName"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ContactSummary"];
         };
       };
       /** @description Validation Error */

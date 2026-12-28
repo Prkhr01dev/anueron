@@ -31,7 +31,7 @@ export function StockHistory({ product, onChange, onClose }: StockHistoryProps) 
     <Drawer title={name} onClose={onClose}>
       <div className="details">
         <div className="split">
-          <p className="figure">
+          <p className="stock-figure">
             {available} {unitOf(available, unit)}
           </p>
           {available === 0 && <NoneLeft />}

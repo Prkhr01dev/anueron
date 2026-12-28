@@ -1,0 +1,639 @@
+/* The shared parts of a page: rows, figures, marks and small pictures. */
+
+/* A card whose rows reach its edges, or with a line of its own at the bottom. */
+.card.framed {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: clip;
+}
+
+.framed > .card-head {
+  margin: 0;
+}
+
+.card-note {
+  color: var(--faint);
+  font-size: var(--text-note);
+}
+
+/* The note stays beside the heading, and what can be pressed goes to the end. */
+.card-head:has(.card-note) {
+  justify-content: flex-start;
+  column-gap: 10px;
+}
+
+.card-head:has(.card-note) > .card-note ~ * {
+  margin-left: auto;
+}
+
+.card-body {
+  padding: 16px 20px;
+}
+
+.card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: auto;
+  padding: 11px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: var(--text-note);
+}
+
+.card-foot .button {
+  font-size: var(--text-body);
+}
+
+.card-foot .button:not(.dark, .danger) {
+  color: var(--ink);
+}
+
+/* Rows */
+.entries > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 9px 20px;
+}
+
+.entry-main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.entry-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-sub {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--text-note);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-title.opens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.entry-title.opens:focus-visible {
+  outline: none;
+}
+
+.entry-title.opens:focus-visible::after {
+  border-radius: var(--r);
+  outline: 2px solid var(--indigo);
+  outline-offset: -2px;
+}
+
+.entry-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  color: var(--soft);
+  text-align: right;
+}
+
+.entry-end time {
+  min-width: 100px;
+  color: var(--faint);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Stays above the link that covers the row. */
+.entry :is(button, label, form, .entry-sub a, .entry-end a) {
+  position: relative;
+  z-index: 1;
+}
+
+:is(.entry-bones, .figure-bones) i {
+  display: block;
+  height: 11px;
+  border-radius: 4px;
+  background: var(--data-rest);
+  animation: breathe 1.1s 0.2s ease-in-out infinite alternate both;
+}
+
+.entry-bones .entry + .entry {
+  border-top: 1px solid var(--line);
+}
+
+.entry-bones .entry-main {
+  gap: 9px;
+}
+
+.entry-bones .entry-main i:first-child {
+  width: 40%;
+}
+
+.entry-bones .entry-main i:last-child {
+  width: 64%;
+}
+
+.entry-bones .round {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+/* Marks */
+.product-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--wash);
+  font: 400 1.125rem/1 var(--serif);
+}
+
+.product-mark [lang="hi"] {
+  line-height: 1.3;
+}
+
+/* Figures */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--line);
+}
+
+.figures > * {
+  display: grid;
+  background: var(--paper);
+}
+
+.figure-cell {
+  display: grid;
+  grid-template:
+    "label label" auto
+    "value picture" 1fr
+    "note picture" minmax(1.25rem, auto) / minmax(0, auto) minmax(0, 1fr);
+  align-items: end;
+  gap: 0 14px;
+  min-height: 104px;
+  padding: 14px 18px;
+  text-decoration: none;
+}
+
+.figure-cell:focus-visible {
+  border-radius: var(--r-box);
+  outline-offset: -3px;
+}
+
+.figure-label {
+  grid-area: label;
+  color: var(--soft);
+  font-size: var(--text-note);
+}
+
+.figure-value {
+  grid-area: value;
+  font: 400 var(--text-figure)/1.2 var(--serif);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.figure-note {
+  grid-area: note;
+  color: var(--faint);
+  font-size: var(--text-note);
+  white-space: nowrap;
+}
+
+.figure-picture {
+  display: flex;
+  grid-area: picture;
+  justify-content: flex-end;
+  min-width: 0;
+  padding-bottom: 3px;
+}
+
+.figure-picture > .share-bar {
+  max-width: 120px;
+  height: 8px;
+}
+
+.figure-bones i {
+  grid-column: 1;
+  width: 72px;
+}
+
+.figure-bones i:nth-child(2) {
+  height: 24px;
+  margin-block: 8px;
+}
+
+/* A bar with its parts. The gap between two of them is the paper. */
+.share-bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.share-bar.thick {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.share-bar.parted .data:not(.rest) {
+  stroke: var(--paper);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.pips {
+  max-width: 100%;
+}
+
+/* From the first step to the last */
+.stages a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 5px 10px;
+  padding-block: 8px;
+  text-decoration: none;
+}
+
+.stage-name {
+  font-weight: 500;
+}
+
+.stages strong {
+  font: 400 1.375rem/1 var(--serif);
+}
+
+.stages .share-bar,
+.stage-note {
+  grid-column: 1 / -1;
+}
+
+.stages .share-bar {
+  height: 10px;
+  border-radius: 5px;
+}
+
+.stage-note {
+  color: var(--faint);
+  font-size: var(--text-note);
+}
+
+.stage-note.worst {
+  color: var(--rose-ink);
+  font-weight: 600;
+}
+
+/* A dot for each call */
+.call-dots {
+  min-width: 0;
+}
+
+.call-dots svg {
+  display: block;
+  overflow: visible;
+}
+
+.call-dots text {
+  fill: var(--faint);
+  font: 500 var(--text-label) var(--sans);
+}
+
+.dot-day rect {
+  fill: var(--wash);
+}
+
+.dot-day text {
+  fill: var(--soft);
+}
+
+.dot-day .dot-target,
+.dot-room {
+  fill: transparent;
+}
+
+.dot-more text {
+  fill: var(--ink);
+}
+
+.call-dot {
+  outline: none;
+}
+
+.call-dot:focus-visible .dot-room {
+  stroke: var(--indigo);
+  stroke-width: 2;
+}
+
+/* What happened, by day */
+.timeline {
+  padding-block: 4px 10px;
+}
+
+.timeline h3 {
+  padding: 10px 20px 0;
+  color: var(--faint);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.moment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding-inline: 20px;
+}
+
+.moment-dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--frame);
+  color: var(--soft);
+}
+
+.moment-dot.attention {
+  background: var(--plum-tint);
+  color: var(--plum);
+}
+
+/* From one circle to the next. */
+.moment:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + 14px);
+  left: 33px;
+  width: 1px;
+  height: calc(100% - 28px);
+  background: var(--edge);
+}
+
+.moment-main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moment-text {
+  color: var(--soft);
+}
+
+.moment-text .bones {
+  display: inline-grid;
+  width: 9rem;
+  padding: 0;
+}
+
+.moment-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+}
+
+.moment-end time {
+  min-width: 58px;
+  color: var(--faint);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* A name that staff give */
+.name-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* It stays for screen readers, but takes no room before the button. */
+.name-buttons .saved-note:empty {
+  position: absolute;
+}
+
+.name-form {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--r);
+  background: var(--selected);
+  text-align: left;
+}
+
+/* In a row it opens below the person. */
+.entry:has(.name-form) {
+  flex-wrap: wrap;
+  background: var(--selected);
+}
+
+.entry:has(.name-form) .entry-end {
+  flex: 1 1 100%;
+}
+
+.entry .name-form {
+  flex: 1;
+  padding: 0 0 6px 48px;
+}
+
+.filter-sheet section {
+  width: 100%;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.picks .button {
+  min-height: 44px;
+}
+
+.picks [aria-pressed="true"] {
+  border-color: var(--night);
+  background: var(--night);
+  color: var(--on-night);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .entry:has(.opens:hover),
+  .moment:has(.opens:hover),
+  a.figure-cell:hover {
+    background: var(--hover);
+  }
+
+  .stages a:hover .stage-name {
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 3px;
+  }
+
+  .call-dot:hover .dot-room {
+    stroke: var(--indigo);
+    stroke-width: 2;
+  }
+
+  .picks [aria-pressed="true"]:hover {
+    background: var(--night-hover) !important;
+  }
+}
+
+/* A dot is smaller than a finger, so its whole day answers. */
+@media (pointer: coarse) {
+  .call-dot {
+    pointer-events: none;
+  }
+}
+
+/* Four in a row or two by two, never three and one. */
+@media (max-width: 1080px) {
+  .figures:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .card.framed {
+    padding: 0;
+  }
+
+  .framed > .card-head {
+    margin: 0;
+  }
+
+  .card-head > .card-note {
+    order: 1;
+    width: 100%;
+  }
+
+  .card-body {
+    padding: 16px;
+  }
+
+  .card-foot {
+    padding-inline: 16px;
+  }
+
+  .entry {
+    padding: 10px 16px;
+  }
+
+  /* The end of a name or a number is what tells two of them apart. */
+  .entry-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .entry-end {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .entry-end time {
+    min-width: 0;
+  }
+
+  .entry-end:has(.name-form) {
+    align-items: stretch;
+  }
+
+  .entry .name-form {
+    padding-left: 0;
+  }
+
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .figure-cell {
+    grid-template: "label" auto "value" auto "note" auto "picture" 1fr / minmax(0, 1fr);
+    min-height: 128px;
+    padding: 12px 14px;
+  }
+
+  .figure-note {
+    white-space: normal;
+  }
+
+  .figure-picture {
+    justify-content: flex-start;
+    padding: 8px 0 0;
+  }
+
+  .timeline h3 {
+    padding-inline: 16px;
+  }
+
+  .moment {
+    min-height: 62px;
+    padding-inline: 16px;
+  }
+
+  .moment:not(:last-child)::after {
+    left: 29px;
+  }
+
+  .moment-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .moment-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .moment-end {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.entry-bones, .figure-bones) i {
+    animation: none;
+  }
+}

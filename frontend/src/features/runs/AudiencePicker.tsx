@@ -5,12 +5,14 @@ import { Link } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Icon } from "../../components/Icon.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { RadioCards } from "../../components/ui/RadioCards.tsx";
 import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
-import { describe } from "../contacts/describe.ts";
-import { Permissions } from "../contacts/Permissions.tsx";
+import { callableFirst, mayBeCalled } from "../contacts/agreed.ts";
+import { describe, nameOf } from "../contacts/describe.ts";
 import { CONTACTS_KEY } from "../contacts/queries.ts";
 import { choose, type Filter, type Person, type Way } from "./audience.ts";
 
@@ -30,23 +32,36 @@ const COLUMNS: readonly Column<Contact>[] = [
   {
     key: "name",
     header: contacts.name,
-    cell: ({ name }) => name ?? contacts.unnamed,
+    cell: (contact) => (
+      <span className={mayBeCalled(contact) ? undefined : "text-faint"}>
+        <PlainText text={nameOf(contact)} />
+      </span>
+    ),
     phone: "title",
   },
   { key: "kind", header: contacts.kind, cell: ({ kind }) => contacts.kinds[kind] },
   {
     key: "phone",
     header: contacts.number,
-    cell: ({ phone_last4 }) => <span className="muted">{contacts.endsIn(phone_last4)}</span>,
+    cell: ({ phone_last4 }) => (
+      <span className="muted no-wrap">{contacts.endsIn(phone_last4)}</span>
+    ),
     phone: "detail",
   },
   {
     key: "consent",
-    header: contacts.consent,
-    cell: (contact) => <Permissions {...contact} />,
+    header: contacts.consents.ai_call,
+    cell: (contact) => <MayBeCalled contact={contact} />,
     phone: "status",
   },
 ];
+
+/** Whoever cannot be called is left out by the server too, whether chosen here or not. */
+function MayBeCalled({ contact }: { contact: Contact }) {
+  if (mayBeCalled(contact)) return <Tag tone="good" text={contacts.mayBeCalled} />;
+  const { suppressed, no_consent } = strings.runs.review.exclusions;
+  return <Tag text={contact.is_suppressed ? suppressed : no_consent} />;
+}
 
 interface AudiencePickerProps {
   way: Way;
@@ -113,7 +128,7 @@ function Chooser({ filter, chosen, onChosen }: AudiencePickerProps) {
       <DataTable
         label={contacts.title}
         columns={COLUMNS}
-        query={query}
+        query={{ ...query, data: query.data && callableFirst(query.data) }}
         empty={
           q || kind
             ? { icon: "search", title: contacts.noMatch, text: strings.common.noMatchHint }
@@ -163,7 +178,7 @@ function Chooser({ filter, chosen, onChosen }: AudiencePickerProps) {
                   moveFocus(CHOSEN_ID);
                 }}
               >
-                {person.name ?? contacts.phone(person.phone_last4)}
+                <PlainText text={nameOf(person)} />
                 <Icon name="close" />
               </button>
             </li>

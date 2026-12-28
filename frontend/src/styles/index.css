@@ -18,6 +18,7 @@
 @import "./management.css" layer(components);
 @import "./calendar.css" layer(components);
 @import "./charts.css" layer(components);
+@import "./parts.css" layer(components);
 @import "./dashboard.css" layer(components);
 @import "./home.css" layer(components);
 @import "./session.css" layer(components);

@@ -1,15 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { api, urlOf } from "../../api/client.ts";
+import { api, urlOf, type Schemas } from "../../api/client.ts";
+import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { daysOf } from "../../components/period.ts";
+import { PlainText } from "../../components/PlainText.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
+import { Row, RowList } from "../../components/Row.tsx";
+import { Avatar } from "../../components/ui/Avatar.tsx";
+import { formatAmount } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { openCountQuery, PROPOSALS_KEY } from "../approvals/queries.ts";
 import { needHref } from "../dashboard/NeedsYou.tsx";
 import { needsOf } from "../dashboard/figures.ts";
-import { attentionQuery, callFiguresQuery, listOf } from "../dashboard/queries.ts";
-import { openOrdersQuery } from "../orders/queries.ts";
+import { attentionQuery, callFiguresQuery, callsQuery, listOf } from "../dashboard/queries.ts";
+import { openOrdersQuery, ORDERS_KEY } from "../orders/queries.ts";
 import { RequestList } from "./Requests.tsx";
 
 const { now } = strings.home;
@@ -24,6 +29,7 @@ export function Now({ guide }: { guide: ReactNode }) {
     <>
       {!isWaiting && guide}
       <Waiting />
+      <CallBacks />
       <OpenOrders />
       {isWaiting && guide}
       <Today />
@@ -70,6 +76,31 @@ function Waiting() {
   );
 }
 
+const MOST_CALL_BACKS = 2;
+
+/** Whoever asked for the manager in the last days and reached nobody. Left out while there is none. */
+function CallBacks() {
+  const { data } = useQuery(callsQuery({ days: daysOf("7d"), playbook: null, direction: null }));
+  const missed = data?.items.filter(({ manager_answered }) => manager_answered === false) ?? [];
+  if (missed.length === 0) return null;
+  return (
+    <section>
+      <Head title={now.callBacks} />
+      <RowList>
+        {missed.slice(0, MOST_CALL_BACKS).map((call) => (
+          <Row
+            key={call.id}
+            mark={<Avatar name={call.contact_name} size="row" />}
+            title={call.contact_name}
+            sub={strings.dashboard.people.wantedManager}
+            href={href("/calls/:id", { id: call.id })}
+          />
+        ))}
+      </RowList>
+    </section>
+  );
+}
+
 /** Left out while no order is open. */
 function OpenOrders() {
   const { data } = useQuery(openOrdersQuery);
@@ -94,7 +125,40 @@ function OpenOrders() {
             ),
         )}
       </ul>
+      <FirstOrders stage={to_prepare > 0 ? "to_prepare" : "ready"} />
     </section>
+  );
+}
+
+const ORDERS_SHOWN = 2;
+
+/** Whose orders come first, in the order of the page with all of them. */
+function FirstOrders({ stage }: { stage: Schemas["OrderStage"] }) {
+  const { data } = useQuery({
+    queryKey: [...ORDERS_KEY, "first", stage, ORDERS_SHOWN],
+    queryFn: ({ signal }) =>
+      api("get", "/api/v1/orders", { query: { stage, limit: ORDERS_SHOWN }, signal }),
+  });
+  return (
+    <RowList>
+      {data?.items.map(({ id, contact_name, lines }) => (
+        <Row
+          key={id}
+          mark={<Avatar name={contact_name} size="row" />}
+          title={contact_name}
+          sub={
+            <PlainText
+              text={lines
+                .map(({ product_name, quantity, unit }) =>
+                  [product_name, formatAmount(quantity, unit)].join(", "),
+                )
+                .join("; ")}
+            />
+          }
+          href={href("/orders/:id", { id })}
+        />
+      ))}
+    </RowList>
   );
 }
 
@@ -156,7 +220,7 @@ function RunningOut() {
   );
 }
 
-function Head({ title, link }: { title: string; link: ReactNode }) {
+function Head({ title, link }: { title: string; link?: ReactNode }) {
   return (
     <div className="now-head">
       <h2>{title}</h2>

@@ -9,9 +9,9 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
 import { Notice } from "../../components/Notice.tsx";
-import { PlainText } from "../../components/PlainText.tsx";
 import { SavedNote } from "../../components/SavedNote.tsx";
 import { strings } from "../../strings/index.ts";
+import { LinePlaybook } from "./LinePlaybook.tsx";
 import { phoneLinesQuery, refusalOf, setManager } from "./phoneLines.ts";
 import { SettingsPart } from "./SettingsPart.tsx";
 
@@ -19,7 +19,7 @@ type Line = Schemas["PhoneLineDetail"];
 
 const { manager } = strings.team;
 
-/** Whose phone rings when a caller asks for a person. Nothing for a business without a line. */
+/** Which playbook answers each number, and whose phone rings when a caller asks for a person. Nothing for a business without a line. */
 export function ManagerNumbers() {
   const isOwner = useUser().role === "owner";
   const { data, error, isFetching, refetch } = useQuery({ ...phoneLinesQuery, enabled: isOwner });
@@ -51,7 +51,7 @@ export function ManagerNumbers() {
 }
 
 function LineManager({ line }: { line: Line }) {
-  const { id, phone_last4, manager_phone_last4: last4, playbook } = line;
+  const { id, phone_last4, manager_phone_last4: last4 } = line;
   const [step, setStep] = useState<"shown" | "editing" | "removing">("shown");
   const [result, setResult] = useState("");
   const client = useQueryClient();
@@ -66,14 +66,10 @@ function LineManager({ line }: { line: Line }) {
   }
   return (
     <>
-      <div>
-        <h3 id={headId} tabIndex={-1} className="font-medium">
-          {manager.line(phone_last4)}
-        </h3>
-        <p className="text-sm text-faint wrap-anywhere">
-          <PlainText text={playbook} />
-        </p>
-      </div>
+      <h3 id={headId} tabIndex={-1} className="font-medium">
+        {manager.line(phone_last4)}
+      </h3>
+      <LinePlaybook line={line} />
       <p>{last4 ? manager.rings(last4) : manager.none}</p>
       {step === "editing" && (
         <NumberForm

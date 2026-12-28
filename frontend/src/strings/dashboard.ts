@@ -1,6 +1,7 @@
 import type { Schemas } from "../api/client.ts";
 import type { Preset } from "../components/period.ts";
 import { clock } from "../format.ts";
+import { common } from "./common.ts";
 import { counted, unitOf } from "./counted.ts";
 
 const presets: Record<Preset, string> = {
@@ -15,13 +16,10 @@ const statuses: Record<Schemas["SummaryStatus"], string> = {
   final: "This day is final.",
 };
 
-function earlier(days: number): string {
-  return days === 1 ? "the day before" : `the ${days} days before`;
-}
-
-/** Null when there is nothing to compare with. */
-function andBefore(count: number, days: number | null): string {
-  return days === null ? "" : `, ${count} in ${earlier(days)}`;
+/** As the lists write the day, but inside a sentence. */
+function since(day: string | null): string {
+  if (day === null) return "";
+  return `, the first since ${day === common.today || day === common.yesterday ? day.toLowerCase() : day}`;
 }
 
 export const dashboard = {
@@ -29,6 +27,9 @@ export const dashboard = {
   period: "Days",
   presets,
   allPlaybooks: "All playbooks",
+  /** After the days, on the button of a phone. */
+  everyPlaybook: "all playbooks",
+  onePlaybook: "one playbook",
   allDirections: "In and out",
   directions: { inbound: "Incoming", outbound: "Outgoing" } satisfies Record<
     Schemas["CallSummary"]["direction"],
@@ -41,8 +42,35 @@ export const dashboard = {
   showAll: (count: number) => `Show all ${count}`,
   showFewer: "Show fewer",
 
+  strip: {
+    title: "In short",
+    calls: "Calls",
+    ways: (incoming: number, outgoing: number) =>
+      [incoming > 0 && `${incoming} in`, outgoing > 0 && `${outgoing} out`]
+        .filter(Boolean)
+        .join(", "),
+    talk: "Conversation",
+    minutes: (minutes: number) => (minutes === 0 ? "Under 1 min" : `${minutes} min`),
+    usual: (length: string) => `Usually ${length}`,
+    waiting: "Waiting for you",
+    ofRequests: (count: number) => `of ${counted(count, "request", "requests")}`,
+    allDecided: "All decided",
+    orders: "Orders approved",
+    declined: (count: number) => `${count} declined`,
+  },
+
+  latest: {
+    title: "Latest calls",
+    all: (count: number) => (count === 1 ? "Open in Calls" : `All ${count} calls`),
+  },
+
   needs: {
     title: "What needs you now",
+    requests: "Requests that wait",
+    waiting: (count: number, first: string | null) =>
+      `${count} ${count === 1 ? "request waits" : "requests wait"}${since(first)}`,
+    newest: (shown: number, count: number) => `The newest ${shown} of ${count}`,
+    openApprovals: "Open approvals",
     none: "Nothing needs you now",
     items: {
       requests: (count: number) => (count === 1 ? "request waits" : "requests wait"),
@@ -62,17 +90,6 @@ export const dashboard = {
       unknown_calls: (count: number) =>
         count === 1 ? "call with an unknown result" : "calls with an unknown result",
     },
-    notes: {
-      late_orders: "Not handed over yet",
-      orders_due_today: "Not handed over yet",
-      value_calls: "Listen to what was said",
-      unread_calls: "Open to see why",
-      message_problems: "Failed, or may not have arrived",
-      empty_products: "None left",
-      unknown_calls: "Not tried again",
-    },
-    since: (time: string) => `since ${time}`,
-    runsOut: (name: string, days: number) => `${name}: ${lasts(days)} left`,
   },
 
   went: {
@@ -98,7 +115,9 @@ export const dashboard = {
     },
     stillToday: "Today is not over yet.",
     path: "From call to order",
-    pathNote: "calls at each step",
+    pathNote: "Calls at each step",
+    reached: "Got this far",
+    stillWaits: "Still waits for you",
     steps: {
       calls: "Calls",
       completed: "Completed",
@@ -106,15 +125,13 @@ export const dashboard = {
       with_approved_request: "Approved",
       with_order: "Became orders",
     },
-    /** What became of the calls that did not reach a step, in two short lines. */
+    /** What became of the calls that did not reach a step. */
     rest: {
-      completed: (gone: number): Lines => [`${gone} not`, "completed"],
-      with_request: (gone: number): Lines => [`${gone} without`, "a request"],
-      with_approved_request: (declined: number, waiting: number): Lines => [
-        `${waiting} ${waiting === 1 ? "waits" : "wait"},`,
-        `${declined} declined`,
-      ],
-      with_order: (gone: number): Lines => [`${gone} for`, "something else"],
+      completed: (gone: number) => `${gone} not completed`,
+      with_request: (gone: number) => counted(gone, "call without one", "calls without one"),
+      with_order: (gone: number) => `${gone} for something else`,
+      waiting: (count: number) => `${count} ${count === 1 ? "waits" : "wait"}`,
+      declined: (count: number) => `${count} declined`,
     },
     byDay: "Calls each day",
     byWeek: "Calls each week",
@@ -127,23 +144,13 @@ export const dashboard = {
     },
   },
 
-  /** Instead of charts, while there are fewer than ten calls. */
-  few: {
-    title: "The calls",
-    openAll: "Open in Calls",
-    noRequest: "No request",
-    andMore: (count: number) => `and ${count} more`,
-    failed: "What the calls became could not be loaded.",
-    note: (minutes: number) =>
-      `India time. ${minutes > 0 ? `${minutes} min of conversation. ` : ""}Your busiest hours appear from 20 incoming calls on.`,
-  },
-
   day: {
     statuses,
     changed: (time: string) => `Last change: ${time}.`,
     connected: (count: number) => counted(count, "call", "calls"),
     connectedEnd: "connected.",
     problems: "What still needs a look from this day",
+    noProblems: "Nothing from this day needs a look",
     message: (name: string) => `Message: ${name}`,
     callAt: (time: string) => `Call at ${time}`,
     checkIn: (time: string) => `Value to check in the call at ${time}`,
@@ -152,10 +159,13 @@ export const dashboard = {
   },
 
   when: {
-    title: "When do people call?",
-    onlyOutgoing: "Only incoming calls are shown here, and this choice has none.",
-    tooFew: (count: number) =>
-      `${counted(count, "incoming call", "incoming calls")} in this period. From 20 calls on, this shows the hours in which your phone is busiest.`,
+    title: "When people call",
+    zone: "India time",
+    onlyOutgoing: "Incoming calls fill this picture, and there were none here.",
+    each: (count: number) =>
+      `${counted(count, "incoming call, at its time. Press it", "incoming calls, each at its time. Press one")} to open it.`,
+    eachDay: (count: number) =>
+      `${counted(count, "incoming call, at its time", "incoming calls, each at its time")}. Press a day to open its calls.`,
     busiest: (hours: number[]) =>
       `Busiest from ${hours.map((hour) => `${clock(hour)} to ${clock(hour + 1)}`).join(" and ")}`,
     noBusiest: "No hour stands out",
@@ -171,37 +181,28 @@ export const dashboard = {
     hour: clock,
     cell: (day: string, hour: number, calls: number) =>
       `${day}, ${clock(hour)}: ${counted(calls, "call", "calls")}`,
-    conversation: "Conversation",
-    minutes: (minutes: number) => `${minutes} min`,
-    usual: "Typical call",
-    fewLengths: "Too few calls to say how long one usually takes.",
-    noRecording: "No call in this period has a recording, so its length is not known.",
-    note: (calls: number) => `India time. ${counted(calls, "recorded call", "recorded calls")}.`,
-    noteBefore: (minutes: number, days: number) => `${minutes} min in ${earlier(days)}.`,
   },
 
   wants: {
     title: "What do they want?",
-    products: "Most ordered products",
-    ordered: "Most ordered, approved",
-    quantity: "Quantity",
-    change: "Change",
-    stock: "In stock",
-    lasts: "Lasts, estimated",
-    noProducts: "Approved orders fill this list, with how long your stock lasts at that pace.",
-    unitOf,
-    compared: (now: number, before: number) =>
-      now === before ? "no change" : `${Math.abs(now - before)} ${now > before ? "more" : "fewer"}`,
-    inStock: "in stock",
+    note: "In approved orders",
+    openStock: "Open stock",
+    noProducts: "Approved orders fill this list.",
+    ordered: "ordered",
+    orderedIn: (quantity: number, unit: string) => `${unitOf(quantity, unit)} ordered`,
     noneLeft: "None left",
     left: lasts,
-    noEstimate: "Too few days to say",
-    otherUnit: "Counted in another unit",
+    stockLeft: (available: number, unit: string, days: number | null) =>
+      `${available} ${unitOf(available, unit)} left${days === null ? "" : `, ${lasts(days)}`}`,
+    asked: (count: number) =>
+      count === 1 ? "1 question was asked" : `${count} questions were asked`,
+    noAnswer: "No answer is verified yet",
+    answers: (count: number) => `${counted(count, "verified answer", "verified answers")}, below`,
+    listen: "Listen",
     findings: "What people answered",
     answersOf: (playbook: string, count: number) =>
       `${playbook}, ${counted(count, "verified answer", "verified answers")}`,
     average: "on average",
-    tooFew: "Fewer than 5 answers, so each one stands on its own.",
     excluded: (count: number) =>
       `${counted(count, "call", "calls")} left out, because no answer was verified`,
     more: (count: number) => counted(count, "more answer", "more answers"),
@@ -213,9 +214,12 @@ export const dashboard = {
 
   people: {
     title: "Who should I talk to?",
-    part: "People to talk to",
+    openContacts: "Open contacts",
+    wantedManager: "Asked for the manager, nobody answered",
+    firstCall: "Called for the first time",
+    nobody: "Nobody waits for a call from you.",
     quiet: "Gone quiet",
-    quietNote: "ordered at least twice before, nothing for longer than usual",
+    quietNote: "nothing for longer than usual",
     gap: (usual: number, now: number) =>
       `usually every ${usual === 1 ? "day" : `${usual} days`}, now ${now}`,
     ordersBefore: (count: number) => counted(count, "order before", "orders before"),
@@ -225,35 +229,36 @@ export const dashboard = {
     plan: (count: number) => `Plan calls to ${counted(count, "person", "people")}`,
     shown: (shown: number, all: number) => `The first ${shown} of ${all}.`,
     best: "Most orders",
-    nobodyBest: "Contacts with approved orders appear here.",
     orders: (count: number) => counted(count, "order", "orders"),
-    newCallers: (count: number) => counted(count, "person", "people"),
-    newCallersEnd: (before: number, days: number | null) =>
-      `called for the first time${andBefore(before, days)}.`,
-    optOuts: (count: number) => counted(count, "person", "people"),
-    optOutsEnd: (before: number, days: number | null) =>
-      `asked not to be contacted${andBefore(before, days)}.`,
+    newCallers: (count: number) => counted(count, "first time caller", "first time callers"),
+    optOuts: (count: number) => `${counted(count, "person", "people")} asked not to be contacted`,
     unfiltered:
       "Gone quiet, first calls and opt-outs count everything, whatever playbook or direction is chosen.",
   },
 
   trust: {
     title: "Can I trust it?",
-    /** Only where the server sends costs. */
-    titleWithCosts: "Can I trust it, and what does it cost?",
-    part: "Checks and decisions",
-    none: "After the first completed call, this shows how many values were checked against the recording.",
-    checked: "Checked",
-    of: (part: number, whole: number) => `${part} of ${whole}`,
-    verified: "values verified in the recording",
-    decisions: "People decide",
-    noneApproved: "No request from these calls was approved.",
-    all: (count: number) => (count === 1 ? "1 of 1" : `All ${count}`),
-    asHeard: "approved as heard",
-    changed: "changed before approval",
-    costs: "Spent",
-    used: (spent: string, cap: string) => `${spent} of ${cap} used`,
-    capNote: "Calls stop when it is reached. Only owners see this.",
+    none: "After the first completed call, this shows what was checked against the recording.",
+    values: {
+      verified: "verified in the recording",
+      needs_review: "to listen to",
+      not_stated: "not said in the call",
+      refused: "not answered on purpose",
+    } satisfies Record<Schemas["ValueStatus"], string>,
+    listen: "Listen to them",
+    decided: (approved: number, declined: number) =>
+      [approved > 0 && `${approved} approved`, declined > 0 && `${declined} declined`]
+        .filter(Boolean)
+        .join(", "),
+    asHeard: (count: number) =>
+      count === 1
+        ? "Approved as heard"
+        : `${count === 2 ? "Both" : `All ${count}`} approved as heard`,
+    changed: (changed: number, approved: number) =>
+      `${changed} of ${approved} changed before approval`,
+    spent: "Spent",
+    costs: (cap: string) => `Spent. Calls stop at ${cap}`,
+    used: (spent: string, cap: string) => `${spent} of ${cap}`,
     costParts: (calls: string, models: string) =>
       `On these days: ${calls} for calls, ${models} for models.`,
   },
@@ -264,34 +269,37 @@ export const dashboard = {
     parts: [
       {
         title: "How did it go?",
+        icon: "chart",
         text: "Each day’s calls, and how many became orders.",
         start: { action: "Make a test call", href: "/calls/new", isOwners: false },
       },
       {
         title: "When do people call?",
-        text: "Your busiest hours, from 20 incoming calls on.",
+        icon: "clock",
+        text: "When your calls come in.",
         start: null,
       },
       {
         title: "What do they want?",
+        icon: "products",
         text: "The products they order, and how long your stock lasts.",
         start: { action: "Add products", href: "/products/import", isOwners: true },
       },
       {
         title: "Who should I talk to?",
+        icon: "contacts",
         text: "Your best customers, and those who went quiet.",
         start: { action: "Add contacts", href: "/contacts/import", isOwners: true },
       },
       {
         title: "Can I trust it?",
+        icon: "verified",
         text: "How many values were checked against the recording, and what was changed before approval.",
         start: null,
       },
-    ],
+    ] as const,
   },
 };
-
-type Lines = readonly [string, string];
 
 interface Before {
   calls: number;

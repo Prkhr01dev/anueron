@@ -74,6 +74,11 @@ async def set_manager(
     )
 
 
+async def set_playbook(session: AsyncSession, line_id: UUID, playbook_id: UUID) -> UUID | None:
+    own = update(PhoneLine).where(PhoneLine.id == line_id)
+    return await session.scalar(own.values(playbook_id=playbook_id).returning(PhoneLine.id))
+
+
 async def save_line(session: AsyncSession, phone: SealedPhone, playbook_id: UUID) -> UUID | None:
     """None when the number answers for another business. An upsert would fail on its hidden row."""
     line = insert(PhoneLine).values(

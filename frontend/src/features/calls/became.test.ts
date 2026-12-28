@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Schemas } from "../../api/client.ts";
-import { becameOf, newestFirst, whenOf } from "./callRows.ts";
+import { becameOf, newestFirst, whenOf } from "./became.ts";
 
 const request = (id: string, call_id: string, status: Schemas["ProposalStatus"]) =>
   ({ id, call_id, status }) as Schemas["ProposalSummary"];
-const CALL = { id: "c1", state: "completed" } as const;
+const CALL = { id: "c1", state: "completed", ended_at: "2026-12-26T06:00:00Z" } as const;
 
 test("a call shows its own request, the one that waits first", () => {
   const requests = [
@@ -22,10 +22,16 @@ test("requests that are not known are never taken for none", () => {
   assert.equal(becameOf(CALL, null).kind, "unknown");
 });
 
+test("a call that has just ended is not said to have no request, because it is still read", () => {
+  const minutesLater = (minutes: number) => Date.parse(CALL.ended_at) + minutes * 60_000;
+  assert.equal(becameOf(CALL, [], minutesLater(2)).kind, "unknown");
+  assert.equal(becameOf(CALL, [], minutesLater(11)).kind, "none");
+});
+
 test("a call that was not reached or is still read says only that", () => {
   for (const state of ["not_reached", "processing", "dial_unknown"] as const) {
     for (const requests of [[], undefined, null]) {
-      assert.equal(becameOf({ id: "c1", state }, requests).kind, "not_yet");
+      assert.equal(becameOf({ ...CALL, state }, requests).kind, "not_yet");
     }
   }
 });

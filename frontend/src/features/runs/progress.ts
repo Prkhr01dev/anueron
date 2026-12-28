@@ -1,14 +1,37 @@
 import type { Schemas } from "../../api/client.ts";
-import { isLive } from "../calls/callState.ts";
+import type { Look } from "../../components/charts/parts.ts";
 
 type Counts = readonly Schemas["PeopleInState"][];
 type State = Schemas["PeopleInState"]["state"];
 
-/** How many people nobody has to wait for any more. */
-export function doneIn(counts: Counts): number {
-  return counts
-    .filter(({ state }) => state && state !== "dial_unknown" && !isLive(state))
-    .reduce((sum, { count }) => sum + count, 0);
+const REACHED: ReadonlySet<State> = new Set([
+  "in_progress",
+  "processing",
+  "completed",
+  "ended_early",
+]);
+
+/** People who picked up. */
+export function reachedIn(counts: Counts): number {
+  return countOf(counts, (state) => REACHED.has(state));
+}
+
+/** People who can be tried again in another round. A person whose result is unknown is not one. */
+export function notReachedIn(counts: Counts): number {
+  return countOf(counts, isNotReached);
+}
+
+/** People whose phone may have rung. Nobody knows, so nothing is planned for them. */
+export function unknownIn(counts: Counts): number {
+  return countOf(counts, (state) => state === "dial_unknown");
+}
+
+export function isNotReached(state: State): boolean {
+  return state === "not_reached";
+}
+
+function countOf(counts: Counts, isMeant: (state: State) => boolean): number {
+  return counts.filter(({ state }) => isMeant(state)).reduce((sum, { count }) => sum + count, 0);
 }
 
 /** In the order of the bar, with the look of each on the dashboard. */
@@ -23,14 +46,14 @@ const LOOKS = [
   ["dial_unknown", "unclear"],
   ["cancelled", "cancelled"],
   [null, "rest"],
-] as const satisfies readonly (readonly [State, string])[];
+] as const satisfies readonly (readonly [State, Look])[];
 
 /** Less than this, in hundredths of the bar, cannot be seen. */
 const LEAST = 1.5;
 
 export interface RunPart {
   state: State;
-  look: string;
+  look: Look;
   count: number;
   /** In hundredths of the bar. */
   start: number;

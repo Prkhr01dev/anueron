@@ -1,3 +1,4 @@
+import type { Schemas } from "../api/client.ts";
 import { humanise } from "../format.ts";
 
 export const common = {
@@ -11,6 +12,10 @@ export const common = {
   position: "Position",
   stepDone: "(done)",
   removeFilters: "Remove filters",
+  today: "Today",
+  yesterday: "Yesterday",
+  /** Where a figure would be zero. */
+  none: "None",
   noMatchHint: "Remove a filter, or search for something else.",
 };
 
@@ -34,6 +39,51 @@ export const charts = {
   dayColumn: "Day",
   weekFrom: (day: string) => `Week from ${day}`,
   tapAgain: "Tap again to open its calls.",
+};
+
+export const dots = {
+  keys: "Use the arrow keys to go from call to call, and Enter to open one.",
+  more: (count: number) => `+${count}`,
+  moreOn: (count: number, day: string) => `${count} more, ${day}`,
+};
+
+/** What came of a call, in every list of calls. */
+export const came = {
+  statuses: {
+    needs_review: "Needs review",
+    ready: "Ready",
+    approved: "Approved",
+    declined: "Declined",
+  } satisfies Record<Schemas["ProposalStatus"], string>,
+  ordered: "Ordered",
+  none: "No request",
+  /** The caller asked for a person, and nobody took the call. */
+  wantedManager: "Wanted the manager, no request",
+  callBack: "Call back",
+  andMore: (count: number) => `and ${count} more`,
+};
+
+/** What staff call a person whose name nobody knows. */
+export const naming = {
+  add: "Add name",
+  change: "Change name",
+  label: "What is their name?",
+  of: (who: string) => `Name of ${who}`,
+  hint: "Only a name. It does not mean they agreed to calls.",
+  save: "Save name",
+  empty: "Write a name first.",
+  saved: "Saved.",
+  stale: "Somebody changed this name.",
+  load: "Load the current name",
+  remove: "Remove name",
+  removeTitle: "Remove this name?",
+  removeText: (who: string) => `${who} is shown by the last digits of the number again.`,
+  removed: "Name removed.",
+};
+
+export const filterSheet = {
+  title: "What to show",
+  done: "Done",
 };
 
 export const errors = {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  askedAboutConsent,
   asksConsent,
   editsAfter,
   explain,
@@ -8,7 +9,9 @@ import {
   isConsentIncomplete,
   masked,
   match,
+  maybeConsent,
   missingKey,
+  unusedColumns,
   valuesOf,
   type Choices,
 } from "./plan.ts";
@@ -102,7 +105,53 @@ test("an answer for all never overrides a consent column of the file", () => {
   const own = choices({ fields: ["consent_calling", "phone"], consent });
   assert.equal(asksConsent("contacts", own), false);
   const values = valuesOf("contacts", { row: 2, cells: ["no", "9999999999"] }, own);
-  assert.deepEqual(values, { consent_calling: "no", phone: "9999999999", kind: "" });
+  assert.deepEqual(values, {
+    consent_calling: "no",
+    phone: "9999999999",
+    kind: "",
+    consent_date: "",
+    consent_method: "",
+  });
+});
+
+test("a consent column without a date and a way asks for both, and its own ones win", () => {
+  const fields = ["consent_calling", "phone"] as const;
+  assert.deepEqual(askedAboutConsent("contacts", choices()), []);
+  assert.deepEqual(askedAboutConsent("products", choices({ fields })), []);
+  assert.deepEqual(askedAboutConsent("contacts", choices({ fields })), [
+    "consent_date",
+    "consent_method",
+  ]);
+  const dated = choices({
+    fields: [...fields, "consent_date"],
+    forAll: { consent_date: "2026-12-01", consent_method: "form" },
+  });
+  assert.deepEqual(askedAboutConsent("contacts", dated), ["consent_method"]);
+  const read = { row: 2, cells: ["yes", "9999999999", "2026-11-30"] };
+  const values = valuesOf("contacts", read, dated);
+  assert.equal(values.consent_date, "2026-11-30");
+  assert.equal(values.consent_method, "form");
+});
+
+test("a column that may be about consent is asked about and never used by itself", () => {
+  const reading = (name: string, cells: string[]) => ({
+    columns: [
+      { name: "Mobile", field: "phone", how: "name" as const },
+      { name, field: null, how: null },
+      { name: "Remark", field: null, how: null },
+      { name: "Empty", field: null, how: null },
+    ],
+    rows: cells.map((cell, at) => ({ row: at + 2, cells: ["9999999999", cell, "old", ""] })),
+  });
+  const open = choices({ fields: ["phone", null, null, null] });
+  const answers = reading("WhatsApp", ["Yes", ""]);
+  assert.deepEqual(unusedColumns(answers, open), [1, 2]);
+  assert.equal(maybeConsent(answers, open), 1);
+  assert.equal(asksConsent("contacts", open), true);
+  assert.equal(maybeConsent(reading("WhatsApp", ["98765 43210", ""]), open), null);
+  assert.equal(maybeConsent(reading("Group", ["A"]), open), null);
+  const chosen = choices({ fields: ["phone", "consent_whatsapp", null, null] });
+  assert.equal(maybeConsent(answers, chosen), null);
 });
 
 test("the column that everything depends on must be there", () => {
