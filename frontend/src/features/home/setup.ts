@@ -46,7 +46,8 @@ export function stepsFrom({ playbooks, hasContacts, hasTested, hasLaunched }: Pr
   ];
 }
 
-/** What to do now. Undefined when all of it is done. */
+/** What to do now. Undefined once real calls were made, whatever was left out on the way there. */
 export function nextStep(steps: readonly Step[]): Step | undefined {
+  if (steps.at(-1)?.isDone) return undefined;
   return steps.find(({ isDone }) => !isDone);
 }

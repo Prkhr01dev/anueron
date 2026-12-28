@@ -32,10 +32,11 @@ void test("the steps follow in order, whatever was done early", () => {
   const playbooks = [playbook("outbound", true)];
   assert.equal(next({ playbooks, hasTested: true })?.name, "people");
   assert.equal(next({ playbooks, hasContacts: true, hasTested: true })?.name, "launch");
-  assert.equal(
-    next({ playbooks, hasContacts: true, hasTested: true, hasLaunched: true }),
-    undefined,
-  );
+});
+
+void test("no step is left once real calls were made, also without a test call", () => {
+  const playbooks = [playbook("outbound", true)];
+  assert.equal(next({ playbooks, hasContacts: true, hasLaunched: true }), undefined);
 });
 
 void test("a job that only answers calls needs nobody to call", () => {
