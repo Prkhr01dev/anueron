@@ -12,13 +12,14 @@ import { ErrorNotice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { PickButton } from "../../components/PickButton.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
+import { Tag } from "../../components/Tag.tsx";
 import { optionsFrom, Toolbar, type Filter } from "../../components/Toolbar.tsx";
 import { useLinkedDays } from "../../components/useLinkedDays.ts";
 import { useSelection } from "../../components/useSelection.ts";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
 import { callPeople } from "../runs/handOver.ts";
-import { Consent } from "./Consent.tsx";
+import { consentOf, mayBeCalled } from "./agreed.ts";
 import { ContactPanel } from "./ContactPanel.tsx";
 import { describe } from "./describe.ts";
 import { CONTACTS_KEY } from "./queries.ts";
@@ -55,16 +56,10 @@ const COLUMNS: readonly Column<Contact>[] = [
     phone: "detail",
   },
   {
-    key: "ai_call",
-    header: contacts.consents.ai_call,
-    cell: (contact) => <Consent contact={contact} purpose="ai_call" />,
-    phone: "start",
-  },
-  {
-    key: "whatsapp",
-    header: contacts.consents.whatsapp,
-    cell: (contact) => <Consent contact={contact} purpose="whatsapp" />,
-    phone: "end",
+    key: "consent",
+    header: contacts.consent,
+    cell: (contact) => <Tag {...consentOf(contact)} />,
+    phone: "detail",
   },
 ];
 
@@ -100,6 +95,7 @@ export function ContactsPage() {
   const selection = useSelection(query.data, query);
   const excel = useDownload("/api/v1/contacts/export.xlsx");
   const [first, ...others] = selection.chosen.filter(({ is_suppressed }) => !is_suppressed);
+  const callable = selection.chosen.filter(mayBeCalled);
   const isFiltered = Boolean(q || kind || stopped || event);
   const isEmpty = hasAtMost(0, query, isFiltered);
   const choices: Filter[] = [
@@ -198,13 +194,12 @@ export function ContactsPage() {
               href: urlOf("/calls", { query: { contact: contact.id } }),
             },
             excel.actionFor([contact]),
-            ...(isOwner
+            ...(isOwner && mayBeCalled(contact)
               ? [
                   {
                     label: runs.callThis,
                     icon: "calls" as const,
                     onSelect: () => callPeople([contact]),
-                    ...(contact.is_suppressed && { disabledReason: contacts.alreadyStopped }),
                   },
                 ]
               : []),
@@ -226,18 +221,21 @@ export function ContactsPage() {
         onClear={selection.clear}
         actions={[
           excel.actionFor(selection.chosen),
+          ...(isOwner && callable.length > 0
+            ? [
+                {
+                  label:
+                    callable.length === selection.chosen.length
+                      ? runs.callThese
+                      : runs.callAgreed(callable.length),
+                  icon: "calls" as const,
+                  look: "main" as const,
+                  onSelect: () => callPeople(callable),
+                },
+              ]
+            : []),
           ...(first
             ? [
-                ...(isOwner
-                  ? [
-                      {
-                        label: runs.callThese,
-                        icon: "calls" as const,
-                        look: "main" as const,
-                        onSelect: () => callPeople([first, ...others]),
-                      },
-                    ]
-                  : []),
                 {
                   label: contacts.suppress,
                   icon: "hang_up",

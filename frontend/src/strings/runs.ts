@@ -47,6 +47,8 @@ export const runs = {
   newRound: "New call round",
   callThese: "Call these people",
   callThis: "Call this person",
+  /** Some of the chosen did not agree to calls. */
+  callAgreed: (count: number) => `Call the ${count} who agreed`,
   people,
   states,
   refusals,

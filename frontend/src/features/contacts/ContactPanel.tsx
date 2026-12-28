@@ -23,6 +23,7 @@ import { ORDERS_KEY } from "../orders/queries.ts";
 import { StageTag } from "../orders/tags.tsx";
 import { callPeople } from "../runs/handOver.ts";
 import { Consent } from "./Consent.tsx";
+import { mayBeCalled } from "./agreed.ts";
 import { contactQuery, optOutsQuery } from "./queries.ts";
 import { StopContacting } from "./StopContacting.tsx";
 
@@ -87,7 +88,11 @@ function Details({ contact, onStopped }: { contact: Contact; onStopped: () => vo
                 </div>
               ))}
             </dl>
-            {is_suppressed && <p className="muted small">{contacts.stoppedNote}</p>}
+            {is_suppressed ? (
+              <p className="muted small">{contacts.stoppedNote}</p>
+            ) : (
+              !mayBeCalled(contact) && <p className="muted small">{contacts.notAgreedToCalls}</p>
+            )}
           </section>
           <OptOuts id={id} />
           <LatestOrders id={id} />
@@ -99,7 +104,7 @@ function Details({ contact, onStopped }: { contact: Contact; onStopped: () => vo
             {!is_suppressed && (
               <>
                 <Button onClick={() => setIsStopping(true)}>{contacts.suppress}</Button>
-                {isOwner && (
+                {isOwner && mayBeCalled(contact) && (
                   <Button look="dark" onClick={() => callPeople([contact])}>
                     {contacts.call}
                   </Button>

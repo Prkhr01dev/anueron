@@ -52,6 +52,13 @@ export const contacts = {
   kinds,
   consents,
   noConsent: "No consent",
+  agreed: {
+    both: "Agreed to calls and WhatsApp",
+    calls: "Agreed to calls, not to WhatsApp",
+    whatsapp: "Agreed to WhatsApp, not to calls",
+    none: "Not agreed to calls or WhatsApp",
+  },
+  notAgreedToCalls: "They have not agreed to AI calls, so Anueron does not call them.",
   yes: "Yes",
   no: "No",
   stopped: "Stopped",
