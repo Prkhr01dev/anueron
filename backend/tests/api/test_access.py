@@ -57,6 +57,7 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("GET", "/api/v1/contacts/export.xlsx"): STAFF,
     ("POST", "/api/v1/contacts/import"): {OWNER},
     ("POST", "/api/v1/contacts/import/rows"): {OWNER},
+    ("PUT", "/api/v1/contacts/{contact_id}/name"): STAFF,
     ("POST", "/api/v1/contacts/{contact_id}/suppress"): STAFF,
     ("GET", "/api/v1/contacts/{contact_id}/opt-outs"): STAFF,
     ("GET", "/api/v1/contacts/{contact_id}/erasure"): {OWNER},

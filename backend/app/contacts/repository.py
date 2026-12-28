@@ -101,8 +101,8 @@ def _matching(query: ContactCriteria) -> Select[*tuple[Any, ...]]:
     return statement
 
 
-async def contact(session: AsyncSession, contact_id: UUID) -> Contact | None:
-    return await session.get(Contact, contact_id)
+async def contact(session: AsyncSession, contact_id: UUID, *, lock: bool = False) -> Contact | None:
+    return await session.get(Contact, contact_id, with_for_update=lock)
 
 
 async def contact_by_phone(session: AsyncSession, phone_hash: bytes) -> Contact | None:

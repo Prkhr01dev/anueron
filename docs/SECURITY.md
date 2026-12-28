@@ -92,6 +92,7 @@ Startup fails with a clear message if a required secret is missing.
 | Approve or decline orders and stock changes | Yes | Yes | No |
 | Say how far an order is | Yes | Yes | No |
 | Say how an order left, make a bill | Yes | Yes | No |
+| Name a caller | Yes | Yes | No |
 | Add stock that arrived | Yes | Yes | No |
 | Publish playbooks, launch calls, import data | Yes | No | No |
 | Ask the consultant | Yes | Yes | Rate limited |

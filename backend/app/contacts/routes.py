@@ -4,7 +4,13 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Response, status
 
 from app.contacts import export, service
-from app.contacts.schemas import ContactExport, ContactFilter, ContactRow, ContactSummary
+from app.contacts.schemas import (
+    ContactExport,
+    ContactFilter,
+    ContactRow,
+    ContactSummary,
+    NewName,
+)
 from app.core.csv_import import CsvBody, read_csv
 from app.core.deps import SessionDep, SettingsDep
 from app.core.imports import ImportReport, RowsToImport, check_given
@@ -51,6 +57,11 @@ async def import_contact_rows(
 ) -> ImportReport:
     sheet = check_given(sent, ContactRow)
     return await service.import_contacts(session, settings, sheet, owner.id, dry_run=dry_run)
+
+
+@router.put("/{contact_id}/name", response_model=ContactSummary)
+async def set_name(contact_id: UUID, wanted: NewName, staff: Staff, session: SessionDep) -> AnyRow:
+    return await service.set_name(session, contact_id, wanted, staff.id)
 
 
 @router.post("/{contact_id}/suppress", status_code=status.HTTP_204_NO_CONTENT)

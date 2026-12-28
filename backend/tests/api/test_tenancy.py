@@ -116,6 +116,7 @@ def body_for(path: str, ids: Mapping[str, UUID], spec: Json) -> Json | None:
             "discount": "0",
             "seen_bills": 0,
         },
+        "/contacts/{contact_id}/name": {"name": "Asha Stores", "seen_name": None},
         "/contacts/{contact_id}/suppress": None,
         "/contacts/{contact_id}/erasure": {"seen": "x"},
         "/runs/{run_id}/stop": None,

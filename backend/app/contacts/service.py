@@ -6,9 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.audit.service import record
 from app.contacts import repository
 from app.contacts.models import Consent, Contact, ContactKind
-from app.contacts.schemas import ContactFilter, ContactRow
+from app.contacts.schemas import ContactFilter, ContactRow, NewName
 from app.core.config import Settings
-from app.core.errors import Conflict, found
+from app.core.errors import Conflict, StaleVersion, found
 from app.core.ids import new_id
 from app.core.imports import CheckedRows, ImportReport, drop_duplicates, import_report
 from app.core.paging import AnyRow, Slice
@@ -78,6 +78,21 @@ def _consents(row: ContactRow, contact: Contact) -> list[Consent]:
         )
         for purpose in row.purposes
     ]
+
+
+async def set_name(
+    session: AsyncSession, contact_id: UUID, wanted: NewName, staff_id: UUID
+) -> AnyRow:
+    """What staff call this person. It says nothing about consent. Repeating it changes nothing."""
+    async with session.begin():
+        contact = found(await repository.contact(session, contact_id, lock=True), "Contact")
+        if contact.name != wanted.name:
+            if contact.name != wanted.seen_name:
+                raise StaleVersion
+            contact.name = wanted.name
+            record(session, staff_id, "contact.named", contact_id, has_name=wanted.name is not None)
+    named = await repository.contacts(session, ContactFilter(id=[contact_id]))
+    return found(next(iter(named.items), None), "Contact")
 
 
 async def suppress_contact(session: AsyncSession, contact_id: UUID, staff_id: UUID) -> None:
