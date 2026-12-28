@@ -3,10 +3,8 @@ import { Icon, type IconName } from "../../components/Icon.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "../../components/ui/Frame.tsx";
-import { humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import type { Question, Spec } from "./draft.ts";
-import { eventName } from "./eventName.ts";
 import { ANSWER_ICONS } from "./looks.ts";
 import { OpeningWords } from "./OpeningWords.tsx";
 
@@ -59,24 +57,9 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
           {notify.length > 0 && (
             <Part icon="send" title={playbooks.thenTells} isLast>
               <ul className="grid gap-2">
-                {notify.map(({ on, to, template }, index) => (
-                  <li
-                    key={index}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-4 py-3"
-                  >
-                    <span className="min-w-0 flex-1 basis-48">
-                      <strong className="block font-semibold">{eventName(on)}</strong>
-                      <span className="text-sm text-muted-foreground">
-                        {playbooks.template}: {humanise(template)}
-                      </span>
-                    </span>
-                    <span className="flex flex-wrap gap-1.5">
-                      {to.map((who) => (
-                        <Badge key={who} variant="muted">
-                          {playbooks.recipients[who]}
-                        </Badge>
-                      ))}
-                    </span>
+                {notify.map(({ on, to }, index) => (
+                  <li key={index} className="rounded-xl border px-4 py-3">
+                    {playbooks.told(on, to)}
                   </li>
                 ))}
               </ul>

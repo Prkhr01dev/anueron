@@ -52,6 +52,18 @@ const recipients: Record<Schemas["Recipient"], string> = {
   contact: "The person on the call",
 };
 
+/** What a message is about, by what a person approved. */
+const events = new Map([
+  ["order.approved", "the order"],
+  ["callback.approved", "the call back"],
+]);
+
+/** The same people inside a sentence. */
+const told: Record<Schemas["Recipient"], string> = {
+  owner: "the owner",
+  contact: "the person on the call",
+};
+
 export const playbooks = {
   filter: "Playbook",
   chosen: "Chosen playbook",
@@ -109,7 +121,14 @@ export const playbooks = {
   saysFirst: "It says",
   thenAsks: "It asks",
   thenProposes: "It proposes, and a person decides",
-  thenTells: "After approval, WhatsApp tells them",
+  thenTells: "After approval",
+  /** Who hears of it, once a person approved. */
+  told: (event: string, to: readonly Schemas["Recipient"][]) => {
+    const thing = events.get(event) ?? "it";
+    if (to.length === 0) return `Nobody is told about ${thing} on WhatsApp.`;
+    const who = to.map((each) => told[each]).join(" and ");
+    return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${to.length === 1 ? "is" : "are"} told about ${thing} on WhatsApp.`;
+  },
   parts: "Parts of this playbook",
   unsaved: "Changes not saved yet",
   allSaved: "No changes yet",
@@ -146,8 +165,6 @@ export const playbooks = {
   approvedBy: "Who approves",
   messages: "WhatsApp messages after approval",
   noMessages: "Nobody is messaged.",
-  sentTo: "Sent to",
-  template: "Template",
 
   editTitle: (name: string) => `Edit ${name}`,
   newVersion: (current: number) =>
