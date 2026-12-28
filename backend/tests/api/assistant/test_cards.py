@@ -254,7 +254,7 @@ EVERY_INTENT = [
     *(
         [
             choice("look_up", lookups=[lookup(tool, name="Asha")]),
-            {"reply": "No.", "suggestions": []},
+            {"is_answered": True, "reply": "No.", "suggestions": []},
         ]
         for tool in (
             "call_totals",

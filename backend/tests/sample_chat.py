@@ -108,7 +108,7 @@ def sample_chat(body: Json) -> Json:
         return draft()
     if "intent" not in fields:
         keys = [key for result in data["results"] for key in result["facts"]]
-        return {"reply": "Here it is: {{" + keys[0] + "}}.", "suggestions": []}
+        return {"is_answered": True, "reply": "Here it is: {{" + keys[0] + "}}.", "suggestions": []}
     text = data["they_wrote"].casefold()
     calling = [each["ref"] for each in data["playbooks"] if each["direction"] != "inbound"]
 

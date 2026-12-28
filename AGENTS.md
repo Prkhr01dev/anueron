@@ -58,6 +58,7 @@ All of these work except `make smoke-live`, which is not written yet.
 | `make check` | Format, lint, types, tests, secret scan |
 | `make migrate` | Apply migrations |
 | `make eval` | Produce `eval/report.md` |
+| `make eval-consultant` | Ask the real model the newest 20 fixed questions; costs a few rupees |
 | `make smoke-live` | Small paid check against Sarvam; places no calls |
 
 ## Sarvam AI

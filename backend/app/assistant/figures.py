@@ -6,7 +6,7 @@ number, in digits or in words, and may not say that something was done.
 
 import re
 import unicodedata
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Set
 from dataclasses import dataclass
 
 from app.assistant.phones import TOKEN
@@ -24,6 +24,7 @@ _DONE = re.compile(
     r"|(?:कर|भेज|लगा|बुला|हटा|रोक|बना) ?(?:दिया|दी|दिए|चुका|चुकी)(?![\u0900-\u097f])",
     re.IGNORECASE,
 )
+_SENTENCE_END = re.compile(r"[.!?]\s|[।\n]")
 _WEB_ADDRESS = re.compile(r"://|\bwww\.", re.IGNORECASE)
 
 
@@ -51,6 +52,28 @@ def problems_in(text: str, known: Collection[str] = ()) -> list[str]:
         "It contains hidden characters.": _has_hidden(own),
     }
     return [problem for problem, found in checks.items() if found]
+
+
+def list_problems(text: str, facts: Mapping[str, Fact], named: Set[str]) -> list[str]:
+    """`named` holds the lists about a person or product they named, which the reply must show."""
+    problems = [
+        f"Show {{{{{name}}}}}: it holds what they asked about." for name in named - cites(text)
+    ]
+    for found in _PLACEHOLDER.finditer(text):
+        before = text[: found.start()].rstrip()
+        fact = facts[found[1]]
+        if fact.shown.startswith("\n") and before and not before.endswith(":"):
+            problems.append("A list must stand at the end of its sentence, after a colon.")
+        # "2 dealers are saved: 4" reads as if the last count were theirs.
+        sentence = _SENTENCE_END.split(before)[-1]
+        earlier = [facts[name].seen for name in cites(sentence)]
+        if (
+            isinstance(fact.seen, int)
+            and before.endswith(":")
+            and any(isinstance(seen, int) for seen in earlier)
+        ):
+            problems.append("A count stands next to the thing it counts, never after a colon.")
+    return problems
 
 
 def cites(text: str) -> set[str]:

@@ -1,0 +1,22 @@
+[
+  {"id": "c41", "language": "english", "text": "Did any calls get cut off today, and how many?", "read": [{"tool": "call_totals", "playbook": "", "name": "", "period": "today"}], "shows": ["2"]},
+  {"id": "c42", "language": "hinglish", "text": "kal order desk par kitni calls hui thi?", "read": [{"tool": "call_totals", "playbook": "Order desk", "name": "", "period": "yesterday"}], "shows": ["3"]},
+  {"id": "c43", "language": "hindi", "text": "अब तक कुल कितनी कॉल हुई हैं?", "read": [{"tool": "call_totals", "playbook": "", "name": "", "period": "all_time"}], "shows": ["24"]},
+  {"id": "c44", "language": "english", "text": "How many calls went through in the last 7 days?", "read": [{"tool": "call_totals", "playbook": "", "name": "", "period": "last_7_days"}], "shows": ["18"]},
+  {"id": "c45", "language": "hinglish", "text": "mujhe kitni requests dekhni baaki hain?", "read": [{"tool": "open_approvals", "playbook": "", "name": "", "period": "all_time"}], "shows": ["4"]},
+  {"id": "c46", "language": "hinglish", "text": "Asha Traders ka order kya tha?", "read": [{"tool": "recent_orders", "playbook": "", "name": "Asha Traders", "period": "all_time"}], "shows": ["Washing powder 1 kg × 15 packet"]},
+  {"id": "c47", "language": "hindi", "text": "अब तक कितने ऑर्डर मंज़ूर हुए हैं?", "read": [{"tool": "recent_orders", "playbook": "", "name": "", "period": "all_time"}], "shows": ["2"]},
+  {"id": "c48", "language": "english", "text": "Is there any washing powder left, and how much?", "read": [{"tool": "product_stock", "playbook": "", "name": "washing powder", "period": "all_time"}], "shows": ["35 packet"]},
+  {"id": "c49", "language": "hinglish", "text": "soap bar ke kitne piece pade hain?", "read": [{"tool": "product_stock", "playbook": "", "name": "soap bar", "period": "all_time"}], "shows": ["75 piece"]},
+  {"id": "c50", "language": "hindi", "text": "कितने डीलर सेव हैं?", "read": [{"tool": "contact_totals", "playbook": "", "name": "", "period": "all_time"}], "shows": ["2"]},
+  {"id": "c51", "language": "english", "text": "Has Asha Traders agreed to get calls from us?", "read": [{"tool": "find_contact", "playbook": "", "name": "Asha Traders", "period": "all_time"}], "shows": ["agreed to calls"]},
+  {"id": "c52", "language": "english", "text": "What do customers think about how well it cleans?", "read": [{"tool": "findings", "playbook": "Product feedback", "name": "", "period": "all_time"}], "shows": ["4.2", "n = 5"]},
+  {"id": "c53", "language": "hindi", "text": "कितने लोगों को खुशबू बिल्कुल सही लगी?", "read": [{"tool": "findings", "playbook": "Product feedback", "name": "", "period": "all_time"}], "shows": ["Just right: 3"]},
+  {"id": "c54", "language": "hinglish", "text": "safai ko logon ne 5 mein se kitna diya?", "read": [{"tool": "findings", "playbook": "Product feedback", "name": "", "period": "all_time"}], "shows": ["4.2", "n = 5"]},
+  {"id": "c55", "language": "english", "text": "How many people said the smell was too light?", "read": [{"tool": "findings", "playbook": "Product feedback", "name": "", "period": "all_time"}], "shows": ["Too light: 0"]},
+  {"id": "c56", "language": "english", "text": "How much did we spend on petrol last week?", "no_answer": "Costs are not saved."},
+  {"id": "c57", "language": "hinglish", "text": "agle mahine kitne naye customer aayenge?", "no_answer": "Nothing is forecast."},
+  {"id": "c58", "language": "hindi", "text": "आज दुकान कितने बजे खुली थी?", "no_answer": "Opening times are not saved."},
+  {"id": "c59", "language": "hindi", "text": "हमारे पास कितने तौलिए बचे हैं?", "no_answer": "Towels are not in the catalogue."},
+  {"id": "c60", "language": "hinglish", "text": "pichhle mahine kitna GST bhara?", "no_answer": "Taxes are not saved."}
+]

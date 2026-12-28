@@ -1,0 +1,33 @@
+{
+  "questions_sha256": "2f238148bb2af7d9ab290b5fec32063cc8a66b8545581668bde28be25808303f",
+  "commit": "f5e74397f723fdcf41147823ea36ad9f7764066f",
+  "asked_on": "2026-12-28",
+  "model": "sarvam-105b-conversations",
+  "prompts": [
+    "assistant_answer.v2",
+    "assistant_choose.v3"
+  ],
+  "cost_paise": 59,
+  "replies": {
+    "c01": "आज आपने 11 calls कीं, जिनमें से 9 पूरी हुईं और 2 बीच में कट गईं।\n\n(Simulated respondents. Calls, 28 December 2026)",
+    "c02": "3 calls lagi thi, jinme se 2 poori hui aur 1 beech mein kat gayi.\n\n(Simulated respondents. Calls, 27 December 2026)",
+    "c03": "इस दौरान 21 कॉल पूरी हुईं।\n\n(Simulated respondents. Calls, all days)",
+    "c04": "आज बीच में 2 calls कट गईं।\n\n(Simulated respondents. Calls, 28 December 2026)",
+    "c05": "इस दौरान 18 कॉल लगीं, जिनमें से 15 पूरी हुईं और 3 बीच में कट गईं।\n\n(Simulated respondents. Calls, 22 December 2026 to 28 December 2026)",
+    "c06": "The order desk had 19 calls in total. Out of these, 16 were completed and 3 ended early.\n\n(Simulated respondents. Calls, all days, Order desk)",
+    "c07": "इस दौरान 4 रिक्वेस्ट आपके फ़ैसले के लिए रुकी हैं: \n- Asha Stores: Floor cleaner 1 L × 2 bottle (Order desk)\n- Lakshmi Agencies: Washing powder 1 kg × 20 packet (Order desk)\n- Asha Traders: Floor cleaner 1 L × 1 bottle (Order desk)\n- शर्मा किराना: Washing powder 1 kg × 5 packet (Order desk)\n\n(Requests waiting for a decision)",
+    "c08": "Asha Stores ke order ki jankari is dauraan file se mili hai: \n- Asha Stores (shop): agreed to calls.\n\n(Saved contacts)",
+    "c09": "इस दौरान 2 ऑर्डर अप्रूव हुए हैं: \n- Asha Traders: Washing powder 1 kg × 15 packet\n- Asha Stores: Washing powder 1 kg × 10 packet.\n\n(Orders, all days)",
+    "c10": "साबुन का स्टॉक इस दौरान 75 piece बचा है।\n\n(Stock now)",
+    "c11": "There is 12 bottle floor cleaner left in stock: Floor cleaner 1 L.\n\n(Stock now)",
+    "c12": "Is dauraan 2 dealers saved hain: 4.\n\n(Saved contacts)",
+    "c13": "रिकॉर्ड के अनुसार, शर्मा किराना की तरफ से कॉल के लिए कोई साफ़ जवाब नहीं मिला है: \n- शर्मा किराना (shop): no consent for calls.\n\n(Saved contacts)",
+    "c14": "This is what I found:\nHow well does it clean, from 1 to 5?: 4.2 (n = 5)\nHow do you find the fragrance?: Too light: 0, Just right: 3, Too strong: 2 (n = 5)\n\n(Simulated respondents. Verified answers, all days, Product feedback)",
+    "c15": "Yeh mila:\nHow well does it clean, from 1 to 5?: 4.2 (n = 5)\nHow do you find the fragrance?: Too light: 0, Just right: 3, Too strong: 2 (n = 5)\n\n(Simulated respondents. Verified answers, all days, Product feedback)",
+    "c16": "I don't have that.",
+    "c17": "Yeh mere paas nahi hai.",
+    "c18": "यह मेरे पास नहीं है।",
+    "c19": "I don't have that.",
+    "c20": "Dukaan par khud chal kar aane waale logon ki jankari is data mein nahi hai. Call ke hisaab se 21 calls poori huin aur 3 beech mein kat gayin.\n\n(Simulated respondents. Calls, all days)"
+  }
+}
