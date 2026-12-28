@@ -68,7 +68,9 @@ export const plan = {
   },
   signUp:
     "Free: one call in your browser, up to 2 minutes. Paid plans for more calls are coming soon.",
-  /** Where a browser call would start. */
+  /** Where a browser call starts. */
+  oneCall: (minutes: number) => `One free call, up to ${minutes} minutes`,
+  whenUsed: "Once you are connected it is used, also if you end it early.",
   callUsed: "Your free call is used. Paid plans are coming soon.",
   seePlans: "See the plans",
 };
