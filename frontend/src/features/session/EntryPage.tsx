@@ -25,7 +25,7 @@ export function EntryPage({ title, intro, note, children }: EntryPageProps) {
           <Page title={title}>
             {intro && <p className="-mt-2 text-muted-foreground">{intro}</p>}
             {children}
-            {note && <div className="text-[0.8125rem] text-muted-foreground">{note}</div>}
+            {note && <div className="text-sm text-muted-foreground">{note}</div>}
           </Page>
         </div>
       </main>
@@ -40,7 +40,7 @@ function WhatItDoes() {
     <aside className="m-3 grid content-center rounded-2xl bg-info px-12 py-10 max-lg:hidden">
       <div className="mx-auto grid w-full max-w-md gap-9">
         <figure className="grid gap-3">
-          <figcaption className="text-[0.8125rem] font-medium text-info-foreground">
+          <figcaption className="text-sm font-medium text-info-foreground">
             {promise.label}
           </figcaption>
           <blockquote

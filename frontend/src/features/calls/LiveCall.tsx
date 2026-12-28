@@ -46,7 +46,7 @@ export function LiveCall({
             <h2
               id={CALL_ID}
               tabIndex={-1}
-              className="font-sans text-sm font-semibold tracking-normal"
+              className="font-sans text-base font-semibold tracking-normal"
             >
               {test.call}
             </h2>
@@ -86,7 +86,7 @@ export function LiveCall({
                 {test.end}
               </button>
             </div>
-            <p className="text-[0.8125rem] text-night-soft">{test.leaving}</p>
+            <p className="text-sm text-night-soft">{test.leaving}</p>
           </>
         )}
       </CallStage>

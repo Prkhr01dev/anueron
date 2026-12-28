@@ -19,7 +19,7 @@ export function FormPart({ id, title, hint, className, children }: FormPartProps
         <FrameTitle id={id} tabIndex={-1} className="scroll-mt-24">
           {title}
         </FrameTitle>
-        {hint && <p className="w-full text-[0.8125rem] text-muted-foreground">{hint}</p>}
+        {hint && <p className="w-full text-sm text-muted-foreground">{hint}</p>}
       </FrameHeader>
       <FramePanel className={cn("grid gap-5", className)}>{children}</FramePanel>
     </Frame>

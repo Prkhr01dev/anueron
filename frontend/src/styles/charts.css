@@ -1,10 +1,3 @@
-:root {
-  /* What became of a call. Each has 3:1 or more on white, and any two stay apart for readers with
-     protanopia, deuteranopia or tritanopia. Text never wears them. */
-  --data-ended-early: #3a8fd4;
-  --data-processing: #5a5d70;
-}
-
 .data.completed {
   fill: var(--data-completed);
 }
@@ -41,7 +34,7 @@
 
 :is(.chart, .path-flow) text {
   fill: var(--soft);
-  font: 500 0.75rem var(--sans);
+  font: 500 var(--text-label) var(--sans);
 }
 
 /* Kept while the width is measured, so nothing below it jumps. */
@@ -105,11 +98,11 @@
 }
 
 .path-rest path {
-  fill: #dcdef6;
+  fill: var(--heat-1);
 }
 
 .path-rest.worst path {
-  fill: #f3dbe6;
+  fill: color-mix(in srgb, var(--data-missed) 25%, var(--paper));
 }
 
 .path-flow .worst text {
@@ -154,7 +147,7 @@
   border-radius: var(--r);
   background: var(--night);
   color: var(--night-soft);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   line-height: 20px;
 }
 
@@ -166,7 +159,7 @@
 
 .tip strong,
 .tip-title {
-  color: #fff;
+  color: var(--on-night);
   font-weight: 600;
 }
 
@@ -183,7 +176,7 @@
   flex-wrap: wrap;
   gap: 0 1rem;
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .legend :is(a, span) {
@@ -247,7 +240,7 @@
   display: grid;
   gap: 0.25rem;
   color: var(--soft);
-  font-size: 0.875rem;
+  font-size: var(--text-body);
   overflow-wrap: anywhere;
 }
 
@@ -284,7 +277,7 @@
   top: 0;
   background: var(--paper);
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 

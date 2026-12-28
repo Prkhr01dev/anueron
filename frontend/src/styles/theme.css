@@ -15,7 +15,7 @@
   --color-muted-foreground: var(--soft);
   --color-faint: var(--faint);
   --color-primary: var(--night);
-  --color-primary-foreground: #fff;
+  --color-primary-foreground: var(--on-night);
   --color-accent: var(--indigo);
   --color-selected: var(--selected);
   --color-border: var(--line);
@@ -33,10 +33,17 @@
   --color-destructive: var(--rose);
   --color-destructive-foreground: var(--rose-ink);
 
-  --radius-md: 6px;
+  --text-xs: var(--text-label);
+  --text-xs--line-height: 1.4;
+  --text-sm: var(--text-note);
+  --text-sm--line-height: 1.45;
+  --text-base: var(--text-body);
+  --text-base--line-height: 1.5;
+
+  --radius-md: var(--r);
   --radius-lg: var(--r);
   --radius-xl: var(--r-box);
-  --radius-2xl: 16px;
+  --radius-2xl: var(--r-box);
 }
 
 /* Borders are drawn only where a class asks for one, and then in the colour of our lines. */

@@ -121,7 +121,7 @@ function Playbook({ playbook }: { playbook: Schemas["PlaybookDetail"] }) {
                 value={String(shown.version)}
                 onChange={setChosen}
               />
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {published_at
                   ? playbooks.publishedAt(formatDateTime(published_at))
                   : playbooks.notPublished}
@@ -158,15 +158,13 @@ function AboutCalls({ spec }: { spec: Spec }) {
       </FrameHeader>
       <FramePanel className="grid gap-4">
         <div>
-          <h3 className="text-[0.8125rem] font-medium text-muted-foreground">
-            {playbooks.speaksFor}
-          </h3>
+          <h3 className="text-sm font-medium text-muted-foreground">{playbooks.speaksFor}</h3>
           <p className="font-medium wrap-anywhere">
             <PlainText text={spec.business_name} />
           </p>
         </div>
         <div>
-          <h3 className="mb-1.5 text-[0.8125rem] font-medium text-muted-foreground">
+          <h3 className="mb-1.5 text-sm font-medium text-muted-foreground">
             {playbooks.spokenLanguages}
           </h3>
           <ul className="flex flex-wrap gap-1.5">
@@ -178,9 +176,7 @@ function AboutCalls({ spec }: { spec: Spec }) {
           </ul>
         </div>
         <div>
-          <h3 className="mb-1.5 text-[0.8125rem] font-medium text-muted-foreground">
-            {playbooks.handOver}
-          </h3>
+          <h3 className="mb-1.5 text-sm font-medium text-muted-foreground">{playbooks.handOver}</h3>
           <ul className="grid gap-1.5">
             {spec.hand_over_when.map((reason) => (
               <li key={reason} className="flex items-start gap-2">

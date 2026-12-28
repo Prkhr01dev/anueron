@@ -93,16 +93,14 @@ function Numbers({ preview }: { preview: Schemas["RunPreview"] }) {
               max={all}
               text={review.ofAll(eligible.count, all)}
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {review.ofAll(eligible.count, all)}
-            </p>
+            <p className="text-sm text-muted-foreground">{review.ofAll(eligible.count, all)}</p>
           </>
         )}
       </div>
       <div className="flex items-baseline justify-between gap-4 border-t pt-3">
         <span>
           <span className="block font-medium">{review.cost}</span>
-          <span className="text-[0.8125rem] text-muted-foreground">{review.costNote}</span>
+          <span className="text-sm text-muted-foreground">{review.costNote}</span>
         </span>
         <span className="font-heading text-2xl">{formatPaise(highest_cost_paise)}</span>
       </div>
@@ -176,9 +174,7 @@ function PeopleList({ title, isLeftOut = false, count, items }: PeopleListProps)
           )}
         </InPages>
         {items.length < count && (
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {review.first(items.length, count)}
-          </p>
+          <p className="text-sm text-muted-foreground">{review.first(items.length, count)}</p>
         )}
       </div>
     </Collapsible>

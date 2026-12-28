@@ -88,7 +88,7 @@
 .strip .silent-note {
   margin-top: 6px;
   color: var(--night-soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 @media (hover: hover) and (pointer: fine) {

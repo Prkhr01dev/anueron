@@ -143,7 +143,7 @@
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow-raised);
-  font-size: 0.875rem;
+  font-size: var(--text-body);
   text-align: left;
   opacity: 0;
   transform: scale(0.95);
@@ -195,7 +195,7 @@
 .menu small {
   display: block;
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   line-height: 1.3;
 }
 
@@ -220,7 +220,7 @@
   padding: 8px 8px 8px 14px;
   border-radius: var(--r-box);
   background: var(--night);
-  color: #fff;
+  color: var(--on-night);
   transition:
     opacity 0.2s ease,
     transform 0.24s var(--ease-out);
@@ -242,22 +242,22 @@
 .bulk small {
   flex: 1 0 100%;
   order: -1;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 
 .bulk .button {
   border-color: transparent;
   background: none;
-  color: #fff;
+  color: var(--on-night);
 }
 
 .bulk .button.dark {
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
 }
 
 .bulk :focus-visible {
-  outline-color: #fff;
+  outline-color: var(--on-night);
 }
 
 .toast {
@@ -342,7 +342,7 @@ body:has(.decide) .toast {
   }
 
   .bulk .button.dark:not([aria-disabled]):hover {
-    background: #ececf4;
+    background: var(--hover);
   }
 }
 
@@ -353,7 +353,7 @@ body:has(.decide) .toast {
     height: fit-content;
     max-height: 90dvh;
     margin: auto 0 0;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     transition: transform 0.32s var(--ease-sheet);
   }
 
@@ -375,7 +375,7 @@ body:has(.decide) .toast {
     max-width: none;
     margin: 0;
     padding: 0.5rem;
-    border-radius: 16px;
+    border-radius: var(--r-sheet);
     opacity: 1;
     transform: translateY(105%);
     transition:

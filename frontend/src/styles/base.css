@@ -14,7 +14,7 @@ html {
 body {
   /* Texts for screen readers are placed against it, so they never make the page longer. */
   position: relative;
-  font: 400 0.875rem/1.5 var(--sans);
+  font: 400 var(--text-body)/1.5 var(--sans);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
   background: var(--paper);
@@ -31,21 +31,21 @@ h2 {
 }
 
 h1 {
-  font-size: 2.25rem;
+  font-size: var(--text-request);
 }
 
 h2 {
-  font-size: 1.375rem;
+  font-size: var(--text-section);
 }
 
 h3,
 h4 {
-  font: 600 0.875rem/1.4 var(--sans);
+  font: 600 var(--text-body)/1.4 var(--sans);
 }
 
 /* The one sentence with which a screen says what it has to say. */
 .sentence {
-  font: 400 2.25rem/1.16 var(--serif);
+  font: 400 var(--text-request)/1.16 var(--serif);
   letter-spacing: -0.025em;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -125,7 +125,7 @@ summary {
 }
 
 .small {
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .cut {
@@ -140,7 +140,7 @@ summary {
   min-height: var(--small-control);
   color: var(--indigo);
   font-weight: 600;
-  text-decoration-color: rgb(43 43 184 / 0.3);
+  text-decoration-color: var(--link-line);
   text-underline-offset: 3px;
 }
 
@@ -188,14 +188,6 @@ kbd {
 }
 
 @media (max-width: 760px) {
-  body {
-    font-size: 0.9375rem;
-  }
-
-  .sentence {
-    font-size: 1.875rem;
-  }
-
   .phone-only {
     display: inline-flex;
   }

@@ -188,7 +188,7 @@ function Count({ icon, name, count, isUrgent = false }: CountProps) {
       )}
     >
       <span className="font-heading text-3xl leading-none">{count ?? "–"}</span>
-      <span className="flex items-center gap-1.5 text-[0.8125rem] font-medium">
+      <span className="flex items-center gap-1.5 text-sm font-medium">
         <span className="max-sm:hidden">
           <Icon name={icon} look="small" />
         </span>

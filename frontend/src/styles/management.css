@@ -141,13 +141,6 @@
   flex: none;
 }
 
-.setting-side {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .settings > li {
   padding-block: 0.9rem;
   border-bottom: 1px solid var(--line);
@@ -348,7 +341,7 @@
 .import-rows th {
   background: var(--wash);
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -374,21 +367,6 @@
 .import-rows .left-out {
   color: var(--soft);
   text-decoration: line-through;
-}
-
-.row-problem {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.35rem;
-  min-width: 11rem;
-  color: var(--rose);
-}
-
-.row-problem .icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 0.15rem;
 }
 
 .import-problems {
@@ -418,7 +396,7 @@
 .simple-table th {
   background: var(--wash);
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   font-weight: 600;
 }
 
@@ -435,9 +413,5 @@
 @media (max-width: 760px) {
   .drop {
     padding-block: 1.6rem;
-  }
-
-  .wide-only {
-    display: none;
   }
 }

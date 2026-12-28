@@ -49,7 +49,7 @@
   justify-content: space-between;
   gap: 1rem;
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .speech-time {
@@ -81,8 +81,8 @@
 .button.stage-start {
   min-height: 48px;
   padding-inline: 1.4rem;
-  border-color: #fff;
-  background: #fff;
+  border-color: var(--paper);
+  background: var(--paper);
   color: var(--night);
   font-size: 1rem;
 }
@@ -90,9 +90,9 @@
 .button.stage-other {
   min-height: 48px;
   padding-inline: 1.2rem;
-  border-color: #5a5e7e;
+  border-color: var(--night-line);
   background: none;
-  color: #fff;
+  color: var(--on-night);
   font-size: 1rem;
 }
 
@@ -123,7 +123,7 @@
 }
 
 .call-buttons .hang-up .icon {
-  background: #c2386b;
+  background: var(--hang-up);
 }
 
 @media (max-width: 760px) {
@@ -134,7 +134,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .button.stage-start:hover {
-    background: #ececf5;
+    background: var(--hover);
   }
 
   .button.stage-other:hover {

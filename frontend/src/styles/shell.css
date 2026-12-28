@@ -10,7 +10,6 @@
   --side: 53px;
 }
 
-.workspace,
 main {
   min-width: 0;
 }
@@ -63,7 +62,7 @@ main {
 .navigation-group h2 {
   padding: 12px 9px 4px;
   color: var(--faint);
-  font: 500 0.75rem/1.4 var(--sans);
+  font: 500 var(--text-label)/1.4 var(--sans);
   letter-spacing: 0;
 }
 
@@ -80,7 +79,7 @@ main {
 }
 
 .nav-link[aria-current] {
-  background: #e6e7f0;
+  background: var(--hover);
   color: var(--ink);
   font-weight: 600;
 }
@@ -89,7 +88,7 @@ main {
 .count {
   margin-left: auto;
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   font-weight: 600;
 }
 
@@ -227,7 +226,7 @@ main {
   padding: 0 4px;
   border-radius: 8px;
   background: var(--plum);
-  color: #fff;
+  color: var(--on-night);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 16px;
@@ -255,7 +254,7 @@ main {
 
 .simulated {
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   white-space: nowrap;
 }
 
@@ -276,7 +275,7 @@ main > .page {
   padding: 0.6rem 1rem;
   border-radius: var(--r);
   background: var(--night);
-  color: #fff;
+  color: var(--on-night);
 }
 
 .skip:focus {
@@ -341,7 +340,7 @@ main > .page {
 
   .bar-screen:not(:has(.scope)) .simulated {
     grid-area: 2 / 2;
-    font-size: 0.75rem;
+    font-size: var(--text-label);
   }
 
   .bar-screen:not(:has(.scope)) .page-aside {
@@ -437,7 +436,7 @@ main > .page {
 @media (hover: hover) and (pointer: fine) {
   .nav-link:not([aria-current]):hover,
   a.account-name:hover {
-    background: #ececf2;
+    background: var(--hover);
     color: var(--ink);
   }
 }
