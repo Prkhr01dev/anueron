@@ -24,6 +24,9 @@ from app.calls.models import (
     Utterance,
 )
 from app.commerce.models import (
+    Bill,
+    BillLine,
+    Dispatch,
     Order,
     OrderLine,
     OrderStage,
@@ -125,6 +128,19 @@ def long_catalogue() -> list[Product]:
     ]
 
 
+def new_bill(order_id: UUID, owner: UUID, **changes: object) -> Bill:
+    defaults: dict[str, object] = {
+        "order_id": order_id,
+        "year": 2020,
+        "number": 1,
+        "seller": "Made-up shop",
+        "delivery_paise": 0,
+        "discount_paise": 0,
+        "created_by": owner,
+    }
+    return Bill(**defaults | changes)
+
+
 @dataclass(frozen=True)
 class World:
     owner: UUID
@@ -143,6 +159,8 @@ class World:
     declined: UUID
     product: UUID
     order: UUID
+    order_line: UUID
+    bill: UUID
 
     def version(self, **changes: object) -> PlaybookVersion:
         defaults = {"playbook_id": self.playbook, "version": 3, "spec": {}}
@@ -247,6 +265,30 @@ class World:
             "set_by": self.owner,
         }
         return OrderStep(**defaults | changes)
+
+    def dispatch(self, **changes: object) -> Dispatch:
+        defaults: dict[str, object] = {
+            "order_id": self.order,
+            "number": 2,
+            "way": "vehicle",
+            "vehicle": "Tata Ace",
+            "vehicle_number": "UP32 AB 1234",
+            "driver": "Ramesh",
+            "supervisor": "Meera",
+            "set_by": self.owner,
+        }
+        return Dispatch(**defaults | changes)
+
+    def new_bill(self, **changes: object) -> Bill:
+        return new_bill(self.order, self.owner, **{"number": 2} | changes)
+
+    def bill_line(self, **changes: object) -> BillLine:
+        defaults: dict[str, object] = {
+            "bill_id": self.bill,
+            "order_line_id": self.order_line,
+            "price_paise": 1000,
+        }
+        return BillLine(**defaults | changes)
 
     def movement(self, **changes: object) -> StockMovement:
         defaults: dict[str, object] = {
@@ -396,6 +438,8 @@ def build_world(
     )
     save(db, opening)
     approved = decide(db, call, owner, Decision.APPROVED)
+    order = save(db, Order(approval_id=approved)).id
+    line = OrderLine(order_id=order, product_id=item, quantity=1, unit="packet")
     world = World(
         owner=owner,
         contact=shop,
@@ -412,11 +456,14 @@ def build_world(
         unused_approval=decide(db, call, owner, Decision.APPROVED),
         declined=decide(db, call, owner, Decision.DECLINED),
         product=item,
-        order=save(db, Order(approval_id=approved)).id,
+        order=order,
+        order_line=save(db, line).id,
+        bill=save(db, new_bill(order, owner)).id,
     )
     save(db, RunPerson(run_id=world.run, contact_id=shop))
-    save(db, world.line())
     save(db, world.step())
+    save(db, world.dispatch(number=1))
+    save(db, world.bill_line())
     save(db, world.consent())
     save(db, world.notification())
     save(db, world.edit())

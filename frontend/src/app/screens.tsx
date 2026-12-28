@@ -9,6 +9,7 @@ import { ImportContactsPage } from "../features/contacts/ImportContactsPage.tsx"
 import { DashboardPage } from "../features/dashboard/DashboardPage.tsx";
 import { TodayRedirect } from "../features/dashboard/TodayRedirect.tsx";
 import { HomePage } from "../features/home/HomePage.tsx";
+import { BillPage } from "../features/orders/BillPage.tsx";
 import { OrderPage } from "../features/orders/OrderPage.tsx";
 import { OrdersPage } from "../features/orders/OrdersPage.tsx";
 import { PlanPage } from "../features/plan/PlanPage.tsx";
@@ -61,6 +62,7 @@ export const SCREENS: readonly Screen[] = [
   screen("/runs/:id", STAFF, ({ id }) => <RunPage key={id} id={id} />),
   screen("/orders", STAFF, () => <OrdersPage />),
   screen("/orders/:id", STAFF, ({ id }) => <OrderPage key={id} id={id} />),
+  screen("/bills/:id", STAFF, ({ id }) => <BillPage key={id} id={id} />),
   screen("/products", STAFF, () => <ProductsPage />),
   screen("/products/import", OWNER, () => <ImportProductsPage />),
   screen("/contacts", STAFF, () => <ContactsPage />),

@@ -8,11 +8,11 @@ import { ORDERS_KEY, orderQuery } from "./queries.ts";
 
 type Order = Schemas["OrderDetail"];
 
-/** Says how far an order is. It sends how many steps were on the screen. */
+/** Says how far an order is. Handing over asks how first, in `DispatchDialog`. It sends how many steps were on the screen. */
 export function useStageChange(focusId: string) {
   const client = useQueryClient();
   const change = useSubmit({
-    send: ({ order, stage }: { order: Order; stage: Order["stage"] }) =>
+    send: ({ order, stage }: { order: Order; stage: Exclude<Order["stage"], "handed_over"> }) =>
       api("post", "/api/v1/orders/{order_id}/steps", {
         path: { order_id: order.id },
         body: { stage, seen_steps: order.steps.length },

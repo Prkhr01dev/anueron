@@ -76,7 +76,7 @@ The owner opens **Today** and sees, for example, that 24 feedback calls were mad
 4. Publish measured accuracy, including failures.
 
 **Non-goals for this build**
-- Payments, invoices, GST, delivery routing or a full inventory system
+- Payments, GST and tax invoices, delivery routing or a full inventory system
 - Approving by WhatsApp reply or by voice
 - Cold calling, promotional calling or bulk campaigns
 - Billing, plans or verified email for businesses that sign up
@@ -100,6 +100,9 @@ P0 is required to submit. P1 starts only after every P0 passes.
 | FR-9 | P0 | Approval inbox | Shows each proposal with its values, clips, warnings and stock effect. Manager can approve, edit or decline with a reason. While the app is open, a new request is announced within seconds, with who asks for what. |
 | FR-10 | P0 | Orders and stock | Approval creates the order and stock movement together. Stock cannot go below zero. Approving twice has no extra effect. |
 | FR-25 | P0 | Progress of an order | After approval, an order is to prepare, ready or handed over. The owner or a manager says so, and each step is kept with who and when. A wrong step is undone by another. It moves no stock and sends no message. The list shows what is late or due today, from the checked day in the call. |
+| FR-27 | P0 | How an order left | Nobody can mark an order handed over without saying how it left: by vehicle, with the vehicle, its number, the driver and the supervisor, or collected by the customer, with the supervisor. People type this; the AI never does. A mistake is corrected by a new entry. |
+| FR-28 | P0 | Bill | The owner or a manager makes a bill from an approved order. They set each price, a discount and a delivery charge; the server works out the sums and gives the next number of the financial year. It prints or saves as a PDF in the browser and says that it is not a GST tax invoice. A corrected bill gets a new number and the earlier one stays, marked as replaced. |
+| FR-29 | P0 | Confirmation by the business | From a bill, a person opens WhatsApp with the text ready, picks the chat and sends it themselves. The app cannot know whether it was sent and does not say so. |
 | FR-11 | P0 | WhatsApp confirmation | Sent to the owner and the contact only after approval is saved. Shows sent, delivered or failed. Without WhatsApp credentials, a clearly marked preview appears instead. |
 | FR-12 | P0 | Business consultant | Answers questions across orders and feedback. Figures come from the database, quotes from calls, each with sample size. Declines when data is missing. |
 | FR-13 | P0 | Excel export | Results with status and evidence links, for any playbook. Also calls, and contacts without full numbers. Each follows its list's filters or holds chosen rows, up to 5,000, and says so when it is cut. |

@@ -23,6 +23,12 @@ class OrderStage(StrEnum):
     HANDED_OVER = "handed_over"
 
 
+class DispatchWay(StrEnum):
+    VEHICLE = "vehicle"
+    COLLECTED = "collected"
+    """The customer fetched it."""
+
+
 class Product(Entity, Base):
     __tablename__ = "products"
     __table_args__ = (
@@ -82,6 +88,75 @@ class OrderStep(Entity, Base):
     number: Mapped[int]
     stage: Mapped[OrderStage] = mapped_column(enum_type(OrderStage))
     set_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+
+
+class Dispatch(Entity, Base):
+    """How a handed-over order left, as a person typed it. Append-only; the last one counts."""
+
+    __tablename__ = "dispatches"
+    __table_args__ = (
+        UniqueConstraint("order_id", "number"),
+        CheckConstraint("number > 0", name="number_positive"),
+        CheckConstraint(
+            "num_nonnulls(vehicle, vehicle_number, driver) "
+            "= CASE WHEN way = 'vehicle' THEN 3 ELSE 0 END",
+            name="vehicle_has_details",
+        ),
+    )
+
+    order_id: Mapped[UUID] = mapped_column(ForeignKey("orders.id"))
+    number: Mapped[int]
+    way: Mapped[DispatchWay] = mapped_column(enum_type(DispatchWay))
+    vehicle: Mapped[str | None]
+    vehicle_number: Mapped[str | None]
+    driver: Mapped[str | None]
+    supervisor: Mapped[str]
+    set_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+
+
+class Bill(Entity, Base):
+    """What a person charged for an order. Append-only; a corrected bill is a new one.
+
+    The customer's name and address are read from the order, so that a deletion clears them here.
+    """
+
+    __tablename__ = "bills"
+    __table_args__ = (
+        # Rows never go, so the numbers of a year have no gap.
+        UniqueConstraint("business_id", "year", "number"),
+        CheckConstraint("number > 0", name="number_positive"),
+        CheckConstraint("delivery_paise >= 0", name="delivery_not_negative"),
+        CheckConstraint("discount_paise >= 0", name="discount_not_negative"),
+    )
+
+    order_id: Mapped[UUID] = mapped_column(ForeignKey("orders.id"), index=True)
+    # The Indian financial year by its first half: 2026 is April 2026 to March 2027.
+    year: Mapped[int]
+    number: Mapped[int]
+    # The name on the day. Renaming the business must not change a bill that was given out.
+    seller: Mapped[str]
+    # The business's own, as it wants them printed. The next bill starts with the last ones.
+    seller_address: Mapped[str | None]
+    seller_phone: Mapped[str | None]
+    seller_gstin: Mapped[str | None]
+    note: Mapped[str | None]
+    delivery_paise: Mapped[int]
+    discount_paise: Mapped[int]
+    created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+
+
+class BillLine(Entity, Base):
+    """The price of one unit. The product and quantity are the order's own."""
+
+    __tablename__ = "bill_lines"
+    __table_args__ = (
+        UniqueConstraint("bill_id", "order_line_id"),
+        CheckConstraint("price_paise > 0", name="price_positive"),
+    )
+
+    bill_id: Mapped[UUID] = mapped_column(ForeignKey("bills.id"))
+    order_line_id: Mapped[UUID] = mapped_column(ForeignKey("order_lines.id"), index=True)
+    price_paise: Mapped[int]
 
 
 class StockMovement(Entity, Base):

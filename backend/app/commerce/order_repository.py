@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     ColumnElement,
     Date,
     Select,
@@ -26,9 +27,23 @@ from app.actions.models import Approval, Proposal
 from app.calls.models import Call
 from app.calls.selection import CallSelection, between, on_day, selected
 from app.calls.who import said_name, who
-from app.commerce.models import Order, OrderLine, OrderStage, OrderStep, Product
+from app.commerce.models import (
+    Bill,
+    BillLine,
+    Dispatch,
+    DispatchWay,
+    Order,
+    OrderLine,
+    OrderStage,
+    OrderStep,
+    Product,
+)
 from app.commerce.repository import named
 from app.commerce.schemas import (
+    BillBrief,
+    DispatchDetail,
+    DispatchSuggestions,
+    EarlierVehicle,
     OpenOrders,
     OrderDetail,
     OrderDue,
@@ -176,6 +191,34 @@ async def last_step(session: AsyncSession, order_id: UUID) -> OrderStep | None:
     return await session.scalar(statement.order_by(OrderStep.number.desc()).limit(1))
 
 
+async def count_dispatches(session: AsyncSession, order_id: UUID) -> int:
+    count = select(func.count()).select_from(Dispatch).where(Dispatch.order_id == order_id)
+    return await session.scalar(count) or 0
+
+
+async def last_dispatch(session: AsyncSession, order_id: UUID) -> Dispatch | None:
+    statement = select(Dispatch).where(Dispatch.order_id == order_id)
+    return await session.scalar(statement.order_by(Dispatch.number.desc()).limit(1))
+
+
+async def dispatch_suggestions(session: AsyncSession) -> DispatchSuggestions:
+    latest = select(Dispatch).order_by(Dispatch.created_at.desc(), Dispatch.id).limit(100)
+    typed = (await session.scalars(latest)).all()
+    # Each only once, by its first and so newest use.
+    vehicles = dict.fromkeys(
+        (each.vehicle, each.vehicle_number) for each in typed if each.way is DispatchWay.VEHICLE
+    )
+    return DispatchSuggestions(
+        vehicles=[
+            EarlierVehicle(vehicle=vehicle, vehicle_number=number)
+            for vehicle, number in vehicles
+            if vehicle and number
+        ],
+        drivers=list(dict.fromkeys(each.driver for each in typed if each.driver)),
+        supervisors=list(dict.fromkeys(each.supervisor for each in typed)),
+    )
+
+
 def _orders() -> Select[*tuple[Any, ...]]:
     return (
         select(
@@ -202,12 +245,16 @@ def _orders() -> Select[*tuple[Any, ...]]:
 async def _with_parts(session: AsyncSession, orders: Sequence[AnyRow]) -> list[OrderDetail]:
     ids = [order.id for order in orders]
     lines, steps = await _lines(session, ids), await _steps(session, ids)
+    sent, bills = await _dispatches(session, ids), await _bills(session, ids)
     messages = await by_proposal(session, [order.proposal_id for order in orders])
     return [
         OrderDetail(
             **order._mapping,
             steps=steps[order.id],
             lines=lines[order.id],
+            dispatch=sent[order.id][-1] if sent[order.id] else None,
+            dispatches=len(sent[order.id]),
+            bills=bills[order.id],
             notifications=messages.get(order.proposal_id, []),
         )
         for order in orders
@@ -231,23 +278,72 @@ async def _steps(
     return steps
 
 
+async def _dispatches(
+    session: AsyncSession, order_ids: Collection[UUID]
+) -> dict[UUID, list[DispatchDetail]]:
+    statement = (
+        select(Dispatch, shown_name)
+        .join(User, User.id == Dispatch.set_by)
+        .where(Dispatch.order_id.in_(order_ids))
+        .order_by(Dispatch.number)
+    )
+    dispatches = defaultdict(list)
+    for sent, person in await session.execute(statement):
+        dispatches[sent.order_id].append(
+            DispatchDetail(
+                way=sent.way,
+                vehicle=sent.vehicle,
+                vehicle_number=sent.vehicle_number,
+                driver=sent.driver,
+                supervisor=sent.supervisor,
+                set_by=person,
+                created_at=sent.created_at,
+            )
+        )
+    return dispatches
+
+
+async def _bills(session: AsyncSession, order_ids: Collection[UUID]) -> dict[UUID, list[BillBrief]]:
+    goods = func.sum(BillLine.price_paise * cast(OrderLine.quantity, BigInteger))
+    statement = (
+        select(Bill, cast(goods, BigInteger))
+        .join(BillLine, BillLine.bill_id == Bill.id)
+        .join(OrderLine, OrderLine.id == BillLine.order_line_id)
+        .where(Bill.order_id.in_(order_ids))
+        .group_by(Bill.id)
+        .order_by(Bill.year, Bill.number)
+    )
+    bills = defaultdict(list)
+    for bill, total in await session.execute(statement):
+        bills[bill.order_id].append(
+            BillBrief(
+                id=bill.id,
+                number=f"{bill.year}-{(bill.year + 1) % 100:02}/{bill.number:04}",
+                created_at=bill.created_at,
+                total_paise=total - bill.discount_paise + bill.delivery_paise,
+            )
+        )
+    return bills
+
+
 async def _lines(
     session: AsyncSession, order_ids: Collection[UUID]
 ) -> dict[UUID, list[OrderLineDetail]]:
     statement = (
-        select(OrderLine, Product.name)
+        select(OrderLine, Product.name, Product.price_paise)
         .join(Product, Product.id == OrderLine.product_id)
         .where(OrderLine.order_id.in_(order_ids))
         .order_by(Product.name)
     )
     lines = defaultdict(list)
-    for line, name in await session.execute(statement):
+    for line, name, price in await session.execute(statement):
         lines[line.order_id].append(
             OrderLineDetail(
                 product_id=line.product_id,
                 product_name=name,
                 quantity=line.quantity,
                 unit=line.unit,
+                price_paise=price,
             )
         )
     return lines

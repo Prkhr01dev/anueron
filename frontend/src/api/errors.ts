@@ -40,7 +40,7 @@ export function noAnswer(isChange: boolean): ApiError {
 /** Only a refusal (4xx), or our own server saying so, means for certain that nothing was saved. */
 export function errorFrom(status: number, body: unknown, isChange: boolean): ApiError {
   const { changeUnknown, unreadable } = strings.errors;
-  const mayBeSaved = isChange && !(status >= 400 && status < 500);
+  const mayBeSaved = isChange && !isRefusal(status);
   if (isErrorBody(body)) {
     const { code, message, request_id } = body.error;
     if (code === INVALID_INPUT) {
@@ -50,6 +50,15 @@ export function errorFrom(status: number, body: unknown, isChange: boolean): Api
     return new ApiError(code, status, isUnknown ? changeUnknown : message, request_id);
   }
   return new ApiError(UNREADABLE, status, mayBeSaved ? changeUnknown : unreadable);
+}
+
+/** For the error of a change: it may or may not have been saved, so it must not be sent again unseen. */
+export function isOutcomeUnknown(error: unknown): boolean {
+  return error instanceof ApiError && error.code !== UNAVAILABLE && !isRefusal(error.status);
+}
+
+function isRefusal(status: number): boolean {
+  return status >= 400 && status < 500;
 }
 
 /** Of the last request, by field. */

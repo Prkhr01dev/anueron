@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   errorFrom,
   isApiError,
+  isOutcomeUnknown,
   isSignedOut,
   isWorthRetrying,
   noAnswer,
@@ -46,6 +47,15 @@ test("an unanswered change says that its outcome is unknown", () => {
   assert.match(errorFrom(200, null, true).message, unknown);
   assert.equal(errorFrom(409, body("conflict"), true).message, "What to do");
   assert.equal(errorFrom(500, body("internal"), false).message, "What to do");
+});
+
+test("a change is unknown unless somebody surely refused it", () => {
+  assert.ok(isOutcomeUnknown(noAnswer(true)));
+  assert.ok(isOutcomeUnknown(errorFrom(500, body("internal"), true)));
+  assert.ok(isOutcomeUnknown(errorFrom(200, null, true)));
+  assert.ok(!isOutcomeUnknown(errorFrom(409, body("stale_version"), true)));
+  assert.ok(!isOutcomeUnknown(errorFrom(503, body("unavailable"), true)));
+  assert.ok(!isOutcomeUnknown(null));
 });
 
 test("a change that the server could not even begin says why", () => {

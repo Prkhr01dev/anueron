@@ -26,10 +26,19 @@ def _in_reach(paise: int) -> int:
     return paise
 
 
+def _in_reach_or_none(paise: int) -> int:
+    return paise and _in_reach(paise)
+
+
 Rupees = Annotated[
     int, BeforeValidator(lambda written: _in_reach(_paise(written)), json_schema_input_type=str)
 ]
 """Written in rupees, read as paise."""
+Charge = Annotated[
+    int,
+    BeforeValidator(lambda written: _in_reach_or_none(_paise(written)), json_schema_input_type=str),
+]
+"""Like `Rupees`, but there may be none: 0."""
 Paise = Annotated[int, Field(gt=0, le=MOST_PAISE)]
 
 

@@ -18,6 +18,8 @@ MAX_ROWS = {
     "invitations": 500,
     "proposal_edits": 10_000,
     "order_steps": 50_000,
+    "dispatches": 50_000,
+    "bills": 50_000,
     # One that never connects costs nothing, but still leaves a row.
     "calls": 10_000,
     "runs": 1_000,

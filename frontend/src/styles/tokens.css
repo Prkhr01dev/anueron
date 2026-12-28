@@ -25,6 +25,8 @@
   --edge: #cdcfdd;
   /* The edge of a field is what shows where to type, so it is darker. */
   --control-line: #8a8ea8;
+  /* Everything on a printed bill: a cheap printer turns greys into dots. */
+  --print-ink: #000;
   --paper: #fff;
   --frame: #f5f5f8;
   --wash: #f7f7fb;

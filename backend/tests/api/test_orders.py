@@ -34,6 +34,7 @@ from tests.db.world import (
 
 ORDERS = "/api/v1/orders"
 Json = dict[str, Any]
+COLLECTED = {"way": "collected", "supervisor": "Meera"}
 NEEDED_BY = {"key": "needed_by", "type": "date"}
 SPEC: Json = {
     "fields": [{"key": "items", "type": "line_items"}, NEEDED_BY],
@@ -93,7 +94,9 @@ Move = Callable[..., Any]
 @pytest.fixture
 def move(api: TestClient, manager: Headers) -> Move:
     def send(order: str, stage: str, seen: int) -> Any:  # noqa: ANN401
-        body = {"stage": stage, "seen_steps": seen}
+        body: Json = {"stage": stage, "seen_steps": seen}
+        if stage == "handed_over":
+            body["dispatch"] = COLLECTED
         return api.post(f"{ORDERS}/{order}/steps", headers=manager, json=body)
 
     return send

@@ -19,6 +19,8 @@ import { strings } from "../../strings/index.ts";
 import { dayName } from "../approvals/days.ts";
 import { MessageStatusTag } from "../notifications/MessageStatusTag.tsx";
 import { playbooksQuery } from "../playbooks/queries.ts";
+import { missingIn } from "./dispatch.ts";
+import { DispatchDialog } from "./DispatchDialog.tsx";
 import { byDueDay, dueGroupOf } from "./due.ts";
 import { itemsOf } from "./items.ts";
 import { openOrdersQuery, ORDERS_KEY } from "./queries.ts";
@@ -47,6 +49,13 @@ const COLUMNS: readonly Column<Order>[] = [
     phone: "detail",
   },
   STAGE,
+  {
+    key: "missing",
+    header: orders.missing.title,
+    cell: Missing,
+    phone: "detail",
+    hasValue: (order) => missingIn(order) !== null,
+  },
   { key: "messages", header: orders.messages, cell: (order) => <Messages {...order} /> },
 ];
 
@@ -70,6 +79,16 @@ const NEXT = {
   ready: ["handed_over"],
   handed_over: [],
 } as const satisfies Record<Order["stage"], readonly Order["stage"][]>;
+
+function Missing(order: Order) {
+  const missing = missingIn(order);
+  if (!missing) return null;
+  return (
+    <span className="faint no-wrap">
+      <span className="phone-only">{orders.missing.before}</span> {missing}
+    </span>
+  );
+}
 
 function Messages({ notifications: sent }: Order) {
   if (sent.length === 0) return <span className="faint">{orders.noMessage}</span>;
@@ -100,6 +119,8 @@ export function OrdersPage() {
   const productName = useProductName(product);
   const { data: counts } = useQuery(openOrdersQuery);
   const change = useStageChange(LIST_ID);
+  const [leaving, setLeaving] = useState<Order | null>(null);
+  const [wasStale, setWasStale] = useState(false);
   const date = dayFrom(dateParam) ?? "";
   const status = knownKey(notifications.statuses, statusParam);
   const direction = knownKey(calls.directions, directionParam);
@@ -189,7 +210,7 @@ export function OrdersPage() {
       {!hasAtMost(0, query, isFiltered) && (
         <Toolbar search={{ label: orders.search, value: q, onChange: setQ }} filters={choices} />
       )}
-      {change.isStale ? (
+      {change.isStale || wasStale ? (
         <Notice tone="attention">{orders.changedMeanwhile}</Notice>
       ) : (
         <ErrorNotice error={change.error} />
@@ -224,7 +245,16 @@ export function OrdersPage() {
             ...NEXT[order.stage].map((stage) => ({
               label: orders.mark[stage],
               icon: "check" as const,
-              onSelect: () => change.submit({ order, stage }),
+              onSelect: () => {
+                setWasStale(false);
+                if (stage === "handed_over") setLeaving(order);
+                else change.submit({ order, stage });
+              },
+            })),
+            ...order.bills.slice(-1).map(({ id }) => ({
+              label: orders.openBill,
+              icon: "file" as const,
+              href: href("/bills/:id", { id }),
             })),
             {
               label: orders.approval,
@@ -234,6 +264,14 @@ export function OrdersPage() {
           ]}
         />
       </div>
+      {leaving && (
+        <DispatchDialog
+          order={leaving}
+          focusId={LIST_ID}
+          onStale={() => setWasStale(true)}
+          onClose={() => setLeaving(null)}
+        />
+      )}
     </Page>
   );
 }

@@ -3,12 +3,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.commerce import catalogue, orders
+from app.commerce import bills, catalogue, orders
 from app.commerce.models import Product
 from app.commerce.schemas import (
+    BillDetail,
+    DispatchSuggestions,
     LookupRequest,
     LookupResult,
     MovementDetail,
+    NewBill,
+    NewDispatch,
     NewOrderStage,
     NewPrice,
     OpenOrders,
@@ -17,6 +21,7 @@ from app.commerce.schemas import (
     ProductDetail,
     ProductFilter,
     ProductRow,
+    SellerDetails,
     StockArrival,
     WaitingPeople,
     WaitingRequest,
@@ -106,6 +111,11 @@ async def count_open_orders(_: Staff, session: SessionDep) -> OpenOrders:
     return await orders.count_open(session)
 
 
+@router.get("/orders/dispatch-suggestions")
+async def suggest_dispatch(_: Staff, session: SessionDep) -> DispatchSuggestions:
+    return await orders.suggest_dispatch(session)
+
+
 @router.get("/orders/{order_id}")
 async def get_order(order_id: UUID, _: Staff, session: SessionDep) -> OrderDetail:
     return await orders.get_order(session, order_id)
@@ -116,6 +126,32 @@ async def set_order_stage(
     order_id: UUID, wanted: NewOrderStage, staff: Staff, session: SessionDep
 ) -> OrderDetail:
     return await orders.set_stage(session, order_id, wanted, staff.id)
+
+
+@router.put("/orders/{order_id}/dispatch")
+async def set_dispatch(
+    order_id: UUID, wanted: NewDispatch, staff: Staff, session: SessionDep
+) -> OrderDetail:
+    return await orders.set_dispatch(session, order_id, wanted, staff.id)
+
+
+@router.post("/orders/{order_id}/bills")
+async def make_bill(
+    order_id: UUID, wanted: NewBill, staff: Staff, session: SessionDep
+) -> BillDetail:
+    return await bills.make_bill(session, order_id, wanted, staff.id)
+
+
+# Before `/{bill_id}`, which would take its name for an ID.
+@router.get("/bills/last-seller")
+async def last_seller(_: Staff, session: SessionDep) -> SellerDetails:
+    """The business's own details from its newest bill, to start the next one with."""
+    return await bills.last_seller(session)
+
+
+@router.get("/bills/{bill_id}")
+async def get_bill(bill_id: UUID, _: Staff, session: SessionDep) -> BillDetail:
+    return await bills.get_bill(session, bill_id)
 
 
 @router.post("/voice/products/lookup", dependencies=[Depends(voice_agent), Depends(limit_lookups)])

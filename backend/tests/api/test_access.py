@@ -79,8 +79,13 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("POST", "/api/v1/proposals/{proposal_id}/decline"): STAFF,
     ("GET", "/api/v1/orders"): STAFF,
     ("GET", "/api/v1/orders/open"): STAFF,
+    ("GET", "/api/v1/orders/dispatch-suggestions"): STAFF,
     ("GET", "/api/v1/orders/{order_id}"): STAFF,
     ("POST", "/api/v1/orders/{order_id}/steps"): STAFF,
+    ("PUT", "/api/v1/orders/{order_id}/dispatch"): STAFF,
+    ("POST", "/api/v1/orders/{order_id}/bills"): STAFF,
+    ("GET", "/api/v1/bills/last-seller"): STAFF,
+    ("GET", "/api/v1/bills/{bill_id}"): STAFF,
     ("POST", "/api/v1/voice/products/lookup"): {VOICE_AGENT},
     # Only Meta, with its verify token or its signature. Its tests are in `notifications`.
     ("GET", "/api/v1/webhooks/whatsapp"): set(),

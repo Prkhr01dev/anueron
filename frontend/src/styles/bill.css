@@ -1,0 +1,433 @@
+/* The form of a bill, the dialogs around it, and the paper itself. */
+.wraps {
+  overflow-wrap: anywhere;
+}
+
+/* Across the whole dialog, with two short ones beside each other where they fit. */
+.wide-fields {
+  width: 100%;
+}
+
+.wide-fields .field-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr));
+}
+
+/* The words of a button give way to "Saving", and its width stays. */
+.waiting {
+  display: inline-grid;
+  place-items: center;
+}
+
+.waiting > * {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.unseen {
+  visibility: hidden;
+}
+
+.ring {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.bill-row,
+.bill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.bill-actions {
+  max-width: 794px;
+}
+
+.bill-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.bill-lines li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.bill-lines .field {
+  align-content: start;
+  justify-items: end;
+  max-width: 10.5rem;
+  text-align: right;
+}
+
+.bill-lines label {
+  color: var(--soft);
+  font-size: var(--text-note);
+  font-weight: 400;
+}
+
+.bill-lines input {
+  width: 120px;
+  text-align: right;
+}
+
+.bill-lines .muted {
+  font-size: var(--text-note);
+}
+
+.field .two-rows {
+  min-height: 3.75rem;
+}
+
+.estimate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  width: 100%;
+}
+
+/* The buttons under a long form cover what gets the focus. */
+.drawer :is(input, textarea, summary) {
+  scroll-margin-block: 5rem;
+}
+
+.message-text {
+  width: 100%;
+  max-height: 40dvh;
+  padding: 0.75rem 0.9rem;
+  overflow-y: auto;
+  border-radius: var(--r);
+  background: var(--wash);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bill-figure {
+  font: 400 var(--text-figure)/1.2 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.bill-sheet {
+  width: 100%;
+  max-width: 794px;
+  padding: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--paper);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.bill-sheet [lang="hi"] {
+  line-height: 1.55;
+}
+
+.bill-label {
+  color: var(--soft);
+  font-size: var(--text-note);
+}
+
+.bill-ends {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.bill-ends > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.bill-ends > :last-child {
+  flex: none;
+}
+
+header.bill-ends > :last-child {
+  text-align: right;
+}
+
+.bill-part {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.bill-replaced {
+  margin-top: 1.25rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--ink);
+  font-weight: 600;
+}
+
+.bill-numbers {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.bill-numbers dt {
+  color: var(--soft);
+  font-size: var(--text-note);
+}
+
+.bill-numbers dd {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bill-table {
+  width: 100%;
+  margin-top: 1.5rem;
+  border-collapse: collapse;
+  border-top: 1px solid var(--ink);
+  table-layout: fixed;
+}
+
+.bill-table :is(th, td) {
+  padding: 0.55rem 0 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  vertical-align: top;
+}
+
+.bill-table th {
+  color: var(--soft);
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+
+.bill-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.bill-table td:not(:first-child, .bill-unit) {
+  white-space: nowrap;
+}
+
+/* Of the 180 mm between the margins of an A4 page. The item has the rest. */
+.bill-table th:nth-child(2),
+.bill-table th:nth-child(3) {
+  width: 11.2%;
+}
+
+.bill-table th:nth-child(4) {
+  width: 16.7%;
+}
+
+.bill-table th:nth-child(5) {
+  width: 20%;
+}
+
+.bill-narrow {
+  display: none;
+}
+
+.bill-totals {
+  display: grid;
+  gap: 0.4rem;
+  width: min(75mm, 100%);
+  margin: 0.75rem 0 1.75rem auto;
+}
+
+.bill-totals > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.bill-totals dd {
+  white-space: nowrap;
+}
+
+.bill-totals > :last-child {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ink);
+}
+
+.bill-ends > :first-child > p + .bill-label {
+  margin-top: 0.75rem;
+}
+
+.bill-sign {
+  width: min(60mm, 45%);
+}
+
+/* Room for a signature. */
+.bill-sign > .bill-label {
+  margin-top: 18mm;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--ink);
+}
+
+/* Not on paper: printed from a phone, a bill still has its A4 form. */
+@media screen and (max-width: 760px) {
+  .bill-row > .button {
+    width: 100%;
+  }
+
+  .bill-actions .actions {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .bill-actions .button {
+    flex: 1;
+    padding-inline: 0.5rem;
+  }
+
+  .bill-sheet {
+    padding: 16px;
+  }
+
+  .bill-numbers {
+    grid-template-columns: auto;
+    gap: 0;
+  }
+
+  .bill-numbers dd + dt {
+    margin-top: 0.4rem;
+  }
+
+  .bill-table {
+    table-layout: auto;
+  }
+
+  /* Each line says what its columns said. */
+  .bill-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .bill-table .bill-wide {
+    display: none;
+  }
+
+  .bill-table td {
+    vertical-align: bottom;
+  }
+
+  .bill-narrow {
+    display: block;
+    color: var(--soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation-duration: 3s;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 15mm;
+
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+  }
+}
+
+/* Only the sheet, in black. Nothing depends on printed backgrounds. */
+@media print {
+  body:has(.bill-sheet) {
+    background: none;
+  }
+
+  body:has(.bill-sheet)
+    :is(
+      .skip,
+      .sidebar,
+      .screen-bar,
+      .bottom-bar,
+      .toast,
+      .shell > .visually-hidden,
+      dialog,
+      .page > :not(.bill-sheet)
+    ) {
+    display: none;
+  }
+
+  body:has(.bill-sheet) :is(.shell, main, main > .page) {
+    display: block;
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .bill-sheet {
+    --ink: var(--print-ink);
+    --soft: var(--print-ink);
+    --line: var(--faint);
+
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--print-ink);
+    font-size: 10.5pt;
+  }
+
+  .bill-sheet .bill-table :is(th, td) {
+    padding-block: 4pt;
+  }
+
+  .bill-sheet :is(.bill-label, dt, th) {
+    font-size: 9pt;
+  }
+
+  .bill-sheet .bill-totals dt {
+    font-size: inherit;
+  }
+
+  .bill-sheet header .bill-figure {
+    font-size: 20pt;
+  }
+
+  .bill-sheet .bill-totals .bill-figure {
+    font-size: 18pt;
+  }
+
+  .bill-table thead {
+    display: table-header-group;
+  }
+
+  /* The head is repeated on each page only if it cannot be split itself. */
+  .bill-table :is(thead, tr),
+  .bill-end {
+    break-inside: avoid;
+  }
+
+  /* Never a total alone on the last page. */
+  .bill-end,
+  .bill-table tbody tr:last-child {
+    break-before: avoid;
+  }
+}
