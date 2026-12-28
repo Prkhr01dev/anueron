@@ -5,10 +5,11 @@ export const alerts = {
   /** The bell's name. `unseen` is a number, or one such as "20+". Empty when all were seen. */
   bell: (unseen: string) => (unseen ? `Alerts, ${unseen} new` : "Alerts"),
   countNew: (unseen: string) => `${unseen} new`,
-  empty: "Nothing waits for a decision. A new request from a call appears here.",
+  empty: "Nothing new. Requests from calls appear here.",
   wants: " wants ",
   needsChecking: "Some details need checking.",
-  isNew: "New",
+  isNew: "new",
+  earlier: "Earlier",
   openAll: "Open all in Approvals",
   one: "Open the request",
   many: "Open Approvals",

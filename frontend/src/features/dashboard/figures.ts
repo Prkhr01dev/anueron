@@ -21,9 +21,12 @@ export interface PathStep {
   gone: number;
   /** Those of them that neither wait nor asked for something else. */
   lost: number;
-  /** More were lost here than at any other step. */
+  /** More were lost here than at any other step, among enough calls for that to say something. */
   isWorst: boolean;
 }
+
+/** In fewer calls the step with the most lost is only chance. */
+const FEWEST_FOR_WORST = 20;
 
 export function pathOf(path: Path): PathStep[] {
   const steps = PATH_STEPS.map((name, index) => {
@@ -38,7 +41,7 @@ export function pathOf(path: Path): PathStep[] {
   const worst = steps.filter(({ lost }) => lost === most);
   return steps.map((step) => ({
     ...step,
-    isWorst: most > 0 && worst.length === 1 && step === worst[0],
+    isWorst: path.calls >= FEWEST_FOR_WORST && most > 0 && worst.length === 1 && step === worst[0],
   }));
 }
 
@@ -164,5 +167,35 @@ export function needsOf(attention: Attention) {
 }
 export type NeedName = ReturnType<typeof needsOf>[number]["name"];
 
-/** Below this the calls are listed one by one: so few make no pattern to draw. */
-export const FEWEST_FOR_CHARTS = 10;
+/** How many verified answers there are to all questions together. */
+export function answeredIn(findings: readonly Pick<Schemas["Finding"], "sample_size">[]): number {
+  return findings.reduce((sum, { sample_size }) => sum + sample_size, 0);
+}
+
+interface PeopleRows {
+  /** Asked for the manager, and nobody answered. */
+  missed: number;
+  /** Called for the first time, and nobody knows their name. */
+  unnamed: number;
+  quiet: number;
+  regular: number;
+}
+
+const MOST_ROWS = 5;
+const MOST_MISSED = 3;
+/** Whoever went quiet is not pushed out by new callers. */
+const LEAST_QUIET = 2;
+
+/** How many rows of each kind fit into a list of five, the most urgent first. */
+export function roomFor({ missed, unnamed, quiet, regular }: PeopleRows): PeopleRows {
+  const kept = Math.min(LEAST_QUIET, quiet);
+  const first = Math.min(MOST_MISSED, missed);
+  const second = Math.min(MOST_ROWS - kept - first, unnamed);
+  const third = Math.min(MOST_ROWS - first - second, quiet);
+  return {
+    missed: first,
+    unnamed: second,
+    quiet: third,
+    regular: Math.min(MOST_ROWS - first - second - third, regular),
+  };
+}

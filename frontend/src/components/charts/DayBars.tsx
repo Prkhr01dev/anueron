@@ -16,7 +16,7 @@ import { useWidth } from "./useWidth.ts";
 
 const { charts } = strings;
 
-const HEIGHT = 230;
+const HEIGHT = 200;
 const MARGIN = { top: 12, right: 0, bottom: 40, left: 26 };
 const LABEL_WIDTH = 58;
 const NAMED_WIDTH = 30;

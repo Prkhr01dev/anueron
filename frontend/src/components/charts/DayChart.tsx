@@ -1,7 +1,8 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Link } from "../../app/router.tsx";
 import { strings } from "../../strings/index.ts";
 import type { Days } from "../period.ts";
+import { Section } from "../Section.tsx";
 import {
   DayBars,
   LineSwatch,
@@ -22,17 +23,18 @@ interface DayChartProps<Key extends string> {
   hrefFor: (part: Key | null, span: Days | null) => string;
   /** How many there were as many days before these, for a thin line. */
   before?: Before | undefined;
+  /** Something to know about these days. */
+  note?: string | undefined;
 }
 
-/** Bars over time with their legend, and the same numbers as a table. */
+/** A card with bars over time and their legend, and the same numbers as a table. */
 export function DayChart<Key extends string>(props: DayChartProps<Key>) {
-  const { title, series, days, hrefFor, before } = props;
+  const { title, series, days, hrefFor, before, note } = props;
   const [isTable, setIsTable] = useState(false);
-  const titleId = useId();
   return (
-    <section aria-labelledby={titleId}>
-      <div className="dash-sub">
-        <h3 id={titleId}>{title}</h3>
+    <Section
+      title={title}
+      aside={
         <button
           type="button"
           className="text-link small"
@@ -41,18 +43,9 @@ export function DayChart<Key extends string>(props: DayChartProps<Key>) {
         >
           {charts.showTable}
         </button>
-      </div>
-      {isTable ? (
-        <DayTable {...props} />
-      ) : (
+      }
+      foot={
         <>
-          <DayBars
-            label={title}
-            series={series}
-            days={days}
-            before={before}
-            hrefFor={(span) => hrefFor(null, span)}
-          />
           <ul className="legend">
             {series.map(({ key, label, look }) => (
               <li key={key}>
@@ -71,9 +64,22 @@ export function DayChart<Key extends string>(props: DayChartProps<Key>) {
               </li>
             )}
           </ul>
+          {note && <span>{note}</span>}
         </>
+      }
+    >
+      {isTable ? (
+        <DayTable {...props} />
+      ) : (
+        <DayBars
+          label={title}
+          series={series}
+          days={days}
+          before={before}
+          hrefFor={(span) => hrefFor(null, span)}
+        />
       )}
-    </section>
+    </Section>
   );
 }
 

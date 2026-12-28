@@ -1,8 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { changeSearchParams, useSearchParam } from "../../app/router.tsx";
+import { useIsPhone } from "../../app/useIsPhone.ts";
+import { Button } from "../../components/Button.tsx";
 import { DaysButton } from "../../components/DaysButton.tsx";
 import type { Option } from "../../components/Field.tsx";
-import { addressOf, periodFrom, PRESETS } from "../../components/period.ts";
+import { FilterSheet } from "../../components/FilterSheet.tsx";
+import { Icon } from "../../components/Icon.tsx";
+import {
+  addressOf,
+  formatDays,
+  periodFrom,
+  PRESETS,
+  type Days,
+  type Preset,
+} from "../../components/period.ts";
 import { Segmented } from "../../components/Segmented.tsx";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
@@ -27,38 +39,103 @@ export function useScope() {
   return { scope, preset };
 }
 
-/** One row that everything below it follows. */
-export function ScopeFilters({ scope, preset }: ReturnType<typeof useScope>) {
+type Chosen = ReturnType<typeof useScope>;
+
+/** What everything below follows. On a phone one button says it, and opens the choices. */
+export function ScopeFilters(chosen: Chosen) {
   const { data: known = [] } = useQuery(playbooksQuery);
-  const { days, playbook, direction } = scope;
+  const isPhone = useIsPhone();
+  const names = known.map(({ id, name }) => ({ value: id, label: name }));
+  return isPhone ? (
+    <FilterButton {...chosen} playbooks={names} />
+  ) : (
+    <FilterRow {...chosen} playbooks={names} />
+  );
+}
+
+type FilterProps = Chosen & { playbooks: readonly Option[] };
+
+const presets = PRESETS.map((value) => ({ value, label: dashboard.presets[value] }));
+const directions = [
+  { value: "", label: dashboard.allDirections },
+  ...Object.entries(calls.directions).map(([value, label]) => ({ value, label })),
+];
+const chooseDays = (chosen: Preset | Days) => changeSearchParams({ ...addressOf(chosen) });
+const choosePlaybook = (value: string) => changeSearchParams({ playbook: value });
+const chooseDirection = (value: string) => changeSearchParams({ direction: value });
+
+function FilterRow({
+  scope: { days, playbook, direction },
+  preset,
+  playbooks: names,
+}: FilterProps) {
   return (
     <div className="scope">
-      <Segmented
-        label={dashboard.period}
-        options={PRESETS.map((value) => ({ value, label: dashboard.presets[value] }))}
-        value={preset}
-        onChange={(chosen) => changeSearchParams({ ...addressOf(chosen) })}
-      />
-      <DaysButton days={days} onChoose={(chosen) => changeSearchParams({ ...addressOf(chosen) })} />
+      <Segmented label={dashboard.period} options={presets} value={preset} onChange={chooseDays} />
+      <DaysButton days={days} onChoose={chooseDays} />
       <Choice
         label={playbooks.filter}
         value={playbook ?? ""}
-        options={[
-          { value: "", label: dashboard.allPlaybooks },
-          ...known.map(({ id, name }) => ({ value: id, label: name })),
-        ]}
-        onChange={(value) => changeSearchParams({ playbook: value })}
+        options={[{ value: "", label: dashboard.allPlaybooks }, ...names]}
+        onChange={choosePlaybook}
       />
       <Choice
         label={calls.direction}
         value={direction ?? ""}
-        options={[
-          { value: "", label: dashboard.allDirections },
-          ...Object.entries(calls.directions).map(([value, label]) => ({ value, label })),
-        ]}
-        onChange={(value) => changeSearchParams({ direction: value })}
+        options={directions}
+        onChange={chooseDirection}
       />
     </div>
+  );
+}
+
+function FilterButton(props: FilterProps) {
+  const { scope, preset, playbooks: names } = props;
+  const [isOpen, setIsOpen] = useState(false);
+  const { days, playbook, direction } = scope;
+  const shown = [
+    preset ? dashboard.presets[preset] : formatDays(days),
+    playbook
+      ? (names.find(({ value }) => value === playbook)?.label ?? dashboard.onePlaybook)
+      : dashboard.everyPlaybook,
+    direction && calls.directions[direction].toLowerCase(),
+  ];
+  return (
+    <>
+      <Button aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+        <Icon name="filter" look="small" />
+        <span className="cut">{shown.filter(Boolean).join(", ")}</span>
+      </Button>
+      {isOpen && (
+        <FilterSheet
+          onClose={() => setIsOpen(false)}
+          groups={[
+            {
+              label: dashboard.period,
+              options: presets,
+              value: preset,
+              onChange: (value) => {
+                const chosen = PRESETS.find((each) => each === value);
+                if (chosen) chooseDays(chosen);
+              },
+              more: <DaysButton days={days} onChoose={chooseDays} />,
+            },
+            {
+              label: playbooks.filter,
+              options: [{ value: "", label: strings.common.all }, ...names],
+              value: playbook ?? "",
+              onChange: choosePlaybook,
+            },
+            {
+              label: calls.direction,
+              options: directions,
+              value: direction ?? "",
+              onChange: chooseDirection,
+            },
+          ]}
+        />
+      )}
+    </>
   );
 }
 

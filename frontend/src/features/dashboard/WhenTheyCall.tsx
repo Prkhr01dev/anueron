@@ -1,14 +1,18 @@
-import type { UseQueryResult } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Schemas } from "../../api/client.ts";
+import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
+import { CallDots, type CallDot } from "../../components/charts/CallDots.tsx";
+import type { Look } from "../../components/charts/parts.ts";
 import { spotAfter } from "../../components/charts/scale.ts";
-import { lengthOf } from "../../components/period.ts";
-import { formatDuration, WEEKDAYS } from "../../format.ts";
+import { Section } from "../../components/Section.tsx";
+import { formatDuration, formatTime, WEEKDAYS } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
-import { Part, Question } from "./Block.tsx";
+import { timeOf } from "../calls/callState.ts";
+import { Nothing, Panel, PanelBones } from "./Block.tsx";
 import { busiestHours, hourGridOf, shadeOf } from "./figures.ts";
-import { listOf, type Scope } from "./queries.ts";
+import { callsQuery, listOf, type Scope } from "./queries.ts";
 
 type Figures = Schemas["CallFigures"];
 type Cell = Schemas["HourCalls"];
@@ -18,106 +22,110 @@ const { when } = strings.dashboard;
 const MOST_BUSIEST = 2;
 
 interface WhenTheyCallProps {
-  query: UseQueryResult<Figures>;
+  figures: Figures;
   scope: Scope;
 }
 
-/** Section 3. */
-export function WhenTheyCall({ query, scope }: WhenTheyCallProps) {
+/** Each call at its time while there are few, and a grid of the hours once there is a pattern. */
+export function WhenTheyCall({ figures: { incoming }, scope }: WhenTheyCallProps) {
+  if (scope.direction === "outbound" || incoming.calls === 0) {
+    return (
+      <Section title={when.title} isFlush>
+        <Nothing>{when.onlyOutgoing}</Nothing>
+      </Section>
+    );
+  }
+  if (incoming.hours.length === 0) return <EachCall count={incoming.calls} scope={scope} />;
   return (
-    <Question title={when.title}>
-      <Part name={when.title} query={query} lines={6}>
-        {({ incoming, previous, talk }) => {
-          const before = previous.path.calls > 0 ? previous.talk : null;
-          const length = <Talk talk={talk} before={before} scope={scope} />;
-          if (scope.direction === "outbound" || incoming.calls === 0) {
-            return (
-              <>
-                <p className="muted">{when.onlyOutgoing}</p>
-                {length}
-              </>
-            );
-          }
-          if (incoming.hours.length === 0) {
-            return (
-              <>
-                <p className="muted">{when.tooFew(incoming.calls)}</p>
-                {length}
-              </>
-            );
-          }
-          return (
-            <div className="dash-pair">
-              <Hours cells={incoming.hours} busiest={incoming.busiest} scope={scope} />
-              <div>
-                <Busiest incoming={incoming} scope={scope} />
-                {length}
-              </div>
-            </div>
-          );
-        }}
-      </Part>
-    </Question>
+    <Section
+      title={when.title}
+      note={when.zone}
+      foot={
+        <Link className="text-link" href={listOf("/calls", scope, { direction: "inbound" })}>
+          {when.incoming(incoming.calls)}
+        </Link>
+      }
+    >
+      <Busiest incoming={incoming} />
+      <Hours cells={incoming.hours} busiest={incoming.busiest} scope={scope} />
+    </Section>
   );
 }
 
-function Busiest({ incoming, scope }: { incoming: Figures["incoming"]; scope: Scope }) {
+const LOOKS: Partial<Record<Schemas["CallState"], Look>> = {
+  completed: "completed",
+  ended_early: "ended_early",
+  not_reached: "not_reached",
+  dial_unknown: "unclear",
+  cancelled: "cancelled",
+};
+
+function dotOf(call: Schemas["CallSummary"]): CallDot {
+  const { id, contact_name, state, recording_ms } = call;
+  const at = timeOf(call);
+  const words = [
+    contact_name,
+    formatTime(at),
+    recording_ms && formatDuration(recording_ms),
+    state !== "completed" && strings.calls.states[state],
+  ];
+  return { id, at, look: LOOKS[state] ?? "processing", label: words.filter(Boolean).join(", ") };
+}
+
+function EachCall({ count, scope }: { count: number; scope: Scope }) {
+  const incoming: Scope = { ...scope, direction: "inbound" };
+  const query = useQuery(callsQuery(incoming));
+  return (
+    <Panel
+      title={when.title}
+      note={when.zone}
+      foot={
+        <>
+          <span className="mouse-only">{when.each(count)}</span>
+          <span className="touch-only">{when.eachDay(count)}</span>
+        </>
+      }
+      query={query}
+      loading={<PanelBones lines={3} />}
+    >
+      {({ items }) => (
+        <div className="card-body">
+          <CallDots
+            label={when.title}
+            calls={items.map(dotOf)}
+            hrefFor={(id) => href("/calls/:id", { id })}
+            hrefForDay={(day) =>
+              listOf(
+                "/calls",
+                { ...incoming, days: { first: day, last: day } },
+                { outcome: "attempted" },
+              )
+            }
+          />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** In words what the grid shows. */
+function Busiest({ incoming }: { incoming: Figures["incoming"] }) {
   const { hours, calls } = busiestHours(incoming.hours);
   const [single] = incoming.busiest;
   const stands = hours.length <= MOST_BUSIEST;
   return (
-    <>
-      <p className="dash-figure">{stands ? when.busiest(hours) : when.noBusiest}</p>
-      <p className="muted">
-        {stands && `${when.share(calls, hours.length)} `}
-        <Link className="text-link" href={listOf("/calls", scope, { direction: "inbound" })}>
-          {when.incoming(incoming.calls)}
-        </Link>
-        .{" "}
+    <p className="busiest-words">
+      <strong>{stands ? when.busiest(hours) : when.noBusiest}</strong>{" "}
+      <span className="muted">
+        {stands && `${when.share(calls, hours.length)} ${when.incoming(incoming.calls)}. `}
         {single &&
           incoming.busiest.length <= MOST_BUSIEST &&
           when.single(
             incoming.busiest.map(({ weekday, hour }) => when.at(dayName(weekday).long, hour)),
             single.calls,
           )}
-      </p>
-    </>
-  );
-}
-
-interface TalkProps {
-  talk: Schemas["Talk"];
-  /** Null when there were no calls before. */
-  before: Schemas["Talk"] | null;
-  scope: Scope;
-}
-
-function Talk({ talk, before, scope }: TalkProps) {
-  if (talk.calls === 0) return <p className="muted small">{when.noRecording}</p>;
-  return (
-    <>
-      <dl className="dash-duo">
-        <div>
-          <dt>{when.conversation}</dt>
-          <dd className="dash-figure">
-            <Link href={listOf("/calls", scope, { recorded: "yes" })}>
-              {when.minutes(talk.minutes)}
-            </Link>
-          </dd>
-        </div>
-        <div>
-          <dt>{when.usual}</dt>
-          {talk.median_seconds === null ? (
-            <dd className="muted small">{when.fewLengths}</dd>
-          ) : (
-            <dd className="dash-figure">{formatDuration(talk.median_seconds * 1000)}</dd>
-          )}
-        </div>
-      </dl>
-      <p className="faint small">
-        {when.note(talk.calls)} {before && when.noteBefore(before.minutes, lengthOf(scope.days))}
-      </p>
-    </>
+      </span>
+    </p>
   );
 }
 

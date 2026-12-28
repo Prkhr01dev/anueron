@@ -93,30 +93,48 @@
   letter-spacing: 0;
 }
 
-.alert-list li + li {
-  border-top: 1px solid var(--line);
+/* The rows reach the edges of the drawer. */
+.alert-list {
+  margin-inline: -20px;
 }
 
-.alert-list a {
-  display: grid;
+.alert-list h3 {
+  padding: 10px 20px 4px;
+  color: var(--faint);
+  font-size: var(--text-note);
+}
+
+.alert-list .entry-end {
+  flex-direction: column;
+  align-items: flex-end;
   gap: 2px;
-  margin-inline: -8px;
-  padding: 10px 8px;
-  text-decoration: none;
-  overflow-wrap: anywhere;
+}
+
+.alert-list time {
+  min-width: 0;
+}
+
+.alert-when {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .alert-list .new {
-  margin-right: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--plum);
+  font-size: var(--text-label);
   font-weight: 600;
 }
 
-.alert-what {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+.alert-list .new::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--plum);
 }
 
 /* Stays in sight below a long list. */
@@ -336,10 +354,6 @@ body:has(.decide) .toast {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .alert-list a:hover {
-    background: var(--wash);
-  }
-
   .menu [role="menuitem"]:not([aria-disabled]):hover {
     background: var(--selected);
   }
