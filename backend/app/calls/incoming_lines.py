@@ -26,8 +26,7 @@ async def assign_line(
     session: AsyncSession, settings: Settings, line: LineAssignment, owner_id: UUID
 ) -> None:
     async with session.begin():
-        if await inbound_version(session, line.playbook_id, datetime.now(UTC)) is None:
-            raise Conflict("Only a published playbook for incoming calls can answer a number.")
+        await _require_answering(session, line.playbook_id)
         await require_permission_to_reach_people(session)
         phone = seal_phone(line.phone, settings)
         if await repository.is_manager(session, phone.hash):
@@ -36,6 +35,22 @@ async def assign_line(
         if line_id is None:
             raise Conflict("This number already answers for another business.")
         record(session, owner_id, "phone_line.assigned", line_id, playbook_id=str(line.playbook_id))
+
+
+async def set_playbook(
+    session: AsyncSession, line_id: UUID, playbook_id: UUID, owner_id: UUID
+) -> None:
+    """Without the number, which staff never see: typing it again could connect another line."""
+    async with session.begin():
+        await _require_answering(session, playbook_id)
+        await require_permission_to_reach_people(session)
+        found(await repository.set_playbook(session, line_id, playbook_id), "Phone line")
+        record(session, owner_id, "phone_line.assigned", line_id, playbook_id=str(playbook_id))
+
+
+async def _require_answering(session: AsyncSession, playbook_id: UUID) -> None:
+    if await inbound_version(session, playbook_id, datetime.now(UTC)) is None:
+        raise Conflict("Only a published playbook for incoming calls can answer a number.")
 
 
 async def set_manager(

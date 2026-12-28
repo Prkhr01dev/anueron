@@ -46,8 +46,17 @@ FIELDS: Mapping[FileKind, Mapping[str, Field]] = {
         "language": Field(
             ("language", "preferred language", "bhasha", "भाषा"), "language the contact speaks"
         ),
-        "consent_calling": Field(("consent calling", "ai call consent", "consent for ai calls")),
-        "consent_whatsapp": Field(("consent whatsapp", "whatsapp consent")),
+        "consent_calling": Field(
+            (
+                "consent calling",
+                "ai call consent",
+                "consent for ai calls",
+                "ai calls",
+                "agreed to ai calls",
+            )
+        ),
+        # Not "whatsapp" alone: that column mostly holds a number.
+        "consent_whatsapp": Field(("consent whatsapp", "whatsapp consent", "agreed to whatsapp")),
         "consent_date": Field(("consent date", "date of consent", "सहमति की तारीख")),
         "consent_method": Field(("consent method", "how consent was given", "सहमति का तरीका")),
     },
