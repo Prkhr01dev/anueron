@@ -369,7 +369,7 @@ def add_business(db: Session, **changes: object) -> UUID:
     """Rows saved after it, in the same transaction, are its own."""
     business_id = new_id()
     act_as(db, business_id)
-    defaults = {"name": "Other Traders", "may_reach_people": True}
+    defaults = {"name": "Other Traders", "may_reach_people": True, "plan": "full"}
     save(db, Business(id=business_id, **defaults | changes))
     return business_id
 

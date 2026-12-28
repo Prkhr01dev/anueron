@@ -91,13 +91,13 @@ def test_a_new_business_starts_empty_and_may_reach_people(
     run("invite-owner", "--email", "asha@example.test", "--business", " Asha Stores ")
     assert "/sign-up#token=" in capsys.readouterr().out
     with sync_engine.connect() as connection:
-        [(name, allowed)] = connection.execute(
+        [row] = connection.execute(
             text(
-                "SELECT name, may_reach_people FROM businesses JOIN invitations"
+                "SELECT name, may_reach_people, plan FROM businesses JOIN invitations"
                 " ON business_id = businesses.id"
             )
         )
-    assert (name, allowed) == ("Asha Stores", True)
+    assert tuple(row) == ("Asha Stores", True, "full")
 
     # Now there are two, so the next invitation has to say which.
     with pytest.raises(SystemExit, match="--business"):
@@ -115,7 +115,12 @@ def test_the_operator_decides_who_may_reach_people(
     for flag, shown in (("--no-allow", "may not reach people"), ("--allow", "may reach people")):
         run("reach-people", "--business-id", str(BUSINESS_ID), flag)
         run("businesses")
-        assert capsys.readouterr().out.split("  ") == [str(BUSINESS_ID), shown, "Test Traders\n"]
+        assert capsys.readouterr().out.split("  ") == [
+            str(BUSINESS_ID),
+            shown,
+            "full",
+            "Test Traders\n",
+        ]
     with sync_engine.connect() as connection:
         events = connection.execute(text("SELECT action, detail FROM audit_events ORDER BY id"))
         assert [tuple(event) for event in events] == [
@@ -124,6 +129,23 @@ def test_the_operator_decides_who_may_reach_people(
         ]
     with pytest.raises(SystemExit, match="Business not found"):
         run("reach-people", "--business-id", str(uuid4()), "--allow")
+
+
+def test_the_operator_decides_who_has_only_the_free_call(
+    run: Run, sync_engine: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for plan in ("free", "full"):
+        run("set-plan", "--business-id", str(BUSINESS_ID), "--plan", plan)
+        run("businesses")
+        assert capsys.readouterr().out.split("  ")[2] == plan
+    with sync_engine.connect() as connection:
+        events = connection.execute(text("SELECT action, detail FROM audit_events ORDER BY id"))
+        assert [tuple(event) for event in events] == [
+            ("business.plan_changed", {"plan": "free"}),
+            ("business.plan_changed", {"plan": "full"}),
+        ]
+    with pytest.raises(SystemExit, match="Business not found"):
+        run("set-plan", "--business-id", str(uuid4()), "--plan", "full")
 
 
 def test_loading_the_shipped_playbooks_twice_adds_them_once(run: Run, sync_engine: Engine) -> None:

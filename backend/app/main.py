@@ -8,6 +8,7 @@ from app.actions import routes as proposals
 from app.assistant import routes as assistant
 from app.assistant.service import Assistant
 from app.calls import incoming_routes as incoming_calls
+from app.calls import plan_routes as plan
 from app.calls import routes as calls
 from app.commerce import routes as commerce
 from app.contacts import routes as contacts
@@ -80,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(assistant.router)
     api.include_router(playbooks.router)
     api.include_router(calls.router)
+    api.include_router(plan.router)
     api.include_router(runs.router)
     api.include_router(evidence.router)
     api.include_router(opt_outs.router)

@@ -2,7 +2,7 @@
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -12,7 +12,7 @@ from starlette.requests import HTTPConnection
 
 from app.audit.service import record
 from app.calls import repository
-from app.calls.ending import MAX_COST_PAISE, TICKET_LIFE, settle_abandoned
+from app.calls.ending import CALL_MINUTES, TICKET_LIFE, cost_of, settle_abandoned
 from app.calls.messages import room_for_stock
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.calls.schemas import NewBrowserCall
@@ -27,6 +27,8 @@ from app.core.tenancy import acting_for, business_with
 from app.core.transactions import begin_unique
 from app.identity.access import access_rule
 from app.identity.credentials import digest, new_token
+from app.identity.models import Plan
+from app.identity.repository import business
 from app.playbooks import repository as playbooks
 from app.playbooks.spec import Direction as PlaybookDirection
 from app.playbooks.spec import PlaybookSpec
@@ -34,6 +36,7 @@ from app.runs.people import next_attempt
 from app.sarvam.agents import VoiceAgents
 
 CALLS_ARE_OFF = "All calls are switched off. None can start until they are switched on."
+FREE_CALL_USED = "You have used your free call. Paid plans are coming soon."
 _NOT_SET_UP = "Calls are not set up on this server yet, so none can start."
 
 
@@ -72,7 +75,11 @@ async def start_call(
         )
         await repository.lock_spending(session)
         await settle_abandoned(session, new_call_by=tester_id)
-        if cap := await cap_in_the_way(session, settings.spend_caps, MAX_COST_PAISE):
+        plan = (await business(session)).plan
+        if plan is Plan.FREE and await repository.has_called(session):
+            raise Conflict(FREE_CALL_USED)
+        worst_paise = cost_of(timedelta(minutes=CALL_MINUTES[plan]))
+        if cap := await cap_in_the_way(session, settings.spend_caps, worst_paise):
             raise Conflict(_REFUSALS[cap])
         await require_room(session, Call)
         person = request.run_person
@@ -89,7 +96,7 @@ async def start_call(
             direction=Direction.OUTBOUND if outbound or person else Direction.INBOUND,
             source=CallSource.BROWSER,
             state=CallState.QUEUED,
-            cost_paise=MAX_COST_PAISE,
+            cost_paise=worst_paise,
         )
         session.add(call)
         record(session, tester_id, "call.started", call_id, version=version.version)
@@ -113,6 +120,7 @@ class LiveCall:
     id: UUID
     business_id: UUID
     spec: PlaybookSpec
+    limit: timedelta
     message: str | None = None
     stock: str = ""
 
@@ -141,4 +149,5 @@ async def ticket_holder(
             call_id, saved, message = begun
             spec = PlaybookSpec.model_validate(saved)
             stock = await stock_note(session, spec, room_for_stock(spec))
-        yield LiveCall(call_id, business_id, spec, message, stock)
+            limit = timedelta(minutes=CALL_MINUTES[(await business(session)).plan])
+        yield LiveCall(call_id, business_id, spec, limit, message, stock)

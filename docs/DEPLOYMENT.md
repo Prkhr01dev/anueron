@@ -258,8 +258,9 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 
 1. Set all three caps first. `SPEND_CAP_PAISE` limits the whole site, `DAILY_SPEND_CAP_PAISE` the whole site in a day, and `BUSINESS_SPEND_CAP_PAISE` one business. The first should be what you can afford to lose completely.
 2. Set `SIGN_UP_ENABLED=true` and run `dc up --detach`.
-3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people.
-4. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
+3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people and is `free`: one browser call of up to 2 minutes. `python -m app.cli set-plan --business-id ID --plan full` lifts that.
+4. Set `CONTACT_EMAIL` to the address that people may write to for a paid plan. Everyone can see it.
+5. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
 
 **Open the demo to chosen people:**
 
@@ -357,7 +358,7 @@ The opening line is ours and changes with a deployment. **The instructions and t
 | Background sound | No sound | |
 | Nudge quiet callers | After 8 s: "हेलो, आवाज़ आ रही है?" and after 8 more: "लगता है आवाज़ नहीं आ रही। बाद में बात करते हैं, नमस्ते!" | |
 | Hang up after unanswered nudges | On | |
-| Max call length | 5 minutes | Our highest cost assumes it |
+| Max call length | 3 minutes | Our highest cost assumes it |
 
 The names in Sarvam's agent settings may differ from the API's. Do not use voice cloning (SECURITY C8).
 

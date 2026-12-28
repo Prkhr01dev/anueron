@@ -127,7 +127,7 @@ After the recording arrives, all three follow the same path.
 
 ### 5.2 Outbound calls
 
-**Planning.** An owner picks a published playbook, an audience (everyone, a filter or chosen people) and an optional message. The preview lists who will be called, who is left out and why, the first words each person hears, and the highest cost (5 minutes for everyone). Preview and launch use one function. Launching sends back a digest of the version, the message, the eligible people and whether phones are dialled. If any of them changed, nothing is launched.
+**Planning.** An owner picks a published playbook, an audience (everyone, a filter or chosen people) and an optional message. The preview lists who will be called, who is left out and why, the first words each person hears, and the highest cost (3 minutes for everyone). Preview and launch use one function. Launching sends back a digest of the version, the message, the eligible people and whether phones are dialled. If any of them changed, nothing is launched.
 
 **Launching** freezes the people, version, message and way of calling in one transaction, and reserves the highest cost of every phone call. The database lets a run call only its own people, and gives one person at most one open call across all runs. A run launched while phone calling is off stays a browser run: turning phones on later never starts it dialling. While the kill switch stops all calls, nothing can be launched.
 
@@ -342,7 +342,7 @@ erDiagram
 
 | Table | Key columns and rules |
 |---|---|
-| `businesses` | name (its owner can change it), `may_reach_people` (only the operator can set it) |
+| `businesses` | name (its owner can change it), `may_reach_people` and `plan` (only the operator can set them). `free` has one call (FR-26) |
 | `users`, `invitations`, `sessions` | optional name of a person, shown to the team; email unique over all businesses; hashes of passwords and tokens |
 | `password_resets` | user unique, hash of the token, expires_at; deleted once used or replaced |
 | `playbooks` | key unique per business, name |
@@ -396,6 +396,8 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /session` | Public, limited | Login |
 | `PUT /session/profile` | Owner, manager | One's own name |
 | `PUT /business` | Owner | The business name in the app. Playbooks keep the name they say in calls |
+| `GET /plan` | Staff | Free or full, how long a call may last, and whether the free call is used |
+| `GET /contact` | Public | The address for paid plans (`CONTACT_EMAIL`), or none |
 | `GET /sign-up/business` | Public | Whether anyone may open a business |
 | `POST /sign-up/business` | Public, limited | Opens a business with its first owner, and signs them in |
 | `POST /sign-up` | Invitation link | Joins the inviter's business |
@@ -527,7 +529,7 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 | 8 | Is `initial_bot_message` spoken on an instant outbound call? | The `opening` variable already holds the notice; the message would then be lost |
 | 9 | Does the agent's `on_start` hook also run on outbound calls, and replace the variables with the inbound playbook? | A separate agent for outbound calls |
 | 10 | Does Sarvam itself dial again when nobody answers? Its webhook has a `server_retry_attempt`. | Turn it off, or keep phones off: C3 allows 2 attempts |
-| 11 | Is the agent's longest call set to 5 minutes in Sarvam? The highest cost assumes it. | Raise the reserved cost |
+| 11 | Is the agent's longest call set to 3 minutes in Sarvam? The highest cost assumes it. | Raise the reserved cost |
 | 12 | Are unanswered calls billed? | We already count one minute for each |
 | 13 | Is there a DND API, and does the list also stop instant outbound calls? The docs name it without describing it | Add numbers by hand before a campaign; our own gate protects our calls |
 | 15 | Does the agent use `call_transfer` with a number from `on_start`, stay on the line when nobody answers, and is the transferred part billed or limited in length? | Leave the number empty: the agent promises a call back, as before |

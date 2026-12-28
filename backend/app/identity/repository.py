@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.paging import AnyRow, CountedSlice, PageRequest, paginate_counted
 from app.core.roles import Role
-from app.identity.models import Business, Invitation, PasswordReset, Session, User
+from app.identity.models import Business, Invitation, PasswordReset, Plan, Session, User
 
 # How the team sees one of its own. Nobody has to give a name.
 shown_name = func.coalesce(User.name, User.email)
@@ -21,10 +21,10 @@ async def may_reach_people(session: AsyncSession) -> bool:
     return (await business(session)).may_reach_people
 
 
-async def set_may_reach_people(session: AsyncSession, business_id: UUID, allowed: bool) -> bool:
+async def change_business(session: AsyncSession, business_id: UUID, **values: Plan | bool) -> bool:
     """Only as the operator. False when there is no such business."""
     statement = update(Business).where(Business.id == business_id)
-    changed = statement.values(may_reach_people=allowed).returning(Business.id)
+    changed = statement.values(**values).returning(Business.id)
     return await session.scalar(changed) is not None
 
 

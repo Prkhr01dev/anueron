@@ -86,7 +86,7 @@ def test_a_launch_that_passes_the_cap_of_one_business_is_refused(
 ) -> None:
     add_person()
     add_person()
-    capped = settings.model_copy(update={"business_spend_cap_paise": 4_499})
+    capped = settings.model_copy(update={"business_spend_cap_paise": 2_699})
     api.app.state.settings = capped  # type: ignore[attr-defined]
     seen = runs.preview()
     assert seen["is_over_cap"] is True

@@ -65,7 +65,7 @@ def test_a_launched_call_is_dialled_once(
     }
     [call] = saved_calls(db)
     assert (call.state, call.provider_attempt_id) == (CallState.DIALING, "attempt-1")
-    assert (call.started_at, call.cost_paise) == (NOON, 2250)
+    assert (call.started_at, call.cost_paise) == (NOON, 1350)
     assert counts(runs.get(run["id"])) == {"dialing": 1}
     path = f"/api/outbounds/v1/orgs/{ACCOUNT.org_id}/workspaces/{ACCOUNT.workspace_id}/outbounds"
     assert [each.url.path for each in sarvam.requests] == [path]
@@ -159,7 +159,7 @@ def test_an_unclear_request_is_never_sent_again(
         assert not work()
     assert sarvam.count(DIAL) == 1
     [call] = saved_calls(db)
-    assert (call.state, call.cost_paise) == (CallState.DIAL_UNKNOWN, 2250)
+    assert (call.state, call.cost_paise) == (CallState.DIAL_UNKNOWN, 1350)
     # Their phone may have rung, so no new run may ring it either.
     assert [each["reason"] for each in runs.preview()["excluded"]] == ["in_open_run"]
 
@@ -269,7 +269,7 @@ def test_a_person_suppressed_after_the_launch_is_not_called(
         ({"calls_enabled": False}, NotCalled.CALLS_OFF),
         ({"outbound_number_declared": False}, NotCalled.NOT_DECLARED),
         ({"sarvam_phone_number": None}, NotCalled.NOT_SET_UP),
-        ({"spend_cap_paise": 2249}, NotCalled.SPEND_CAP),
+        ({"spend_cap_paise": 1349}, NotCalled.SPEND_CAP),
     ],
 )
 def test_a_switch_turned_off_after_the_launch_stops_the_call(

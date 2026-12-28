@@ -12,7 +12,7 @@ from app.core.tenancy import acting_for, as_operator
 from app.core.transactions import add_first, begin_unique
 from app.identity import repository
 from app.identity.credentials import hash_new_password
-from app.identity.models import Business, User
+from app.identity.models import Business, Plan, User
 from app.identity.schemas import CurrentUser, NewBusiness
 from app.identity.service import open_session
 
@@ -55,13 +55,14 @@ async def rename(session: AsyncSession, name: str, owner_id: UUID) -> None:
 
 
 async def add_business(session: AsyncSession, name: str) -> UUID:
-    """For the operator, who vouches for it: it may reach people at once."""
+    """For the operator, who vouches for it: it may call without limits and reach people."""
     business = Business(id=new_id(), name=name)
     with acting_for(business.id):
         async with session.begin():
             await add_first(session, business)
             record(session, None, "business.added", business.id)
     await allow_reaching_people(session, business.id, allowed=True)
+    await set_plan(session, business.id, Plan.FULL)
     return business.id
 
 
@@ -70,10 +71,23 @@ async def allow_reaching_people(session: AsyncSession, business_id: UUID, *, all
     with acting_for(business_id):
         async with session.begin():
             async with as_operator(session):
-                is_known = await repository.set_may_reach_people(session, business_id, allowed)
+                is_known = await repository.change_business(
+                    session, business_id, may_reach_people=allowed
+                )
             if not is_known:
                 raise NotFound("Business not found.")
             record(session, None, "business.reach_changed", business_id, allowed=allowed)
+
+
+async def set_plan(session: AsyncSession, business_id: UUID, plan: Plan) -> None:
+    """For the operator. A business that signs up by itself has only the free call."""
+    with acting_for(business_id):
+        async with session.begin():
+            async with as_operator(session):
+                is_known = await repository.change_business(session, business_id, plan=plan)
+            if not is_known:
+                raise NotFound("Business not found.")
+            record(session, None, "business.plan_changed", business_id, plan=plan)
 
 
 async def require_permission_to_reach_people(session: AsyncSession) -> None:

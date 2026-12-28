@@ -34,6 +34,13 @@ async def lock_spending(session: AsyncSession) -> None:
     await session.execute(select(func.pg_advisory_xact_lock(_SPENDING_LOCK)))
 
 
+async def has_called(session: AsyncSession) -> bool:
+    """One that never connected does not count."""
+    unheard = [CallState.CANCELLED, CallState.NOT_REACHED]
+    made = select(Call).where(Call.state.not_in(unheard)).exists()
+    return bool(await session.scalar(select(made)))
+
+
 async def spent_paise(session: AsyncSession, *, since: datetime | None = None) -> int:
     """By the business in force, or by all of them inside `across_businesses`.
 

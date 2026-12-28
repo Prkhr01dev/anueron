@@ -34,7 +34,12 @@ def sync_engine(database_url: str) -> Iterator[Engine]:
     options = {"options": f"-c app.business_id={BUSINESS_ID}"}
     engine = create_engine(database_url, poolclass=NullPool, connect_args=options)
     with engine.begin() as connection:
-        business = {"id": BUSINESS_ID, "name": BUSINESS_NAME, "may_reach_people": True}
+        business = {
+            "id": BUSINESS_ID,
+            "name": BUSINESS_NAME,
+            "may_reach_people": True,
+            "plan": "full",
+        }
         connection.execute(insert(Business).values(business))
     yield engine
     with engine.begin() as connection:

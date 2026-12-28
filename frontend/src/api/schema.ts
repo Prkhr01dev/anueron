@@ -488,6 +488,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Plan */
+    get: operations["plan_api_v1_plan_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/contact": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Contact */
+    get: operations["contact_api_v1_contact_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/runs/preview": {
     parameters: {
       query?: never;
@@ -2031,6 +2065,11 @@ export interface components {
      * @enum {string}
      */
     ConsentPurpose: "ai_call" | "public_demo" | "whatsapp";
+    /** Contact */
+    Contact: {
+      /** Email */
+      email: string | null;
+    };
     /**
      * ContactKind
      * @enum {string}
@@ -3211,6 +3250,19 @@ export interface components {
       playbook_id: string;
       /** Playbook */
       playbook: string;
+    };
+    /**
+     * Plan
+     * @enum {string}
+     */
+    Plan: "free" | "full";
+    /** PlanDetail */
+    PlanDetail: {
+      kind: components["schemas"]["Plan"];
+      /** Call Minutes */
+      call_minutes: number;
+      /** Is Free Call Used */
+      is_free_call_used: boolean;
     };
     /**
      * PlannedMessage
@@ -5282,6 +5334,46 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  plan_api_v1_plan_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlanDetail"];
+        };
+      };
+    };
+  };
+  contact_api_v1_contact_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Contact"];
         };
       };
     };

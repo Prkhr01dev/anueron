@@ -135,6 +135,8 @@ class Settings(BaseSettings):
     demo_key: Annotated[SecretStr, Field(min_length=32)] | None = None
     daily_spend_cap_paise: NonNegativeInt | None = None
     business_spend_cap_paise: NonNegativeInt | None = None
+    # Shown to whoever asks for a paid plan. Without it, the screens name no address.
+    contact_email: Annotated[str, Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")] | None = None
     # Lets anyone open a business here, so it needs both caps above.
     sign_up_enabled: bool = False
     data_dir: Path = REPO_ROOT / "data"
