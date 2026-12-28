@@ -9,6 +9,9 @@ import { lengthOf } from "./callState.ts";
 
 const { headline } = strings.calls;
 
+/** Takes the focus once the caller got a name. */
+export const HEADLINE_ID = "call-headline";
+
 /** Who it was and what came of it, in one sentence. */
 export function Headline({ call, isUnfinished }: HeadlineProps) {
   const { state, proposals, playbook } = call;
@@ -16,7 +19,7 @@ export function Headline({ call, isUnfinished }: HeadlineProps) {
   const when = formatDateTime(call.started_at ?? call.created_at);
   return (
     <header>
-      <h2 className="sentence">
+      <h2 id={HEADLINE_ID} tabIndex={-1} className="sentence">
         <PlainText text={call.contact_name} />
         {": "}
         {first ? (

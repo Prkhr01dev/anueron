@@ -42,11 +42,24 @@ function people(count: number): string {
 export const runs = {
   title: "Call people",
   intro: "Each call round calls the people you chose, with one playbook.",
-  empty: { title: "No call rounds yet", text: "An owner can start one with New call round." },
-  emptyForOwner: "Choose a playbook and who to call. You see who is called before anything starts.",
+  empty: { title: "No call rounds yet", text: "An owner starts call rounds." },
+  emptyForOwner: "Choose who to call and what to ask. You read the plan before anything rings.",
+  howItWorks: {
+    title: "How a call round works",
+    steps: [
+      { title: "Choose the playbook", text: "It decides what is said and asked." },
+      { title: "Choose the people", text: "Only people who agreed to AI calls are called." },
+      {
+        title: "Read the plan and start",
+        text: "You see who is called and the highest cost first.",
+      },
+    ],
+  },
   newRound: "New call round",
   callThese: "Call these people",
   callThis: "Call this person",
+  /** Some of the chosen did not agree to calls. */
+  callAgreed: (count: number) => `Call the ${count} who agreed`,
   people,
   states,
   refusals,
@@ -56,8 +69,19 @@ export const runs = {
   created: "Launched",
   progress: "Progress",
   waiting: "Waiting",
-  done: (done: number, all: number) => `${done} of ${all} done`,
   state: "State",
+  reached: (reached: number, all: number) => `${reached} of ${all} reached`,
+  reachedOf: (reached: number, all: number) => `${reached} of ${all}`,
+  reachedWord: "reached",
+  whatTheySaid: "What they said",
+  whatTheySaidOf: (playbook: string) => `What they said: ${playbook}`,
+  allAnswers: "All answers to this playbook on these days, not only from this round.",
+  planAgain: (count: number) =>
+    count === 1 ? "Plan a call to this person" : `Plan calls to these ${count}`,
+  unknown: (count: number) =>
+    count === 1
+      ? "1 result is unknown and is left out."
+      : `${count} results are unknown and are left out.`,
 
   plan: {
     intro: "Choose who to call and what to say. Nothing starts until you launch it.",
@@ -129,9 +153,8 @@ export const runs = {
     people: "People",
     noPeople: "Nobody is in this call round.",
     person: "Person",
-    type: "Type",
     result: "Result",
-    why: "Why not",
+    became: "What came of it",
     openCall: "Open the call",
     call: "Call in the browser",
     next: (who: string) => `Next: ${who}`,

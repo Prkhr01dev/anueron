@@ -160,14 +160,14 @@
   margin-top: 0.3rem;
 }
 
-.run-bar svg:not(.swatch) {
+.run-bar svg:not(.swatch, .pips) {
   display: block;
   width: 100%;
   height: 8px;
   border-radius: 4px;
 }
 
-.run-bar.large svg:not(.swatch) {
+.run-bar.large svg:not(.swatch, .pips) {
   height: 14px;
   border-radius: 5px;
 }
