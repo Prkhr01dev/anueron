@@ -29,6 +29,15 @@ export function SharedCalls() {
   const isTakenBack = isMissing(call.error);
   useNews(id, isTakenBack ? demo.notShared.title : call.data && summaryOf(call.data));
 
+  /** The button goes away with the last calls. Then Tab leads on from the call above it. */
+  async function showOlder(button: HTMLElement): Promise<void> {
+    const above = button.closest("li")?.previousElementSibling?.querySelector("a");
+    const { hasNextPage } = await list.fetchNextPage();
+    const { activeElement, body } = document;
+    const isLost = activeElement === button || activeElement === body;
+    if (!hasNextPage && isLost) above?.focus({ preventScroll: true });
+  }
+
   // The link can end while somebody looks around. Then nothing stays on the screen.
   if (needsLink(call.error)) return <WholePage icon="lock" {...demo.private} />;
   return (
@@ -60,7 +69,7 @@ export function SharedCalls() {
                   <li>
                     <Button
                       isBusy={list.isFetchingNextPage}
-                      onClick={() => void list.fetchNextPage()}
+                      onClick={({ currentTarget }) => void showOlder(currentTarget)}
                     >
                       {demo.older}
                     </Button>
