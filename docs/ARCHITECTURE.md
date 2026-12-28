@@ -230,6 +230,16 @@ So there is never an order without its stock movement, or a confirmation for som
 - The day an order is needed is not stored with it. It is read from the call: the verified answer to a `date` question whose key ends in `_by`, or to the only `date` question. A date that an action takes, such as `callback_on`, is that action's own.
 - An order is late, or due today, by that day in India, until it is handed over. If the call is deleted, the day goes with it.
 
+**How it left.** `handed_over` is accepted only with `dispatch`: by vehicle, or collected. Both rows are saved in one transaction, and `PUT /orders/{id}/dispatch` adds a correction. The last row counts. If a colleague was first with other details, the second person gets a 409, never a silent "saved".
+
+**Bills.** `POST /orders/{id}/bills` takes a price for each product of the order, a delivery charge and a discount. The server works out every sum in whole paise.
+
+- Numbers follow each other without a gap within a business and a financial year (April to March): an advisory lock covers finding the last one, and rows never go.
+- A bill never changes. A corrected one is a new row; the last bill of an order counts and earlier ones are shown as replaced.
+- It keeps the prices and the seller's name and details of that day. The customer's name and address are read from the order, so a deletion clears them.
+- The PDF comes from the browser's own print, which sets Hindi correctly without another library.
+- No GST is worked out, because a tax invoice needs codes, rates and a place of supply that nobody has given.
+
 **Stock is a ledger.** Each change is a new row in `stock_movements`; nothing is overwritten. Corrections are new movements. `products.available` is a running total with a database rule that keeps it at or above zero.
 
 **Stock that arrived** is added by a person with `POST /products/{id}/stock`. The movement names that person instead of an approval, and can only add. The body has the count the person saw, so a second click or an outdated page changes nothing.
@@ -363,6 +373,8 @@ erDiagram
 | `approvals` | proposal unique, decision, user, original and final payload, reason |
 | `orders`, `order_lines` | approval unique; product, quantity, unit |
 | `order_steps` | order, number (unique per order), stage, user; append-only |
+| `dispatches` | order, number (unique per order), way, vehicle, its number, driver, supervisor, user; append-only |
+| `bills`, `bill_lines` | order, year and number (unique per business), seller's details, delivery, discount, note, user; price for one unit of each order line; append-only |
 | `stock_movements` | product, change, reason, approval; append-only |
 | `notifications` | approval, recipient, template, language, approved text, status, reason; unique (approval, recipient, template); never queued again once sent or ended |
 | `assistant_messages` | user, text, file summary, reply, cards JSON, prompt versions; phone numbers sealed in their own columns; `chat_id`; a chat is its messages, and the person can open, continue or delete each one |
@@ -430,6 +442,8 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET /orders` · `/products` · `/results` | Owner, manager, demo | Lists |
 | `GET /orders/open` | Owner, manager | How many are to prepare, ready, late or due today |
 | `POST /orders/{id}/steps` | Owner, manager | How far the order is; needs the number of steps seen |
+| `PUT /orders/{id}/dispatch` · `GET /orders/dispatch-suggestions` | Owner, manager | Correct how it left; what was typed lately |
+| `POST /orders/{id}/bills` · `GET /bills/{id}` · `GET /bills/last-seller` | Owner, manager | Make and read a bill; the business's details from the last one |
 | `GET /calls/export.xlsx` · `/contacts/export.xlsx` · `/results/export.xlsx` | Owner, manager | Excel, with the list's filters or repeated `id`. Demo visitors get it with FR-14 |
 | `GET /summary?date=&playbook=` | Owner, manager, demo | Daily counts, findings and open items |
 | `GET /calls/{id}/public-demo` · `PUT` · `DELETE` | Owner | Whether a call is in the public demo, or why it cannot be; share it, or take it back |

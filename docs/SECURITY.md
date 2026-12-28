@@ -91,6 +91,7 @@ Startup fails with a clear message if a required secret is missing.
 | View results, quotes, clips, Excel | Yes | Yes | Demo records only, with demo consent |
 | Approve or decline orders and stock changes | Yes | Yes | No |
 | Say how far an order is | Yes | Yes | No |
+| Say how an order left, make a bill | Yes | Yes | No |
 | Add stock that arrived | Yes | Yes | No |
 | Publish playbooks, launch calls, import data | Yes | No | No |
 | Ask the consultant | Yes | Yes | Rate limited |
@@ -116,6 +117,7 @@ One exception for phone numbers: while an owner checks a file before importing i
 ## 6. WhatsApp
 
 - **N1. MUST** message only people who opted in to WhatsApp, and honour opt-outs.
+  A person may also open their own WhatsApp from a bill, with the text ready. The app does not send it, does not know to whom, and cannot check consent: that person answers for it. The text goes to WhatsApp in a web address, so it never holds the name, number or address of a customer or driver.
 - **N2. MUST** send only after an approval is saved, using approved templates and approved data. Models do not write or send messages.
 - **N3. MUST** verify Meta's `X-Hub-Signature-256` over the raw body on incoming webhooks.
 - **N4. MUST** treat replies as untrusted text. "Yes" on WhatsApp approves nothing.
@@ -193,7 +195,7 @@ One exception for phone numbers: while an owner checks a file before importing i
 A deletion request removes audio, transcript, answers, embeddings, contact, and assistant chats that name the person, point at their calls or repeat a free answer of twelve or more characters. A chat that only sums up what many said stays. Only the suppression hash stays. A phone call that was never read for an opt-out leaves one too (C5).
 
 - An owner first sees what will go, as counts, and confirms exactly that. If anything changed meanwhile, or a call or message with the person is still in progress, nothing is deleted.
-- Requests nobody has decided go too. Decisions, orders and the steps of an order stay with their products, quantities, dates, user and time. The day an order was needed and the address go, because they are answers from the call. Whatever a person said or typed in them is cleared, including the reason for declining. Database triggers allow this only inside a deletion, and even then never a change to who decided what.
+- Requests nobody has decided go too. Decisions, orders, their steps, how they left and their bills stay with their products, quantities, prices, dates, user and time. A bill reads the customer's name and address from the order, so they go from it too; its note stays, and the form says not to write about the customer there. The driver and supervisor are the business's own people and stay. The day an order was needed and the address go, because they are answers from the call. Whatever a person said or typed in them is cleared, including the reason for declining. Database triggers allow this only inside a deletion, and even then never a change to who decided what.
 - The call's own row stays without its contact, because its cost counts towards the spend cap. It keeps Sarvam's interaction ID until it is 45 days old, so that Sarvam's list of calls cannot bring it back.
 - **At Sarvam:** its API has no way to delete one recording or transcript (checked 25 Dec 2026). Its copy goes when the retention period set under D6 ends, so D6 must be set before the first call: Sarvam does not apply it to calls that already exist. A person who asks for deletion must be told this.
 - `purge_expired` deletes everything in the table above that is too old. It is off until `PURGE_ENABLED=true`, runs hourly in the worker and logs counts only. Contacts of kind "owner" are the business itself, so they stay. A contact goes 45 days after the last call or message, or after it was added.
