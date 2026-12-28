@@ -1,3 +1,4 @@
+import { demo } from "./demo.ts";
 import { playbooks } from "./playbooks.ts";
 
 /** What the page calls the fields that the server names in a refusal. */
@@ -26,6 +27,8 @@ export const fieldNames: Readonly<Record<string, string>> = {
   within_days: playbooks.withinDays,
   max_items: playbooks.maxItems,
   max_quantity: playbooks.maxQuantity,
+  "agreement.agreed_on": demo.sharing.agreedOn,
+  "agreement.method": demo.sharing.method,
 };
 
 export const inQuestion = playbooks.question;

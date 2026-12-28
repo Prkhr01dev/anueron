@@ -16,6 +16,7 @@ import { isBeingRead, isLive, isSettling } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { Headline } from "./Headline.tsx";
+import { PublicDemo } from "./PublicDemo.tsx";
 import { callQuery } from "./queries.ts";
 
 const { approvals, calls, evidence } = strings;
@@ -49,6 +50,7 @@ function hasContent({ recording_ms, transcript, values }: Call): boolean {
 
 function CallView({ call }: { call: Call }) {
   const { id, proposals, state, failed_job, paused_by, values } = call;
+  const publicDemo = <PublicDemo callId={id} isUnfinished={isUnfinished(call)} />;
   return (
     <Page
       title={call.contact_name}
@@ -86,14 +88,16 @@ function CallView({ call }: { call: Call }) {
             <Section title={calls.about}>
               <About call={call} />
             </Section>
+            {publicDemo}
           </div>
         </div>
       ) : (
-        <div className="narrow">
+        <div className="narrow column">
           <Section title={calls.about}>
             <p className="muted">{calls.nothingKept}</p>
             <About call={call} />
           </Section>
+          {publicDemo}
         </div>
       )}
     </Page>
