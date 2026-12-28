@@ -19,14 +19,22 @@ export type Requests = readonly Request[] | null | undefined;
 /** Only these are over, so that a request would be there by now. */
 const OVER: ReadonlySet<Call["state"]> = new Set(["completed", "ended_early"]);
 
-export function becameOf({ id, state }: Pick<Call, "id" | "state">, requests: Requests): Became {
+/** A completed call is still read for a while. Before that, "no request" could turn out wrong. */
+const READING_MS = 10 * 60_000;
+
+export function becameOf(
+  { id, state, ended_at }: Pick<Call, "id" | "state" | "ended_at">,
+  requests: Requests,
+  now = Date.now(),
+): Became {
   const own = (requests ?? []).filter(({ call_id }) => call_id === id);
   // The one that waits for a person comes first.
   const request = own.find(isOpen) ?? own[0];
   if (request) return { kind: "request", request, more: own.length - 1 };
   if (!OVER.has(state)) return { kind: "not_yet" };
   if (requests === undefined) return { kind: "loading" };
-  return { kind: requests === null ? "unknown" : "none" };
+  const isFresh = ended_at !== null && now - Date.parse(ended_at) < READING_MS;
+  return { kind: requests === null || isFresh ? "unknown" : "none" };
 }
 
 export function newestFirst<Row extends Pick<Call, "started_at" | "created_at">>(

@@ -9,6 +9,7 @@ import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { RecordPage } from "../../components/RecordPage.tsx";
 import { Section } from "../../components/Section.tsx";
+import { toast } from "../../components/toast.ts";
 import { formatDateTime, formatPaise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
@@ -116,6 +117,8 @@ function CallView({ call }: { call: Call }) {
 /** Gives the caller a name, or corrects it. A call in the browser has no contact to name. */
 function Naming({ call: { contact_id, contact_name } }: { call: Call }) {
   if (!contact_id) return null;
+  // Once there is a name, the button and its note stand elsewhere.
+  const isFirst = isUnnamed(contact_name);
   return (
     <NameForm
       id={contact_id}
@@ -123,6 +126,7 @@ function Naming({ call: { contact_id, contact_name } }: { call: Call }) {
       who={contact_name}
       titleId={HEADLINE_ID}
       mayChange
+      {...(isFirst && { onSaved: () => toast(strings.naming.saved) })}
     />
   );
 }
@@ -198,7 +202,11 @@ function About({ call }: { call: Call }) {
               {call.contact_name}
             </Link>
             <br />
-            {!isUnnamed(call.contact_name) && <Naming call={call} />}
+            {!isUnnamed(call.contact_name) && (
+              <div className="my-1">
+                <Naming call={call} />
+              </div>
+            )}
             <Link className="text-link small" href={urlOf("/calls", { query: { contact } })}>
               {calls.allTheirs}
             </Link>
