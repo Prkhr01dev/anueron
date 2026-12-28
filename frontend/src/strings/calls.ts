@@ -127,6 +127,12 @@ export const calls = {
     } satisfies Record<Schemas["ProposalStatus"], string>,
     andMore: (count: number) => ` and ${count} more`,
   },
+  /** Whether the manager answered a caller who asked for a person. Null says nothing. */
+  manager: {
+    took: "The manager took this call",
+    missed: "The manager did not answer. Call back.",
+    missedShort: "Manager did not answer",
+  },
   allCalls: "All calls",
   search: "Search by contact",
   contact: "Contact",
