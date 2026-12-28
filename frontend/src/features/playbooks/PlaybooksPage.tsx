@@ -45,7 +45,7 @@ export function PlaybooksPage() {
         {(items) =>
           items.length === 0 ? (
             <EmptyState
-              icon="playbooks"
+              isPage
               title={playbooks.empty}
               text={isOwner ? playbooks.emptyHint : playbooks.emptyForOthers}
             >

@@ -22,7 +22,7 @@
   gap: 0.35rem 0.5rem;
 }
 
-.figure {
+.stock-figure {
   font: 400 2rem/1.1 var(--serif);
   letter-spacing: -0.02em;
 }
@@ -75,46 +75,27 @@
   text-align: right;
 }
 
-/* Above the list of products, while something is short. */
-.needs-stock {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.8rem 1rem;
-  border-radius: var(--r-box);
-  background: var(--plum-tint);
-}
-
-.needs-stock h2 {
-  font: 400 1.125rem/1.3 var(--serif);
-}
-
-.needs-stock ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-  gap: 0.25rem 1.5rem;
-}
-
-.needs-stock li {
-  display: flex;
+/* A product in the list of stock: its mark, its name and what else it is called. */
+.product-cell {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 52px;
+  gap: 12px;
+  padding-block: 7px;
 }
 
-.needs-stock li > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.product-aliases {
+  display: block;
+  color: var(--faint);
+  font-size: var(--text-note);
+  font-weight: 400;
 }
 
-.needs-stock li > .button {
-  flex: none;
-}
-
-.needs-stock p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+/* How much is left, and a bar against the most there is of the same unit. */
+.quantity {
+  display: grid;
+  gap: 5px;
+  width: min(13rem, 100%);
+  padding-block: 7px;
 }
 
 .message {
@@ -411,6 +392,18 @@
 }
 
 @media (max-width: 760px) {
+  /* The arrow stays beside the heading. */
+  .column-match > summary > .muted {
+    order: 1;
+    width: 100%;
+  }
+
+  /* Under the name, beside the mark. */
+  .quantity {
+    margin-left: 48px;
+    padding-top: 0;
+  }
+
   .drop {
     padding-block: 1.6rem;
   }
