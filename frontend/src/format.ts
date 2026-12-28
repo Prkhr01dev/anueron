@@ -33,6 +33,11 @@ export function formatRupees(paise: number): string {
   return wholeRupees.format(paise / 100);
 }
 
+/** For a field: ₹450 as 450, and ₹12.50 as 12.50, never 12.5. */
+export function inField(paise: number): string {
+  return (paise / 100).toFixed(paise % 100 ? 2 : 0);
+}
+
 const shortDay = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",

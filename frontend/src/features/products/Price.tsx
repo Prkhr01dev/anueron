@@ -7,7 +7,7 @@ import { Button } from "../../components/Button.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
 import { SavedNote } from "../../components/SavedNote.tsx";
-import { formatPaise } from "../../format.ts";
+import { formatPaise, inField } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { PRODUCTS_KEY } from "./queries.ts";
 
@@ -72,9 +72,4 @@ export function Price({ product, onSaved }: PriceProps) {
       )}
     </>
   );
-}
-
-/** ₹450 as 450, and ₹12.50 as 12.50: never 12.5. */
-function inField(paise: number): string {
-  return (paise / 100).toFixed(paise % 100 ? 2 : 0);
 }
