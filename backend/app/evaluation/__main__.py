@@ -11,7 +11,7 @@ from app.core.config import REPO_ROOT, load_settings
 from app.core.db import create_engine, create_session_factory
 from app.core.deps import SessionFactory
 from app.core.tenancy import across_businesses, acting_for
-from app.evaluation import saved
+from app.evaluation import consultant, saved
 from app.evaluation.inputs import REPORT, Inputs, Refused, read_inputs
 from app.evaluation.report import Results, write
 from app.evaluation.score import score
@@ -24,13 +24,15 @@ async def evaluate(sessions: SessionFactory, folder: Path) -> Path:
     async with sessions() as session, session.begin():
         read_only = {"isolation_level": "REPEATABLE READ", "postgresql_readonly": True}
         await session.connection(execution_options=read_only)
-        results = await _measure(session, inputs)
+        results = await _measure(session, inputs, consultant.measured(folder))
     report = folder / REPORT
     report.write_text(write(results))
     return report
 
 
-async def _measure(session: AsyncSession, inputs: Inputs) -> Results:
+async def _measure(
+    session: AsyncSession, inputs: Inputs, asked: consultant.Measured | str
+) -> Results:
     scores = {}
     for name, persona in inputs.personas.items():
         call_id = inputs.calls.get(name)
@@ -42,6 +44,7 @@ async def _measure(session: AsyncSession, inputs: Inputs) -> Results:
         playbooks={name: persona.playbook for name, persona in inputs.personas.items()},
         unapproved_changes=await saved.unapproved_changes(session),
         versions=await saved.versions(session, inputs.calls.values()),
+        consultant=asked,
     )
 
 

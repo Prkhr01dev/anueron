@@ -501,6 +501,8 @@ Logs carry request, call and job IDs, never phone numbers or transcripts. `usage
 
 `make eval` compares results with persona cards and writes `eval/report.md`: PRD metrics per playbook, every error, model and prompt versions, and commit hash. Held-out calls are fixed in a committed file before tuning.
 
+`make eval-consultant` asks the real model the 20 questions in `eval/consultant.json`, once each, through `POST /assistant/messages` and against a made-up shop. Code decides what is right (`app/evaluation/consultant.py`), and every reply is saved in `eval/consultant-replies.json`.
+
 A person writes the inputs, in `eval/`. The command only compares them with what is saved, and calls no model.
 
 | File | Content |

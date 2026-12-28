@@ -1,4 +1,4 @@
-.PHONY: hooks secrets dev web worker migrate check eval
+.PHONY: hooks secrets dev web worker migrate check eval eval-consultant
 
 # Tests create and drop their own databases on this server.
 export TEST_DATABASE_URL ?= postgresql+psycopg://anueron@127.0.0.1:5433/anueron
@@ -25,6 +25,9 @@ migrate: ## Start the database and apply migrations
 
 eval: ## Measure the saved calls against their persona cards
 	cd backend && uv run --locked python -m app.evaluation
+
+eval-consultant: ## Ask the real model the 20 fixed questions once; costs a few rupees
+	cd backend && uv run --locked pytest -q tests/api/assistant/measure_consultant.py
 
 check: secrets ## Format, lint, types, tests, secret scan
 	cd backend && uv run --locked ruff format --check .

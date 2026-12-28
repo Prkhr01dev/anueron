@@ -4,6 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from statistics import median
 
+from app.evaluation import consultant
 from app.evaluation.inputs import Inputs
 from app.evaluation.score import Score
 from app.results.service import RESPONDENTS
@@ -21,6 +22,8 @@ class Results:
     """The playbook of each persona."""
     unapproved_changes: int
     versions: Sequence[tuple[str, str]]
+    consultant: consultant.Measured | str
+    """Or why it was not measured."""
 
 
 def write(results: Results) -> str:
@@ -57,6 +60,7 @@ def write(results: Results) -> str:
             "",
             *_errors(results, tuning),
         ]
+    parts += ["", "## Consultant", "", *consultant.lines(results.consultant)]
     parts += ["", "## How it is counted", "", *_DEFINITIONS]
     return "\n".join(parts) + "\n"
 
@@ -70,6 +74,9 @@ _DEFINITIONS = (
     "- **Evidence accuracy:** needs `by_ear.json` with every verified value; a part is not enough.",
     "- **Processing time:** from the saved recording to the first proposal. "
     "Calls without a proposal have none.",
+    "- **Consultant accuracy:** 20 fixed questions about a made-up shop, asked once. Right means "
+    "that every expected figure or name stands in the reply. Five have no answer in the records, "
+    "and only saying so is right. A wrong sentence beside a right figure is not noticed.",
     "- Free text cannot be compared by a program. Only whether it was found is counted.",
 )
 
@@ -86,10 +93,16 @@ def _table(results: Results, personas: Sequence[str], *, overall: bool = True) -
     if overall:
         rows += [
             ("Unapproved changes, whole business", str(results.unapproved_changes), "0"),
-            ("Consultant accuracy", "Not measured: it has no saved test yet", "≥ 18 of 20"),
+            ("Consultant accuracy", _consultant(results.consultant), "≥ 18 of 20"),
         ]
     lines = [f"| {metric} | {result} | {target} |" for metric, result, target in rows]
     return ["| Metric | Result | Target |", "|---|---|---|", *lines]
+
+
+def _consultant(result: consultant.Measured | str) -> str:
+    if isinstance(result, str):
+        return f"Not measured: {result}"
+    return f"{result.right} of {result.total}"
 
 
 def _share(part: int, whole: int) -> str:
