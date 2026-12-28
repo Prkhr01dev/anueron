@@ -171,7 +171,7 @@ function BillForm({ order, corrected, seller, typed, onType, onBusy, onClose }: 
           </Link>
         </Notice>
       )}
-      <div className="field-group" ref={fields}>
+      <div className="field-group wide-fields" ref={fields}>
         <ul className="bill-lines">
           {lines.map(({ product_id: product, product_name: name, quantity, unit }, index) => (
             <li key={product}>

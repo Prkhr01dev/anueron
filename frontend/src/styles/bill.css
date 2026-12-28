@@ -3,6 +3,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Across the whole dialog, with two short ones beside each other where they fit. */
+.wide-fields {
+  width: 100%;
+}
+
+.wide-fields .field-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr));
+}
+
 /* The words of a button give way to "Saving", and its width stays. */
 .waiting {
   display: inline-grid;
@@ -43,6 +52,10 @@
   justify-content: space-between;
   gap: 0.6rem 1rem;
   overflow-wrap: anywhere;
+}
+
+.bill-actions {
+  max-width: 794px;
 }
 
 .bill-lines li {
@@ -255,7 +268,7 @@ header.bill-ends > :last-child {
   border-top: 1px solid var(--ink);
 }
 
-.bill-end p + .bill-label {
+.bill-ends > :first-child > p + .bill-label {
   margin-top: 0.75rem;
 }
 
@@ -348,7 +361,16 @@ header.bill-ends > :last-child {
   }
 
   body:has(.bill-sheet)
-    :is(.skip, .sidebar, .screen-bar, .bottom-bar, .toast, dialog, .page > :not(.bill-sheet)) {
+    :is(
+      .skip,
+      .sidebar,
+      .screen-bar,
+      .bottom-bar,
+      .toast,
+      .shell > .visually-hidden,
+      dialog,
+      .page > :not(.bill-sheet)
+    ) {
     display: none;
   }
 
@@ -361,17 +383,20 @@ header.bill-ends > :last-child {
   }
 
   .bill-sheet {
+    --ink: var(--print-ink);
+    --soft: var(--print-ink);
+    --line: var(--faint);
+
     max-width: none;
     padding: 0;
     border: 0;
     border-radius: 0;
+    color: var(--print-ink);
     font-size: 10.5pt;
   }
 
-  .bill-sheet,
-  .bill-sheet * {
-    border-color: var(--faint);
-    color: var(--print-ink);
+  .bill-sheet .bill-table :is(th, td) {
+    padding-block: 4pt;
   }
 
   .bill-sheet :is(.bill-label, dt, th) {
@@ -394,7 +419,8 @@ header.bill-ends > :last-child {
     display: table-header-group;
   }
 
-  .bill-table tr,
+  /* The head is repeated on each page only if it cannot be split itself. */
+  .bill-table :is(thead, tr),
   .bill-end {
     break-inside: avoid;
   }

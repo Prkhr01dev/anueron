@@ -141,7 +141,7 @@ export function DispatchDialog({ order, focusId, onStale, onClose }: DispatchDia
           value={typed.way}
           onChange={(way) => setTyped((before) => ({ ...before, way }))}
         />
-        <div className="field-group" ref={fields}>
+        <div className="field-group wide-fields" ref={fields}>
           {typed.way === "vehicle" && (
             <>
               <div className="field-row">
