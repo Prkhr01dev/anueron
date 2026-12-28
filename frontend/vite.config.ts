@@ -19,6 +19,15 @@ function silenceSarvam(): Plugin {
 // The browser's own Host and Origin pass through, because the API checks Origin.
 const proxy = { "/api": { target: "http://localhost:8000", ws: true } };
 
+/** The same as `SECURITY_HEADERS` in backend/app/core/middleware.py. A test compares them. */
+export const SECURITY_HEADERS = {
+  "Content-Security-Policy":
+    "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "Referrer-Policy": "same-origin",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+};
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), silenceSarvam()],
   // Pre-bundling would skip the plugin above.
@@ -31,6 +40,6 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy,
-    headers: { "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'" },
+    headers: SECURITY_HEADERS,
   },
 });
