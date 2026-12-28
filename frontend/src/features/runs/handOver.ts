@@ -1,4 +1,5 @@
 import type { Schemas } from "../../api/client.ts";
+import { onForget } from "../../api/queryClient.ts";
 import { navigate } from "../../app/router.tsx";
 import type { Person } from "./audience.ts";
 
@@ -36,3 +37,5 @@ export function messageHandedOver(language: Schemas["Language"] | undefined): st
 export function clearHandOver(): void {
   handedOver = NOTHING;
 }
+
+onForget(clearHandOver);

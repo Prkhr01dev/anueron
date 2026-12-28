@@ -36,7 +36,7 @@ function SignedInApp() {
       {(user) =>
         user ? (
           <UserContext value={user}>
-            <Shell />
+            <Shell key={`${user.id} ${user.role}`} />
           </UserContext>
         ) : (
           <SignInPage />

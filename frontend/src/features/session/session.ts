@@ -1,7 +1,7 @@
-import { queryOptions, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, type User } from "../../api/client.ts";
 import { isSignedOut } from "../../api/errors.ts";
-import { forgetUser, SESSION_KEY } from "../../api/queryClient.ts";
+import { forgetData, forgetUser, SESSION_KEY } from "../../api/queryClient.ts";
 
 async function currentUser(signal: AbortSignal): Promise<User | null> {
   try {
@@ -12,9 +12,21 @@ async function currentUser(signal: AbortSignal): Promise<User | null> {
   }
 }
 
+/** Another tab can sign somebody else in, or the same person with another role. */
+function forgetIfChanged(client: QueryClient, now: User | null): void {
+  const before = client.getQueryData<User | null>(SESSION_KEY);
+  if (before?.id !== now?.id || before?.role !== now?.role) forgetData(client);
+}
+
 export const sessionQuery = queryOptions({
   queryKey: SESSION_KEY,
-  queryFn: ({ signal }) => currentUser(signal),
+  queryFn: async ({ client, signal }) => {
+    const user = await currentUser(signal);
+    forgetIfChanged(client, user);
+    return user;
+  },
+  // However fresh the answer is: the other lists ask again then, with whatever cookie there is.
+  refetchOnWindowFocus: "always",
 });
 
 /** Whether anyone may open a business here. The operator decides. */
