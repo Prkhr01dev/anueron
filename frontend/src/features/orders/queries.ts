@@ -39,3 +39,25 @@ export const openOrdersQuery = queryOptions({
   queryKey: [...ORDERS_KEY, "open"],
   queryFn: ({ signal }) => api("get", "/api/v1/orders/open", { signal }),
 });
+
+/** What the business typed lately about vehicles and people. */
+export const suggestionsQuery = queryOptions({
+  queryKey: [...ORDERS_KEY, "suggestions"],
+  queryFn: ({ signal }) => api("get", "/api/v1/orders/dispatch-suggestions", { signal }),
+});
+
+const BILLS_KEY = ["bills"] as const;
+
+export function billQuery(id: string) {
+  return queryOptions({
+    queryKey: [...BILLS_KEY, "detail", id],
+    queryFn: ({ signal }) =>
+      api("get", "/api/v1/bills/{bill_id}", { path: { bill_id: id }, signal }),
+  });
+}
+
+/** What the newest bill says about the business. */
+export const lastSellerQuery = queryOptions({
+  queryKey: [...BILLS_KEY, "last-seller"],
+  queryFn: ({ signal }) => api("get", "/api/v1/bills/last-seller", { signal }),
+});
