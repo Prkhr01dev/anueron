@@ -2,11 +2,13 @@ import type { Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { JsonView } from "../../components/JsonView.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
 import { Tag, type Tone } from "../../components/Tag.tsx";
-import { humanise } from "../../format.ts";
-import { isJsonObject, type Json } from "../../json.ts";
+import { formatDate, humanise } from "../../format.ts";
+import { isDay, type Json } from "../../json.ts";
 import { strings } from "../../strings/index.ts";
 import { ClipButton } from "./ClipButton.tsx";
+import { itemWords } from "./item.ts";
 import { linkTo } from "./links.ts";
 import { VoiceStrip } from "./VoiceStrip.tsx";
 
@@ -36,7 +38,6 @@ export function CapturedValues({ callId, values }: CapturedProps) {
         return (
           <li key={captured.id} className="item captured">
             <div className="item-main">
-              <h3>{nameOf(captured)}</h3>
               <Answer captured={captured} />
               {quote && (
                 <Link className="text-link small" href={linkTo(callId, quote)}>
@@ -62,7 +63,6 @@ export function Evidence({ callId, values }: CapturedProps) {
         <li key={captured.id}>
           <div className="split">
             <div className="item-main">
-              <h4>{nameOf(captured)}</h4>
               <Answer captured={captured} />
             </div>
             <StatusTag status={captured.status} />
@@ -81,10 +81,29 @@ export function Evidence({ callId, values }: CapturedProps) {
   );
 }
 
-function Answer({ captured: { field_key, review_reason, value } }: { captured: Value }) {
+/** An item or a day in one line. Any other value stands under what it is called. */
+function Answer({ captured }: { captured: Value }) {
+  const { field_key, review_reason } = captured;
+  const value = captured.value as Json;
+  const item = itemWords(value);
   return (
     <>
-      {value !== null && <JsonView name={field_key} value={readable(value as Json)} />}
+      {item || isDay(value) ? (
+        <p>
+          <PlainText text={nameOf(captured)} />
+        </p>
+      ) : (
+        <>
+          <p className="captured-label">{labelOf(captured)}</p>
+          {value !== null && <JsonView name={field_key} value={value} />}
+        </>
+      )}
+      {item?.heard && (
+        <p className="muted small">
+          {evidence.item.heardAs}
+          <PlainText text={evidence.item.quoted(item.heard)} />
+        </p>
+      )}
       {review_reason && <p className="muted small">{evidence.reviewReasons[review_reason]}</p>}
     </>
   );
@@ -100,15 +119,14 @@ export function StatusTag({ status }: { status: Value["status"] }) {
   );
 }
 
-function nameOf({ field_key, item_index }: Value): string {
+function labelOf({ field_key, item_index }: Value): string {
   const label = humanise(field_key);
   return item_index > 0 ? evidence.valueNumber(label, item_index + 1) : label;
 }
 
-/** An item from the catalogue comes with its name. Its ID and unit factor are for the server. */
-function readable(value: Json): Json {
-  if (!isJsonObject(value)) return value;
-  return Object.fromEntries(
-    Object.entries(value).filter(([key]) => !["item_id", "factor"].includes(key)),
-  );
+/** What it says, where one line can, or else what it is called. */
+function nameOf(captured: Value): string {
+  const value = captured.value as Json;
+  const label = labelOf(captured);
+  return itemWords(value)?.title ?? (isDay(value) ? `${label} ${formatDate(value)}` : label);
 }
