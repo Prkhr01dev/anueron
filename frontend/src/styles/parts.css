@@ -198,7 +198,7 @@
   grid-template:
     "label label" auto
     "value picture" 1fr
-    "note picture" auto / minmax(0, auto) minmax(0, 1fr);
+    "note picture" minmax(1.25rem, auto) / minmax(0, auto) minmax(0, 1fr);
   align-items: end;
   gap: 0 14px;
   min-height: 104px;
@@ -518,6 +518,13 @@
 @media (pointer: coarse) {
   .call-dot {
     pointer-events: none;
+  }
+}
+
+/* Four in a row or two by two, never three and one. */
+@media (max-width: 1080px) {
+  .figures:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
