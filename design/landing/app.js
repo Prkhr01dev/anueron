@@ -146,7 +146,7 @@ class Scene {
 let scenes = [];
 let playing = null;
 let paused = false;
-let away = true;
+let away = false;
 let clock = 0;
 let watch = null;
 
