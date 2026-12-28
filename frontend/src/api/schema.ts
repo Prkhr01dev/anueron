@@ -1318,6 +1318,25 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/calls/{call_id}/public-demo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read Sharing */
+    get: operations["read_sharing_api_v1_calls__call_id__public_demo_get"];
+    /** Share Call */
+    put: operations["share_call_api_v1_calls__call_id__public_demo_put"];
+    post?: never;
+    /** Stop Sharing */
+    delete: operations["stop_sharing_api_v1_calls__call_id__public_demo_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/analytics": {
     parameters: {
       query?: never;
@@ -1451,6 +1470,16 @@ export interface components {
        * @enum {string}
        */
       type: "address";
+    };
+    /** Agreement */
+    Agreement: {
+      /**
+       * Agreed On
+       * Format: date
+       */
+      agreed_on: string;
+      /** Method */
+      method: string;
     };
     /** Answer */
     Answer: {
@@ -1850,6 +1879,11 @@ export interface components {
        */
       created_at: string;
     };
+    /**
+     * CannotShare
+     * @enum {string}
+     */
+    CannotShare: "no_demo" | "erased" | "no_contact" | "not_finished" | "may_name_an_address";
     Card:
       | components["schemas"]["PlaybookDraftCard"]
       | components["schemas"]["PublishCard"]
@@ -3754,6 +3788,23 @@ export interface components {
       version: number;
       /** Revision */
       revision: number;
+    };
+    /** ShareCall */
+    ShareCall: {
+      /**
+       * Has Listened
+       * @constant
+       */
+      has_listened: true;
+      agreement?: components["schemas"]["Agreement"] | null;
+    };
+    /** Sharing */
+    Sharing: {
+      /** Is Shared */
+      is_shared: boolean;
+      why_not: components["schemas"]["CannotShare"] | null;
+      /** Has Agreed */
+      has_agreed: boolean;
     };
     /** SignUp */
     SignUp: {
@@ -6919,6 +6970,99 @@ export interface operations {
         content: {
           "audio/wav": unknown;
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_sharing_api_v1_calls__call_id__public_demo_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        call_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Sharing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  share_call_api_v1_calls__call_id__public_demo_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        call_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShareCall"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  stop_sharing_api_v1_calls__call_id__public_demo_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        call_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

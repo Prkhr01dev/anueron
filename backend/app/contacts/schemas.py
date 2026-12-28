@@ -69,6 +69,7 @@ def _not_in_future(value: date) -> date:
 
 
 ContactText = Annotated[SheetText, AfterValidator(without_phone)]
+ConsentDay = Annotated[date, BeforeValidator(_iso_date), AfterValidator(_not_in_future)]
 
 
 class ContactRow(Schema):
@@ -78,9 +79,7 @@ class ContactRow(Schema):
     phone: Annotated[str, AfterValidator(normalise_phone)]
     consent_calling: Agreed = False
     consent_whatsapp: Agreed = False
-    consent_date: (
-        Annotated[date, BeforeValidator(_iso_date), AfterValidator(_not_in_future)] | None
-    ) = None
+    consent_date: ConsentDay | None = None
     consent_method: ContactText | None = None
 
     @model_validator(mode="after")
