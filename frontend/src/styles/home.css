@@ -519,6 +519,31 @@
   background: linear-gradient(transparent, var(--paper) 10px);
 }
 
+/* Before the first message: heading, box and questions as one group. With it, the box is at the
+   foot. */
+.chat.fresh {
+  gap: 28px;
+  padding-top: calc(30dvh - var(--bar));
+}
+
+.fresh :is(.thread, .dock, .fresh-more) {
+  flex: none;
+  width: 100%;
+  max-width: calc(720px + 2 * var(--pad));
+  margin-inline: auto;
+  padding: 0 var(--pad);
+}
+
+.fresh .dock {
+  position: static;
+  border: 0;
+  background: none;
+}
+
+.fresh .next-step {
+  order: 1;
+}
+
 .composer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -845,6 +870,10 @@
 
   .thread {
     padding-block: 16px 20px;
+  }
+
+  .chat.fresh {
+    padding-top: 28px;
   }
 
   /* Above the bar at the bottom of the phone. */

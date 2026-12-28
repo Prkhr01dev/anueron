@@ -1,3 +1,4 @@
+import { strings } from "../../strings/index.ts";
 import { NEW, type Card, type Exchange, type FileKind, type Step } from "./assistant.ts";
 
 /** A file that goes with the message. A person says what it holds: a guess would mix lists. */
@@ -103,6 +104,14 @@ export function placeOf({ asked, loaded, isKnown }: Opened): {
   if (asked === "") return { place: isKnown ? NEW : "", chat: null };
   // A chat that was deleted has no messages. Writing there starts a new one.
   return { place: asked, chat: isKnown || asked === NEW ? null : asked };
+}
+
+/** Ready questions, only such that have an answer. None while it is unknown whether calls exist. */
+export function readyQuestions(hasCalled: boolean | undefined, isOwner: boolean): string[] {
+  const { beforeCalls, ready } = strings.home.welcome;
+  if (hasCalled === undefined) return [];
+  if (hasCalled) return ready;
+  return isOwner ? beforeCalls : beforeCalls.slice(1);
 }
 
 /** This browser reads a file itself, before the server hears of the message. */

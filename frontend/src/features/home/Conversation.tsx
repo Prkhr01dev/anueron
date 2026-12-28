@@ -17,6 +17,8 @@ const { common, home } = strings;
 
 interface ConversationProps {
   chat: ChatControls;
+  /** Ready questions, for when the newest reply suggests nothing. */
+  questions: readonly string[];
   /** Puts a suggested answer in the message box, for the person to send. */
   onSuggestion: (text: string) => void;
   /** A ready question, which is sent at once. */
@@ -26,7 +28,7 @@ interface ConversationProps {
 }
 
 /** Everything said so far, oldest first. What the model wrote is only ever plain text. */
-export function Conversation({ chat, onSuggestion, onAsk, onDone }: ConversationProps) {
+export function Conversation({ chat, questions, onSuggestion, onAsk, onDone }: ConversationProps) {
   const { history, sending } = chat;
   const exchanges = history.data ?? [];
   const drafts = currentDrafts(exchanges);
@@ -111,7 +113,7 @@ export function Conversation({ chat, onSuggestion, onAsk, onDone }: Conversation
           className="ideas"
           aria-label={suggestions.length > 0 ? home.suggestions : home.questions}
         >
-          {(suggestions.length > 0 ? suggestions : home.welcome.ready).map((text) => (
+          {(suggestions.length > 0 ? suggestions : questions).map((text) => (
             <li key={text}>
               <Button
                 size="small"

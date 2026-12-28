@@ -12,6 +12,7 @@ import {
   NEW_CHAT,
   pace,
   placeOf,
+  readyQuestions,
   sendsMessage,
   workSoFar,
   type Attached,
@@ -183,4 +184,11 @@ void test("a message belongs to the chat in the address, also while that is load
   const empty = { loaded: null, isKnown: true };
   assert.deepEqual(placeOf({ asked: "", ...empty }), { place: NEW, chat: null });
   assert.deepEqual(placeOf({ asked: "gone", ...empty }), { place: "gone", chat: null });
+});
+
+void test("before the first call no question is offered that has no answer yet", () => {
+  assert.equal(readyQuestions(undefined, true).length, 0);
+  assert.equal(readyQuestions(false, true).length, 2);
+  assert.deepEqual(readyQuestions(false, false), ["What can you do for me?"]);
+  assert.equal(readyQuestions(true, false).length, 3);
 });
