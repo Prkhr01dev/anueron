@@ -44,6 +44,8 @@ export const playbooks = {
   title: "Playbooks",
   playbook: "Playbook",
   intro: "Each one tells Anueron who to talk to, what to find out and what it may propose.",
+  add: "Add a playbook",
+  addHint: "Describe the job in a chat. You read it before it goes live.",
   empty: "No playbooks yet",
   emptyForOthers: "An owner describes the calls. The playbook then appears here.",
   emptyHint: "Tell the assistant what your calls are about. It drafts the first one with you.",

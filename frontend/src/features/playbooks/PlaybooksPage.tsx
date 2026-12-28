@@ -22,11 +22,26 @@ import { playbooksQuery } from "./queries.ts";
 
 const { playbooks } = strings;
 
+/** Home opens a new conversation. The assistant drafts a playbook in it. */
+const NEW_CHAT = "/home?new=1";
+
 export function PlaybooksPage() {
   const query = useQuery(playbooksQuery);
   const isOwner = useUser().role === "owner";
   return (
-    <Page title={playbooks.title} intro={playbooks.intro}>
+    <Page
+      title={playbooks.title}
+      intro={isOwner ? playbooks.addHint : playbooks.intro}
+      aside={
+        // With none yet, the empty page has the button.
+        isOwner &&
+        query.data?.length !== 0 && (
+          <Link className="button dark" href={NEW_CHAT}>
+            {playbooks.add}
+          </Link>
+        )
+      }
+    >
       <QueryView query={query} loading={<Loading />}>
         {(items) =>
           items.length === 0 ? (
@@ -36,7 +51,7 @@ export function PlaybooksPage() {
               text={isOwner ? playbooks.emptyHint : playbooks.emptyForOthers}
             >
               {isOwner && (
-                <Link className="button dark" href="/home">
+                <Link className="button dark" href={NEW_CHAT}>
                   {playbooks.describe}
                 </Link>
               )}
