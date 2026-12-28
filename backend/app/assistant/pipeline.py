@@ -68,7 +68,7 @@ class Pipeline:
     reading: SessionFactory
     """Read-only: the pipeline has no way to change a record."""
     drafter: Drafter
-    choose: Prompt = field(default_factory=lambda: read_prompt("assistant_choose.v3"))
+    choose: Prompt = field(default_factory=lambda: read_prompt("assistant_choose.v4"))
     word: Prompt = field(default_factory=lambda: read_prompt("assistant_answer.v3"))
 
     async def answer(
@@ -145,7 +145,19 @@ class Pipeline:
             ],
         }
 
+        looked_again = False
+
         def check(answer: Answer) -> Answer:
+            nonlocal looked_again
+            about_findings = any(each.tool is Tool.FINDINGS for each in choice.lookups)
+            if not answer.is_answered and about_findings and not looked_again:
+                looked_again = True
+                raise Rejected(
+                    [
+                        "is_answered: look again. How many chose each is in `choices`, and a "
+                        "score is in `average`. Leave it false only if no `question` is about this."
+                    ]
+                )
             return _checked_answer(answer, turn.text, choice, results, facts)
 
         on_step(Step.WRITE)

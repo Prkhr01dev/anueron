@@ -271,7 +271,14 @@ def _on_the_day_they_said(choice: Choice, text: str) -> Choice:
 def _name_problems(choice: Choice, said: Sequence[str]) -> list[str]:
     """A person or product that nobody wrote was made up, and could reach the wrong one."""
     words = comparable(" ".join(said))
-    named = [*choice.people, *choice.left_out, *(each.name for each in choice.lookups)]
+    # Of a product they wrote in Devanagari, the model may write the Latin name. That is only
+    # read, and the answer shows which product it is about.
+    looked_up = [
+        each.name
+        for each in choice.lookups
+        if not (each.tool is Tool.PRODUCT_STOCK and in_hindi(said[-1]) and not in_hindi(each.name))
+    ]
+    named = [*choice.people, *choice.left_out, *looked_up]
     if all(comparable(name) in words for name in named):
         return []
     return [

@@ -294,3 +294,14 @@ def test_an_answer_in_other_letters_is_written_again(shop: Shop, say: Say) -> No
         words("{{r1.completed}} ended."),
     )
     assert reply["text"].startswith("0 ended.")
+
+
+def test_answers_from_calls_are_looked_at_twice_before_saying_no(shop: Shop, say: Say) -> None:
+    feedback(shop, [5, 4])
+    other = {"is_answered": False, "reply": "", "suggestions": []}
+    told = look(lookup("findings"))
+    assert (
+        say("Do they like it?", told, other, words("{{r1.answer_1}}"))["text"]
+        != "I don't have that."
+    )
+    assert say("Do they like it?", told, other, other)["text"] == "I don't have that."

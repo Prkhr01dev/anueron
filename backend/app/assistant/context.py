@@ -27,6 +27,7 @@ _TURNS = 6
 _OLD_TEXT = 600
 _OLD_REPLY = 400
 _PLAYBOOKS = 40
+_ASK = 100
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,8 @@ class KnownPlaybook:
     direction: Direction | None
     """None when the saved version no longer validates."""
     goal: str
+    asks: Sequence[str]
+    """What the caller is asked, so that a question about the answers is recognised."""
     published_version: int | None
     has_draft: bool
 
@@ -89,6 +92,7 @@ class Turn:
                     "ref": each.ref,
                     "name": each.name,
                     "goal": each.goal,
+                    "asks": each.asks,
                     "direction": each.direction,
                     "state": each.state,
                 }
@@ -167,6 +171,7 @@ def _known(ref: str, playbook: PlaybookSummary) -> KnownPlaybook:
         name=playbook.name,
         direction=playbook.spec.direction if playbook.spec else None,
         goal=playbook.spec.goal[:200] if playbook.spec else "",
+        asks=[each.ask[:_ASK] for each in playbook.spec.fields] if playbook.spec else [],
         published_version=playbook.published_version,
         has_draft=playbook.has_draft,
     )

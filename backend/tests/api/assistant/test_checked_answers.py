@@ -2,8 +2,10 @@
 
 import pytest
 
-from app.assistant.choice import Choice, check_choice
+from app.assistant.choice import Choice, Intent, Refusal, Tool, check_choice
 from app.assistant.figures import Fact, list_problems
+from app.core.prompts import read_prompt
+from app.sarvam.strict import Rejected
 from tests.sample_chat import choice
 
 PLAYBOOKS = {"b1": "Order desk"}
@@ -95,3 +97,20 @@ def test_a_count_or_a_list_never_stands_in_a_misleading_place(reply: str, is_fin
         "list": Fact("Contacts", "\n- Asha", {"lines": 1}),
     }
     assert (list_problems(reply, facts, {"list"}) == []) is is_fine
+
+
+def test_the_model_is_told_about_every_choice_it_has() -> None:
+    told = read_prompt("assistant_choose.v4").text
+    choices = [*Intent, *Tool, *(each for each in Refusal if each != "none")]
+    assert [each.value for each in choices if f"- `{each.value}`" not in told] == []
+
+
+def test_only_a_products_name_may_be_written_in_other_letters() -> None:
+    soap = _lookup("product_stock", name="soap")
+    assert _checked("साबुन कितना बचा है?", soap, "hindi").lookups[0].name == "soap"
+    for text, lookup in (
+        ("How much is left?", soap),
+        ("आशा को कॉल कर सकते हैं?", _lookup("find_contact", name="Asha")),
+    ):
+        with pytest.raises(Rejected):
+            _checked(text, lookup)
