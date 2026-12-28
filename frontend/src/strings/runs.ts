@@ -88,7 +88,7 @@ export const runs = {
     willBeCalled: "will be called",
     leftOut: "Left out",
     cost: "Highest cost",
-    costNote: "If every call lasts the full 5 minutes",
+    costNote: "If every call lasts the full 3 minutes",
     ofAll: (count: number, all: number) => `${count} of ${all} people can be called`,
     opening: "Each person first hears",
     cannotDial: (why: string) =>
