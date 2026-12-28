@@ -196,7 +196,9 @@ export function OrdersPage() {
       )}
       {!isFiltered && view !== "late" && counts !== undefined && counts.late > 0 && (
         <Notice tone="attention">
-          <strong>{orders.areLate(counts.late)}</strong>{" "}
+          <p>
+            <strong>{orders.areLate(counts.late)}</strong>
+          </p>
           <Link className="text-link" href="/orders?show=late">
             {orders.showLate}
           </Link>
