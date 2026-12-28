@@ -16,17 +16,14 @@ import { attentionQuery, productsQuery } from "../dashboard/queries.ts";
 import { NeedsStock } from "./NeedsStock.tsx";
 import { MOST_IDS, PRODUCTS_KEY } from "./queries.ts";
 import { StockHistory } from "./StockHistory.tsx";
-import { StockTag } from "./StockTag.tsx";
+import { NoneLeft } from "./NoneLeft.tsx";
 
 type Product = Schemas["ProductDetail"];
 
 const { products } = strings;
 
-/** `daysLeft` is known only for what was ordered lately, and `soon` has what runs out next. */
-function columnsFor(
-  daysLeft: ReadonlyMap<string, number>,
-  soon: ReadonlySet<string>,
-): Column<Product>[] {
+/** `daysLeft` is known only for what was ordered lately. */
+function columnsFor(daysLeft: ReadonlyMap<string, number>): Column<Product>[] {
   return [
     { key: "name", header: products.product, cell: ({ name }) => name, phone: "title" },
     {
@@ -63,7 +60,8 @@ function columnsFor(
       key: "state",
       header: products.state,
       phone: "status",
-      cell: ({ id, available }) => <StockTag available={available} runsOut={soon.has(id)} />,
+      hasValue: ({ available }) => available === 0,
+      cell: ({ available }) => available === 0 && <NoneLeft />,
     },
   ];
 }
@@ -85,7 +83,6 @@ export function ProductsPage() {
   const isOwner = useUser().role === "owner";
   const daysLeft = useDaysLeft();
   const { data: attention } = useQuery(attentionQuery());
-  const soon = new Set(attention?.running_out.map(({ id }) => id));
   const isNarrowed = Boolean(q || stock || ids.length > 0);
   const query = usePages({
     queryKey: [...PRODUCTS_KEY, "list", { q, stock, ids }],
@@ -138,7 +135,7 @@ export function ProductsPage() {
       {!isNarrowed && attention && <NeedsStock attention={attention} onOpen={setShown} />}
       <DataTable
         label={products.title}
-        columns={columnsFor(daysLeft, soon)}
+        columns={columnsFor(daysLeft)}
         query={query}
         empty={
           isNarrowed

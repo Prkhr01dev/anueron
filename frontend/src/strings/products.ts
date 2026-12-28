@@ -28,9 +28,7 @@ export const products = {
   aliases: "Also called",
   state: "State",
   left: "Quantity left",
-  runsOut: "Runs out soon",
-  inStock: "In stock",
-  outOfStock: "Out of stock",
+  noneLeft: "None left",
   needsStock: {
     title: "Needs stock",
     none: "None left",
@@ -62,7 +60,6 @@ export const products = {
   },
   waiting: {
     title: "Waiting for an answer",
-    nobody: "Nobody has an open order for this.",
     testCall: "Test call",
     mayNotCall: "May not be called",
     howManyOpen: "Quantity open",
