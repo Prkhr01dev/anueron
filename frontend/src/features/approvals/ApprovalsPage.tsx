@@ -146,17 +146,20 @@ export function ApprovalsPage({ id }: { id?: string }) {
       title={approvals.title}
       isFullWidth
       views={
-        <Segmented
-          look="views"
-          label={approvals.views}
-          options={VIEWS.map((value) => ({
-            value,
-            label: approvals.viewNames[value],
-            count: open.data?.[COUNTS[value]],
-          }))}
-          value={view}
-          onChange={asked.setView}
-        />
+        // On a phone the request stands in place of the list, so there is nothing to choose from.
+        !(isPhone && id) && (
+          <Segmented
+            look="views"
+            label={approvals.views}
+            options={VIEWS.map((value) => ({
+              value,
+              label: approvals.viewNames[value],
+              count: open.data?.[COUNTS[value]],
+            }))}
+            value={view}
+            onChange={asked.setView}
+          />
+        )
       }
     >
       {isNothing && !query.isPlaceholderData ? (
