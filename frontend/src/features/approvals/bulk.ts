@@ -55,6 +55,20 @@ export interface Outcome {
   message?: string;
 }
 
+/** What came of all of them, for somebody who has left and cannot see each one. */
+export function summaryOfAll(decision: Decision, outcomes: Iterable<Outcome>): string {
+  const { done, others } = approvals.bulk;
+  const counts = new Map<Outcome["state"], number>();
+  for (const { state } of outcomes) counts.set(state, (counts.get(state) ?? 0) + 1);
+  const count = (state: Outcome["state"]) => counts.get(state) ?? 0;
+  return [
+    done[decision](count("done")),
+    ...(["refused", "unknown", "not_sent"] as const)
+      .filter((state) => count(state) > 0)
+      .map((state) => others[state](count(state))),
+  ].join(" ");
+}
+
 /**
  * Sends one at a time and reports each. A refusal does not stop the others. After a request whose
  * result is not known, nothing more is sent, and nothing is ever sent twice.

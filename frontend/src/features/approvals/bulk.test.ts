@@ -5,6 +5,7 @@ import {
   canSelect,
   decideEach,
   reasonToLeaveOut,
+  summaryOfAll,
   totalsOf,
   type Checked,
   type Outcome,
@@ -68,6 +69,20 @@ test("nothing is sent after the page was left", async () => {
   const { sent, states } = await decide({ a: null }, AbortSignal.abort());
   assert.equal(sent, "");
   assert.deepEqual(states, ["not_sent"]);
+});
+
+test("whoever left learns of every part, also what failed", () => {
+  const outcomes = (["done", "done", "refused", "unknown", "not_sent"] as const).map((state) => ({
+    state,
+  }));
+  assert.equal(
+    summaryOfAll("approved", outcomes),
+    "2 requests approved. 1 not done. 1 not known, so check before you try again. 1 not sent.",
+  );
+  assert.equal(
+    summaryOfAll("declined", [{ state: "refused" }]),
+    "0 requests declined. 1 not done.",
+  );
 });
 
 test("only open requests that this person may decide can be picked", () => {

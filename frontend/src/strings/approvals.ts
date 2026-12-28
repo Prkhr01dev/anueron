@@ -200,6 +200,11 @@ export const approvals = {
       approved: (count: number) => `${requests(count)} approved.`,
       declined: (count: number) => `${requests(count)} declined.`,
     },
+    others: {
+      refused: (count: number) => `${count} not done.`,
+      unknown: (count: number) => `${count} not known, so check before you try again.`,
+      not_sent: (count: number) => `${count} not sent.`,
+    },
     results: "What happened to each request:",
     staysWaiting: "Left out",
     stockAfter: "Stock after this",
