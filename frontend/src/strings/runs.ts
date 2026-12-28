@@ -80,6 +80,7 @@ export const runs = {
     messageHint:
       "Up to 300 characters. The agent says it word for word, after it has said that it is an AI and that the call is recorded. No phone numbers or web addresses.",
     messageLeft: (left: number) => `${left} characters left`,
+    choosePlaybook: "Choose a playbook first.",
     choosePeople: "Choose people, and you see here who will be called and what it can cost.",
   },
 

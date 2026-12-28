@@ -20,10 +20,11 @@ import { AudiencePicker } from "./AudiencePicker.tsx";
 import { CallPlan } from "./CallPlan.tsx";
 import {
   clearHandOver,
-  hasMessageHandedOver,
   messageHandedOver,
   peopleHandedOver,
+  type SpokenMessage,
 } from "./handOver.ts";
+import { startingPlaybook } from "./startingPlaybook.ts";
 import { useCallPlan } from "./useCallPlan.ts";
 
 const { runs } = strings;
@@ -54,6 +55,12 @@ function takesOrders({ spec }: Playbook): boolean {
   return spec?.fields.some(({ type }) => type === "line_items") ?? false;
 }
 
+/** In the language that the playbook opens in, or empty. */
+function wordsFor(playbook: Playbook | undefined, message: SpokenMessage | null): string {
+  const language = playbook?.spec?.languages[0];
+  return (language && message?.[language]) ?? "";
+}
+
 function NoPlaybooks() {
   return (
     <EmptyState icon="run" title={plan.noPlaybooks} text={plan.noPlaybooksHint}>
@@ -65,29 +72,27 @@ function NoPlaybooks() {
 }
 
 function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
-  // Coming back about a product means taking an order, not whichever playbook is first.
-  const [suggestedId] = useState(() =>
-    hasMessageHandedOver() ? (playbooks.find(takesOrders)?.id ?? "") : "",
-  );
+  const [handedOver] = useState(messageHandedOver);
+  // Coming back about a product means taking an order.
+  const [suggestedId] = useState(handedOver ? (playbooks.find(takesOrders)?.id ?? "") : "");
   // In the address, so that a reload or a way back keeps them.
   const [linkedId, setPlaybookId] = useSearchParam("playbook");
   const [linkedWay, setWay] = useSearchParam("who");
-  const playbookId = linkedId || suggestedId;
   const way: Way = knownKey(plan.ways, linkedWay) ?? "chosen";
   // Not in the address: it can hold a person's name. The kind is not either, because a way back
   // that kept it without the words would plan calls to more people than were chosen.
   const [filter, setFilter] = useState<Filter>({ q: "", kind: null });
   const [chosen, setChosen] = useState(peopleHandedOver);
   useEffect(clearHandOver, []);
-  const playbook = playbooks.find(({ id }) => id === playbookId) ?? playbooks[0];
-  const [message, setMessage] = useState(() => messageHandedOver(playbook?.spec?.languages[0]));
+  const playbook = startingPlaybook(playbooks, linkedId || suggestedId);
+  const [message, setMessage] = useState(() => wordsFor(playbook, handedOver));
   const audience = audienceOf(way, filter, chosen);
-  const callPlan = useCallPlan(playbook?.id ?? "", audience, message);
-  if (!playbook) return null;
+  const callPlan = useCallPlan(playbook?.id ?? null, audience, message);
+  const isReady = playbook !== undefined && audience !== null;
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <div className="grid min-w-0 gap-5">
-        <PlanStep number={1} title={plan.playbookStep} isDone>
+        <PlanStep number={1} title={plan.playbookStep} isDone={playbook !== undefined}>
           <RadioCards
             label={runs.playbook}
             isLabelHidden
@@ -101,8 +106,12 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
                 </span>
               ),
             }))}
-            value={playbook.id}
-            onChange={setPlaybookId}
+            value={playbook?.id ?? null}
+            onChange={(id) => {
+              setPlaybookId(id);
+              const chosen = playbooks.find((each) => each.id === id);
+              if (!playbook && !message) setMessage(wordsFor(chosen, handedOver));
+            }}
           />
         </PlanStep>
         <PlanStep number={2} title={plan.peopleStep} isDone={audience !== null}>
@@ -133,21 +142,21 @@ function Plan({ playbooks }: { playbooks: readonly Playbook[] }) {
       <Frame aria-label={plan.reviewStep} className="lg:sticky lg:top-[calc(var(--bar)+1.25rem)]">
         <FrameHeader>
           <FrameTitle className="flex items-center gap-2.5">
-            <StepMark number={4} isCurrent={audience !== null} />
+            <StepMark number={4} isCurrent={isReady} />
             {plan.reviewStep}
           </FrameTitle>
-          {audience && !callPlan.isCurrent && (
+          {isReady && !callPlan.isCurrent && (
             <span className="text-sm text-muted-foreground" role="status">
               {runs.review.updating}
             </span>
           )}
         </FrameHeader>
         <FramePanel className="overflow-y-auto lg:max-h-[calc(100dvh-10rem)]">
-          {audience ? (
+          {isReady ? (
             <CallPlan state={callPlan} language={playbook.spec?.languages[0]} />
           ) : (
             <p className="py-6 text-center text-balance text-muted-foreground">
-              {plan.choosePeople}
+              {playbook ? plan.choosePeople : plan.choosePlaybook}
             </p>
           )}
         </FramePanel>
