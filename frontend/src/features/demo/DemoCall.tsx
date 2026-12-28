@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { Schemas } from "../../api/client.ts";
 import { PlainText } from "../../components/PlainText.tsx";
-import { formatDate, humanise } from "../../format.ts";
+import { formatDate } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
 import { StatusTag } from "../evidence/CapturedValues.tsx";
@@ -107,7 +107,7 @@ function Decision({ requests }: { requests: readonly Schemas["DemoRequest"][] })
           key={index}
           className={status === "approved" || status === "declined" ? "callout decided" : "callout"}
         >
-          <strong>{humanise(action)}</strong>
+          <strong>{strings.actionName(action)}</strong>
           <ProposalStatusTag status={status} />
           <p>{demo.decisions[status]}</p>
         </div>

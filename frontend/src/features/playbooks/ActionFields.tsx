@@ -1,5 +1,4 @@
 import { SelectField } from "../../components/Field.tsx";
-import { humanise } from "../../format.ts";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
 import { CheckboxGroup } from "./CheckboxGroup.tsx";
@@ -56,7 +55,7 @@ function ActionEditor({ action, questions, onChange }: ActionEditorProps) {
   const accepted = questions.find(({ id }) => id === action.questionId)?.type;
   return (
     <fieldset className="field-group">
-      <legend>{humanise(action.use)}</legend>
+      <legend>{strings.actionName(action.use)}</legend>
       <div className="field-row">
         <SelectField
           label={playbooks.basedOn}

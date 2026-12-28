@@ -128,7 +128,7 @@ function Playbook({ playbook }: { playbook: Schemas["PlaybookDetail"] }) {
               </p>
               {versions.some((each) => each.published_at) && (
                 <div className="border-t pt-3">
-                  <Lately id={id} />
+                  <Lately id={id} spec={spec} />
                 </div>
               )}
             </FramePanel>

@@ -1,4 +1,5 @@
 import type { Schemas } from "../api/client.ts";
+import { actionName } from "./common.ts";
 
 type Question = Schemas["PlaybookSpec"]["fields"][number];
 type Direction = Schemas["PlaybookSpec"]["direction"];
@@ -33,6 +34,19 @@ const decides: Record<Schemas["StaffRole"], string> = {
   owner: "Only an owner decides",
 };
 
+const done: Record<Schemas["StaffRole"], string> = {
+  manager: "after a person approves",
+  owner: "after an owner approves",
+};
+
+/** What a playbook does with an action, by its key. */
+const does = new Map([
+  ["create_order", "Creates an order"],
+  ["adjust_stock", "Changes stock"],
+  ["log_feedback", "Saves feedback"],
+  ["request_callback", "Notes a call back"],
+]);
+
 const recipients: Record<Schemas["Recipient"], string> = {
   owner: "The owner",
   contact: "The person on the call",
@@ -56,6 +70,8 @@ export const playbooks = {
   open: "Open",
   openDraft: "Open the draft",
   asks: (count: number) => (count === 1 ? "Asks 1 question" : `Asks ${count} questions`),
+  does: (action: string, approve: Schemas["StaffRole"]) =>
+    `${does.get(action) ?? actionName(action)}, ${done[approve]}`,
   collectsOnly: "Only collects answers",
   tryCall: "Test call",
   lately: "Last 7 days",
