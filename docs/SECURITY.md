@@ -55,7 +55,7 @@ Startup fails with a clear message if a required secret is missing.
 - **A2. MUST** store passwords as Argon2id hashes. Sessions use a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, expiring after 12 hours.
 - **A3. MUST** check `Origin` on state-changing requests.
 - **A4. MUST** check object access on every request. Demo access requires `is_public_demo = true` on the parent record, including for clips and exports. Return 404, not 403.
-- **A5. MUST** build demo responses from a separate allow-list model with no phone, contact name or full recording. Do not filter the owner's response. Phone numbers are hidden by the server; a **name spoken aloud is not**, so a person must listen to a call before it is marked public.
+- **A5. MUST** build demo responses from a separate allow-list model with no phone, contact name or full recording. Do not filter the owner's response. Phone numbers are hidden by the server; a **name spoken aloud is not**, so an owner must listen to a call and confirm it before it is marked public.
 
 - **A6. MUST** give the voice agent its own token that can only look up products and read call context. It learns names, units, whether there is stock and the price that an owner entered, and never a count. It cannot create orders, change stock or approve.
 

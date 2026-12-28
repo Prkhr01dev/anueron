@@ -171,11 +171,14 @@ The full rules are in [SECURITY.md](docs/SECURITY.md).
 | Milestone | Planned | State |
 |---|---|---|
 | Market research, requirements, architecture and security design | 24 Dec | ✅ Done |
-| Browser calls: a live conversation, then a saved recording and transcript | 25 Dec | 🟨 App and server built. Real calls tested from a test page, not yet from the app |
-| A call becomes an order proposal with playable evidence | 25 Dec | 🟨 Built, tested without the real models |
+| Browser calls: a live conversation, then a saved recording and transcript | 25 Dec | ✅ Built, with the call screen in the app |
+| A call becomes an order proposal with playable evidence | 25 Dec | ✅ Built. Accuracy is not measured yet |
 | Approval, stock and WhatsApp confirmation | 26 Dec | 🟨 Works in the app; WhatsApp shows a preview until an account is connected |
-| Restock and feedback playbooks, playbook builder | 27 Dec | ⬜ Planned |
-| Daily summary, consultant, evaluation and public demo | 28 Dec | 🟨 Daily summary works in the app; the rest is planned |
+| Incoming phone calls | 26 Dec | 🟨 The agent answers a real number. A whole order by phone is not measured yet |
+| Restock and feedback playbooks, playbook builder, outgoing calls | 27 Dec | 🟨 Work in the app. Outgoing phone calls stay off until the telecom declaration; until then they run in the browser |
+| Daily summary, consultant and Excel export | 28 Dec | ✅ Built |
+| Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md) and the report command are ready. The calls are not made yet |
+| Public demo | 28 Dec | 🟨 Built. It opens once calls are shared with the callers' consent |
 | Demo video and submission | 29 Dec | ⬜ Planned |
 
 **Contributing now:** install [gitleaks](https://github.com/gitleaks/gitleaks), then run `make hooks`. Copy `.env.example` to `.env` for your own keys; Git ignores it. Setup steps, the live link and the demo video will be added as they become real.

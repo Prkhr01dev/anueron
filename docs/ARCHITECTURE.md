@@ -427,6 +427,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /orders/{id}/steps` | Owner, manager | How far the order is; needs the number of steps seen |
 | `GET /calls/export.xlsx` · `/contacts/export.xlsx` · `/results/export.xlsx` | Owner, manager | Excel, with the list's filters or repeated `id`. Demo visitors get it with FR-14 |
 | `GET /summary?date=&playbook=` | Owner, manager, demo | Daily counts, findings and open items |
+| `GET /calls/{id}/public-demo` · `PUT` · `DELETE` | Owner | Whether a call is in the public demo, or why it cannot be; share it, or take it back |
 | `GET /demo/calls` · `/demo/calls/{id}` · `/demo/values/{id}/clip` | Public, limited | Sample calls without a login |
 | `GET /quotes?q=` | Owner, manager | What people said about something, by meaning |
 | `GET /analytics?from=&to=&playbook=&direction=` | Owner, manager | How calls went, by day and by hour, next to the period before |
@@ -436,7 +437,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 
 **Pages.** A list answers with up to `limit` rows (100 at most), newest first, and `next_before`, the ID to continue from, so rows that come or go meanwhile are never skipped or repeated. The screens show 10, 25 or 50 rows, remember the cursor of each page to go back, and drop a selection when the page or a filter changes: nobody acts on rows that are not on the screen.
 
-**Public demo.** Off until `DEMO_BUSINESS_ID` is set. Every route reads through `demo_session` in `app/demo/access.py`: it counts the request against the address, opens a transaction in which PostgreSQL refuses changes, and is the one place to choose the business once businesses are separate. A call appears only when it is finished, marked `is_public_demo`, and its contact has a `public_demo` consent that was not withdrawn; anything else is 404. Our own testers' browser calls have no contact, so they never appear here. The responses are models of their own, without times, costs, contacts, transcripts or the content of a request. A clip in which a phone number is spoken is not played.
+**Public demo.** Off until `DEMO_BUSINESS_ID` is set. Every route reads through `demo_session` in `app/demo/access.py`: it counts the request against the address, opens a transaction in which PostgreSQL refuses changes, and is the one place to choose the business once businesses are separate. A call appears only when it is finished, marked `is_public_demo`, and its contact has a `public_demo` consent that was not withdrawn; anything else is 404. Our own testers' browser calls have no contact, so they never appear here. An owner shares a call from its page, after confirming that they heard all of it and saying when and how the person agreed. When the last shared call of a person is taken back, the agreement ends too, so a later one needs their word again. The responses are models of their own, without times, costs, contacts, transcripts or the content of a request. A clip in which a phone number is spoken is not played.
 
 ## 10. Background jobs
 
@@ -627,7 +628,7 @@ backend/
   prompts/  migrations/  tests/
 playbooks/          order-desk, restock-calls, product-feedback
 frontend/src/       features/, components/, api/
-eval/               personas/, splits.json, report.md
+eval/               personas/, splits.json, products.csv, report.md
 deploy/  docs/
 ```
 

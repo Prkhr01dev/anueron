@@ -2,7 +2,7 @@
 
 How the live site runs, how to put it up the first time, and what to do when something breaks. Rules are in [SECURITY.md](SECURITY.md). Lightsail prices were read on **26 Dec 2026**, other prices and limits a day earlier, in US dollars, before tax.
 
-**Status: the app is live since 26 Dec 2026 at https://anueron-app.amplify.app, on the server described here. The live Sarvam keys are still missing, so chat and calls do not work there yet.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
+**Status: the app is live since 26 Dec 2026 at https://anueron-app.amplify.app, on the server described here. It has answered real phone calls since 27 Dec.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
 
 ## 1. The choice
 
@@ -260,6 +260,14 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 2. Set `SIGN_UP_ENABLED=true` and run `dc up --detach`.
 3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people.
 4. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
+
+**Open the public demo:**
+
+1. Find the ID of the business that made the test calls with `python -m app.cli businesses`, set `DEMO_BUSINESS_ID` and run `dc up --detach`. `/demo` is now open and empty.
+2. As its owner, open a finished call, listen to all of it, and share it under **Public demo**. The person must have agreed to exactly that. Calls without a contact, or in which an address may have been said, cannot be shared.
+3. Open `/demo` in a private window and play each clip.
+
+To close it, empty `DEMO_BUSINESS_ID` and run `dc up --detach`.
 
 **Someone forgot their password.** The app sends no email, so they ask you. First make sure it is really them, for example by calling a number you already know: whoever has the link can open the account. Then:
 
