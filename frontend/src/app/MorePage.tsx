@@ -1,7 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { api } from "../api/client.ts";
-import { forgetUser } from "../api/queryClient.ts";
-import { useSubmit } from "../api/useSubmit.ts";
 import { Button } from "../components/Button.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { ErrorNotice } from "../components/Notice.tsx";
@@ -9,6 +5,7 @@ import { Page } from "../components/Page.tsx";
 import { PlainText } from "../components/PlainText.tsx";
 import { Avatar } from "../components/ui/Avatar.tsx";
 import { Badge } from "../components/ui/Badge.tsx";
+import { useSignOut } from "../features/session/session.ts";
 import { strings } from "../strings/index.ts";
 import { moreFor } from "./navigation.ts";
 import { STAFF } from "./roles.ts";
@@ -20,18 +17,14 @@ const { session, shell } = strings;
 /** What the phone's bottom bar has no room for. */
 export function MorePage() {
   const { role } = useUser();
-  const client = useQueryClient();
-  const signOut = useSubmit({
-    send: () => api("delete", "/api/v1/session"),
-    onSuccess: () => forgetUser(client),
-  });
+  const signOut = useSignOut();
   return (
     <Page title={shell.more}>
       <div className="grid max-w-xl gap-6">
         <Who />
         {moreFor(role).map(({ name, items }) => (
           <section key={name} aria-label={name}>
-            <h2 className="mb-2 px-1 font-sans text-[0.8125rem] font-medium tracking-normal text-faint">
+            <h2 className="mb-2 px-1 font-sans text-sm font-medium tracking-normal text-faint">
               {name}
             </h2>
             <ul className="divide-y overflow-clip rounded-xl border bg-background">

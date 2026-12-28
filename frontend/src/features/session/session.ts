@@ -2,6 +2,7 @@ import { queryOptions, useQueryClient, type QueryClient } from "@tanstack/react-
 import { api, type User } from "../../api/client.ts";
 import { isSignedOut } from "../../api/errors.ts";
 import { forgetData, forgetUser, SESSION_KEY } from "../../api/queryClient.ts";
+import { useSubmit } from "../../api/useSubmit.ts";
 
 async function currentUser(signal: AbortSignal): Promise<User | null> {
   try {
@@ -42,4 +43,12 @@ export function useReloadSession(): () => Promise<void> {
     forgetUser(client);
     await client.query({ ...sessionQuery, staleTime: 0 });
   };
+}
+
+export function useSignOut() {
+  const client = useQueryClient();
+  return useSubmit({
+    send: () => api("delete", "/api/v1/session"),
+    onSuccess: () => forgetUser(client),
+  });
 }
