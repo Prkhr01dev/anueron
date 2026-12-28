@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" width="100%" alt="Anueron. AI takes the call. You approve. A new order for ten packets of washing powder waits for a manager, and the quantity links to the audio clip where the shopkeeper says it. Sample data.">
+  <img src="docs/assets/hero.svg" width="100%" alt="Anueron. The call is just the start. A new order for ten packets of washing powder waits for a manager, and the quantity links to the audio clip where the shopkeeper says it. Sample data.">
 </p>
 
 <p align="center">
