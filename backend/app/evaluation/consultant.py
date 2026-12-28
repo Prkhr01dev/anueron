@@ -17,7 +17,7 @@ from app.assistant.choice import Period, Tool
 from app.assistant.wording import NO_DATA, NOT_POSSIBLE, Tongue
 from app.core.schemas import Schema
 
-ROUNDS = ("consultant", "consultant-2")
+ROUNDS = ("consultant", "consultant-2", "consultant-3")
 # In the first round nobody counted the language. Since the second, a reply in another is wrong.
 _ANY_LANGUAGE = ROUNDS[0]
 _HINDI = re.compile(r"[\u0900-\u097f]")
