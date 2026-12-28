@@ -68,6 +68,8 @@ export function BillPage({ id }: { id: string }) {
 
 function BillView({ bill }: { bill: Bill }) {
   const order = useQuery(orderQuery(bill.order_id));
+  const [opened, setOpened] = useState<Order | null>(null);
+  const [typed, setTyped] = useState<Typed>({});
   usePrintedName(fileNameOf(bill));
   const newer = newerThan(bill, order.data);
   const isReplaced = bill.is_replaced || newer !== undefined;
@@ -84,9 +86,19 @@ function BillView({ bill }: { bill: Bill }) {
           )}
         </Notice>
       ) : (
-        <BillActions bill={bill} order={order} />
+        <BillActions bill={bill} order={order} onCorrect={setOpened} />
       )}
       <BillSheet bill={bill} isReplaced={isReplaced} replacedBy={newer?.number} />
+      {/* Here, because a newer bill takes the buttons away while the form still has to say so. */}
+      {opened && (
+        <BillDrawer
+          order={opened}
+          corrected={bill}
+          typed={typed}
+          onType={setTyped}
+          onClose={() => setOpened(null)}
+        />
+      )}
     </>
   );
 }
@@ -107,11 +119,10 @@ interface BillActionsProps {
     isFetching: boolean;
     refetch: () => unknown;
   };
+  onCorrect: (order: Order) => void;
 }
 
-function BillActions({ bill, order }: BillActionsProps) {
-  const [opened, setOpened] = useState<Order | null>(null);
-  const [typed, setTyped] = useState<Typed>({});
+function BillActions({ bill, order, onCorrect }: BillActionsProps) {
   const [isMessaging, setIsMessaging] = useState(false);
   const { data } = order;
   const isCurrent = data?.bills.at(-1)?.id === bill.id;
@@ -130,7 +141,7 @@ function BillActions({ bill, order }: BillActionsProps) {
           <PlainText text={words.madeBy(bill.created_by, formatDayTime(bill.created_at))} />
         </p>
         <div className="actions">
-          <Button isBusy={!isCurrent} onClick={() => setOpened(data ?? null)}>
+          <Button isBusy={!isCurrent} onClick={() => data && onCorrect(data)}>
             {words.form.correct}
           </Button>
           <Button onClick={() => setIsMessaging(true)}>
@@ -139,15 +150,6 @@ function BillActions({ bill, order }: BillActionsProps) {
           </Button>
         </div>
       </div>
-      {opened && (
-        <BillDrawer
-          order={opened}
-          corrected={bill}
-          typed={typed}
-          onType={setTyped}
-          onClose={() => setOpened(null)}
-        />
-      )}
       {isMessaging && <WhatsAppDialog bill={bill} onClose={() => setIsMessaging(false)} />}
     </>
   );
