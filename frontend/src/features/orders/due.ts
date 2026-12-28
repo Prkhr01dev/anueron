@@ -3,7 +3,7 @@ import { formatShortDay, todayInIndia } from "../../format.ts";
 import { dayAfter } from "../../json.ts";
 import { strings } from "../../strings/index.ts";
 
-const text = strings.orders.due;
+const { due: text, groups } = strings.orders;
 
 type Order = Pick<Schemas["OrderDetail"], "needed_by" | "needed_by_unclear" | "stage">;
 
@@ -27,4 +27,19 @@ export function dueOf(order: Order, today = todayInIndia()): Due {
     return { kind: "late", text: text.late(isYesterday ? text.yesterday : formatShortDay(day)) };
   }
   return { kind: "later", text: day === dayAfter(today, 1) ? text.tomorrow : text.on(day) };
+}
+
+/** What is most urgent first. Orders without a clear day come last. */
+export function byDueDay<Row extends Order>(orders: readonly Row[]): Row[] {
+  const place = ({ needed_by, needed_by_unclear }: Row) =>
+    needed_by ?? (needed_by_unclear ? "unclear" : "without");
+  return orders.toSorted((a, b) => (place(a) < place(b) ? -1 : Number(place(a) > place(b))));
+}
+
+/** The heading that an order stands under in that order. */
+export function dueGroupOf(order: Order, today = todayInIndia()): string {
+  const { kind } = dueOf(order, today);
+  if (kind === "late" || kind === "today" || kind === "unclear") return groups[kind];
+  if (!order.needed_by) return groups.none;
+  return order.needed_by === dayAfter(today, 1) ? groups.tomorrow : formatShortDay(order.needed_by);
 }
