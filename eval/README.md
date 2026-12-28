@@ -2,7 +2,7 @@
 
 30 test calls measure how accurate Anueron is (FR-15). People we know play the callers, with their consent. **Simulated respondents:** the results say nothing about real demand.
 
-Nothing here was measured yet. `report.md` appears once the calls are made.
+No call was measured yet. `report.md` appears once the calls are made.
 
 | File | What it is |
 |---|---|
@@ -30,3 +30,13 @@ Change prompts and wording only with the tuning calls. Do not edit a held-out ca
 `make eval-consultant` asks the real model the questions in `consultant.json`, once each, about a made-up shop in a temporary database. It costs a few rupees and places no call. `make eval` puts the result into `report.md`.
 
 Do not change a question or the assistant because of a reply here: write a new question instead. If the questions change, the report says that they were not measured.
+
+**Result on 28 Dec 2026: 17 of 20, below the target of 18.** It cost ₹0.59. All 15 questions with an answer and all 5 without one were asked once; nothing was changed or asked again afterwards.
+
+| Question | What went wrong |
+|---|---|
+| c03 | Asked about today, it counted all days: 21 instead of 9. The line under the reply does say "all days" |
+| c08 | Asked what a shop had ordered, it looked up the contact and not the orders |
+| c20 | It said that visits are not saved, and then added figures about calls that nobody asked for |
+
+Counting by code also misses things. These replies count as right, but are not good: three English questions (c01, c04, c09) were answered in Hindi, c12 says "2 dealers" and then "4", the number of all contacts, and c13 says that there was no clear answer, although the list under it correctly shows no consent.
