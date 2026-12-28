@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addressOf, mailtoFor, planStateOf } from "./state.ts";
+import { addressOf, freeNoteOf, mailtoFor, planStateOf } from "./state.ts";
 
 const FREE = { kind: "free", call_minutes: 2, is_free_call_used: false } as const;
 const FULL = { kind: "full", call_minutes: 3, is_free_call_used: false } as const;
@@ -17,6 +17,13 @@ test("without an answer the free call never looks used", () => {
   assert.equal(planStateOf({ data: undefined, error: null }), "loading");
   assert.equal(planStateOf({ data: undefined, error: failure }), "failed");
   assert.equal(planStateOf({ data: FREE, error: failure }), "unused");
+});
+
+test("only a free account is told about its one call where a cost would stand", () => {
+  assert.equal(freeNoteOf(undefined), null);
+  assert.equal(freeNoteOf(FULL), null);
+  assert.match(freeNoteOf(FREE) ?? "", /^One free call, up to 2 minutes\./);
+  assert.match(freeNoteOf({ ...FREE, is_free_call_used: true }) ?? "", /is used/);
 });
 
 test("a slow address is not a missing one", () => {

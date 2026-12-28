@@ -10,6 +10,7 @@ import { QueryView } from "../../../components/QueryView.tsx";
 import { Tag } from "../../../components/Tag.tsx";
 import { formatPaise } from "../../../format.ts";
 import { strings } from "../../../strings/index.ts";
+import { useFreeNote } from "../../plan/queries.ts";
 import { dialNote } from "../../runs/dialNote.ts";
 import { LaunchDialog } from "../../runs/LaunchDialog.tsx";
 import { previewQuery, RUNS_KEY } from "../../runs/queries.ts";
@@ -59,6 +60,7 @@ export function CallPlanCard({ card }: { card: CardOf<"call_plan"> }) {
 function Plan({ card: { playbook_id, audience, message } }: { card: CardOf<"call_plan"> }) {
   const run = { playbook_id, audience, message };
   const query = useQuery(previewQuery(run));
+  const freeNote = useFreeNote();
   const [launching, setLaunching] = useState<Schemas["RunPreview"] | null>(null);
   return (
     <>
@@ -70,7 +72,7 @@ function Plan({ card: { playbook_id, audience, message } }: { card: CardOf<"call
             <>
               <div className="tool-body">
                 <p className="muted small">
-                  {plan.cost(formatPaise(highest_cost_paise))} {review.costNote}
+                  {freeNote ?? `${plan.cost(formatPaise(highest_cost_paise))} ${review.costNote}`}
                 </p>
                 <div className="plan-columns">
                   <div>

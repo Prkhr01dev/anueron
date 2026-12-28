@@ -6,6 +6,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { toast } from "../../components/toast.ts";
 import { formatPaise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
+import { useFreeNote } from "../plan/queries.ts";
 import { RUNS_KEY } from "./queries.ts";
 
 const { launch, review } = strings.runs;
@@ -20,6 +21,7 @@ interface LaunchDialogProps {
 export function LaunchDialog({ run, preview, onClose }: LaunchDialogProps) {
   const { can_dial, eligible, highest_cost_paise } = preview;
   const client = useQueryClient();
+  const freeNote = useFreeNote();
   const refresh = () => client.invalidateQueries({ queryKey: RUNS_KEY });
   return (
     <ConfirmDialog
@@ -35,7 +37,7 @@ export function LaunchDialog({ run, preview, onClose }: LaunchDialogProps) {
       onError={refresh}
       onClose={onClose}
     >
-      <p>{launch.cost(formatPaise(highest_cost_paise))}</p>
+      <p>{freeNote ?? launch.cost(formatPaise(highest_cost_paise))}</p>
       <label className="checkbox">
         <input type="checkbox" required />
         {launch.notAdvertising}

@@ -15,6 +15,13 @@ export function planStateOf({ data, error }: Answer<Schemas["PlanDetail"]>): Pla
   return data.is_free_call_used ? "used" : "unused";
 }
 
+/** What a free account is told in place of a cost, because it pays nothing. Null for any other. */
+export function freeNoteOf(plan: Schemas["PlanDetail"] | undefined): string | null {
+  if (plan?.kind !== "free") return null;
+  const { callUsed, oneCall, whenUsed } = strings.plan;
+  return plan.is_free_call_used ? callUsed : `${oneCall(plan.call_minutes)}. ${whenUsed}`;
+}
+
 /** Undefined while it loads, and null when there is no address to show. */
 export function addressOf({ data, error }: Answer<Schemas["Contact"]>): string | null | undefined {
   if (data) return data.email;

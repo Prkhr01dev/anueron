@@ -13,6 +13,7 @@ import { Meter } from "../../components/ui/Meter.tsx";
 import { formatPaise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { describe } from "../contacts/describe.ts";
+import { useFreeNote } from "../plan/queries.ts";
 import { dialNote } from "./dialNote.ts";
 import { LaunchDialog } from "./LaunchDialog.tsx";
 import type { CallPlanState } from "./useCallPlan.ts";
@@ -78,6 +79,7 @@ function Numbers({ preview }: { preview: Schemas["RunPreview"] }) {
   const { eligible, highest_cost_paise, is_over_cap } = preview;
   const all = eligible.count + leftOutOf(preview);
   const note = dialNote(preview);
+  const freeNote = useFreeNote();
   return (
     <>
       <div className="grid gap-2">
@@ -97,13 +99,17 @@ function Numbers({ preview }: { preview: Schemas["RunPreview"] }) {
           </>
         )}
       </div>
-      <div className="flex items-baseline justify-between gap-4 border-t pt-3">
-        <span>
-          <span className="block font-medium">{review.cost}</span>
-          <span className="text-sm text-muted-foreground">{review.costNote}</span>
-        </span>
-        <span className="font-heading text-2xl">{formatPaise(highest_cost_paise)}</span>
-      </div>
+      {freeNote ? (
+        <Notice>{freeNote}</Notice>
+      ) : (
+        <div className="flex items-baseline justify-between gap-4 border-t pt-3">
+          <span>
+            <span className="block font-medium">{review.cost}</span>
+            <span className="text-sm text-muted-foreground">{review.costNote}</span>
+          </span>
+          <span className="font-heading text-2xl">{formatPaise(highest_cost_paise)}</span>
+        </div>
+      )}
       {is_over_cap && <Notice tone="danger">{review.overCap}</Notice>}
       {note && <Notice>{note}</Notice>}
     </>

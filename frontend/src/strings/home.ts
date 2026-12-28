@@ -25,7 +25,7 @@ const steps: Record<StepName, { title: string; text: string; action: string }> =
   },
   launch: {
     title: "Make the first calls",
-    text: "You see who is called, and the cost, before anything starts.",
+    text: "You see who is called before anything starts.",
     action: "Choose people",
   },
   answer: {
