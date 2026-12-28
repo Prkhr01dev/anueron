@@ -10,6 +10,7 @@ import { Badge } from "../../components/ui/Badge.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { useUser } from "../../app/user.ts";
 import { strings } from "../../strings/index.ts";
+import { ManagerNumbers } from "./ManagerNumber.tsx";
 import { PasswordForm } from "./PasswordForm.tsx";
 import { AboutYou, BusinessSection } from "./ProfileForms.tsx";
 import { SettingsPart } from "./SettingsPart.tsx";
@@ -23,6 +24,7 @@ export function AccountPage() {
         <Who />
         <AboutYou />
         <BusinessSection />
+        <ManagerNumbers />
         <PasswordForm />
         <SignOutEverywhere />
       </div>

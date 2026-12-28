@@ -30,12 +30,13 @@ export function isBeingRead({
   return state === "completed" && !failed_job && isUnfinished;
 }
 
-/** 1 min 15 s, or null before a call has ended or when it never started. */
+/** 1 min 05 s, or null before a call has ended and when nobody was reached. */
 export function lengthOf({
+  state,
   started_at,
   ended_at,
-}: Pick<Call, "started_at" | "ended_at">): string | null {
-  if (!started_at || !ended_at) return null;
+}: Pick<Call, "state" | "started_at" | "ended_at">): string | null {
+  if (state === "not_reached" || !started_at || !ended_at) return null;
   return formatDuration(Date.parse(ended_at) - Date.parse(started_at));
 }
 

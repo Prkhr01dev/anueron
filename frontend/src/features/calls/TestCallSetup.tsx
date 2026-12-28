@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Schemas } from "../../api/client.ts";
+import { moveFocus } from "../../app/announce.ts";
 import { Link, useSearchParam } from "../../app/router.tsx";
+import { useIsPhone } from "../../app/useIsPhone.ts";
 import { Button } from "../../components/Button.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { SelectField } from "../../components/Field.tsx";
@@ -33,11 +35,13 @@ export function TestCallSetup({ error, onStart }: SetupProps) {
   const query = useQuery(playbooksQuery);
   // In the address, so that a link can choose it.
   const [linked, setChosen] = useSearchParam("playbook");
+  const isPhone = useIsPhone();
+  const [isChanging, setIsChanging] = useState(false);
   return (
     <QueryView query={query}>
       {(playbooks) => {
-        const id = (playbooks.find(({ id }) => id === linked) ?? playbooks[0])?.id;
-        if (!id) {
+        const chosen = playbooks.find(({ id }) => id === linked) ?? playbooks[0];
+        if (!chosen) {
           return (
             <EmptyState icon="playbooks" title={words.empty} text={test.noPlaybooks}>
               <Link className="button dark" href="/playbooks">
@@ -46,33 +50,59 @@ export function TestCallSetup({ error, onStart }: SetupProps) {
             </EmptyState>
           );
         }
+        const { id } = chosen;
+        // On a phone the list would push the button that starts the call out of sight.
+        const isFolded = isPhone && !isChanging;
         return (
           <div className="grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
             <Frame>
-              <FrameHeader>
+              <FrameHeader className={isFolded ? "border-b-0" : undefined}>
                 <FrameTitle id={SETUP_ID} tabIndex={-1}>
-                  {test.choose}
+                  {isFolded ? <PlainText text={chosen.name} /> : test.choose}
                 </FrameTitle>
+                {isFolded && playbooks.length > 1 && (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setIsChanging(true);
+                      moveFocus(SETUP_ID);
+                    }}
+                  >
+                    {test.change}
+                  </Button>
+                )}
               </FrameHeader>
-              <FramePanel className="max-h-[32rem] overflow-y-auto p-3 max-sm:max-h-80 max-sm:p-3">
-                <RadioCards
-                  label={test.playbook}
-                  isLabelHidden
-                  options={playbooks.map(({ id, name, spec }) => ({
-                    value: id,
-                    label: name,
-                    ...(spec && {
-                      // On a phone the way to the button is what counts.
-                      text: (
-                        <span className="max-sm:hidden">{words.directions[spec.direction]}</span>
-                      ),
-                      icon: DIRECTION_ICONS[spec.direction],
-                    }),
-                  }))}
-                  value={id}
-                  onChange={setChosen}
-                />
-              </FramePanel>
+              {!isFolded && (
+                <FramePanel className="grid max-h-[32rem] gap-3 overflow-y-auto p-3 max-sm:max-h-none max-sm:p-3">
+                  <RadioCards
+                    label={test.playbook}
+                    isLabelHidden
+                    options={playbooks.map(({ id, name, spec }) => ({
+                      value: id,
+                      label: name,
+                      ...(spec && {
+                        // On a phone the way to the button is what counts.
+                        text: (
+                          <span className="max-sm:hidden">{words.directions[spec.direction]}</span>
+                        ),
+                        icon: DIRECTION_ICONS[spec.direction],
+                      }),
+                    }))}
+                    value={id}
+                    onChange={setChosen}
+                  />
+                  {isPhone && (
+                    <Button
+                      onClick={() => {
+                        setIsChanging(false);
+                        moveFocus(SETUP_ID);
+                      }}
+                    >
+                      {test.chosen}
+                    </Button>
+                  )}
+                </FramePanel>
+              )}
             </Frame>
             <Ready key={id} playbookId={id} error={error} onStart={onStart} />
           </div>
@@ -107,7 +137,7 @@ function Ready({ playbookId, error, onStart }: SetupProps & { playbookId: string
                 </h2>
               }
             >
-              <div className="grid max-w-xl gap-2">
+              <div className="grid max-w-xl gap-2 max-sm:order-last">
                 <p className="text-sm text-night-soft">{test.opening}</p>
                 <blockquote
                   lang={spec.languages[0]}

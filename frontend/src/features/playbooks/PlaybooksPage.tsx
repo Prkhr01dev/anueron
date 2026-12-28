@@ -13,7 +13,6 @@ import { QueryView } from "../../components/QueryView.tsx";
 import { RowMenu, type MenuItem } from "../../components/RowMenu.tsx";
 import { Tag } from "../../components/Tag.tsx";
 import { Badge } from "../../components/ui/Badge.tsx";
-import { humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import type { Spec } from "./draft.ts";
 import { Lately } from "./Lately.tsx";
@@ -22,11 +21,26 @@ import { playbooksQuery } from "./queries.ts";
 
 const { playbooks } = strings;
 
+/** Home opens a new conversation. The assistant drafts a playbook in it. */
+const NEW_CHAT = "/home?new=1";
+
 export function PlaybooksPage() {
   const query = useQuery(playbooksQuery);
   const isOwner = useUser().role === "owner";
   return (
-    <Page title={playbooks.title} intro={playbooks.intro}>
+    <Page
+      title={playbooks.title}
+      intro={isOwner ? playbooks.addHint : playbooks.intro}
+      aside={
+        // With none yet, the empty page has the button.
+        isOwner &&
+        query.data?.length !== 0 && (
+          <Link className="button dark" href={NEW_CHAT}>
+            {playbooks.add}
+          </Link>
+        )
+      }
+    >
       <QueryView query={query} loading={<Loading />}>
         {(items) =>
           items.length === 0 ? (
@@ -36,7 +50,7 @@ export function PlaybooksPage() {
               text={isOwner ? playbooks.emptyHint : playbooks.emptyForOthers}
             >
               {isOwner && (
-                <Link className="button dark" href="/home">
+                <Link className="button dark" href={NEW_CHAT}>
                   {playbooks.describe}
                 </Link>
               )}
@@ -140,7 +154,7 @@ function PlaybookCard({ playbook }: { playbook: Schemas["PlaybookSummary"] }) {
       </div>
       {isPublished && (
         <div className="border-t px-5 py-3">
-          <Lately id={id} />
+          <Lately id={id} spec={spec} />
         </div>
       )}
     </li>
@@ -156,7 +170,7 @@ function Outline({ spec }: { spec: Spec }) {
       ? [{ icon: "file" as const, text: playbooks.collectsOnly }]
       : actions.map(({ use, approve }) => ({
           icon: "approvals" as const,
-          text: `${humanise(use)}. ${playbooks.decides[approve]}`,
+          text: playbooks.does(use, approve),
         }))),
   ];
   return (

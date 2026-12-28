@@ -6,7 +6,6 @@ import { Icon } from "../../components/Icon.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { Accordion, AccordionItem } from "../../components/ui/Accordion.tsx";
 import { Switch } from "../../components/ui/Switch.tsx";
-import { humanise } from "../../format.ts";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
 import { withNewQuestion, type QuestionDraft } from "./draft.ts";
@@ -158,7 +157,7 @@ function QuestionEditor(props: QuestionEditorProps) {
         />
         <SelectField
           label={playbooks.type}
-          hint={usedBy && playbooks.usedByAction(humanise(usedBy))}
+          hint={usedBy && playbooks.usedByAction(strings.actionName(usedBy))}
           disabled={usedBy !== undefined}
           options={Object.entries(playbooks.types).map(([value, label]) => ({ value, label }))}
           value={type}

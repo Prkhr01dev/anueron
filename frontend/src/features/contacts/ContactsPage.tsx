@@ -7,11 +7,12 @@ import { useUser } from "../../app/user.ts";
 import { BulkBar } from "../../components/BulkBar.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { DownloadButton } from "../../components/DownloadButton.tsx";
+import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { PickButton } from "../../components/PickButton.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
+import { optionsFrom, Toolbar, type Filter } from "../../components/Toolbar.tsx";
 import { useLinkedDays } from "../../components/useLinkedDays.ts";
 import { useSelection } from "../../components/useSelection.ts";
 import { knownKey } from "../../keys.ts";
@@ -99,6 +100,33 @@ export function ContactsPage() {
   const selection = useSelection(query.data, query);
   const excel = useDownload("/api/v1/contacts/export.xlsx");
   const [first, ...others] = selection.chosen.filter(({ is_suppressed }) => !is_suppressed);
+  const isFiltered = Boolean(q || kind || stopped || event);
+  const isEmpty = hasAtMost(0, query, isFiltered);
+  const choices: Filter[] = [
+    ...(event ? linked.filters : []),
+    {
+      key: "event",
+      type: "fixed",
+      label: contacts.event,
+      value: event ?? "",
+      shown: event ? contacts.events[event] : "",
+      onChange: setEvent,
+    },
+    {
+      key: "kind",
+      label: contacts.kind,
+      value: kind ?? "",
+      onChange: setKind,
+      options: optionsFrom(contacts.kinds),
+    },
+    {
+      key: "stopped",
+      label: contacts.suppressed,
+      value: stopped ?? "",
+      onChange: setStopped,
+      options: optionsFrom(contacts.stoppedChoices),
+    },
+  ];
   return (
     <Page
       title={contacts.title}
@@ -116,44 +144,20 @@ export function ContactsPage() {
         />
       }
       aside={
-        isOwner && (
+        isOwner &&
+        !isEmpty && (
           <Link className="button dark" href="/contacts/import">
             {contacts.import}
           </Link>
         )
       }
     >
-      <Toolbar
-        search={{ label: contacts.search, value: q, onChange: setQ }}
-        filters={[
-          ...(event ? linked.filters : []),
-          {
-            key: "event",
-            type: "fixed",
-            label: contacts.event,
-            value: event ?? "",
-            shown: event ? contacts.events[event] : "",
-            onChange: setEvent,
-          },
-          {
-            key: "kind",
-            label: contacts.kind,
-            value: kind ?? "",
-            onChange: setKind,
-            options: optionsFrom(contacts.kinds),
-          },
-          {
-            key: "stopped",
-            label: contacts.suppressed,
-            value: stopped ?? "",
-            onChange: setStopped,
-            options: optionsFrom(contacts.stoppedChoices),
-          },
-        ]}
-      >
-        <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filters)} />
-        <PickButton {...selection.picking} />
-      </Toolbar>
+      {!isEmpty && (
+        <Toolbar search={{ label: contacts.search, value: q, onChange: setQ }} filters={choices}>
+          <DownloadButton isBusy={excel.isBusy} onClick={() => excel.submit(filters)} />
+          <PickButton {...selection.picking} />
+        </Toolbar>
+      )}
       <ErrorNotice error={excel.error} />
       <div id={LIST_ID} tabIndex={-1}>
         <DataTable
@@ -161,15 +165,18 @@ export function ContactsPage() {
           columns={COLUMNS}
           query={query}
           empty={
-            q || kind || stopped || event
-              ? { icon: "search", title: contacts.noMatch, text: strings.common.noMatchHint }
+            isFiltered
+              ? noMatch(contacts.noMatch, LIST_ID, () => {
+                  setQ("");
+                  clearAll(choices);
+                })
               : {
                   icon: "contacts",
                   ...contacts.empty,
                   ...(isOwner && {
                     text: contacts.emptyForOwner,
                     children: (
-                      <Link className="button" href="/contacts/import">
+                      <Link className="button dark" href="/contacts/import">
                         {contacts.import}
                       </Link>
                     ),
@@ -211,7 +218,7 @@ export function ContactsPage() {
           ]}
         />
       </div>
-      <p className="muted small">{contacts.numbersHidden}</p>
+      {!isEmpty && <p className="muted small">{contacts.numbersHidden}</p>}
       <BulkBar
         count={selection.chosen.length}
         listId={LIST_ID}

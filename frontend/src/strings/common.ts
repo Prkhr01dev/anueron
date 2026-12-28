@@ -10,6 +10,7 @@ export const common = {
   close: "Close",
   position: "Position",
   stepDone: "(done)",
+  removeFilters: "Remove filters",
   noMatchHint: "Remove a filter, or search for something else.",
 };
 

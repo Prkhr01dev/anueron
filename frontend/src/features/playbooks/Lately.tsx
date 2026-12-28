@@ -4,11 +4,14 @@ import { daysOf } from "../../components/period.ts";
 import { formatCount } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { callFiguresQuery, listOf } from "../dashboard/queries.ts";
+import type { Spec } from "./draft.ts";
 
 const { playbooks } = strings;
+/** The one action that ends in an order. */
+const ORDERS = "create_order";
 
 /** How the calls of one playbook went. Each number opens the calls behind it. */
-export function Lately({ id }: { id: string }) {
+export function Lately({ id, spec }: { id: string; spec: Spec | null }) {
   const scope = { days: daysOf("7d"), playbook: id, direction: null };
   const { data, error } = useQuery(callFiguresQuery(scope));
   // Beside what the page is about. When it cannot be loaded, nothing here is missed.
@@ -21,7 +24,10 @@ export function Lately({ id }: { id: string }) {
   const figures: { name: string; count: number; extra: Record<string, string> }[] = [
     { name: playbooks.figures.calls, count: calls, extra: {} },
     { name: playbooks.figures.completed, count: completed, extra: { step: "completed" } },
-    { name: playbooks.figures.orders, count: with_order, extra: { step: "order" } },
+    // An older version may have created some although the shown one cannot.
+    ...(with_order > 0 || spec?.actions?.some(({ use }) => use === ORDERS)
+      ? [{ name: playbooks.figures.orders, count: with_order, extra: { step: "order" } }]
+      : []),
   ];
   return (
     <div className="grid gap-1">

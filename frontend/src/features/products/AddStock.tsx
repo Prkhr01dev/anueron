@@ -84,7 +84,7 @@ export function AddStock({ product, onAdded }: AddStockProps) {
   );
 }
 
-/** Whoever asked for it on a call and has no answer yet. */
+/** Whoever asked for it on a call and has no answer yet. Nothing while nobody waits. */
 export function WhoWaits({ product: { id, name, available, unit } }: { product: Product }) {
   const isOwner = useUser().role === "owner";
   const path = { product_id: id };
@@ -99,12 +99,13 @@ export function WhoWaits({ product: { id, name, available, unit } }: { product: 
     queryFn: ({ signal }) =>
       api("get", "/api/v1/products/{product_id}/waiting/people", { path, signal }),
   });
+  // Nobody waits, or it is not known yet. An empty later page goes back by itself.
+  if (pages.data ? pages.data.length === 0 && pages.page === 1 : !pages.error) return null;
   return (
-    <QueryView query={pages}>
-      {(requests) =>
-        requests.length === 0 ? (
-          <p className="muted">{waiting.nobody}</p>
-        ) : (
+    <section>
+      <h3>{waiting.title}</h3>
+      <QueryView query={pages}>
+        {(requests) => (
           <div className="stack">
             <Paged label={waiting.title} pages={pages}>
               <ul className="lines">
@@ -131,9 +132,9 @@ export function WhoWaits({ product: { id, name, available, unit } }: { product: 
               )}
             </QueryView>
           </div>
-        )
-      }
-    </QueryView>
+        )}
+      </QueryView>
+    </section>
   );
 }
 

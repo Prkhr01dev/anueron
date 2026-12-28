@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isBeingRead, isSettling } from "./callState.ts";
+import { isBeingRead, isSettling, lengthOf } from "./callState.ts";
 
 const failed_job = { kind: "transcribe", error: "transcription_failed" };
 
@@ -20,4 +20,10 @@ test("a completed call refreshes until its details are taken out and checked", (
   );
   assert.ok(!isBeingRead({ ...call, values: [{ review_reason: "unclear" }] }));
   assert.ok(!isBeingRead({ ...call, failed_job, values: [] }));
+});
+
+test("a call that reached nobody has no length", () => {
+  const times = { started_at: "2026-12-28T05:00:00Z", ended_at: "2026-12-28T05:01:05Z" };
+  assert.equal(lengthOf({ state: "completed", ...times }), "1 min 05 s");
+  assert.equal(lengthOf({ state: "not_reached", ...times }), null);
 });

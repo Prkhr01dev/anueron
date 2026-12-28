@@ -110,12 +110,14 @@ export function clock(hour: number): string {
   return `${hour % 12} ${hour < 12 ? "am" : "pm"}`;
 }
 
-/** 1 min 23 s */
+/** 1 min 05 s, or 22 s */
 export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / 1000);
   const minutes = Math.floor(seconds / 60);
   if (!minutes) return `${seconds} s`;
-  return seconds % 60 ? `${minutes} min ${seconds % 60} s` : `${minutes} min`;
+  return seconds % 60
+    ? `${minutes} min ${String(seconds % 60).padStart(2, "0")} s`
+    : `${minutes} min`;
 }
 
 /** 01:23, a position in a recording */

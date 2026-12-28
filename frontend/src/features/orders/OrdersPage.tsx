@@ -4,12 +4,13 @@ import { api, type Schemas } from "../../api/client.ts";
 import { usePages } from "../../api/usePages.ts";
 import { href } from "../../app/match.ts";
 import { productNamesQuery } from "../../app/references.ts";
-import { useSearchParam } from "../../app/router.tsx";
+import { Link, useSearchParam } from "../../app/router.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
+import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
 import { ErrorNotice, Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import { optionsFrom, Toolbar } from "../../components/Toolbar.tsx";
+import { optionsFrom, Toolbar, type Filter } from "../../components/Toolbar.tsx";
 import { useLinkedDays } from "../../components/useLinkedDays.ts";
 import { todayInIndia } from "../../format.ts";
 import { dayFrom } from "../../json.ts";
@@ -18,6 +19,7 @@ import { strings } from "../../strings/index.ts";
 import { dayName } from "../approvals/days.ts";
 import { MessageStatusTag } from "../notifications/MessageStatusTag.tsx";
 import { playbooksQuery } from "../playbooks/queries.ts";
+import { byDueDay, dueGroupOf } from "./due.ts";
 import { itemsOf } from "./items.ts";
 import { openOrdersQuery, ORDERS_KEY } from "./queries.ts";
 import { DueTag, StageTag } from "./tags.tsx";
@@ -28,6 +30,13 @@ type View = keyof typeof orders.views;
 
 const { calls, orders, notifications, playbooks, references } = strings;
 
+const STAGE: Column<Order> = {
+  key: "stage",
+  header: orders.stage,
+  cell: StageTag,
+  phone: "status",
+};
+
 const COLUMNS: readonly Column<Order>[] = [
   { key: "contact", header: orders.contact, cell: nameOf, phone: "title" },
   { key: "items", header: orders.lines, cell: itemsOf, phone: "detail" },
@@ -37,11 +46,15 @@ const COLUMNS: readonly Column<Order>[] = [
     cell: (order) => <DueTag order={order} />,
     phone: "detail",
   },
-  { key: "stage", header: orders.stage, cell: StageTag, phone: "status" },
+  STAGE,
   { key: "messages", header: orders.messages, cell: (order) => <Messages {...order} /> },
 ];
 
 const VIEWS = Object.keys(orders.views) as View[];
+/** The other views are one stage each. */
+const WITH_STAGE: readonly View[] = ["late", "today", "all"];
+/** Where the work comes first. The rest is a record, newest first. */
+const BY_DUE_DAY: readonly View[] = ["to_prepare", "ready", "late", "today"];
 const LIST_ID = "orders";
 /** What the server is asked for in each view. */
 const ASKED: Record<View, { stage?: Order["stage"]; due?: Schemas["OrderDue"] }> = {
@@ -111,6 +124,51 @@ export function OrdersPage() {
     load: (cursor, signal) =>
       api("get", "/api/v1/orders", { query: { ...cursor, ...filters }, signal }),
   });
+  // The server sorts by approval, so only a list on one page can be put in another order.
+  const isWhole = query.page === 1 && !query.hasNextPage;
+  const isByDueDay = BY_DUE_DAY.includes(view) && isWhole;
+  const choices: Filter[] = [
+    ...linked.filters,
+    {
+      key: "product",
+      type: "fixed",
+      label: references.product,
+      value: product,
+      shown: productName,
+      onChange: setProduct,
+    },
+    {
+      key: "contact",
+      type: "fixed",
+      label: orders.contact,
+      value: contact,
+      // The address holds only an ID, and every row shows the name.
+      shown: orders.oneContact,
+      onChange: setContact,
+    },
+    { key: "date", label: orders.day, value: date, onChange: setDate, type: "date" },
+    {
+      key: "status",
+      label: orders.messages,
+      value: status ?? "",
+      onChange: setStatus,
+      options: optionsFrom(notifications.statuses),
+    },
+    {
+      key: "playbook",
+      label: playbooks.filter,
+      value: playbook,
+      onChange: setPlaybook,
+      options: known.map(({ id, name }) => ({ value: id, label: name })),
+    },
+    {
+      key: "direction",
+      label: calls.direction,
+      value: direction ?? "",
+      onChange: setDirection,
+      options: optionsFrom(calls.directions),
+    },
+  ];
   return (
     <Page
       title={orders.title}
@@ -128,65 +186,34 @@ export function OrdersPage() {
         />
       }
     >
-      <Toolbar
-        search={{ label: orders.search, value: q, onChange: setQ }}
-        filters={[
-          ...linked.filters,
-          {
-            key: "product",
-            type: "fixed",
-            label: references.product,
-            value: product,
-            shown: productName,
-            onChange: setProduct,
-          },
-          {
-            key: "contact",
-            type: "fixed",
-            label: orders.contact,
-            value: contact,
-            // The address holds only an ID, and every row shows the name.
-            shown: orders.oneContact,
-            onChange: setContact,
-          },
-          { key: "date", label: orders.day, value: date, onChange: setDate, type: "date" },
-          {
-            key: "status",
-            label: orders.messages,
-            value: status ?? "",
-            onChange: setStatus,
-            options: optionsFrom(notifications.statuses),
-          },
-          {
-            key: "playbook",
-            label: playbooks.filter,
-            value: playbook,
-            onChange: setPlaybook,
-            options: known.map(({ id, name }) => ({ value: id, label: name })),
-          },
-          {
-            key: "direction",
-            label: calls.direction,
-            value: direction ?? "",
-            onChange: setDirection,
-            options: optionsFrom(calls.directions),
-          },
-        ]}
-      />
+      {!hasAtMost(0, query, isFiltered) && (
+        <Toolbar search={{ label: orders.search, value: q, onChange: setQ }} filters={choices} />
+      )}
       {change.isStale ? (
         <Notice tone="attention">{orders.changedMeanwhile}</Notice>
       ) : (
         <ErrorNotice error={change.error} />
       )}
+      {!isFiltered && view !== "late" && counts !== undefined && counts.late > 0 && (
+        <Notice tone="attention">
+          <strong>{orders.areLate(counts.late)}</strong>{" "}
+          <Link className="text-link" href="/orders?show=late">
+            {orders.showLate}
+          </Link>
+        </Notice>
+      )}
       <div id={LIST_ID} tabIndex={-1}>
         <DataTable
           label={orders.title}
-          columns={COLUMNS}
-          query={query}
-          groupOf={dayOf}
+          columns={WITH_STAGE.includes(view) ? COLUMNS : COLUMNS.filter((each) => each !== STAGE)}
+          query={isByDueDay ? { ...query, data: query.data && byDueDay(query.data) } : query}
+          groupOf={isByDueDay ? (order) => dueGroupOf(order) : dayOf}
           empty={
             isFiltered
-              ? { icon: "search", title: orders.noMatch, text: strings.common.noMatchHint }
+              ? noMatch(orders.noMatch, LIST_ID, () => {
+                  setQ("");
+                  clearAll(choices);
+                })
               : { icon: "orders", title: orders.empty[view], text: orders.emptyHint }
           }
           rowName={nameOf}

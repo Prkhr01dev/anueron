@@ -130,6 +130,7 @@ export const calls = {
   /** Whether the manager answered a caller who asked for a person. Null says nothing. */
   manager: {
     took: "The manager took this call",
+    tookNote: "The manager took this call. Our record ends where the agent passed it on.",
     missed: "The manager did not answer. Call back.",
     missedShort: "Manager did not answer",
   },
@@ -137,8 +138,6 @@ export const calls = {
   search: "Search by contact",
   contact: "Contact",
   time: "Time",
-  needsDecision: "This call needs a decision",
-  ledTo: "What this call led to",
   openRequest: "Open the request",
   stateFilter: "State",
   states,
@@ -181,6 +180,7 @@ export const calls = {
 
   about: "About this call",
   nothingKept: "This call has no recording, no transcript and no answers.",
+  openContact: "Open the contact",
   allTheirs: "All their calls",
   playbook: (name: string, version: number) => `${name}, version ${version}`,
   playbookLabel: "Playbook",
@@ -227,6 +227,8 @@ export const calls = {
       ended: "Ended",
     },
     choose: "Who should answer?",
+    change: "Change",
+    chosen: "Done",
     playbook: "Playbook",
     version: "Version",
     versionName: (version: number, isPublished: boolean) =>

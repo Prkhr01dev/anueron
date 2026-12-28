@@ -24,13 +24,8 @@ export function peopleHandedOver(): readonly Person[] {
   return handedOver.people;
 }
 
-export function hasMessageHandedOver(): boolean {
-  return handedOver.message !== null;
-}
-
-/** In the language that the playbook opens in, or empty. */
-export function messageHandedOver(language: Schemas["Language"] | undefined): string {
-  return language ? (handedOver.message?.[language] ?? "") : "";
+export function messageHandedOver(): SpokenMessage | null {
+  return handedOver.message;
 }
 
 /** Once the page has them. Opening it again later starts with nobody. */

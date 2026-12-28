@@ -43,7 +43,7 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
             <ul className="grid gap-2">
               {actions.map(({ use, from, approve }) => (
                 <li key={use} className="grid gap-1 rounded-xl border px-4 py-3">
-                  <h3>{humanise(use)}</h3>
+                  <h3>{strings.actionName(use)}</h3>
                   <p className="text-muted-foreground">
                     {playbooks.basedOn}{" "}
                     <PlainText text={fields.find(({ key }) => key === from)?.ask ?? from} />

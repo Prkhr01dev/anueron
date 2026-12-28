@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Schemas } from "../../api/client.ts";
 import { PlainText } from "../../components/PlainText.tsx";
-import { formatDateTime, humanise } from "../../format.ts";
+import { formatDateTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { proposalQuery } from "../approvals/queries.ts";
 import { summaryOf } from "../approvals/summary.ts";
@@ -42,7 +42,7 @@ function Asked({ id, action, status, more }: Schemas["CallProposal"] & { more: n
   const { data } = useQuery(proposalQuery(id));
   return (
     <>
-      <PlainText text={data ? summaryOf(data) : humanise(action)} />
+      <PlainText text={data ? summaryOf(data) : strings.actionName(action)} />
       {more > 0 && headline.andMore(more)}. {headline.decisions[status]}
     </>
   );
