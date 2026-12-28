@@ -14,9 +14,10 @@ from sqlalchemy.orm import Session as DbSession
 from app.calls.models import Call, CallSource, CallState
 from app.contacts.models import Consent
 from app.core.config import Settings
+from app.evidence.models import ValueStatus
 from tests.api.conftest import ORIGIN, Audit, Headers
 from tests.api.test_demo import CALLS, Desk, demo_app, desk, visitor
-from tests.db.world import add_business, save, user
+from tests.db.world import add_business, new_value, save, user
 
 __all__ = ["demo_app", "desk", "visitor"]
 Json = dict[str, Any]
@@ -121,11 +122,17 @@ def test_some_calls_can_never_be_shared(
 
 
 def test_a_call_in_which_an_address_may_be_said_stays_private(
-    desk: Desk, staff: TestClient, owner: Headers
+    desk: Desk, staff: TestClient, visitor: TestClient, owner: Headers, db: DbSession
 ) -> None:
     asked = {"key": "deliver_to", "type": "address", "ask": "Where should it go?"}
     spec = desk.spec | {"fields": [*desk.spec["fields"], asked]}
     call = desk.call(is_public_demo=False, playbook_spec=spec)
+    # In another call nobody said one. That must not count for this call.
+    unsaid = desk.call(playbook_spec=spec)
+    save(db, new_value(unsaid, field_key="deliver_to", status=ValueStatus.NOT_STATED, value=None))
+    marked = desk.call(playbook_spec=spec)
+    assert shown(visitor) == [str(unsaid)]
+    assert visitor.get(f"{CALLS}/{marked}").status_code == 404
     read = staff.get(sharing(call), headers=owner).json()
     assert read["why_not"] == "may_name_an_address"
     assert staff.put(sharing(call), headers=owner, json=SHARE).status_code == 409
