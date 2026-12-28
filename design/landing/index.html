@@ -24,6 +24,7 @@
 <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script src="app.js" defer></script>
+<script src="contact.js" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -34,7 +35,7 @@
       <svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 8v4M8 4v12M14 1v18M20 5v10M26 8v4"/></svg>Anueron
     </a>
     <nav aria-label="Main">
-      <a href="#setup">The day</a><a href="#proof">Proof</a><a href="#sarvam">Sarvam</a><a href="#questions">Questions</a>
+      <a href="#setup">The day</a><a href="#proof">Proof</a><a href="#prices">Prices</a><a href="#sarvam">Sarvam</a><a href="#questions">Questions</a>
     </nav>
     <a class="btn small light" href="https://anueron-app.amplify.app/">Sign in</a>
     </div>
@@ -251,6 +252,59 @@
 <p class="note wrap">Everything here is made-up sample data. No real call is placed and no message is sent. The voice comes from your device, not Sarvam.</p>
 </div>
 
+<section class="block wrap" id="prices">
+  <div class="offer">
+    <div>
+      <h2 class="h">Your first call is free.</h2>
+      <p>Paid plans are coming soon. Here is what they will hold and what we plan to charge.</p>
+    </div>
+    <figure class="minute">
+      <figcaption><b>A call of 1 min 20 s</b><span class="uses">uses 2 minutes</span></figcaption>
+      <div class="strip" aria-hidden="true"><i style="--n:0;--h:0.20"></i><i style="--n:1;--h:0.85"></i><i style="--n:2;--h:0.33"></i><i style="--n:3;--h:0.39"></i><i style="--n:4;--h:0.64"></i><i style="--n:5;--h:0.64"></i><i style="--n:6;--h:0.67"></i><i style="--n:7;--h:0.75"></i><i style="--n:8;--h:0.35"></i><i style="--n:9;--h:0.22"></i><i style="--n:10;--h:0.76"></i><i style="--n:11;--h:0.21"></i><i style="--n:12;--h:0.92"></i><i style="--n:13;--h:0.43"></i><i style="--n:14;--h:0.45"></i><i style="--n:15;--h:0.49"></i><i style="--n:16;--h:0.59"></i><i style="--n:17;--h:0.69"></i><i style="--n:18;--h:0.84"></i><i style="--n:19;--h:0.33"></i><i style="--n:20;--h:0.31"></i><i style="--n:21;--h:0.65"></i><i style="--n:22;--h:0.22"></i><i style="--n:23;--h:0.96"></i><i style="--n:24;--h:0.49"></i><i style="--n:25;--h:0.52"></i><i style="--n:26;--h:0.34"></i><i style="--n:27;--h:0.54"></i><i style="--n:28;--h:0.68"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="cell"></span><span class="cell"></span></div>
+      <div class="halves" aria-hidden="true"><span>Minute 1</span><span>Minute 2</span></div>
+      <p>In a paid plan, every started minute counts.</p>
+    </figure>
+  </div>
+  <ul class="plans">
+    <li>
+      <h3>Free</h3>
+      <p class="for">To hear it for yourself</p>
+      <p class="price">₹0</p>
+      <p class="per">open now</p>
+      <ul><li>1 call in your browser</li><li>Up to 2 minutes, one time</li><li>Reading, approving and setting up</li></ul>
+      <a class="btn dark" href="https://anueron-app.amplify.app/sign-up">Create account</a>
+    </li>
+    <li>
+      <h3>Single</h3>
+      <p class="for">For 1 business</p>
+      <p class="price">₹2,199</p>
+      <p class="per">a month + GST</p>
+      <ul><li>300 minutes a month</li><li>1 phone number</li><li>Up to 3 minutes a call</li></ul>
+      <p class="soon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14M10 6v4l2.5 2"/></svg>Coming soon</p>
+    </li>
+    <li>
+      <h3>Multi</h3>
+      <p class="for">For up to 3 businesses</p>
+      <p class="price">₹6,999</p>
+      <p class="per">a month + GST</p>
+      <ul><li>1,000 minutes a month, shared</li><li>3 phone numbers</li><li>Up to 3 minutes a call</li><li>Own sign-in for each business</li></ul>
+      <p class="soon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14M10 6v4l2.5 2"/></svg>Coming soon</p>
+    </li>
+    <li>
+      <h3>Enterprise</h3>
+      <p class="for">For more than 3 businesses</p>
+      <p class="price">Own terms</p>
+      <p class="per">agreed with you</p>
+      <ul><li>Minutes and phone numbers to fit</li></ul>
+      <p class="soon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14M10 6v4l2.5 2"/></svg>Coming soon</p>
+    </li>
+  </ul>
+  <div class="ask-plan">
+    <p>Want one of these plans for your business? Tell us which one.</p>
+    <a class="btn quiet" href="contact.html" data-contact>Contact us</a>
+  </div>
+</section>
+
 <section class="block wrap" id="sarvam">
   <h2 class="h">Built on Sarvam AI</h2>
   <dl class="stack">
@@ -267,7 +321,7 @@
     <details open><summary>Can the AI change my stock by itself?</summary><p>No. It can only prepare a change. A person has to approve it before anything is saved.</p></details>
     <details><summary>Will callers know they are talking to an AI?</summary><p>Yes. It says so at the start, along with the fact that the call is recorded.</p></details>
     <details><summary>Which languages does it speak?</summary><p>We are testing Hindi, Hinglish and English first. We will add others once we have measured how well they work.</p></details>
-    <details><summary>Can I use it today?</summary><p>Yes, as an early version. <a href="https://anueron-app.amplify.app/sign-up">Create an account</a>, describe the job and try a call in your browser. Anueron can also answer a real phone number, which we switch on for each business. Calls to other people run in the browser until the telecom declaration is done, and WhatsApp messages are a preview until WhatsApp is connected. Each business has a small limit on paid use.</p></details>
+    <details><summary>Can I use it today?</summary><p>Yes, as an early version. <a href="https://anueron-app.amplify.app/sign-up">Create an account</a>, describe the job and try a call in your browser. Anueron can also answer a real phone number, which we switch on for each business. Calls to other people run in the browser until the telecom declaration is done, and WhatsApp messages are a preview until WhatsApp is connected. A new account has one free call in the browser, up to 2 minutes. Paid plans are coming soon.</p></details>
     <details><summary>What does it leave to you?</summary><p>The yes, the packing and the handover. It does not deliver goods, take payments or write invoices.</p></details>
   </div>
 </section>
@@ -281,7 +335,7 @@
     </div>
     <div class="cols">
       <div><p class="brand">Anueron</p><p>A voice agent for small businesses. AI proposes, people approve.</p></div>
-      <nav aria-label="Page sections"><h2>Explore</h2><ul><li><a href="#setup">The day</a></li><li><a href="#proof">Proof</a></li><li><a href="#sarvam">Sarvam</a></li><li><a href="#questions">Questions</a></li></ul></nav>
+      <nav aria-label="Page sections"><h2>Explore</h2><ul><li><a href="#setup">The day</a></li><li><a href="#proof">Proof</a></li><li><a href="#prices">Prices</a></li><li><a href="#sarvam">Sarvam</a></li><li><a href="#questions">Questions</a></li></ul></nav>
       <nav aria-label="Project links"><h2>Project</h2><ul><li><a href="https://github.com/Prkhr01dev/anueron">GitHub</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/PRD.md">Product plan</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/ARCHITECTURE.md">Architecture</a></li><li><a href="https://github.com/Prkhr01dev/anueron/blob/main/docs/SECURITY.md">Security</a></li></ul></nav>
       <nav aria-label="About and legal"><h2>Anueron</h2><ul><li><a href="about.html">About</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
     </div>

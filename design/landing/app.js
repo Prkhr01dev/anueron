@@ -345,14 +345,15 @@ new IntersectionObserver(([e]) => {
 
 const seen = new IntersectionObserver((entries) => {
   entries.filter((e) => e.isIntersecting).forEach(({ target }) => {
-    target.classList.add("in");
+    (target.closest(".minute") ?? target).classList.add("in");
     seen.unobserve(target);
   });
 }, { rootMargin: "0px 0px -8%" });
 document.querySelectorAll(".block, .finale").forEach((section) => {
-  section.querySelectorAll(".h, .stack div, .faq, .end, .btn").forEach((part, i) => {
+  section.querySelectorAll(".h, .plans, .stack div, .faq, .end, .finale .btn").forEach((part, i) => {
     part.classList.add("reveal");
     part.style.setProperty("--wait", `${Math.min(i * 60, 240)}ms`);
     seen.observe(part);
   });
 });
+seen.observe(document.querySelector(".minute .halves")); // plays once its bars are fully in view
