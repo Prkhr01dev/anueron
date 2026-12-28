@@ -1,0 +1,33 @@
+{
+  "questions_sha256": "f500d9a79477c2c6e9f1c3cbfbf19d599b18ea984688fbe4450f6fa511f4281d",
+  "commit": "a0c566bc4739594d460b72850474bab8fb10f1f6",
+  "asked_on": "2026-12-28",
+  "model": "sarvam-105b-conversations",
+  "prompts": [
+    "assistant_answer.v3",
+    "assistant_choose.v3"
+  ],
+  "cost_paise": 64,
+  "replies": {
+    "c21": "2 calls beech mein kat gayi is dauraan.\n\n(Simulated respondents. Calls, 28 December 2026)",
+    "c22": "3 कॉल इस दौरान लगीं, जिनमें से 2 पूरी हुईं और 1 बीच में कट गईं।\n\n(Simulated respondents. Calls, 27 December 2026)",
+    "c23": "2 calls were completed yesterday.\n\n(Simulated respondents. Calls, 27 December 2026)",
+    "c24": "यह मिला:\nCalls made: 18\nReached a person: 18\nCompleted: 15\nEnded early: 3\nNot reached: 0\nStill processing: 0\n\n(Simulated respondents. Calls, 22 December 2026 to 28 December 2026)",
+    "c25": "Product feedback had 5 calls in total.\n\n(Simulated respondents. Calls, all days, Product feedback)",
+    "c26": "Yeh mila:\nCalls made: 6\nReached a person: 6\nCompleted: 4\nEnded early: 2\nNot reached: 0\nStill processing: 0\n\n(Simulated respondents. Calls, 28 December 2026, Order desk)",
+    "c27": "There are 4 requests waiting for your decision: \n- Asha Stores: Floor cleaner 1 L × 2 bottle (Order desk)\n- Lakshmi Agencies: Washing powder 1 kg × 20 packet (Order desk)\n- Asha Traders: Floor cleaner 1 L × 1 bottle (Order desk)\n- शर्मा किराना: Washing powder 1 kg × 5 packet (Order desk).\n\n(Requests waiting for a decision)",
+    "c28": "Asha Traders के 1 ऑर्डर हैं: \n- Asha Traders: Washing powder 1 kg × 15 packet\n\n(Orders, all days)",
+    "c29": "Asha Stores placed 1 order in that time: \n- Asha Stores: Washing powder 1 kg × 10 packet.\n\n(Orders, all days)",
+    "c30": "Washing powder ke stock mein 35 packet bacha hai: Washing powder 1 kg.\n\n(Stock now)",
+    "c31": "फ्लोर क्लीनर की 12 bottle Floor cleaner 1 L उपलब्ध है।\n\n(Stock now)",
+    "c32": "There are 2 shops in your contacts.\n\n(Saved contacts)",
+    "c33": "Yeh mila:\nContacts: \n- Lakshmi Agencies (dealer): agreed to calls\nPlaybooks: 2\nPlaybooks: \n- Order desk: live (version 1)\n- Product feedback: live (version 1)\n\n(Saved contacts)\n(Playbooks)",
+    "c34": "यह सवाल Anueron के रिकॉर्ड में नहीं दिखता। क्या आप कॉल की कुल संख्या या हाल के ऑर्डर देखना चाहेंगे?",
+    "c35": "Yeh mere paas nahi hai.",
+    "c36": "यह मेरे पास नहीं है।",
+    "c37": "I don't have that.",
+    "c38": "Maaf kijiye, is system mein staff ki chhutti ka record nahi hota. Main orders, calls ya contacts se judi cheezon mein madad kar sakta hoon.",
+    "c39": "बात ठीक से समझ नहीं आई। थोड़ा और खुलकर बता दीजिए। प्लेबुक बनानी हो, कॉल करवानी हो या अपने ऑर्डर और कॉल के बारे में पूछना हो, तो मैं मदद कर सकता हूँ।",
+    "c40": "Website visit data is not something Anueron keeps track of. I can only look up call totals, orders, stock, contacts, or feedback from our calls."
+  }
+}
