@@ -22,6 +22,17 @@ export function formatPaise(paise: number): string {
   return rupees.format(paise / 100);
 }
 
+const wholeRupees = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  trailingZeroDisplay: "stripIfInteger",
+});
+
+/** ₹252 from 25200, and ₹4.50 from 450 */
+export function formatRupees(paise: number): string {
+  return wholeRupees.format(paise / 100);
+}
+
 const shortDay = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",

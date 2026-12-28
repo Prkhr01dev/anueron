@@ -19,6 +19,11 @@ function earlier(days: number): string {
   return days === 1 ? "the day before" : `the ${days} days before`;
 }
 
+/** Null when there is nothing to compare with. */
+function andBefore(count: number, days: number | null): string {
+  return days === null ? "" : `, ${count} in ${earlier(days)}`;
+}
+
 export const dashboard = {
   title: "Dashboard",
   period: "Days",
@@ -72,10 +77,9 @@ export const dashboard = {
 
   went: {
     title: "How did it go?",
-    none: "No calls in this period, nor just before it. Choose other days, or remove a filter.",
-    noCalls: "There is nothing to draw for this period.",
+    none: (days: number) => `No calls ${days === 1 ? "on this day" : `in these ${days} days`}.`,
+    noneNext: "Choose other days, or remove a filter.",
     compared: (calls: number, before: Before, days: string) => {
-      if (before.calls === 0) return `There were no calls to compare with in ${days}.`;
       const more = calls - before.calls;
       const word = more > 0 ? "more" : "fewer";
       const than =
@@ -123,6 +127,17 @@ export const dashboard = {
     },
   },
 
+  /** Instead of charts, while there are fewer than ten calls. */
+  few: {
+    title: "The calls",
+    openAll: "Open in Calls",
+    noRequest: "No request",
+    andMore: (count: number) => `and ${count} more`,
+    failed: "What the calls became could not be loaded.",
+    note: (minutes: number) =>
+      `India time. ${minutes > 0 ? `${minutes} min of conversation. ` : ""}Your busiest hours appear from 20 incoming calls on.`,
+  },
+
   day: {
     statuses,
     changed: (time: string) => `Last change: ${time}.`,
@@ -138,7 +153,6 @@ export const dashboard = {
 
   when: {
     title: "When do people call?",
-    none: "No calls in this period.",
     onlyOutgoing: "Only incoming calls are shown here, and this choice has none.",
     tooFew: (count: number) =>
       `${counted(count, "incoming call", "incoming calls")} in this period. From 20 calls on, this shows the hours in which your phone is busiest.`,
@@ -162,8 +176,8 @@ export const dashboard = {
     usual: "Typical call",
     fewLengths: "Too few calls to say how long one usually takes.",
     noRecording: "No call in this period has a recording, so its length is not known.",
-    note: (calls: number, before: number, days: number) =>
-      `India time. ${counted(calls, "recorded call", "recorded calls")}. ${before} min in ${earlier(days)}.`,
+    note: (calls: number) => `India time. ${counted(calls, "recorded call", "recorded calls")}.`,
+    noteBefore: (minutes: number, days: number) => `${minutes} min in ${earlier(days)}.`,
   },
 
   wants: {
@@ -184,7 +198,6 @@ export const dashboard = {
     noEstimate: "Too few days to say",
     otherUnit: "Counted in another unit",
     findings: "What people answered",
-    noFindings: "Answers to your playbooks’ questions are counted here, from 5 answers on.",
     answersOf: (playbook: string, count: number) =>
       `${playbook}, ${counted(count, "verified answer", "verified answers")}`,
     average: "on average",
@@ -203,7 +216,6 @@ export const dashboard = {
     part: "People to talk to",
     quiet: "Gone quiet",
     quietNote: "ordered at least twice before, nothing for longer than usual",
-    nobodyQuiet: "Nobody who usually orders has gone quiet.",
     gap: (usual: number, now: number) =>
       `usually every ${usual === 1 ? "day" : `${usual} days`}, now ${now}`,
     ordersBefore: (count: number) => counted(count, "order before", "orders before"),
@@ -216,11 +228,11 @@ export const dashboard = {
     nobodyBest: "Contacts with approved orders appear here.",
     orders: (count: number) => counted(count, "order", "orders"),
     newCallers: (count: number) => counted(count, "person", "people"),
-    newCallersEnd: (before: number, days: number) =>
-      `called for the first time, ${before} in ${earlier(days)}.`,
+    newCallersEnd: (before: number, days: number | null) =>
+      `called for the first time${andBefore(before, days)}.`,
     optOuts: (count: number) => counted(count, "person", "people"),
-    optOutsEnd: (before: number, days: number) =>
-      `asked not to be contacted, ${before} in ${earlier(days)}.`,
+    optOutsEnd: (before: number, days: number | null) =>
+      `asked not to be contacted${andBefore(before, days)}.`,
     unfiltered:
       "Gone quiet, first calls and opt-outs count everything, whatever playbook or direction is chosen.",
   },
@@ -229,34 +241,19 @@ export const dashboard = {
     title: "Can I trust it, and what does it cost?",
     part: "Checks and costs",
     none: "After the first completed call, this shows how many values were checked against the recording.",
-    values: (count: number) => `${counted(count, "value", "values")} heard`,
-    statuses: {
-      verified: "Verified in the recording",
-      not_stated: "Not stated by the caller",
-      needs_review: "Needs a person",
-      refused: "Caller refused to say",
-    } satisfies Record<Schemas["ValueStatus"], string>,
-    verifiedBefore: (percent: number | null, days: number) =>
-      percent === null
-        ? `No values in ${earlier(days)}.`
-        : `${percent}% were verified in ${earlier(days)}.`,
+    checked: "Checked",
+    of: (part: number, whole: number) => `${part} of ${whole}`,
+    verified: "values verified in the recording",
     decisions: "People decide",
     noneApproved: "No request from these calls was approved.",
-    changed: (changed: number, approved: number) => `${changed} of ${approved}`,
-    changedNote: (approved: number, field: string | null) =>
-      `approved ${approved === 1 ? "request was" : "requests were"} changed by a person first${field ? `, most often “${field}”` : ""}.`,
-    medianNote: (decided: number) =>
-      `is the typical time from a request to your decision, from ${counted(decided, "decision", "decisions")}.`,
-    fewDecisions: (decided: number) =>
-      `${counted(decided, "decision", "decisions")} in this period. From 5 on, you see how long they take.`,
-    medianBefore: (length: string, days: number) => `It was ${length} in ${earlier(days)}.`,
-    minutes: (count: number) => `${count} min`,
-    hours: (count: number) => counted(count, "hour", "hours"),
-    days: (count: number) => counted(count, "day", "days"),
+    all: (count: number) => (count === 1 ? "1 of 1" : `All ${count}`),
+    asHeard: "approved as heard",
+    changed: "changed before approval",
     costs: "Spent",
-    costParts: (calls: string, models: string) => `${calls} for calls, ${models} for models.`,
-    ofCap: (spent: string) =>
-      `is your limit for all time. ${spent} of it is spent. Calls stop when it is reached. Only owners see this.`,
+    used: (spent: string, cap: string) => `${spent} of ${cap} used`,
+    capNote: "Calls stop when it is reached. Only owners see this.",
+    costParts: (calls: string, models: string) =>
+      `On these days: ${calls} for calls, ${models} for models.`,
   },
 
   /** For a business without any call. */

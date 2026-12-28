@@ -5,8 +5,18 @@ import { Button } from "../../components/Button.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
 import { strings } from "../../strings/index.ts";
+import type { Scope } from "./queries.ts";
 
 const { common, dashboard } = strings;
+
+/** A section that asks for its own figures. */
+export interface SectionProps {
+  scope: Scope;
+  /** Without calls in the period before, nothing is compared with it. */
+  hasBefore: boolean;
+  /** Drawn only once it is known to hold something. */
+  isOptional: boolean;
+}
 
 /** One question of the owner, with the parts that answer it. */
 export function Question({ title, children }: { title: string; children: ReactNode }) {

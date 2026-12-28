@@ -7,7 +7,7 @@ import { DownloadButton } from "../../components/DownloadButton.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
 import { useDownload } from "../../components/useDownload.ts";
 import { strings } from "../../strings/index.ts";
-import { Part, Question } from "./Block.tsx";
+import { Part, Question, type SectionProps } from "./Block.tsx";
 import { Findings } from "./Findings.tsx";
 import { filtersOf, findingsQuery, listOf, productsQuery, type Scope } from "./queries.ts";
 
@@ -17,39 +17,41 @@ const LONG_DAYS = 21;
 const SOON_DAYS = 7;
 
 /** Section 4. Its two parts have a request each. */
-export function WhatTheyWant({ scope }: { scope: Scope }) {
+export function WhatTheyWant({ scope, hasBefore, isOptional }: SectionProps) {
   const products = useQuery(productsQuery(scope));
   const findings = useQuery(findingsQuery(scope));
+  const noProducts = products.data?.items.length === 0;
+  const noFindings = findings.data?.items.length === 0;
+  const isLoading = products.isPending || findings.isPending;
+  if (isOptional && (isLoading || (noProducts && noFindings))) return null;
   return (
     <Question title={wants.title}>
-      <div className="dash-pair">
-        <div>
-          <Part name={wants.products} query={products}>
-            {({ items }) =>
-              items.length === 0 ? (
-                <p className="muted">{wants.noProducts}</p>
-              ) : (
-                <Products products={items} scope={scope} />
-              )
-            }
-          </Part>
-        </div>
-        <div>
-          <Part name={wants.findings} query={findings}>
-            {({ items }) => (
-              <>
-                {/* The file also has what is never counted here, such as order lines and free text. */}
-                <Results scope={scope} />
-                {items.length === 0 ? (
-                  <p className="muted">{wants.noFindings}</p>
-                ) : (
-                  <Findings findings={items} />
+      {noProducts && noFindings ? (
+        <p className="muted">{wants.noProducts}</p>
+      ) : (
+        <div className={noProducts || noFindings ? undefined : "dash-pair"}>
+          {!noProducts && (
+            <div>
+              <Part name={wants.products} query={products}>
+                {({ items }) => <Products products={items} scope={scope} hasBefore={hasBefore} />}
+              </Part>
+            </div>
+          )}
+          {!noFindings && (
+            <div>
+              <Part name={wants.findings} query={findings}>
+                {({ items }) => (
+                  <>
+                    {/* The file also has what is never counted here, such as free text. */}
+                    <Results scope={scope} />
+                    <Findings findings={items} />
+                  </>
                 )}
-              </>
-            )}
-          </Part>
+              </Part>
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </Question>
   );
 }
@@ -70,7 +72,13 @@ function Results({ scope }: { scope: Scope }) {
 
 type Product = Schemas["OrderedProduct"];
 
-function Products({ products, scope }: { products: readonly Product[]; scope: Scope }) {
+interface ProductsProps {
+  products: readonly Product[];
+  scope: Scope;
+  hasBefore: boolean;
+}
+
+function Products({ products, scope, hasBefore }: ProductsProps) {
   return (
     <table className="dash-table">
       <caption className="visually-hidden">{wants.products}</caption>
@@ -80,7 +88,7 @@ function Products({ products, scope }: { products: readonly Product[]; scope: Sc
           <th scope="col" className="number">
             {wants.quantity}
           </th>
-          <th scope="col">{wants.change}</th>
+          {hasBefore && <th scope="col">{wants.change}</th>}
           <th scope="col" className="number">
             {wants.stock}
           </th>
@@ -98,11 +106,12 @@ function Products({ products, scope }: { products: readonly Product[]; scope: Sc
               <td className="number">
                 {quantity} <span className="faint">{wants.unitOf(quantity, unit)}</span>
               </td>
-              <td className="faint small">{wants.compared(quantity, previous_quantity)}</td>
+              {hasBefore && (
+                <td className="faint small">{wants.compared(quantity, previous_quantity)}</td>
+              )}
               <td className="number">
                 <Link href={urlOf("/products", { query: { ids: id } })}>
-                  {available}
-                  <span className="phone-only faint"> {wants.inStock}</span>
+                  {available} <span className="phone-only faint">{wants.inStock}</span>
                 </Link>
               </td>
               <td className="lasts">
