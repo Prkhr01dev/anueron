@@ -42,7 +42,7 @@ a,button,summary{touch-action:manipulation}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.65rem 1.4rem;border-radius:99px;border:1px solid transparent;font-weight:600;text-decoration:none;text-align:center;transition:background-color .15s ease,transform .16s var(--out)}
 .btn:active,.sound:active{transform:scale(.97)}
-.btn.small{min-height:44px;padding:.45rem 1.15rem}
+.btn.small{white-space:nowrap;min-height:44px;padding:.45rem 1.15rem}
 .dark{background:var(--night);color:#fff}
 .light{background:#fff;color:var(--ink)}
 .quiet{background:none;border-color:#c5c9de}
@@ -55,6 +55,7 @@ h1{font:400 clamp(3.1rem,8.6vw,6.5rem)/.98 var(--serif);letter-spacing:-.035em}
 .voice{position:relative;margin-top:clamp(2.25rem,5vw,3.5rem);height:72px}
 .voice .strip{height:100%}
 .voice::before{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;border-radius:2px;background:linear-gradient(90deg,var(--indigo),rgb(43 43 184/.12))}
+.voice .base{display:none}
 .follow{margin-top:1rem;color:#34374e}
 
 /* The thread: 44 bars that are a voice, then an order, then the day's chart.
@@ -65,7 +66,7 @@ h1{font:400 clamp(3.1rem,8.6vw,6.5rem)/.98 var(--serif);letter-spacing:-.035em}
 .held .strip i{animation-play-state:paused}
 @keyframes speak{from{scale:1 .4}}
 .base{position:absolute;inset:calc(50% - 1px) 0 auto;height:2px;border-radius:2px;background:var(--indigo);opacity:0;transition:opacity .4s ease}
-.clip{position:absolute;inset:-6px auto -6px 27.2%;width:18.4%;border:2px solid var(--indigo);border-radius:12px;opacity:0;transform:scaleX(.9);transition:opacity .2s ease,transform .3s var(--out)}
+.clip{position:absolute;inset:-6px auto -6px 26.75%;width:18.95%;border:2px solid var(--indigo);border-radius:12px;opacity:0;transform:scaleX(.9);transition:opacity .2s ease,transform .3s var(--out)}
 .clipped .clip{opacity:1;transform:none}
 
 /* The day. As written, every chapter is a plain, finished section: that is what
@@ -226,7 +227,7 @@ footer :focus-visible{outline-color:var(--violet)}
   .pinned .here .when-at::before{box-shadow:0 0 0 5px rgb(43 43 184/.14)}
   /* The hero line turns the corner and becomes the rail */
   .has-pin .voice::before{left:26px}
-  .has-pin .voice::after{content:"";position:absolute;left:0;top:calc(50% - 1px);width:26px;height:calc(50% + 1px + var(--drop,5rem));border:solid var(--indigo);border-width:2px 0 0 2px;border-radius:26px 0 0 0}
+  .has-pin .voice::after{content:"";position:absolute;left:0;top:calc(50% - 1px);width:32px;height:calc(50% + 7px + var(--drop,5rem));border:2px solid var(--indigo);border-radius:26px 0 0;clip-path:inset(0 6px 6px 0)}
   /* The ink follows the middle of the screen, off the main thread */
   @supports(animation-timeline:view()){
     .pinned .rail i{transition:none;transform:none!important;animation:ink linear both;animation-timeline:view();animation-range:cover 25.8% cover 74.2%}

@@ -149,6 +149,7 @@ let paused = false;
 let away = false;
 let clock = 0;
 let watch = null;
+let behind = null;
 
 function label() {
   $("pause").textContent = paused ? "Play" : playing?.done ? "Play again" : "Pause";
@@ -173,13 +174,14 @@ function wake() {
   }, 40);
 }
 
-/* A chapter plays once by itself. Coming back shows it finished. */
+/* A chapter plays once by itself. Coming back, or reaching it while paused, shows it finished. */
 function enter(i) {
   const scene = scenes[i];
   if (playing === scene) return;
   hush();
   if (playing && !playing.done) {
-    playing.seen = playing.t > 600; // only passed by: it still gets its turn later
+    // Only passed by: it still gets its turn later, unless it stays on the page and would go blank
+    playing.seen = !wide.matches || playing.t > 600;
     playing.finish();
   }
   journey.classList.add("begun");
@@ -189,16 +191,21 @@ function enter(i) {
     chapter.querySelector(".scene").classList.toggle("now", n === i);
   });
   playing = scene;
-  if (scene.seen) scene.finish();
-  else scene.rewind();
-  scene.seen = true;
+  if (scene.seen || paused) scene.finish();
+  else replay();
   wake();
+}
+
+function replay() {
+  playing.rewind();
+  playing.seen = true;
 }
 
 function setUp() {
   const pinned = wide.matches;
   const shared = $("thread");
   watch?.disconnect();
+  behind?.disconnect();
   hush();
   playing = null;
   journey.classList.toggle("pinned", pinned);
@@ -212,11 +219,31 @@ function setUp() {
     if (scene.seen && !pinned) scene.finish();
     return scene;
   });
+  // The card is in sight before its first chapter begins, so it already shows the top of it
+  if (pinned && !journey.querySelector(".now")) scenes[0].el.classList.add("now");
   watch = new IntersectionObserver((entries) => {
     const at = entries.filter((e) => e.isIntersecting).at(-1);
-    if (at) enter(chapters.indexOf(at.target.closest(".chapter")));
+    if (!at) return;
+    const i = chapters.indexOf(at.target.closest(".chapter"));
+    if (i >= 0) enter(i);
+    else if (!at.target.matches(".hero")) enter(chapters.length - 1);
+    else if (playing) enter(0);
   }, { rootMargin: pinned ? "-50% 0px" : "-20% 0px -35%" });
   chapters.forEach((chapter) => watch.observe(chapter.querySelector(pinned ? ".say" : ".scene")));
+  if (pinned) {
+    // After a jump past the journey, its one card must not keep a chapter from the other end
+    document.querySelectorAll(".hero,.note,.block,footer").forEach((part) => watch.observe(part));
+    return;
+  }
+  // A card met from below was jumped over, and one met while paused does not play by itself:
+  // both stand there finished instead of half empty
+  behind = new IntersectionObserver((entries) => entries.forEach((e) => {
+    const scene = scenes.find(({ el }) => el === e.target);
+    if (!e.isIntersecting || scene.seen || (e.boundingClientRect.top >= 0 && !paused)) return;
+    scene.finish();
+    scene.seen = true;
+  }));
+  scenes.forEach(({ el }) => behind.observe(el));
 }
 
 /* Hero voice, then the chapters */
@@ -287,9 +314,9 @@ function readAloud([line, ...rest]) { // reduced motion: only the voice, with a 
   journey.classList.toggle("aloud", Boolean(talking));
 }
 $("pause").addEventListener("click", () => {
-  if (paused || !playing?.done) { setPaused(!paused); return; }
-  playing.rewind();
-  wake();
+  if (!playing?.done) { setPaused(!paused); return; }
+  replay();
+  setPaused(false);
 });
 $("sound").addEventListener("click", () => {
   setSound(!sound);
