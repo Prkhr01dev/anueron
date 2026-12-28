@@ -26,7 +26,7 @@ const NAVIGATION: readonly NavigationGroup[] = [
       { href: "/dashboard", label: dashboard.title, icon: "chart", roles: STAFF },
       { href: "/approvals", label: approvals.title, icon: "approvals", roles: STAFF },
       { href: "/calls", label: calls.title, icon: "calls", roles: STAFF },
-      { href: "/runs", label: runs.callPeople, icon: "run", roles: STAFF },
+      { href: "/runs", label: runs.title, icon: "run", roles: STAFF },
     ],
   },
   {

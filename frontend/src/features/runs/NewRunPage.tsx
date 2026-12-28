@@ -34,7 +34,7 @@ const MAX_MESSAGE = 300;
 export function NewRunPage() {
   const query = useQuery(playbooksQuery);
   return (
-    <Page title={runs.callPeople} intro={plan.intro} back={{ href: "/runs", label: runs.title }}>
+    <Page title={runs.newRound} intro={plan.intro} back={{ href: "/runs", label: runs.title }}>
       <QueryView query={query}>
         {(playbooks) => {
           const usable = playbooks.filter(callsPeople);

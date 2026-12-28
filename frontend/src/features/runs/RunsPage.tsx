@@ -56,7 +56,7 @@ export function RunsPage() {
       aside={
         isOwner && (
           <Link className="button dark" href="/runs/new">
-            {runs.callPeople}
+            {runs.newRound}
           </Link>
         )
       }
@@ -72,7 +72,7 @@ export function RunsPage() {
             text: runs.emptyForOwner,
             children: (
               <Link className="button" href="/runs/new">
-                {runs.callPeople}
+                {runs.newRound}
               </Link>
             ),
           }),
