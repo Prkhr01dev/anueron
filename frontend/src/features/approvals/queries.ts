@@ -8,6 +8,9 @@ export const DECISION_ID = "decision";
 /** The part of the page that shows one request. It takes the focus after a change. */
 export const REQUEST_ID = "request";
 
+/** Takes the focus once several requests were decided: the bar with the buttons has gone. */
+export const LIST_ID = "requests";
+
 export const PROPOSALS_KEY = ["proposals"] as const;
 const DETAIL = "detail";
 const NEWEST_KEY = [...PROPOSALS_KEY, "bell"] as const;
