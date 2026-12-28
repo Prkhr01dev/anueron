@@ -6,7 +6,7 @@ import { useUser } from "../../app/user.ts";
 import { Button } from "../../components/Button.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
-import { toast } from "../../components/toast.ts";
+import { SavedNote } from "../../components/SavedNote.tsx";
 import { formatPaise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { PRODUCTS_KEY } from "./queries.ts";
@@ -25,7 +25,9 @@ interface PriceProps {
 export function Price({ product, onSaved }: PriceProps) {
   const { id, name, unit, price_paise: paise } = product;
   const isOwner = useUser().role === "owner";
-  const [price, setPrice] = useState(paise === null ? "" : inField(paise));
+  const [typed, setTyped] = useState<string | null>(null);
+  const [result, setResult] = useState("");
+  const price = typed ?? (paise === null ? "" : inField(paise));
   const client = useQueryClient();
   const save = useSubmit({
     send: () =>
@@ -34,8 +36,9 @@ export function Price({ product, onSaved }: PriceProps) {
         body: { price: price.trim() || null, seen_price_paise: paise },
       }),
     onSuccess: (changed) => {
+      setTyped(null);
       onSaved(changed);
-      toast(words.saved(name));
+      setResult(words.saved(name));
       return client.invalidateQueries({ queryKey: PRODUCTS_KEY });
     },
   });
@@ -43,7 +46,13 @@ export function Price({ product, onSaved }: PriceProps) {
     <>
       <p>{paise === null ? words.none : words.each(formatPaise(paise), unit)}</p>
       {isOwner && (
-        <Form error={save.error} onSubmit={() => save.submit()}>
+        <Form
+          error={save.error}
+          onSubmit={() => {
+            setResult("");
+            save.submit();
+          }}
+        >
           <TextField
             label={words.label(unit)}
             hint={words.hint}
@@ -51,11 +60,14 @@ export function Price({ product, onSaved }: PriceProps) {
             maxLength={20}
             autoComplete="off"
             value={price}
-            onChange={setPrice}
+            onChange={setTyped}
           />
-          <Button type="submit" isBusy={save.isBusy}>
-            {words.save}
-          </Button>
+          <div className="actions">
+            <Button type="submit" isBusy={save.isBusy}>
+              {words.save}
+            </Button>
+            <SavedNote text={result} />
+          </div>
         </Form>
       )}
     </>

@@ -46,7 +46,7 @@ export function StockHistory({ product, onChange, onClose }: StockHistoryProps) 
         )}
         <section>
           <h3>{products.price.title}</h3>
-          <Price key={product.price_paise} product={product} onSaved={onChange} />
+          <Price product={product} onSaved={onChange} />
         </section>
         <section>
           <h3>{products.arrival.title}</h3>

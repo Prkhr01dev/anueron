@@ -120,6 +120,13 @@
   gap: 0.6rem;
 }
 
+/* What a form in a dialog says once it worked. */
+.saved-note {
+  color: var(--green);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
