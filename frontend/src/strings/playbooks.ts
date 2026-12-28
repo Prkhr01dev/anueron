@@ -115,6 +115,13 @@ export const playbooks = {
   about: "The job",
   aboutCalls: "In every call",
   speaksFor: "Speaks for",
+  answersNumber: (last4: string, managerLast4: string | null) =>
+    `Answers the number that ends in ${last4}. ${
+      managerLast4
+        ? `It passes callers who ask for a person to the number that ends in ${managerLast4}.`
+        : "It promises a call back to callers who ask for a person."
+    }`,
+  changeNumber: "Change",
   isPublished: "Published",
   shownVersion: "Showing",
   howItGoes: "How a call goes",

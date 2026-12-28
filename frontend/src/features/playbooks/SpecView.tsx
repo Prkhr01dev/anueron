@@ -44,7 +44,9 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
                   <h3>{strings.actionName(use)}</h3>
                   <p className="text-muted-foreground">
                     {playbooks.basedOn}{" "}
-                    <PlainText text={fields.find(({ key }) => key === from)?.ask ?? from} />
+                    <q>
+                      <PlainText text={fields.find(({ key }) => key === from)?.ask ?? from} />
+                    </q>
                   </p>
                   <p className="flex items-center gap-2 text-info-foreground">
                     <Icon name="contacts" look="small" />

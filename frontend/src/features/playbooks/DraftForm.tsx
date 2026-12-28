@@ -113,7 +113,7 @@ export function DraftForm({ id, base, loadLatest }: DraftFormProps) {
                   <p className="text-sm text-muted-foreground" role="status">
                     {isDirty ? playbooks.unsaved : playbooks.allSaved}
                   </p>
-                  <Button type="submit" look="dark" isBusy={save.isBusy}>
+                  <Button type="submit" look="dark" isBusy={save.isBusy} disabled={!isDirty}>
                     {playbooks.save}
                   </Button>
                 </div>

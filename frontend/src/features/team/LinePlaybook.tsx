@@ -110,7 +110,7 @@ function ChoiceForm({ line, fitting, onSaved, onCancel }: ChoiceFormProps) {
         // The button that opened this has gone.
         autoFocus
         label={answers.field}
-        hint={answers.hint}
+        hint={isKnown && fitting.length === 1 ? answers.only : answers.hint}
         required
         value={isKnown ? chosen : ""}
         options={[

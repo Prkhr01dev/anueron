@@ -30,6 +30,8 @@ const how: Record<Schemas["MatchedBy"], string> = {
 export const files = {
   steps: ["Choose a file", "Check what we read", "Finish"],
   drop: "Drop an Excel, CSV or PDF file here",
+  /** A phone has nothing to drop. */
+  pick: "Choose an Excel, CSV or PDF file",
   choose: "Choose a file",
   replace: "Replace file",
   tooLarge: "The file is larger than 2 MB. Remove pictures or split it.",
