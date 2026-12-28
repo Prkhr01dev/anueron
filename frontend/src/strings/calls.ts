@@ -132,7 +132,12 @@ export const calls = {
     took: "The manager took this call",
     tookNote: "The manager took this call. Our record ends where the agent passed it on.",
     missed: "The manager did not answer. Call back.",
-    missedShort: "Manager did not answer",
+  },
+  became: "What came of it",
+  callBack: {
+    and: "and",
+    andOthers: "and others",
+    missed: "asked for the manager, and nobody answered. Call back.",
   },
   allCalls: "All calls",
   search: "Search by contact",

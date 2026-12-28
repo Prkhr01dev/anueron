@@ -1,13 +1,8 @@
 import type { Schemas } from "../../api/client.ts";
-import { isLive } from "../calls/callState.ts";
+import type { Look } from "../../components/charts/parts.ts";
 
 type Counts = readonly Schemas["PeopleInState"][];
 type State = Schemas["PeopleInState"]["state"];
-
-/** How many people nobody has to wait for any more. */
-export function doneIn(counts: Counts): number {
-  return countOf(counts, (state) => state !== null && state !== "dial_unknown" && !isLive(state));
-}
 
 const REACHED: ReadonlySet<State> = new Set([
   "in_progress",
@@ -51,14 +46,14 @@ const LOOKS = [
   ["dial_unknown", "unclear"],
   ["cancelled", "cancelled"],
   [null, "rest"],
-] as const satisfies readonly (readonly [State, string])[];
+] as const satisfies readonly (readonly [State, Look])[];
 
 /** Less than this, in hundredths of the bar, cannot be seen. */
 const LEAST = 1.5;
 
 export interface RunPart {
   state: State;
-  look: string;
+  look: Look;
   count: number;
   /** In hundredths of the bar. */
   start: number;

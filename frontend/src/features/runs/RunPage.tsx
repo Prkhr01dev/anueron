@@ -8,7 +8,6 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
-import { PlainText } from "../../components/PlainText.tsx";
 import { RecordPage } from "../../components/RecordPage.tsx";
 import type { MenuItem } from "../../components/RowMenu.tsx";
 import { Section } from "../../components/Section.tsx";
@@ -16,12 +15,15 @@ import { toast } from "../../components/toast.ts";
 import { formatDateTime } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { browserCallsQuery } from "../calls/queries.ts";
+import { CameOfIt, CameOfItTag } from "../calls/CameOfIt.tsx";
 import { describe, nameOf } from "../contacts/describe.ts";
+import { Who } from "../contacts/Who.tsx";
 import { WhatTheySaid, PlanAgain } from "./AfterRound.tsx";
 import { notReachedIn, reachedIn, unknownIn } from "./progress.ts";
 import { nextPersonQuery, REFRESH_MS, runQuery, RUNS_KEY } from "./queries.ts";
 import { RunBar } from "./RunBar.tsx";
 import { RunCall } from "./RunCall.tsx";
+import { useBecame } from "./useBecame.ts";
 import { PersonStateTag, RunStateTag } from "./RunStateTag.tsx";
 
 type Run = Schemas["RunSummary"];
@@ -108,32 +110,40 @@ function About({ run }: { run: Run }) {
   );
 }
 
-function columnsOf(run: Run): readonly Column<Person>[] {
+function columnsOf(run: Run, became: ReturnType<typeof useBecame>): readonly Column<Person>[] {
   return [
     {
       key: "name",
       header: text.person,
-      cell: (person) => <PlainText text={nameOf(person)} />,
+      cell: (person) => (
+        <Who name={nameOf(person)}>
+          {contacts.kinds[person.kind]}
+          {person.name && `, ${contacts.endsIn(person.phone_last4).toLowerCase()}`}
+        </Who>
+      ),
       phone: "title",
     },
-    { key: "kind", header: text.type, cell: ({ kind }) => contacts.kinds[kind] },
     {
-      key: "phone",
-      header: contacts.number,
-      cell: ({ phone_last4 }) => <span className="muted">{contacts.endsIn(phone_last4)}</span>,
-      phone: "detail",
-    },
-    {
-      key: "refusal",
-      header: text.why,
-      hasValue: ({ refusal }) => refusal !== null,
-      cell: ({ refusal }) => refusal && runs.refusals[refusal],
+      key: "became",
+      header: text.became,
+      cell: (person) => {
+        if (person.refusal) return runs.refusals[person.refusal];
+        const found = became(person);
+        return found && <CameOfIt {...found} />;
+      },
       phone: "detail",
     },
     {
       key: "state",
       header: text.result,
-      cell: ({ state }) => <PersonStateTag state={state} run={run.state} />,
+      cell: (person) => {
+        const found = became(person);
+        return found ? (
+          <CameOfItTag {...found} />
+        ) : (
+          <PersonStateTag state={person.state} run={run.state} />
+        );
+      },
       phone: "status",
     },
   ];
@@ -153,6 +163,7 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
       }),
     refetchInterval: isLive ? REFRESH_MS : false,
   });
+  const became = useBecame(run, query.data ?? []);
   const { data: following } = useQuery(nextPersonQuery(run));
   // The query keeps the last person it found, also after somebody has stopped the run.
   const next = isLive ? following : null;
@@ -174,7 +185,7 @@ function RunPeople({ run, onCall }: { run: Run; onCall: (person: Person) => void
       )}
       <DataTable
         label={text.people}
-        columns={columnsOf(run)}
+        columns={columnsOf(run, became)}
         query={query}
         empty={{ icon: "contacts", text: text.noPeople }}
         rowName={describe}

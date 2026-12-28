@@ -4,6 +4,7 @@ import { href } from "../../app/match.ts";
 import { Link } from "../../app/router.tsx";
 import { useIsPhone } from "../../app/useIsPhone.ts";
 import { Facts } from "../../components/Facts.tsx";
+import { isUnnamed } from "../../components/initials.ts";
 import { Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { RecordPage } from "../../components/RecordPage.tsx";
@@ -11,13 +12,14 @@ import { Section } from "../../components/Section.tsx";
 import { formatDateTime, formatPaise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { ProposalStatusTag } from "../approvals/ProposalStatusTag.tsx";
+import { NameForm } from "../contacts/NameForm.tsx";
 import { CapturedValues } from "../evidence/CapturedValues.tsx";
 import { orderOfQuery } from "../orders/queries.ts";
 import { planQuery } from "../plan/queries.ts";
 import { isBeingRead, isLive, isSettling } from "./callState.ts";
 import { CallStateTag } from "./CallStateTag.tsx";
 import { Conversation } from "./Conversation.tsx";
-import { Headline } from "./Headline.tsx";
+import { Headline, HEADLINE_ID } from "./Headline.tsx";
 import { PublicDemo } from "./PublicDemo.tsx";
 import { callQuery } from "./queries.ts";
 
@@ -63,6 +65,7 @@ function CallView({ call }: { call: Call }) {
       aside={<CallStateTag state={state} />}
     >
       <Headline call={call} isUnfinished={isUnfinished(call)} />
+      {isUnnamed(call.contact_name) && <Naming call={call} />}
       <ManagerNote call={call} />
       {paused_by ? (
         <Notice tone="attention">{calls.paused[paused_by]}</Notice>
@@ -107,6 +110,20 @@ function CallView({ call }: { call: Call }) {
         </div>
       )}
     </Page>
+  );
+}
+
+/** Gives the caller a name, or corrects it. A call in the browser has no contact to name. */
+function Naming({ call: { contact_id, contact_name } }: { call: Call }) {
+  if (!contact_id) return null;
+  return (
+    <NameForm
+      id={contact_id}
+      name={contact_name}
+      who={contact_name}
+      titleId={HEADLINE_ID}
+      mayChange
+    />
   );
 }
 
@@ -181,6 +198,7 @@ function About({ call }: { call: Call }) {
               {call.contact_name}
             </Link>
             <br />
+            {!isUnnamed(call.contact_name) && <Naming call={call} />}
             <Link className="text-link small" href={urlOf("/calls", { query: { contact } })}>
               {calls.allTheirs}
             </Link>

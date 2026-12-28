@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, urlOf, type Schemas } from "../../api/client.ts";
+import { toast } from "../../components/toast.ts";
 import { useDownload } from "../../components/useDownload.ts";
 import { usePages } from "../../api/usePages.ts";
 import { Link, useOpened, useSearchParam } from "../../app/router.tsx";
@@ -11,7 +12,6 @@ import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
 import { ErrorNotice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { PickButton } from "../../components/PickButton.tsx";
-import { PlainText } from "../../components/PlainText.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
 import { Tag } from "../../components/Tag.tsx";
 import { optionsFrom, Toolbar, type Filter } from "../../components/Toolbar.tsx";
@@ -23,8 +23,10 @@ import { callPeople } from "../runs/handOver.ts";
 import { consentOf, mayBeCalled } from "./agreed.ts";
 import { ContactPanel } from "./ContactPanel.tsx";
 import { describe, nameOf } from "./describe.ts";
+import { NameForm } from "./NameForm.tsx";
 import { CONTACTS_KEY } from "./queries.ts";
 import { StopContacting } from "./StopContacting.tsx";
+import { Who } from "./Who.tsx";
 
 type Contact = Schemas["ContactSummary"];
 
@@ -35,10 +37,15 @@ const COLUMNS: readonly Column<Contact>[] = [
   {
     key: "name",
     header: contacts.name,
-    cell: (contact) => <PlainText text={nameOf(contact)} />,
+    cell: (contact) => (
+      <Who name={nameOf(contact)}>
+        {contacts.kinds[contact.kind]}
+        {/* Without a name, the digits stand above already. */}
+        {contact.name && `, ${contacts.endsIn(contact.phone_last4).toLowerCase()}`}
+      </Who>
+    ),
     phone: "title",
   },
-  { key: "kind", header: contacts.kind, cell: ({ kind }) => contacts.kinds[kind] },
   {
     key: "language",
     header: contacts.language,
@@ -46,20 +53,25 @@ const COLUMNS: readonly Column<Contact>[] = [
     cell: ({ language }) => (language ? languageName(language) : ""),
   },
   {
-    key: "phone",
-    header: contacts.number,
-    cell: ({ kind, phone_last4 }) => (
-      <span className="muted">
-        {/* On phones the type has no column of its own. */}
-        <span className="phone-only">{contacts.kinds[kind]}.</span> {contacts.endsIn(phone_last4)}
-      </span>
-    ),
-    phone: "detail",
-  },
-  {
     key: "consent",
     header: contacts.consent,
     cell: (contact) => <Tag {...consentOf(contact)} />,
+    phone: "detail",
+  },
+  {
+    key: "naming",
+    header: contacts.nameless,
+    hasValue: ({ name }) => name === null,
+    cell: (contact) =>
+      contact.name === null && (
+        <NameForm
+          id={contact.id}
+          name={null}
+          who={nameOf(contact)}
+          titleId={contact.id}
+          onSaved={() => toast(strings.naming.saved)}
+        />
+      ),
     phone: "detail",
   },
 ];
@@ -168,7 +180,7 @@ export function ContactsPage() {
                   clearAll(choices);
                 })
               : {
-                  icon: "contacts",
+                  isPage: true,
                   ...contacts.empty,
                   ...(isOwner && {
                     text: contacts.emptyForOwner,

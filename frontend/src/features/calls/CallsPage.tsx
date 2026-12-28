@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
 import { usePages } from "../../api/usePages.ts";
 import { href } from "../../app/match.ts";
@@ -8,11 +8,11 @@ import { BulkBar } from "../../components/BulkBar.tsx";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { DownloadButton } from "../../components/DownloadButton.tsx";
 import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
-import { ErrorNotice } from "../../components/Notice.tsx";
+import { ErrorNotice, Notice } from "../../components/Notice.tsx";
 import { Page } from "../../components/Page.tsx";
 import { PickButton } from "../../components/PickButton.tsx";
+import { PlainText } from "../../components/PlainText.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import { Tag } from "../../components/Tag.tsx";
 import { optionsFrom, Toolbar, type Filter } from "../../components/Toolbar.tsx";
 import { useDownload } from "../../components/useDownload.ts";
 import { useLinkedDays } from "../../components/useLinkedDays.ts";
@@ -24,7 +24,10 @@ import { strings } from "../../strings/index.ts";
 import { dayName } from "../approvals/days.ts";
 import { playbooksQuery } from "../playbooks/queries.ts";
 import { lengthOf, timeOf } from "./callState.ts";
-import { CallStateTag } from "./CallStateTag.tsx";
+import { becameOf, useRequestsOf, type Requests } from "./became.ts";
+import { callersToCallBack } from "./callBacks.ts";
+import { CameOfIt, CameOfItTag } from "./CameOfIt.tsx";
+import { Who } from "../contacts/Who.tsx";
 import { CALLS_KEY } from "./queries.ts";
 import { WordsSearch } from "./WordsSearch.tsx";
 import { useLinkedCalls } from "./useLinkedCalls.ts";
@@ -33,65 +36,66 @@ const { calls, playbooks } = strings;
 const LIST_ID = "calls";
 /** All in sight at once, so nobody has to search. */
 const FEW = 3;
+const MOST_NAMED = 2;
 
 type Call = Schemas["CallSummary"];
 
-const COLUMNS: Column<Call>[] = [
-  {
-    key: "contact",
-    header: calls.contact,
-    cell: ({ contact_name }) => contact_name,
-    phone: "title",
-  },
-  {
-    key: "time",
-    header: calls.time,
-    cell: (call) => <span className="no-wrap">{formatTime(timeOf(call))}</span>,
-    phone: "detail",
-  },
-  {
-    key: "playbook",
-    header: calls.playbookLabel,
-    cell: (call) => (
-      <>
-        {call.playbook}
-        {/* Beside the state it would leave no room for the name. */}
-        <Missed call={call} className="mt-1 hidden max-sm:block" />
-      </>
-    ),
-    phone: "detail",
-  },
-  {
-    key: "direction",
-    header: calls.direction,
-    cell: ({ direction }) => calls.directions[direction],
-  },
-  {
-    key: "length",
-    header: calls.length,
-    cell: (call) => lengthOf(call) ?? "–",
-    isNumber: true,
-  },
-  {
-    key: "state",
-    header: calls.stateFilter,
-    cell: (call) => (
-      <>
-        <CallStateTag state={call.state} />
-        <Missed call={call} className="mt-1 block max-sm:hidden" />
-      </>
-    ),
-    phone: "status",
-  },
-];
+function columnsOf(requests: Requests): readonly Column<Call>[] {
+  return [
+    {
+      key: "contact",
+      header: calls.contact,
+      cell: (call) => (
+        <Who name={call.contact_name}>
+          <span className="phone-only">{formatTime(timeOf(call))},&nbsp;</span>
+          {calls.directions[call.direction]}, <PlainText text={call.playbook} />
+        </Who>
+      ),
+      phone: "title",
+    },
+    {
+      key: "became",
+      header: calls.became,
+      cell: (call) => <CameOfIt call={call} became={becameOf(call, requests)} />,
+      phone: "detail",
+    },
+    {
+      key: "time",
+      header: calls.time,
+      cell: (call) => <span className="no-wrap">{formatTime(timeOf(call))}</span>,
+    },
+    {
+      key: "length",
+      header: calls.length,
+      cell: (call) => <span className="no-wrap">{lengthOf(call) ?? "–"}</span>,
+      isNumber: true,
+    },
+    {
+      key: "state",
+      header: calls.stateFilter,
+      cell: (call) => <CameOfItTag call={call} became={becameOf(call, requests)} />,
+      phone: "status",
+    },
+  ];
+}
 
-/** The manager did not take a caller who asked for a person, so somebody has to call back. */
-function Missed({ call, className }: { call: Call; className: string }) {
-  if (call.manager_answered !== false) return null;
+/** Who asked for a person and got nobody. Only for the calls on the screen, so without a total. */
+function CallBacks({ rows }: { rows: readonly Call[] }) {
+  const people = callersToCallBack(rows);
+  if (people.length === 0) return null;
+  const isMore = people.length > MOST_NAMED;
   return (
-    <span className={className}>
-      <Tag tone="attention" icon="calls" text={calls.manager.missedShort} />
-    </span>
+    <Notice tone="attention">
+      {people.slice(0, MOST_NAMED).map(({ id, contact_name }, index) => (
+        <Fragment key={id}>
+          {index > 0 && (isMore ? ", " : ` ${calls.callBack.and} `)}
+          <Link className="text-link" href={href("/calls/:id", { id })}>
+            <PlainText text={contact_name} />
+          </Link>
+        </Fragment>
+      ))}
+      {isMore && ` ${calls.callBack.andOthers}`} {calls.callBack.missed}
+    </Notice>
   );
 }
 
@@ -127,6 +131,7 @@ export function CallsPage() {
     load: (cursor, signal) =>
       api("get", "/api/v1/calls", { query: { ...cursor, ...filters }, signal }),
   });
+  const requests = useRequestsOf(query.data);
   const selection = useSelection(query.data, query);
   const excel = useDownload("/api/v1/calls/export.xlsx");
   const isEmpty = hasAtMost(0, query, isFiltered);
@@ -189,15 +194,17 @@ export function CallsPage() {
       aside={!isEmpty && startTest}
     >
       {!isShort && !isEmpty && (
-        <Segmented
-          label={calls.searchIn}
-          options={[
-            { value: "names", label: calls.searchModes.names },
-            { value: "words", label: calls.searchModes.words },
-          ]}
-          value={searchIn}
-          onChange={setSearchIn}
-        />
+        <div>
+          <Segmented
+            label={calls.searchIn}
+            options={[
+              { value: "names", label: calls.searchModes.names },
+              { value: "words", label: calls.searchModes.words },
+            ]}
+            value={searchIn}
+            onChange={setSearchIn}
+          />
+        </div>
       )}
       {searchIn === "words" ? (
         <WordsSearch />
@@ -215,10 +222,11 @@ export function CallsPage() {
             </Toolbar>
           )}
           <ErrorNotice error={excel.error} />
+          <CallBacks rows={query.data ?? []} />
           <div id={LIST_ID} tabIndex={-1}>
             <DataTable
               label={calls.title}
-              columns={COLUMNS}
+              columns={columnsOf(requests)}
               query={query}
               groupOf={dayOf}
               empty={
@@ -228,7 +236,7 @@ export function CallsPage() {
                       setDirection("");
                       clearAll(choices);
                     })
-                  : { icon: "calls", ...calls.empty, children: startTest }
+                  : { isPage: true, ...calls.empty, children: startTest }
               }
               rowName={({ contact_name }) => contact_name}
               rowHref={({ id }) => href("/calls/:id", { id })}
