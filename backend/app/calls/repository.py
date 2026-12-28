@@ -41,6 +41,13 @@ async def has_called(session: AsyncSession) -> bool:
     return bool(await session.scalar(select(made)))
 
 
+async def has_connected(session: AsyncSession) -> bool:
+    """Whether a call was made, leaving out one that is open and may never connect."""
+    unheard = [CallState.CANCELLED, CallState.NOT_REACHED, CallState.QUEUED, CallState.IN_PROGRESS]
+    made = select(Call).where(or_(Call.state.not_in(unheard), Call.interaction_id.is_not(None)))
+    return bool(await session.scalar(select(made.exists())))
+
+
 async def spent_paise(session: AsyncSession, *, since: datetime | None = None) -> int:
     """By the business in force, or by all of them inside `across_businesses`.
 

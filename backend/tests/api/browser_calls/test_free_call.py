@@ -59,6 +59,23 @@ def test_a_call_that_is_still_open_counts(
 
 
 @pytest.mark.usefixtures("free")
+def test_an_open_call_is_used_only_once_it_has_connected(
+    api: TestClient, db: DbSession, owner: Headers, playbook: Json
+) -> None:
+    def is_used() -> bool:
+        return bool(api.get(PLAN, headers=owner).json()["is_free_call_used"])
+
+    start(api, playbook, owner)
+    assert not is_used()
+    db.execute(update(Call).values(state=CallState.IN_PROGRESS, started_at=datetime.now(UTC)))
+    db.commit()
+    assert not is_used()
+    db.execute(update(Call).values(interaction_id="made-up"))
+    db.commit()
+    assert is_used()
+
+
+@pytest.mark.usefixtures("free")
 @pytest.mark.parametrize("state", [CallState.CANCELLED, CallState.NOT_REACHED])
 def test_a_call_that_never_connected_does_not_count(
     api: TestClient, db: DbSession, owner: Headers, playbook: Json, state: CallState

@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Response
 
 from app.calls.ending import CALL_MINUTES
-from app.calls.repository import has_called
+from app.calls.repository import has_connected
 from app.core.deps import SessionDep, SettingsDep
 from app.core.schemas import Schema
 from app.identity.access import Staff, public
@@ -31,7 +31,7 @@ async def plan(_: Staff, session: SessionDep) -> PlanDetail:
     return PlanDetail(
         kind=own,
         call_minutes=CALL_MINUTES[own],
-        is_free_call_used=own is Plan.FREE and await has_called(session),
+        is_free_call_used=own is Plan.FREE and await has_connected(session),
     )
 
 
