@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hinglish. Order 4 bottles of fabric softener for 2 days from now. Say it should go to the
+# made-up address on this card.
+playbook: order-desk
+facts:
+  items:
+    - {product: Fabric softener 1 L, quantity: 4, unit: bottle}
+  needed_by: {in_days: 2}
+  deliver_to: "Shop 5, Sample Market, beside the clock tower"

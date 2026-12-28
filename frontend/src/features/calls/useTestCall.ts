@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, type Schemas } from "../../api/client.ts";
 import { moveFocus } from "../../app/announce.ts";
+import { planQuery } from "../plan/queries.ts";
+import type { PlanAfter } from "./afterCall.ts";
 import type { EndReason } from "./endReason.ts";
 import { CALLS_KEY } from "./queries.ts";
 import { loadSdk, mayUseMicrophone, talk, type Agent, type Caption } from "./talk.ts";
@@ -16,12 +18,24 @@ export interface TestCall {
   phase: Phase;
   /** Known once the server has opened the call. */
   id: string | null;
+  /** By this browser's clock. */
+  connectedAt: number | null;
   captions: Caption[];
   isMuted: boolean;
   end: EndReason | null;
+  /** Asked for once the call is over: only the server knows whether a free call is used. */
+  planAfter: PlanAfter;
 }
 
-const NEW_CALL: TestCall = { phase: "asking", id: null, captions: [], isMuted: false, end: null };
+const NEW_CALL: TestCall = {
+  phase: "asking",
+  id: null,
+  connectedAt: null,
+  captions: [],
+  isMuted: false,
+  end: null,
+  planAfter: undefined,
+};
 
 /**
  * One test call at a time, started and ended only by a person. Nothing here tries again:
@@ -55,7 +69,7 @@ export function useTestCall() {
       signal,
       onConnected: (connected) => {
         agent.current = connected;
-        update({ phase: "connected" });
+        update({ phase: "connected", connectedAt: Date.now() });
       },
       onCaption: (caption) =>
         setCall((current) => current && { ...current, captions: [...current.captions, caption] }),
@@ -77,7 +91,14 @@ export function useTestCall() {
       hangUp.current = null;
       agent.current = null;
       void client.invalidateQueries({ queryKey: CALLS_KEY });
+      update({ planAfter: await reloadPlan() });
     }
+  }
+
+  async function reloadPlan(): Promise<PlanAfter> {
+    // An answer that was asked for before the end would come too early.
+    await client.cancelQueries({ queryKey: planQuery.queryKey });
+    return client.query({ ...planQuery, staleTime: 0 }).catch(() => null);
   }
 
   function end(): void {

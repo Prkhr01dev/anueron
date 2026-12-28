@@ -1,6 +1,7 @@
 """The evaluation report. Its calls and cards are made up here and never leave the test."""
 
 import asyncio
+import csv
 import json
 import subprocess
 from collections.abc import Mapping, Sequence
@@ -18,12 +19,16 @@ from app.actions.models import Decision, ProposalStatus
 from app.calls.ending import FETCH_RECORDING
 from app.calls.models import Call, CallState
 from app.commerce.models import Order, StockMovement, StockReason
+from app.commerce.schemas import ProductRow
 from app.core.config import REPO_ROOT
 from app.core.deps import SessionFactory
 from app.core.schemas import IST
 from app.core.tenancy import acting_for
 from app.evaluation.__main__ import evaluate
-from app.evaluation.inputs import Refused
+from app.evaluation.inputs import Persona, Refused, Splits
+from app.evaluation.report import PLANNED_HELD_OUT
+from app.evaluation.saved import SavedCall
+from app.evaluation.score import score
 from app.evidence.models import ReviewReason, ValueEvidence, ValueStatus
 from app.jobs.models import Job, JobStatus
 from app.playbooks.files import read_playbooks
@@ -401,3 +406,25 @@ def test_a_refusal_keeps_the_last_report(study: Study) -> None:
     with pytest.raises(Refused):
         study.report()
     assert (study.folder / "report.md").read_text() == before
+
+
+def test_the_cards_of_the_project_fit_its_playbooks_and_products() -> None:
+    """A card that does not fit would be found out only after somebody made its call."""
+    folder = REPO_ROOT / "eval"
+    splits = Splits.model_validate_json((folder / "splits.json").read_text())
+    names = [*splits.tuning, *splits.held_out]
+    assert (len(splits.tuning), len(splits.held_out)) == (10, PLANNED_HELD_OUT)
+    assert sorted(names) == sorted(path.stem for path in (folder / "personas").glob("*.yaml"))
+    with (folder / "products.csv").open() as file:
+        rows = [ProductRow.model_validate(row) for row in csv.DictReader(file)]
+    products = {row.name: row.unit for row in rows}
+    specs = {spec.key: spec for spec in read_playbooks(REPO_ROOT / "playbooks").values()}
+    for name in names:
+        card = yaml.safe_load((folder / "personas" / f"{name}.yaml").read_text())
+        persona = Persona.model_validate(card)
+        call = SavedCall(specs[persona.playbook], CallState.COMPLETED, NOON.date(), [], {}, None)
+        # Refuses a card that does not fit.
+        assert score(name, persona, call).verified == []
+        items = persona.facts.get("items")
+        for line in items if isinstance(items, list) else []:
+            assert products[line.product] == line.unit, name

@@ -4,7 +4,7 @@ import { initialsOf } from "../initials.ts";
 import { cn } from "./cn.ts";
 
 const SIZES = {
-  default: "size-10 text-sm",
+  default: "size-10 text-base",
   lg: "size-16 text-2xl font-heading font-normal",
 } as const;
 

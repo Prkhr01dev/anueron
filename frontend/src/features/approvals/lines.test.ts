@@ -5,10 +5,13 @@ import type { Json, JsonObject } from "../../json.ts";
 import {
   addressOf,
   draftsOf,
+  firstShort,
+  firstToCheck,
   linesOf,
   payloadFrom,
   problemsOf,
   saidAddress,
+  shortOf,
   type Draft,
 } from "./lines.ts";
 
@@ -150,4 +153,28 @@ void test("what was said about the address is found by the kind of its question"
   assert.equal(saidAddress({ values: [...VALUES, place] }), place);
   assert.equal(saidAddress({ values: VALUES }), null);
   assert.equal(saidAddress({ values: [{ ...place, status: "not_stated" }] }), null);
+});
+
+void test("the marked line is the first unclear one, then the first short one", () => {
+  const line = (productId: string, amount: number | null) => ({
+    productId,
+    amount,
+    evidence: null,
+    before: null,
+  });
+  const effect = (item_id: string, before: number, after: number) => ({
+    item_id,
+    label: item_id,
+    unit: "piece",
+    before,
+    after,
+  });
+  const effects = [effect("soap", 9, 0), effect("dish", 3, -9)];
+  const short = shortOf({ preview: { effects, warnings: [] } });
+  assert.deepEqual(short, [{ productId: "dish", name: "dish", asked: 12, inStock: 3 }]);
+  const lines = [line("soap", 9), line("dish", 12)];
+  assert.equal(firstToCheck(lines, short), 1);
+  assert.equal(firstToCheck([...lines, line("pads", null)], short), 2);
+  assert.equal(firstToCheck(lines, []), 0);
+  assert.equal(firstShort(lines, []), -1);
 });

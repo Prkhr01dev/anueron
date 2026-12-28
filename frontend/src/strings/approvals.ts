@@ -1,4 +1,5 @@
 import type { Schemas } from "../api/client.ts";
+import { formatCount } from "../format.ts";
 
 const statuses: Record<Schemas["ProposalStatus"], string> = {
   needs_review: "Needs review",
@@ -103,10 +104,21 @@ export const approvals = {
   decidedToast: (decision: string, who: string) => `${decision}: ${who}`,
   saved: "Changes saved. Nothing is approved yet.",
   needsReview: "Listen, then set what is unclear. It cannot be approved before.",
+  maybeOld: "This may be old. It can be approved once it has loaded again.",
   setFirst: "Set what is unclear first.",
   ownerOnly: "Only an owner can approve or decline this.",
-  noWords: "Nobody said this on the call. A person added it.",
+  noWords: "No words for this line.",
   noQuote: "The words for this could not be found in the call.",
+
+  /** Too little stock for what was asked. */
+  short: {
+    one: ({ asked, inStock }: { asked: number; inStock: number }) =>
+      `${formatCount(asked)} asked, ${formatCount(inStock)} in stock`,
+    several: (count: number) => `${count} products are short`,
+    blocked: (what: string) => `${what}. It cannot be approved like this.`,
+    product: (name: string, what: string) => `${name}: ${what}.`,
+    addStock: "Add stock",
+  },
 
   lines: {
     caption: "What was asked for",
@@ -200,6 +212,11 @@ export const approvals = {
       approved: (count: number) => `${requests(count)} approved.`,
       declined: (count: number) => `${requests(count)} declined.`,
     },
+    others: {
+      refused: (count: number) => `${count} not done.`,
+      unknown: (count: number) => `${count} not known, so check before you try again.`,
+      not_sent: (count: number) => `${count} not sent.`,
+    },
     results: "What happened to each request:",
     staysWaiting: "Left out",
     stockAfter: "Stock after this",
@@ -225,6 +242,7 @@ export const approvals = {
   stockOfMany: (count: number) => `The stock of ${count} items changes.`,
   confirmApprove: "Yes, approve",
   edit: "Edit",
+  changeAmount: "Change the amount",
   fix: "Set what is unclear",
   address: {
     title: "Where it goes",

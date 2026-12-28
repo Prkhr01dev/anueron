@@ -5,9 +5,10 @@ import { usePages } from "../../api/usePages.ts";
 import { Link, useSearchParam } from "../../app/router.tsx";
 import { useUser } from "../../app/user.ts";
 import { DataTable, type Column } from "../../components/DataTable.tsx";
+import { clearAll, hasAtMost, noMatch } from "../../components/emptyList.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import { Toolbar } from "../../components/Toolbar.tsx";
+import { Toolbar, type Filter } from "../../components/Toolbar.tsx";
 import { formatPaise } from "../../format.ts";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
@@ -16,17 +17,15 @@ import { attentionQuery, productsQuery } from "../dashboard/queries.ts";
 import { NeedsStock } from "./NeedsStock.tsx";
 import { MOST_IDS, PRODUCTS_KEY } from "./queries.ts";
 import { StockHistory } from "./StockHistory.tsx";
-import { StockTag } from "./StockTag.tsx";
+import { NoneLeft } from "./NoneLeft.tsx";
 
 type Product = Schemas["ProductDetail"];
 
 const { products } = strings;
+const LIST_ID = "products";
 
-/** `daysLeft` is known only for what was ordered lately, and `soon` has what runs out next. */
-function columnsFor(
-  daysLeft: ReadonlyMap<string, number>,
-  soon: ReadonlySet<string>,
-): Column<Product>[] {
+/** `daysLeft` is known only for what was ordered lately. */
+function columnsFor(daysLeft: ReadonlyMap<string, number>): Column<Product>[] {
   return [
     { key: "name", header: products.product, cell: ({ name }) => name, phone: "title" },
     {
@@ -63,7 +62,8 @@ function columnsFor(
       key: "state",
       header: products.state,
       phone: "status",
-      cell: ({ id, available }) => <StockTag available={available} runsOut={soon.has(id)} />,
+      hasValue: ({ available }) => available === 0,
+      cell: ({ available }) => available === 0 && <NoneLeft />,
     },
   ];
 }
@@ -85,7 +85,6 @@ export function ProductsPage() {
   const isOwner = useUser().role === "owner";
   const daysLeft = useDaysLeft();
   const { data: attention } = useQuery(attentionQuery());
-  const soon = new Set(attention?.running_out.map(({ id }) => id));
   const isNarrowed = Boolean(q || stock || ids.length > 0);
   const query = usePages({
     queryKey: [...PRODUCTS_KEY, "list", { q, stock, ids }],
@@ -101,6 +100,17 @@ export function ProductsPage() {
         signal,
       }),
   });
+  const isEmpty = hasAtMost(0, query, isNarrowed);
+  const choices: Filter[] = [
+    {
+      key: "ids",
+      type: "fixed",
+      label: products.show,
+      value: idsText,
+      shown: products.someOf(ids.length),
+      onChange: setIds,
+    },
+  ];
   return (
     <Page
       title={products.title}
@@ -115,54 +125,51 @@ export function ProductsPage() {
         />
       }
       aside={
-        isOwner && (
+        isOwner &&
+        !isEmpty && (
           <Link className="button dark" href="/products/import">
             {products.import}
           </Link>
         )
       }
     >
-      <Toolbar
-        search={{ label: products.search, value: q, onChange: setQ }}
-        filters={[
-          {
-            key: "ids",
-            type: "fixed",
-            label: products.show,
-            value: idsText,
-            shown: products.someOf(ids.length),
-            onChange: setIds,
-          },
-        ]}
-      />
+      {!isEmpty && (
+        <Toolbar search={{ label: products.search, value: q, onChange: setQ }} filters={choices} />
+      )}
       {!isNarrowed && attention && <NeedsStock attention={attention} onOpen={setShown} />}
-      <DataTable
-        label={products.title}
-        columns={columnsFor(daysLeft, soon)}
-        query={query}
-        empty={
-          isNarrowed
-            ? { icon: "search", title: products.noMatch, text: strings.common.noMatchHint }
-            : {
-                icon: "products",
-                ...products.empty,
-                ...(isOwner && {
-                  text: products.emptyForOwner,
-                  children: (
-                    <Link className="button" href="/products/import">
-                      {products.import}
-                    </Link>
-                  ),
-                }),
-              }
-        }
-        rowName={({ name }) => name}
-        onOpen={setShown}
-        menu={(product) => [
-          { label: products.arrival.title, icon: "products", onSelect: () => setShown(product) },
-          { label: products.history, icon: "history", onSelect: () => setShown(product) },
-        ]}
-      />
+      <div id={LIST_ID} tabIndex={-1}>
+        <DataTable
+          label={products.title}
+          columns={columnsFor(daysLeft)}
+          query={query}
+          empty={
+            isNarrowed
+              ? noMatch(products.noMatch, LIST_ID, () => {
+                  setQ("");
+                  setStock("");
+                  clearAll(choices);
+                })
+              : {
+                  icon: "products",
+                  ...products.empty,
+                  ...(isOwner && {
+                    text: products.emptyForOwner,
+                    children: (
+                      <Link className="button dark" href="/products/import">
+                        {products.import}
+                      </Link>
+                    ),
+                  }),
+                }
+          }
+          rowName={({ name }) => name}
+          onOpen={setShown}
+          menu={(product) => [
+            { label: products.arrival.title, icon: "products", onSelect: () => setShown(product) },
+            { label: products.history, icon: "history", onSelect: () => setShown(product) },
+          ]}
+        />
+      </div>
       {shown && <StockHistory product={shown} onChange={setShown} onClose={() => setShown(null)} />}
     </Page>
   );

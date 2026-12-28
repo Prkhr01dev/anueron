@@ -1,0 +1,142 @@
+/* The public demo: a slim bar, one sentence, then the calls, the open call and its decision. */
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--bar);
+  /* Its ends stand over the ends of the page. */
+  padding: calc(4px + env(safe-area-inset-top, 0px))
+    max(var(--pad), (100% - 1280px) / 2 + var(--pad)) 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.demo-bar .brand {
+  min-height: var(--control);
+}
+
+.demo {
+  display: grid;
+  gap: 2rem;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 2rem var(--pad) 4rem;
+}
+
+.demo-intro {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.demo-body {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  align-items: start;
+  gap: 2.5rem;
+}
+
+.demo-calls a {
+  display: grid;
+  padding: 9px 12px;
+  border-radius: 0 var(--r) var(--r) 0;
+  text-decoration: none;
+}
+
+.demo-calls a[aria-current] {
+  background: var(--selected);
+  box-shadow: inset 3px 0 var(--indigo);
+}
+
+.demo-call {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 1.25rem 2.5rem;
+}
+
+.demo-call > header {
+  grid-column: 1 / -1;
+}
+
+.demo-decision {
+  display: grid;
+  gap: 0.9rem;
+}
+
+/* Nothing waits here any more. */
+.callout.decided {
+  background: var(--wash);
+}
+
+/* Several things asked for in one answer. */
+.demo-call .split ~ .split {
+  margin-top: 0.75rem;
+}
+
+/* The answer itself, larger than the question over it. */
+.demo-answer {
+  font: 400 1.5rem/1.3 var(--serif);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+/* The words are shared, but not the sound. */
+.strip.silent {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.strip .silent-note {
+  margin-top: 6px;
+  color: var(--night-soft);
+  font-size: var(--text-note);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .demo-calls a:not([aria-current]):hover {
+    background: var(--wash);
+  }
+}
+
+@media (max-width: 1100px) {
+  .demo-call {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .demo {
+    gap: 1.5rem;
+    padding-top: 1.5rem;
+  }
+
+  .demo-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  /* One row that scrolls sideways, to the edges of the screen. */
+  .demo-calls ul {
+    display: flex;
+    gap: 8px;
+    margin-inline: calc(-1 * var(--pad));
+    padding: 3px var(--pad);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .demo-calls li {
+    flex: none;
+    max-width: 75vw;
+  }
+
+  .demo-calls a {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+  }
+
+  .demo-calls a[aria-current] {
+    border-color: var(--indigo);
+    box-shadow: none;
+  }
+}

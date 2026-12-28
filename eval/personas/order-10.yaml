@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hindi. Say the number in words that are easy to mishear: पचास soap bars, not पंद्रह. In 5
+# days. Do not give an address.
+playbook: order-desk
+facts:
+  items:
+    - {product: Soap bar, quantity: 50, unit: piece}
+  needed_by: {in_days: 5}
+  deliver_to: null

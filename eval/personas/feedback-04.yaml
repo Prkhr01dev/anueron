@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hindi. Say it cleans well, but give no number, even when asked again. The fragrance is just
+# right. The price is high. Nothing else.
+playbook: product-feedback
+facts:
+  cleaning_score: null
+  fragrance: Just right
+  price: High
+  complaint: null
+  callback_on: null

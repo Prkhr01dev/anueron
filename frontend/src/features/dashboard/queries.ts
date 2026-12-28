@@ -2,6 +2,8 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api, urlOf, type Schemas } from "../../api/client.ts";
 import { daysOf, type Days } from "../../components/period.ts";
 import { todayInIndia } from "../../format.ts";
+import { PROPOSALS_KEY } from "../approvals/queries.ts";
+import { CALLS_KEY } from "../calls/queries.ts";
 
 const REFRESH_MS = 60_000;
 const DASHBOARD_KEY = ["dashboard"] as const;
@@ -45,6 +47,33 @@ export function callFiguresQuery(scope: Scope) {
     queryKey: [...DASHBOARD_KEY, "calls", query],
     queryFn: ({ signal }) => api("get", "/api/v1/analytics", { query, signal }),
     ...freshness(scope.days.last === todayInIndia()),
+  });
+}
+
+/** The most that the server gives at once, and far more than a few calls lead to. */
+const LIMIT = 100;
+
+/** Never the calls or requests of the choice before: put together, they would say wrong things. */
+function fewFreshness({ days }: Scope) {
+  return { ...freshness(days.last === todayInIndia()), placeholderData: undefined };
+}
+
+export function fewCallsQuery(scope: Scope) {
+  const query = { ...filtersOf(scope), outcome: "attempted" as const, limit: LIMIT };
+  return queryOptions({
+    queryKey: [...CALLS_KEY, "few", query],
+    queryFn: ({ signal }) => api("get", "/api/v1/calls", { query, signal }),
+    ...fewFreshness(scope),
+  });
+}
+
+/** What came of those calls. */
+export function fewRequestsQuery(scope: Scope) {
+  const query = { ...filtersOf(scope), limit: LIMIT };
+  return queryOptions({
+    queryKey: [...PROPOSALS_KEY, "few", query],
+    queryFn: ({ signal }) => api("get", "/api/v1/proposals", { query, signal }),
+    ...fewFreshness(scope),
   });
 }
 

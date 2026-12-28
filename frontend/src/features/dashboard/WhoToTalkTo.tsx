@@ -10,7 +10,7 @@ import { lengthOf } from "../../components/period.ts";
 import { todayInIndia } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
 import { callPeople } from "../runs/handOver.ts";
-import { Part, Question } from "./Block.tsx";
+import { Part, Question, type SectionProps } from "./Block.tsx";
 import { listOf, peopleQuery, type Scope } from "./queries.ts";
 
 const { contacts, dashboard } = strings;
@@ -23,28 +23,47 @@ type QuietPerson = Schemas["QuietCustomer"];
 const SHOWN = 5;
 
 /** Section 5. */
-export function WhoToTalkTo({ scope }: { scope: Scope }) {
+export function WhoToTalkTo({ scope, hasBefore, isOptional }: SectionProps) {
   const query = useQuery(peopleQuery(scope));
+  const { data } = query;
+  if (isOptional && (data ? !hasPeople(data) : query.isPending)) return null;
   return (
     <Question title={people.title}>
       <Part name={people.part} query={query} lines={6}>
-        {(figures) => (
-          <>
-            <div className="dash-pair">
-              <Quiet quiet={figures.quiet} />
-              <div>
-                <Best best={figures.best} scope={scope} />
-                <Changes figures={figures} scope={scope} />
+        {(figures) => {
+          if (!hasPeople(figures)) return <p className="muted">{people.nobodyBest}</p>;
+          const isQuiet = figures.quiet.count > 0;
+          const hasOthers = figures.best.length > 0 || hasChanges(figures);
+          return (
+            <>
+              <div className={isQuiet && hasOthers ? "dash-pair" : undefined}>
+                {isQuiet && <Quiet quiet={figures.quiet} />}
+                {hasOthers && (
+                  <div>
+                    {figures.best.length > 0 && <Best best={figures.best} scope={scope} />}
+                    {hasChanges(figures) && (
+                      <Changes figures={figures} scope={scope} hasBefore={hasBefore} />
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-            {(scope.playbook ?? scope.direction) && (
-              <p className="faint small">{people.unfiltered}</p>
-            )}
-          </>
-        )}
+              {(scope.playbook ?? scope.direction) && (
+                <p className="faint small">{people.unfiltered}</p>
+              )}
+            </>
+          );
+        }}
       </Part>
     </Question>
   );
+}
+
+function hasChanges({ new_callers, opt_outs }: Figures): boolean {
+  return new_callers > 0 || opt_outs > 0;
+}
+
+function hasPeople(figures: Figures): boolean {
+  return figures.quiet.count > 0 || figures.best.length > 0 || hasChanges(figures);
 }
 
 function Quiet({ quiet: { count, items } }: { quiet: Figures["quiet"] }) {
@@ -66,58 +85,52 @@ function Quiet({ quiet: { count, items } }: { quiet: Figures["quiet"] }) {
     <section aria-label={people.quiet}>
       <div className="dash-sub">
         <h3>{people.quiet}</h3>
-        {count > 0 && <span className="faint small">{people.quietNote}</span>}
+        <span className="faint small">{people.quietNote}</span>
       </div>
-      {count === 0 ? (
-        <p className="muted">{people.nobodyQuiet}</p>
-      ) : (
-        <ul className="quiet">
-          {items.slice(0, showsAll ? undefined : SHOWN).map((person) => (
-            <li key={person.id}>
-              {isOwner && person.may_be_called ? (
-                <label className="quiet-check">
-                  <input
-                    type="checkbox"
-                    checked={chosen.has(person.id)}
-                    onChange={() => toggle(person.id)}
-                  />
-                  <span className="visually-hidden">{people.choose(nameOf(person))}</span>
-                </label>
-              ) : (
-                <span />
-              )}
-              <PersonLink person={person} />
-              <Gap person={person} longest={longest} />
-              {person.may_be_called ? (
-                <span className="faint small">{people.ordersBefore(person.orders)}</span>
-              ) : (
-                <Tag tone="attention" text={people.notCallable} />
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {count > 0 && (
-        <div className="actions">
-          {isOwner && callable.length > 0 && (
-            <Button
-              aria-disabled={toCall.length === 0 || undefined}
-              onClick={() => toCall.length > 0 && callPeople(toCall)}
-            >
-              <Icon name="calls" />
-              {toCall.length === 0 ? people.chooseFirst : people.plan(toCall.length)}
-            </Button>
-          )}
-          {items.length > SHOWN && (
-            <Button look="bare" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
-              {showsAll ? dashboard.showFewer : dashboard.showAll(items.length)}
-            </Button>
-          )}
-          {count > items.length && (
-            <span className="faint small">{people.shown(items.length, count)}</span>
-          )}
-        </div>
-      )}
+      <ul className="quiet">
+        {items.slice(0, showsAll ? undefined : SHOWN).map((person) => (
+          <li key={person.id}>
+            {isOwner && person.may_be_called ? (
+              <label className="quiet-check">
+                <input
+                  type="checkbox"
+                  checked={chosen.has(person.id)}
+                  onChange={() => toggle(person.id)}
+                />
+                <span className="visually-hidden">{people.choose(nameOf(person))}</span>
+              </label>
+            ) : (
+              <span />
+            )}
+            <PersonLink person={person} />
+            <Gap person={person} longest={longest} />
+            {person.may_be_called ? (
+              <span className="faint small">{people.ordersBefore(person.orders)}</span>
+            ) : (
+              <Tag tone="attention" text={people.notCallable} />
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="actions">
+        {isOwner && callable.length > 0 && (
+          <Button
+            aria-disabled={toCall.length === 0 || undefined}
+            onClick={() => toCall.length > 0 && callPeople(toCall)}
+          >
+            <Icon name="calls" />
+            {toCall.length === 0 ? people.chooseFirst : people.plan(toCall.length)}
+          </Button>
+        )}
+        {items.length > SHOWN && (
+          <Button look="bare" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+            {showsAll ? dashboard.showFewer : dashboard.showAll(items.length)}
+          </Button>
+        )}
+        {count > items.length && (
+          <span className="faint small">{people.shown(items.length, count)}</span>
+        )}
+      </div>
     </section>
   );
 }
@@ -151,21 +164,17 @@ function Best({ best, scope }: { best: Figures["best"]; scope: Scope }) {
       <div className="dash-sub">
         <h3>{people.best}</h3>
       </div>
-      {best.length === 0 ? (
-        <p className="muted">{people.nobodyBest}</p>
-      ) : (
-        <ol className="rank">
-          {best.map((person, index) => (
-            <li key={person.id}>
-              <span className="faint" aria-hidden="true">
-                {index + 1}
-              </span>
-              <PersonLink person={person} scope={scope} />
-              <span className="muted">{people.orders(person.orders)}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <ol className="rank">
+        {best.map((person, index) => (
+          <li key={person.id}>
+            <span className="faint" aria-hidden="true">
+              {index + 1}
+            </span>
+            <PersonLink person={person} scope={scope} />
+            <span className="muted">{people.orders(person.orders)}</span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -186,20 +195,36 @@ function PersonLink({ person, scope }: { person: Person; scope?: Scope }) {
   );
 }
 
-function Changes({ figures, scope }: { figures: Figures; scope: Scope }) {
+interface ChangesProps {
+  figures: Figures;
+  scope: Scope;
+  hasBefore: boolean;
+}
+
+/** Nobody is not news, and a link to nobody leads nowhere. */
+function Changes({ figures, scope, hasBefore }: ChangesProps) {
   const days = { from: scope.days.first, to: scope.days.last };
-  const length = lengthOf(scope.days);
+  const length = hasBefore ? lengthOf(scope.days) : null;
   const linkTo = (event: string) => urlOf("/contacts", { query: { event, ...days } });
+  const { new_callers, previous_new_callers, opt_outs, previous_opt_outs } = figures;
   return (
     <p className="muted small dash-changes">
-      <Link className="text-link" href={linkTo("first_call")}>
-        {people.newCallers(figures.new_callers)}
-      </Link>{" "}
-      {people.newCallersEnd(figures.previous_new_callers, length)}{" "}
-      <Link className="text-link" href={linkTo("stopped")}>
-        {people.optOuts(figures.opt_outs)}
-      </Link>{" "}
-      {people.optOutsEnd(figures.previous_opt_outs, length)}
+      {new_callers > 0 && (
+        <>
+          <Link className="text-link" href={linkTo("first_call")}>
+            {people.newCallers(new_callers)}
+          </Link>{" "}
+          {people.newCallersEnd(previous_new_callers, length)}{" "}
+        </>
+      )}
+      {opt_outs > 0 && (
+        <>
+          <Link className="text-link" href={linkTo("stopped")}>
+            {people.optOuts(opt_outs)}
+          </Link>{" "}
+          {people.optOutsEnd(previous_opt_outs, length)}
+        </>
+      )}
     </p>
   );
 }

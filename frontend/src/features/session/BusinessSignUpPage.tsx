@@ -5,6 +5,7 @@ import { Link, navigate } from "../../app/router.tsx";
 import { Button } from "../../components/Button.tsx";
 import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
+import { Icon } from "../../components/Icon.tsx";
 import { strings } from "../../strings/index.ts";
 import { EntryPage } from "./EntryPage.tsx";
 import { NewPasswordField } from "./NewPasswordField.tsx";
@@ -27,6 +28,10 @@ export function BusinessSignUpPage() {
         </>
       }
     >
+      <p className="flex gap-2.5 border-y py-3">
+        <Icon name="mic" />
+        {strings.plan.signUp}
+      </p>
       <BusinessForm />
     </EntryPage>
   );

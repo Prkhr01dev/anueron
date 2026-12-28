@@ -100,6 +100,7 @@ def body_for(path: str, ids: Mapping[str, UUID], spec: Json) -> Json | None:
         "/users/{user_id}": {"role": "manager"},
         "/playbooks/{playbook_id}/draft": seen | {"spec": spec},
         "/playbooks/{playbook_id}/publish": seen,
+        "/calls/{call_id}/public-demo": {"has_listened": True},
         "/products/{product_id}/stock": {"added": 1, "seen_available": 0},
         "/products/{product_id}/price": {"price": "450", "seen_price_paise": None},
         "/orders/{order_id}/steps": {"stage": "ready", "seen_steps": 1},
@@ -111,6 +112,7 @@ def body_for(path: str, ids: Mapping[str, UUID], spec: Json) -> Json | None:
         "/proposals/{proposal_id}/approve": {"version": 1},
         "/proposals/{proposal_id}/decline": {"version": 1, "reason": "No"},
         "/phone-lines/{line_id}": None,
+        "/phone-lines/{line_id}/manager": {"phone": "+919000000009"},
         "/phone-lines": {"phone": "+919000000001", "playbook_id": str(ids["playbook_id"])},
         "/browser-calls": {"playbook_id": str(ids["playbook_id"]), "version": 1},
     }

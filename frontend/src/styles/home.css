@@ -74,7 +74,7 @@
   gap: 6px;
   margin-top: 4px;
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   font-weight: 600;
 }
 
@@ -104,7 +104,7 @@
 
 .thinking-now > span:last-child:not(.wave-dots) {
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   font-variant-numeric: tabular-nums;
 }
 
@@ -197,7 +197,7 @@
 @keyframes breathe-edge {
   to {
     border-color: var(--voice);
-    box-shadow: 0 0 0 3px rgb(167 139 250 / 0.18);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--voice) 18%, transparent);
   }
 }
 
@@ -263,7 +263,7 @@
 :is(.tool > footer, .tool .import-foot) > p {
   flex: 1 1 180px;
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .tool > :is(.bones, .stack) {
@@ -310,7 +310,7 @@
   flex: none;
   margin-left: auto;
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .tool-line {
@@ -342,7 +342,7 @@
 
 .script dt {
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   line-height: 1.6;
 }
 
@@ -369,7 +369,7 @@
 
 .tool-body h4 {
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   font-weight: 500;
 }
 
@@ -389,7 +389,7 @@
 
 .left-out-group .names {
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .request-list li {
@@ -438,7 +438,7 @@
 }
 
 .file-table {
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .file-table thead th {
@@ -449,7 +449,7 @@
 .file-table th small {
   display: block;
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 
@@ -517,6 +517,31 @@
   margin-inline: auto;
   padding: 8px var(--pad) 16px;
   background: linear-gradient(transparent, var(--paper) 10px);
+}
+
+/* Before the first message: heading, box and questions as one group. With it, the box is at the
+   foot. */
+.chat.fresh {
+  gap: 28px;
+  padding-top: calc(30dvh - var(--bar));
+}
+
+.fresh :is(.thread, .dock, .fresh-more) {
+  flex: none;
+  width: 100%;
+  max-width: calc(720px + 2 * var(--pad));
+  margin-inline: auto;
+  padding: 0 var(--pad);
+}
+
+.fresh .dock {
+  position: static;
+  border: 0;
+  background: none;
+}
+
+.fresh .next-step {
+  order: 1;
 }
 
 .composer {
@@ -623,7 +648,7 @@
   place-items: center;
   border: 2px dashed var(--indigo);
   border-radius: var(--r-box);
-  background: rgb(238 239 252 / 0.92);
+  background: color-mix(in srgb, var(--selected) 92%, transparent);
   font: 400 1.6rem/1.25 var(--serif);
   pointer-events: none;
 }
@@ -664,9 +689,9 @@
 
 .now-head a {
   color: var(--indigo);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   font-weight: 600;
-  text-decoration-color: rgb(43 43 184 / 0.3);
+  text-decoration-color: var(--link-line);
   text-underline-offset: 3px;
 }
 
@@ -771,12 +796,12 @@
   padding: 14px 16px;
   border-radius: var(--r-box);
   background: var(--night);
-  color: #fff;
+  color: var(--on-night);
 }
 
 .sample :is(figcaption, p) {
   color: var(--night-soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .sample blockquote {
@@ -845,6 +870,10 @@
 
   .thread {
     padding-block: 16px 20px;
+  }
+
+  .chat.fresh {
+    padding-top: 28px;
   }
 
   /* Above the bar at the bottom of the phone. */

@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, type ReactNode } from "react";
+import type { Role } from "../api/client.ts";
 import { QueryView } from "../components/QueryView.tsx";
+import { DemoPage } from "../features/demo/DemoPage.tsx";
 import type { LinkToken } from "../features/session/linkToken.ts";
 import { ResetPasswordPage } from "../features/session/ResetPasswordPage.tsx";
 import { sessionQuery } from "../features/session/session.ts";
 import { SignInPage } from "../features/session/SignInPage.tsx";
 import { SignUpPage } from "../features/session/SignUpPage.tsx";
-import { useAddress, usePath } from "./router.tsx";
+import { startPageOf } from "./navigation.ts";
+import { navigate, useAddress, usePath } from "./router.tsx";
 import { ScreenBoundary } from "./ScreenBoundary.tsx";
 import { Shell } from "./Shell.tsx";
 import { UserContext } from "./user.ts";
@@ -22,24 +26,38 @@ export function App({ link }: { link: LinkToken | null }) {
 
 function AnyPage({ link }: { link: LinkToken | null }) {
   const path = usePath();
-  if (path === "/sign-up") return <SignUpPage link={link} />;
-  if (path === "/reset-password") return <ResetPasswordPage link={link} />;
-  return <SignedInApp />;
+  if (path === "/demo") return <DemoPage link={link} />;
+  if (path !== "/sign-up" && path !== "/reset-password") return <SignedInApp />;
+  const page = path === "/sign-up" ? <SignUpPage link={link} /> : <ResetPasswordPage link={link} />;
+  // A link is for whoever opened it, even in a browser where somebody is signed in.
+  return link?.path === path ? page : <ForSignedOut>{page}</ForSignedOut>;
+}
+
+function ForSignedOut({ children }: { children: ReactNode }) {
+  const { data: user, isPending } = useQuery(sessionQuery);
+  if (isPending) return null;
+  return user ? <ToStart role={user.role} /> : children;
+}
+
+function ToStart({ role }: { role: Role }) {
+  useEffect(() => navigate(startPageOf(role), { replace: true }), [role]);
+  return null;
 }
 
 function SignedInApp() {
+  const path = usePath();
   const session = useQuery(sessionQuery);
   return (
     <QueryView query={session}>
-      {(user) =>
-        user ? (
+      {(user) => {
+        if (!user) return <SignInPage />;
+        if (path === "/sign-in") return <ToStart role={user.role} />;
+        return (
           <UserContext value={user}>
-            <Shell />
+            <Shell key={`${user.id} ${user.role}`} />
           </UserContext>
-        ) : (
-          <SignInPage />
-        )
-      }
+        );
+      }}
     </QueryView>
   );
 }

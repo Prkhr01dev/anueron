@@ -8,6 +8,7 @@ import { todayInIndia } from "../../format.ts";
 import { dayAfter } from "../../json.ts";
 import { strings } from "../../strings/index.ts";
 import { Part } from "./Block.tsx";
+import { FEWEST_FOR_CHARTS } from "./callRows.ts";
 import { barsOf, linked, OUTCOMES, pathOf, type StepName } from "./figures.ts";
 import { listOf, type Scope } from "./queries.ts";
 
@@ -27,25 +28,28 @@ export function HowItWent({ query, scope }: HowItWentProps) {
       <Part name={went.title} query={query} lines={9}>
         {(figures) => {
           const { path, previous } = figures;
-          const hadCalls = path.calls > 0 || previous.path.calls > 0;
+          if (path.calls === 0) {
+            return (
+              <h2 className="dash-sentence">
+                {went.none(lengthOf(scope.days))} <span className="muted">{went.noneNext}</span>
+              </h2>
+            );
+          }
+          const hasBefore = previous.path.calls > 0;
+          const notes = [
+            hasBefore &&
+              went.compared(
+                path.calls,
+                { ...previous.path, orders: previous.orders },
+                formatDays(daysBefore(scope.days)),
+              ),
+            scope.days.last === todayInIndia() && went.stillToday,
+          ].filter(Boolean);
           return (
             <>
               <Sentence figures={figures} scope={scope} />
-              <p className="muted">
-                {hadCalls
-                  ? went.compared(
-                      path.calls,
-                      { ...previous.path, orders: previous.orders },
-                      formatDays(daysBefore(scope.days)),
-                    )
-                  : went.none}
-                {scope.days.last === todayInIndia() && ` ${went.stillToday}`}
-              </p>
-              {path.calls > 0 ? (
-                <Charts figures={figures} scope={scope} />
-              ) : (
-                hadCalls && <p className="muted">{went.noCalls}</p>
-              )}
+              {notes.length > 0 && <p className="muted">{notes.join(" ")}</p>}
+              {path.calls >= FEWEST_FOR_CHARTS && <Charts figures={figures} scope={scope} />}
             </>
           );
         }}
@@ -135,7 +139,11 @@ function Charts({ figures: { days, path, previous }, scope }: FiguresProps) {
         title={isWeekly ? went.byWeek : went.byDay}
         series={drawn.map((key) => ({ key, look: key, label: went.outcomes[key] }))}
         days={bars}
-        before={{ label: went.before, values: bars.map(({ before }) => before) }}
+        before={
+          previous.path.calls > 0
+            ? { label: went.before, values: bars.map(({ before }) => before) }
+            : undefined
+        }
         hrefFor={(outcome, span) =>
           listOf("/calls", span ? { ...scope, days: span } : scope, {
             outcome: outcome ?? "attempted",

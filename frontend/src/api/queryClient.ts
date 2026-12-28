@@ -3,10 +3,30 @@ import { isSignedOut, isWorthRetrying } from "./errors.ts";
 
 export const SESSION_KEY = ["session"] as const;
 
-/** Shows the sign-in page and drops everything the last person could see. */
+const forgetters: (() => void)[] = [];
+
+/** For what is kept outside the cache and can name somebody's contacts. */
+export function onForget(forget: () => void): void {
+  forgetters.push(forget);
+}
+
+/** Drops everything the last person could see. */
+export function forgetData(client: QueryClient): void {
+  client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+  for (const forget of forgetters) forget();
+}
+
+/** Shows the sign-in page too. */
 export function forgetUser(client: QueryClient): void {
   client.setQueryData(SESSION_KEY, null);
-  client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+  forgetData(client);
+}
+
+/** All tabs share one cookie. When the person changes in one, the others ask who it is now. */
+export function followOtherTabs(client: QueryClient): void {
+  const tabs = new BroadcastChannel("session");
+  tabs.onmessage = () => void client.invalidateQueries({ queryKey: SESSION_KEY });
+  onForget(() => tabs.postMessage(null));
 }
 
 export function createQueryClient(): QueryClient {

@@ -14,7 +14,7 @@ export interface StepActions {
   onLaunch: () => void;
 }
 
-/** Every tick is read from saved records. The page leaves it out once all of them are there. */
+/** Every tick is read from saved records. The page leaves it out once real calls were made. */
 export function SetupGuide({ steps, ...actions }: { steps: readonly Step[] } & StepActions) {
   const next = nextStep(steps);
   return (

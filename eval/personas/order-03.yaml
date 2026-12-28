@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hinglish. Order 24 soap bars and 6 bottles of dish liquid. If asked when, say there is no
+# hurry and name no day. Do not give an address.
+playbook: order-desk
+facts:
+  items:
+    - {product: Soap bar, quantity: 24, unit: piece}
+    - {product: Dish liquid 500 ml, quantity: 6, unit: bottle}
+  needed_by: null
+  deliver_to: null

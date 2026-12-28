@@ -4,17 +4,17 @@ import { previewQuery } from "./queries.ts";
 import { useSettled } from "./useSettled.ts";
 
 /** What the server makes of the choices so far. `message` is "" for none. */
-export function useCallPlan(playbookId: string, audience: Audience | null, message: string) {
+export function useCallPlan(playbookId: string | null, audience: Audience | null, message: string) {
   const settled = useSettled(message.trim());
   const plan = {
-    playbook_id: playbookId,
-    // Never sent while nobody is chosen.
+    // Neither is sent while it is not chosen.
+    playbook_id: playbookId ?? "",
     audience: audience ?? { everyone: false },
     message: settled || null,
   };
   const query = useQuery({
     ...previewQuery(plan),
-    enabled: audience !== null,
+    enabled: playbookId !== null && audience !== null,
     placeholderData: keepPreviousData,
   });
   const isCurrent = settled === message.trim() && !query.isPlaceholderData && !query.isFetching;

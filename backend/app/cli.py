@@ -15,8 +15,8 @@ from app.core.roles import Role, StaffRole
 from app.core.tenancy import across_businesses, acting_for, as_operator, business_with
 from app.identity import repository as identity
 from app.identity.accounts import invite
-from app.identity.businesses import add_business, allow_reaching_people
-from app.identity.models import User
+from app.identity.businesses import add_business, allow_reaching_people, set_plan
+from app.identity.models import Plan, User
 from app.identity.resets import create_reset_link
 from app.identity.schemas import BusinessName, NewInvitation
 from app.playbooks.files import read_playbooks
@@ -63,7 +63,7 @@ async def list_businesses(session: AsyncSession) -> None:
     async with session.begin(), as_operator(session):
         for business in await identity.businesses(session):
             reach = "may reach people" if business.may_reach_people else "may not reach people"
-            print(f"{business.id}  {reach}  {business.name}")
+            print(f"{business.id}  {reach}  {business.plan}  {business.name}")
 
 
 async def load_playbooks(
@@ -116,6 +116,9 @@ def _arguments() -> argparse.Namespace:
     )
     reach.add_argument("--business-id", type=UUID, required=True)
     reach.add_argument("--allow", action=argparse.BooleanOptionalAction, required=True)
+    plan = commands.add_parser("set-plan", help="decide if a business has only the free call")
+    plan.add_argument("--business-id", type=UUID, required=True)
+    plan.add_argument("--plan", type=Plan, choices=list(Plan), required=True)
     playbooks = commands.add_parser("load-playbooks", help="add missing playbooks as drafts")
     playbooks.add_argument("--owner", required=True, help="email of the owner who is adding them")
     playbooks.add_argument("--directory", type=Path, default=REPO_ROOT / "playbooks")
@@ -144,6 +147,8 @@ async def _run(arguments: argparse.Namespace) -> None:
                     await allow_reaching_people(
                         session, arguments.business_id, allowed=arguments.allow
                     )
+                case "set-plan":
+                    await set_plan(session, arguments.business_id, arguments.plan)
                 case _:
                     specs = read_playbooks(arguments.directory)
                     await load_playbooks(session, arguments.owner, specs)

@@ -37,7 +37,7 @@ def test_the_plan_shows_who_is_called_and_why_others_are_not(
         "in_open_run": 1,
     }
     assert plan["excluded"][0]["items"][0]["name"] == "Said no"
-    assert plan["highest_cost_paise"] == 2250
+    assert plan["highest_cost_paise"] == 1350
     assert (plan["playbook_version"], plan["can_dial"], plan["why_not"]) == (1, True, None)
     assert "We are closed on Sunday" in plan["spoken_opening"]
 
@@ -130,7 +130,7 @@ def test_launching_queues_one_call_for_each_person_seen(
     calls = saved_calls(db)
     assert {call.contact_id for call in calls} == people
     assert {(call.state, call.attempt, call.cost_paise) for call in calls} == {
-        (CallState.QUEUED, 1, 2250)
+        (CallState.QUEUED, 1, 1350)
     }
     assert set(db.scalars(select(Job.subject_id))) == {call.id for call in calls}
     [launched] = [detail for action, detail in audit() if action == "run.launched"]
@@ -241,7 +241,7 @@ def test_a_run_that_could_pass_the_cap_is_refused(
     runs: Runs, add_person: AddPerson, app: FastAPI, settings: Settings
 ) -> None:
     chosen = {"contact_ids": [str(add_person()), str(add_person())]}
-    app.state.settings = settings.model_copy(update={"spend_cap_paise": 4499})
+    app.state.settings = settings.model_copy(update={"spend_cap_paise": 2699})
     plan = runs.preview(chosen)
     assert plan["is_over_cap"] is True
     assert runs.try_launch(plan["seen"], chosen).status_code == 409

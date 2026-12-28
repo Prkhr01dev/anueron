@@ -5,7 +5,6 @@ import time
 from collections.abc import Coroutine
 from concurrent.futures import CancelledError
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -15,11 +14,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, delete, update
 from sqlalchemy.orm import Session as DbSession
 
-from app.calls import relay
+from app.calls import ending, relay
 from app.calls.messages import MAX_VARIABLE
 from app.calls.models import Call, CallState
 from app.core.config import REPO_ROOT
-from app.identity.models import Session, User
+from app.identity.models import Plan, Session, User
 from app.playbooks.disclosure import spoken_opening
 from app.playbooks.files import read_playbooks
 from app.playbooks.spec import PlaybookSpec
@@ -222,7 +221,7 @@ def test_a_call_stops_at_the_time_limit(
     sarvam: FakeSarvam,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(relay, "CALL_LIMIT", timedelta(seconds=0.5))
+    monkeypatch.setitem(ending.CALL_MINUTES, Plan.FULL, 0.5 / 60)
     call_id = start(api, playbook, owner)
     with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
         _, closed = until_closed(socket)

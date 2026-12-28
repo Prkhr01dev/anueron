@@ -19,7 +19,7 @@ export function SettingsPart({ title, note, children }: SettingsPartProps) {
         <h2 id={id} className="font-sans text-base font-semibold tracking-normal">
           {title}
         </h2>
-        <p className="text-[0.8125rem] text-muted-foreground">{note}</p>
+        <p className="text-sm text-muted-foreground">{note}</p>
       </div>
       <Frame>
         <FramePanel className="grid gap-5">{children}</FramePanel>

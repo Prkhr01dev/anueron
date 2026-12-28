@@ -82,11 +82,6 @@ export function barsOf(days: readonly DayCalls[], before: readonly number[]): Ba
   });
 }
 
-/** 67 for 8 of 12. Null for nothing out of nothing, which is no share. */
-export function percentOf(part: number, whole: number): number | null {
-  return whole === 0 ? null : Math.round((part / whole) * 100);
-}
-
 type Hour = Schemas["HourCalls"];
 
 export interface HourGrid {

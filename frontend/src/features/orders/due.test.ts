@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dueOf } from "./due.ts";
+import { byDueDay, dueGroupOf, dueOf } from "./due.ts";
 
 const TODAY = "2027-01-01";
 
@@ -25,4 +25,26 @@ void test("an order that was handed over is not late", () => {
 void test("without a checked day it says why", () => {
   assert.deepEqual(wordsFor(null), ["none", "No day given"]);
   assert.deepEqual(wordsFor(null, { needed_by_unclear: true }), ["unclear", "Day unclear"]);
+});
+
+void test("late orders come first and those without a day last, each under its own heading", () => {
+  const orderFor = (needed_by: string | null, needed_by_unclear = false) => ({
+    needed_by,
+    needed_by_unclear,
+    stage: "to_prepare" as const,
+  });
+  const sorted = byDueDay([
+    orderFor(null),
+    orderFor("2027-01-05"),
+    orderFor(null, true),
+    orderFor(TODAY),
+    orderFor("2026-12-31"),
+    orderFor("2027-01-02"),
+    orderFor("2026-12-25"),
+  ]);
+  assert.deepEqual(
+    sorted.map((order) => dueGroupOf(order, TODAY)),
+    ["Late", "Late", "Today", "Tomorrow", "5 Jan", "Day unclear", "No day given"],
+  );
+  assert.equal(sorted[0]?.needed_by, "2026-12-25");
 });

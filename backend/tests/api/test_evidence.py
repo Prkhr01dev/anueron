@@ -968,6 +968,9 @@ def test_a_call_with_an_address_is_never_in_the_demo(
     other = desk.call(*ORDERED, **public)
     desk.work()
     assert str(other) in seen(demo)
+    # What another person left unsaid does not open the first one.
+    assert str(call) not in seen(demo)
+    assert "नीम" not in seen(demo)
 
 
 @pytest.fixture

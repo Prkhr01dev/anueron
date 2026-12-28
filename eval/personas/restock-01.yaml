@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hindi. The 1 kg washing powder is running low. Order 20 packets for 2 days from now. Do not
+# give an address.
+playbook: restock-calls
+facts:
+  running_low: 1 kg washing powder
+  items:
+    - {product: Washing powder 1 kg, quantity: 20, unit: packet}
+  needed_by: {in_days: 2}
+  deliver_to: null

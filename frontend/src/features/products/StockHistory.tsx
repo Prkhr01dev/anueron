@@ -12,7 +12,7 @@ import { strings } from "../../strings/index.ts";
 import { AddStock, WhoWaits } from "./AddStock.tsx";
 import { Price } from "./Price.tsx";
 import { PRODUCTS_KEY } from "./queries.ts";
-import { StockTag } from "./StockTag.tsx";
+import { NoneLeft } from "./NoneLeft.tsx";
 
 type Product = Schemas["ProductDetail"];
 
@@ -34,7 +34,7 @@ export function StockHistory({ product, onChange, onClose }: StockHistoryProps) 
           <p className="figure">
             {available} {unitOf(available, unit)}
           </p>
-          <StockTag available={available} />
+          {available === 0 && <NoneLeft />}
         </div>
         {aliases.length > 0 && (
           <dl className="lines">
@@ -44,17 +44,14 @@ export function StockHistory({ product, onChange, onClose }: StockHistoryProps) 
             </div>
           </dl>
         )}
-        <section>
-          <h3>{products.price.title}</h3>
-          <Price key={product.price_paise} product={product} onSaved={onChange} />
-        </section>
+        <WhoWaits product={product} />
         <section>
           <h3>{products.arrival.title}</h3>
           <AddStock product={product} onAdded={onChange} />
         </section>
         <section>
-          <h3>{products.waiting.title}</h3>
-          <WhoWaits product={product} />
+          <h3>{products.price.title}</h3>
+          <Price product={product} onSaved={onChange} />
         </section>
         <section>
           <h3>{products.history}</h3>

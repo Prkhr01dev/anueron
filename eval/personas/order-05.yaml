@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hindi. Order 15 packets of the 500 g washing powder, not the 1 kg one. Correct the agent if it
+# repeats the wrong size. Tomorrow. Do not give an address.
+playbook: order-desk
+facts:
+  items:
+    - {product: Washing powder 500 g, quantity: 15, unit: packet}
+  needed_by: {in_days: 1}
+  deliver_to: null

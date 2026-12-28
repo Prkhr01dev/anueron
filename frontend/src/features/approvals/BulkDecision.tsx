@@ -9,13 +9,20 @@ import { Form } from "../../components/Form.tsx";
 import { JsonView } from "../../components/JsonView.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
 import { Tag, type Tone } from "../../components/Tag.tsx";
-import { toast } from "../../components/toast.ts";
+import { refuse, toast } from "../../components/toast.ts";
 import { humanise } from "../../format.ts";
 import { strings } from "../../strings/index.ts";
-import { decideEach, reasonToLeaveOut, totalsOf, type Decision, type Outcome } from "./bulk.ts";
+import {
+  decideEach,
+  reasonToLeaveOut,
+  summaryOfAll,
+  totalsOf,
+  type Decision,
+  type Outcome,
+} from "./bulk.ts";
 import { StockChange } from "./Ledger.tsx";
 import { payloadOf } from "./payload.ts";
-import { requestsQuery } from "./queries.ts";
+import { LIST_ID, requestsQuery } from "./queries.ts";
 import { summaryOf } from "./summary.ts";
 
 const { approvals, common } = strings;
@@ -103,7 +110,8 @@ function Requests({ decision, proposals, isBusy, onSending, onClose, onDone }: R
   const hasStarted = outcomes.size > 0;
 
   async function decide(): Promise<void> {
-    if (!leaving.current || hasStarted) return;
+    const signal = leaving.current?.signal;
+    if (!signal || hasStarted) return;
     const found = new Map<string, Outcome>();
     onSending(true);
     await decideEach(
@@ -113,13 +121,19 @@ function Requests({ decision, proposals, isBusy, onSending, onClose, onDone }: R
         found.set(id, outcome);
         setOutcomes(new Map(found));
       },
-      leaving.current.signal,
+      signal,
     );
     onSending(false);
     void client.invalidateQueries();
     if ([...found.values()].every(({ state }) => state === "done")) {
       toast(bulk.done[decision](found.size));
       onDone();
+    } else if (signal.aborted) {
+      refuse(summaryOfAll(decision, found.values()), {
+        href: "/approvals",
+        label: strings.errors.toList(approvals.title),
+        focusId: LIST_ID,
+      });
     }
   }
 

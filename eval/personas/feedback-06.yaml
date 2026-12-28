@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hinglish. Cleaning 3 of 5. The price is low. You did not notice any fragrance, so choose
+# nothing there. No complaint. Ask for a call tomorrow.
+playbook: product-feedback
+facts:
+  cleaning_score: 3
+  fragrance: null
+  price: Low
+  complaint: null
+  callback_on: {in_days: 1}

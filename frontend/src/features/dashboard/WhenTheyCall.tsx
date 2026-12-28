@@ -1,5 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Schemas } from "../../api/client.ts";
 import { Link } from "../../app/router.tsx";
 import { lengthOf } from "../../components/period.ts";
@@ -26,9 +26,9 @@ export function WhenTheyCall({ query, scope }: WhenTheyCallProps) {
   return (
     <Question title={when.title}>
       <Part name={when.title} query={query} lines={6}>
-        {({ incoming, path, previous, talk }) => {
-          if (path.calls === 0) return <p className="muted">{when.none}</p>;
-          const length = <Talk talk={talk} before={previous.talk} scope={scope} />;
+        {({ incoming, previous, talk }) => {
+          const before = previous.path.calls > 0 ? previous.talk : null;
+          const length = <Talk talk={talk} before={before} scope={scope} />;
           if (scope.direction === "outbound" || incoming.calls === 0) {
             return (
               <>
@@ -86,7 +86,8 @@ function Busiest({ incoming, scope }: { incoming: Figures["incoming"]; scope: Sc
 
 interface TalkProps {
   talk: Schemas["Talk"];
-  before: Schemas["Talk"];
+  /** Null when there were no calls before. */
+  before: Schemas["Talk"] | null;
   scope: Scope;
 }
 
@@ -112,7 +113,9 @@ function Talk({ talk, before, scope }: TalkProps) {
           )}
         </div>
       </dl>
-      <p className="faint small">{when.note(talk.calls, before.minutes, lengthOf(scope.days))}</p>
+      <p className="faint small">
+        {when.note(talk.calls)} {before && when.noteBefore(before.minutes, lengthOf(scope.days))}
+      </p>
     </>
   );
 }
@@ -134,6 +137,15 @@ interface HoursProps {
 function Hours({ cells, busiest, scope }: HoursProps) {
   const { hours, rows, most } = hourGridOf(cells);
   const table = useRef<HTMLTableElement>(null);
+  const middle = hours.indexOf(busiestHours(cells).hours[0] ?? -1);
+  const start = useRef(middle);
+  useLayoutEffect(() => {
+    // Where the grid is wider than its place, the busiest hour is what one sees first.
+    const head = table.current?.tHead?.rows[0]?.cells[start.current + 1];
+    const view = table.current?.parentElement;
+    if (!head || !view) return;
+    view.scrollLeft = head.offsetLeft + (head.offsetWidth - view.clientWidth) / 2;
+  }, []);
   const [stop, setStop] = useState<string | null>(null);
   const [first] = cells;
   const current = cells.some((cell) => idOf(cell) === stop) ? stop : first && idOf(first);

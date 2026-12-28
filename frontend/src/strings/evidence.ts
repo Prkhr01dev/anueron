@@ -28,6 +28,14 @@ export const evidence = {
   reviewReasons,
   empty: "Nothing was captured from this call.",
   later: "Captured details appear here after the call has been processed.",
+  item: {
+    amount: (amount: string, item: string) => `${amount} of ${item}`,
+    unclearAmount: (item: string) => `${item}, unclear amount`,
+    /** At the start of the line, and inside it. */
+    unclear: { first: "An unclear item", inside: "an unclear item" },
+    heardAs: "heard as ",
+    quoted: (words: string) => `“${words}”`,
+  },
   valueNumber: (name: string, number: number) => `${name}, ${number}`,
   hearLine: "Show in the call",
   goToLine: "Go to the words",

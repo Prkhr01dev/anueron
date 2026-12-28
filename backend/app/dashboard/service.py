@@ -44,6 +44,8 @@ from app.dashboard.schemas import (
     WaitingRequests,
 )
 from app.evidence.models import ValueStatus
+from app.identity.models import Plan
+from app.identity.repository import business
 from app.playbooks.repository import playbook as find_playbook
 from app.results.metrics import MIN_FOR_AVERAGE, load_catalogue
 from app.results.repository import snapshot
@@ -308,7 +310,7 @@ async def quality_figures(
                 spent_paise=await spent_paise(session),
                 cap_paise=settings.spend_caps.for_one_business,
             )
-            if role is Role.OWNER
+            if role is Role.OWNER and (await business(session)).plan is Plan.FULL
             else None,
         )
 

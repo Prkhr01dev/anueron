@@ -23,6 +23,7 @@ export function Reply({ exchange, part, children }: ReplyProps) {
   return (
     <div
       className={isNew ? "reply arriving" : "reply"}
+      // eslint-disable-next-line no-restricted-syntax -- React sets this by script, which the CSP allows
       style={isNew ? ({ "--each": `${each}ms`, "--total": `${total}ms` } as CSSProperties) : {}}
       ref={part}
     >
@@ -30,6 +31,7 @@ export function Reply({ exchange, part, children }: ReplyProps) {
       <p className="message-text">
         {isNew ? (
           words.map((word, index) => (
+            // eslint-disable-next-line no-restricted-syntax -- React sets this by script, which the CSP allows
             <span key={index} className="word" style={{ "--at": index } as CSSProperties}>
               <PlainText text={word} />
             </span>

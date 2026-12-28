@@ -16,7 +16,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-md border px-2 text-[0.8125rem] font-medium [&_svg]:size-3.5",
+        "inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-md border px-2 text-sm font-medium [&_svg]:size-3.5",
         VARIANTS[variant],
         className,
       )}

@@ -34,6 +34,20 @@ async def lock_spending(session: AsyncSession) -> None:
     await session.execute(select(func.pg_advisory_xact_lock(_SPENDING_LOCK)))
 
 
+async def has_called(session: AsyncSession) -> bool:
+    """One that never connected does not count."""
+    unheard = [CallState.CANCELLED, CallState.NOT_REACHED]
+    made = select(Call).where(Call.state.not_in(unheard)).exists()
+    return bool(await session.scalar(select(made)))
+
+
+async def has_connected(session: AsyncSession) -> bool:
+    """Whether a call was made, leaving out one that is open and may never connect."""
+    unheard = [CallState.CANCELLED, CallState.NOT_REACHED, CallState.QUEUED, CallState.IN_PROGRESS]
+    made = select(Call).where(or_(Call.state.not_in(unheard), Call.interaction_id.is_not(None)))
+    return bool(await session.scalar(select(made.exists())))
+
+
 async def spent_paise(session: AsyncSession, *, since: datetime | None = None) -> int:
     """By the business in force, or by all of them inside `across_businesses`.
 
@@ -148,6 +162,7 @@ def _matching(query: CallCriteria) -> Select[*tuple[Any, ...]]:
         Call.state,
         Call.cost_paise,
         Call.recording_ms,
+        Call.manager_answered,
         Call.started_at,
         Call.ended_at,
         Call.created_at,

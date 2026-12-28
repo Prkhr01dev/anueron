@@ -1,0 +1,8 @@
+# What to do in the call:
+# Hinglish. Ask only for the price of the dish liquid. Order nothing, and say you will call
+# later.
+playbook: order-desk
+facts:
+  items: null
+  needed_by: null
+  deliver_to: null

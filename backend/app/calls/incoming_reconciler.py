@@ -76,6 +76,25 @@ async def reconcile_calls(
             continue
         if call_id:
             log_event("call.recovered", call_id=call_id)
+    await _note_handovers(sessions, listed)
+
+
+async def _note_handovers(sessions: SessionFactory, listed: Sequence[Interaction]) -> None:
+    """The webhook does not say whether the manager answered. Only this list does."""
+    for each in listed:
+        if not each.forwarded_calls:
+            continue
+        answered = any(transfer.status == "connected" for transfer in each.forwarded_calls)
+        try:
+            async with sessions() as session, session.begin(), across_businesses(session):
+                business_id = await repository.business_of_call(session, each.interaction_id)
+            if business_id is None:
+                continue
+            with acting_for(business_id):
+                async with sessions() as session, session.begin():
+                    await repository.note_handover(session, each.interaction_id, answered=answered)
+        except Exception as error:  # noqa: BLE001 - one bad call must not hide the others
+            log_failure("reconcile.handover_failed", error)
 
 
 async def reconcile_outgoing(

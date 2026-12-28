@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hindi. Cleaning 4 of 5. The fragrance is too strong. The price is fair. Complain that the
+# smell stays on the hands. No call back.
+playbook: product-feedback
+facts:
+  cleaning_score: 4
+  fragrance: Too strong
+  price: Fair
+  complaint: The smell stays on the hands
+  callback_on: null

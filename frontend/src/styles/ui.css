@@ -29,7 +29,7 @@
 
 .stage-mark {
   fill: none;
-  stroke: #6b6f96;
+  stroke: var(--night-faint);
   stroke-width: 6;
   stroke-linecap: round;
 }

@@ -103,16 +103,17 @@ P0 is required to submit. P1 starts only after every P0 passes.
 | FR-11 | P0 | WhatsApp confirmation | Sent to the owner and the contact only after approval is saved. Shows sent, delivered or failed. Without WhatsApp credentials, a clearly marked preview appears instead. |
 | FR-12 | P0 | Business consultant | Answers questions across orders and feedback. Figures come from the database, quotes from calls, each with sample size. Declines when data is missing. |
 | FR-13 | P0 | Excel export | Results with status and evidence links, for any playbook. Also calls, and contacts without full numbers. Each follows its list's filters or holds chosen rows, up to 5,000, and says so when it is cut. |
-| FR-14 | P0 | Public demo | Read-only, no login. Cannot place calls, approve or reveal phone numbers. |
+| FR-14 | P0 | Demo by private link | Read-only, no login, and opens only from a link that the owner hands out and can end. Cannot place calls, spend credits, approve or reveal phone numbers. |
 | FR-15 | P0 | Evaluation report | One command produces the accuracy tables in the README. |
 | FR-18 | P0 | Daily summary | For any day and playbook, shows calls attempted, connected, completed and not reached; the main findings with sample sizes and quotes; and what still needs a decision. Every count opens the calls behind it. Past days stay available. |
 | FR-23 | P0 | Business sign-up | When the operator opens it, anyone can create a business and starts with an empty one. No business can see or change another's data. New ones have a spend cap and cannot call or message people until the operator allows it. |
+| FR-26 | P0 | One free call | A business that signs up by itself can make one browser call of up to 2 minutes. Then no call can start, and everything else goes on working. Paid plans are shown as coming soon, with an address to write to; nothing is charged in the app. The operator can lift the limit. |
 | FR-24 | P0 | Profile | Everyone on the team sees their email and role, sets their own name, changes their password with the current one and signs out everywhere. Only an owner renames the business. Playbooks keep the name that they say in calls. |
 | FR-21 | P0 | Assistant | One chat for the whole app. It answers from saved records, with figures supplied by code, and says "I don't have that" when data is missing. It prepares drafts, call plans, approvals, imports, exports and invitations as cards, and a person presses the button. It asks when a request is unclear, refuses what the product must not do, and tells a manager when an owner is needed. |
 | FR-22 | P0 | Home page and Dashboard | **Home:** a new owner describes the job in their own words and is led to a published, tested and launched playbook. The assistant only suggests: each action needs its own button and confirmation. **Dashboard:** for today, 7 or 30 days, this month or chosen dates, shows what waits for a person, how calls went, when people call, what they want, who to talk to, and what was corrected and spent. Every count opens the records behind it. |
 | FR-16 | P1 | Visitor calls | Judges can call the order desk from the browser in a private sandbox with strict time and cost limits. |
 | FR-19 | P1 | Summary on WhatsApp | Owner receives the day's totals and a link at a chosen time, if opted in. |
-| FR-17 | P1 | Handover | Agent transfers a phone call to a person on request. |
+| FR-17 | P1 | Handover | Agent transfers an incoming phone call to the manager's phone on request. If the manager does not answer, it promises a call back, and the call says so. |
 
 ## 8. Decision rules
 

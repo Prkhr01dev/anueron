@@ -11,7 +11,7 @@ from websockets.exceptions import ConnectionClosed
 
 from app.calls import messages, repository
 from app.calls.browser import LiveCall
-from app.calls.ending import CALL_LIMIT, finish
+from app.calls.ending import finish
 from app.core.deps import SessionFactory
 from app.core.external import ExternalFailure
 from app.core.logging import log_event
@@ -65,7 +65,7 @@ async def _talk(
     agents: VoiceAgents,
     opened: asyncio.Event,
 ) -> Reason:
-    ends = asyncio.get_running_loop().time() + CALL_LIMIT.total_seconds()
+    ends = asyncio.get_running_loop().time() + call.limit.total_seconds()
 
     async def connected(interaction_id: str) -> None:
         async with sessions() as session, session.begin():

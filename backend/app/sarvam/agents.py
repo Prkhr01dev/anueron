@@ -43,6 +43,12 @@ class _SignedUrl(BaseModel):
     url: str
 
 
+class Transfer(BaseModel):
+    """One time the agent handed the call to a person. Their number comes too, and is left out."""
+
+    status: str
+
+
 class Interaction(BaseModel):
     """One finished conversation, by phone or browser. `user_contact` is a full phone number."""
 
@@ -54,6 +60,7 @@ class Interaction(BaseModel):
     deployment_id: str | None = None
     start_datetime: SarvamTime | None = None
     end_datetime: SarvamTime | None = None
+    forwarded_calls: list[Transfer] = []
 
 
 class Attempt(BaseModel):
@@ -239,6 +246,7 @@ class VoiceAgents:
                         "sort_order": "desc",
                         "limit": _PAGE,
                         "offset": page * _PAGE,
+                        **({"include_forwarded_calls": "true"} if what == "interactions" else {}),
                     },
                 )
             try:

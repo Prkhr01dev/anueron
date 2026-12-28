@@ -103,7 +103,7 @@ READABLE_BY_LOOKUP = {
         "leased_until",
     },
 }
-READABLE_BY_OPERATOR = {"businesses": {"id", "name", "may_reach_people", "created_at"}}
+READABLE_BY_OPERATOR = {"businesses": {"id", "name", "may_reach_people", "plan", "created_at"}}
 names = pytest.mark.parametrize("table", OWNED, ids=lambda table: table.name)
 
 
@@ -326,14 +326,16 @@ def test_the_roles_have_no_more_rights_than_listed(db: DbSession) -> None:
         for table, column in columns:
             granted.setdefault(table, set()).add(column)
         assert granted == expected
-    [write] = db.execute(
+    writes = db.execute(
         text(
             "SELECT grantee, table_name, column_name FROM information_schema.column_privileges"
             " WHERE grantee = ANY(:roles) AND privilege_type <> 'SELECT'"
         ),
         {"roles": [tenancy.LOOKUP_ROLE, tenancy.OPERATOR_ROLE]},
     )
-    assert tuple(write) == (tenancy.OPERATOR_ROLE, "businesses", "may_reach_people")
+    assert {tuple(write) for write in writes} == {
+        (tenancy.OPERATOR_ROLE, "businesses", column) for column in ("may_reach_people", "plan")
+    }
     truncate = "SELECT has_table_privilege('anueron_app', :name, 'TRUNCATE')"
     assert not any(db.scalar(text(truncate), {"name": name}) for name in Base.metadata.tables)
 
@@ -590,4 +592,6 @@ def test_calls_from_before_opt_outs_are_searched_too(
     with DbSession(engine) as db:
         jobs = select(Job.subject_id).where(Job.kind == FIND_OPT_OUT)
         assert sorted(db.scalars(jobs)) == sorted(unread)
-        assert db.get_one(Call, refused_id).refusal is NotCalled.SUPPRESSED
+        # Only this column: at this revision the table lacks the newer ones.
+        refusal = db.scalar(select(Call.refusal).where(Call.id == refused_id))
+        assert refusal is NotCalled.SUPPRESSED

@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hindi. Order 10 packets of the 1 kg washing powder for tomorrow. If asked where it should go,
+# say the shop will collect it.
+playbook: order-desk
+facts:
+  items:
+    - {product: Washing powder 1 kg, quantity: 10, unit: packet}
+  needed_by: {in_days: 1}
+  deliver_to: null

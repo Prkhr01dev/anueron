@@ -1,3 +1,5 @@
+import { humanise } from "../format.ts";
+
 export const common = {
   product: "Anueron",
   loading: "Loading",
@@ -8,6 +10,7 @@ export const common = {
   close: "Close",
   position: "Position",
   stepDone: "(done)",
+  removeFilters: "Remove filters",
   noMatchHint: "Remove a filter, or search for something else.",
 };
 
@@ -81,6 +84,18 @@ export const json = {
   remove: "Remove",
   removeItem: (number: number) => `Remove number ${number}`,
 };
+
+/** What an action does, by its key in a playbook. */
+const actions = new Map([
+  ["create_order", "Create an order"],
+  ["adjust_stock", "Change stock"],
+  ["log_feedback", "Save feedback"],
+  ["request_callback", "Note a call back"],
+]);
+
+export function actionName(key: string): string {
+  return actions.get(key) ?? humanise(key);
+}
 
 export const references = {
   product: "Product",

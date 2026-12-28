@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, func, text
@@ -7,6 +8,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import Base, Entity, enum_type
 from app.core.ids import new_id
 from app.core.roles import Role
+
+
+class Plan(StrEnum):
+    FREE = "free"  # one call in the browser, once
+    FULL = "full"
 
 
 class Business(Base):
@@ -20,6 +26,8 @@ class Business(Base):
     # Only the operator's role can set it. Triggers need it before a phone line answers, a phone
     # is dialled or a message leaves.
     may_reach_people: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Only the operator's role can change it.
+    plan: Mapped[Plan] = mapped_column(enum_type(Plan), server_default=text("'free'"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

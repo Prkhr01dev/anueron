@@ -13,6 +13,8 @@ interface ConfirmDialogProps {
   children?: ReactNode;
   /** Names the action, such as "Publish version 2". */
   confirm: string;
+  /** It ends something or takes it away. The button is red. */
+  isDestructive?: boolean;
   send: () => Promise<unknown>;
   onSuccess: () => unknown;
   onError?: (error: Error) => unknown;
@@ -25,6 +27,7 @@ export function ConfirmDialog({
   text,
   children,
   confirm,
+  isDestructive = false,
   send,
   onSuccess,
   onError,
@@ -47,7 +50,7 @@ export function ConfirmDialog({
           <Button isBusy={action.isBusy} onClick={onClose}>
             {strings.common.cancel}
           </Button>
-          <Button type="submit" look="dark" isBusy={action.isBusy}>
+          <Button type="submit" look={isDestructive ? "danger" : "dark"} isBusy={action.isBusy}>
             {confirm}
           </Button>
         </div>

@@ -9,6 +9,7 @@
 @import "./controls.css" layer(components);
 @import "./table.css" layer(components);
 @import "./voice.css" layer(components);
+@import "./demo.css" layer(components);
 @import "./overlays.css" layer(components);
 @import "./approvals.css" layer(components);
 @import "./orders.css" layer(components);
@@ -22,6 +23,6 @@
 @import "./ui.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 /* Only the files that use them, or an ordinary word in another file would become a class. */
-@source "../components/{ui/*,EmptyState,Steps,FileImport,fileImport/Review}.tsx";
-@source "../features/{playbooks,team,session,runs,calls}/*.tsx";
+@source "../components/{ui/*,Steps,FileImport,fileImport/Review}.tsx";
+@source "../features/{playbooks,plan,team,session,runs,calls}/*.tsx";
 @source "../app/MorePage.tsx";

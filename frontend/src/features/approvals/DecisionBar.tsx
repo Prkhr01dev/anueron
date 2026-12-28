@@ -6,7 +6,7 @@ import { useUser } from "../../app/user.ts";
 import { Button } from "../../components/Button.tsx";
 import { strings } from "../../strings/index.ts";
 import { orderOfQuery } from "../orders/queries.ts";
-import { mayDecide } from "./bulk.ts";
+import { canApprove, mayDecide, shortText } from "./bulk.ts";
 import { ProposalStatusTag } from "./ProposalStatusTag.tsx";
 
 const { approvals } = strings;
@@ -15,24 +15,27 @@ export type StepKind = "approve" | "edit" | "decline";
 
 interface DecisionBarProps {
   proposal: Schemas["ProposalDetail"];
+  /** It could not be brought up to date, so nobody may approve it. */
+  isOld: boolean;
   onStart: (kind: StepKind) => void;
 }
 
 /** What can be done with an open request. Each button begins a step, and nothing is sent yet. */
-export function DecisionBar({ proposal, onStart }: DecisionBarProps) {
+export function DecisionBar({ proposal, isOld, onStart }: DecisionBarProps) {
   const { role } = useUser();
   const canDecide = mayDecide(role, proposal);
   const needsReview = proposal.status === "needs_review";
+  const short = needsReview ? null : shortText(proposal);
   return (
     <div className="decide">
-      {canDecide && !needsReview && (
+      {canApprove(role, proposal, isOld) && (
         <Button look="dark" onClick={() => onStart("approve")}>
           {approvals.approve}
           <kbd aria-hidden="true">A</kbd>
         </Button>
       )}
-      <Button look={needsReview ? "dark" : "quiet"} onClick={() => onStart("edit")}>
-        {needsReview ? approvals.fix : approvals.edit}
+      <Button look={needsReview || short ? "dark" : "quiet"} onClick={() => onStart("edit")}>
+        {needsReview ? approvals.fix : short ? approvals.changeAmount : approvals.edit}
         <kbd aria-hidden="true">E</kbd>
       </Button>
       {canDecide && (
@@ -40,6 +43,11 @@ export function DecisionBar({ proposal, onStart }: DecisionBarProps) {
           {approvals.decline}
           <kbd aria-hidden="true">D</kbd>
         </Button>
+      )}
+      {canDecide && short && (
+        <p className="muted" role="status">
+          {approvals.short.blocked(short)}
+        </p>
       )}
       {!canDecide && <span className="muted">{approvals.ownerOnly}</span>}
       <span className="hints" aria-hidden="true">

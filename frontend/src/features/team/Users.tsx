@@ -60,10 +60,10 @@ function MemberRow({ member }: { member: TeamMember }) {
         <div className="min-w-0 flex-[1_1_12rem]">
           <p className="flex flex-wrap items-center gap-x-2">
             <strong className="font-semibold wrap-anywhere">{member.name ?? member.email}</strong>
-            {isSelf && <span className="text-[0.8125rem] text-faint">{team.you}</span>}
+            {isSelf && <span className="text-sm text-faint">{team.you}</span>}
           </p>
           {member.name !== null && (
-            <p className="text-[0.8125rem] wrap-anywhere text-muted-foreground">{member.email}</p>
+            <p className="text-sm wrap-anywhere text-muted-foreground">{member.email}</p>
           )}
           {!member.is_active && <Tag text={team.deactivated} />}
         </div>
@@ -110,6 +110,7 @@ function ChangeMember({ id, email, action, onClose }: ChangeMemberProps) {
       title={action.title}
       text={action.text}
       confirm={action.label}
+      isDestructive={action.change.is_active === false}
       send={() =>
         api("patch", "/api/v1/users/{user_id}", { path: { user_id: id }, body: action.change })
       }

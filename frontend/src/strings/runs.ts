@@ -9,11 +9,11 @@ const states: Record<Schemas["RunState"], string> = {
 const exclusions: Record<Schemas["Exclusion"], string> = {
   suppressed: "Asked not to be contacted",
   no_consent: "Has not agreed to AI calls",
-  in_open_run: "Already in another run, or on a call now",
+  in_open_run: "Already in another call round, or on a call now",
 };
 
 const refusals: Record<Schemas["NotCalled"], string> = {
-  stopped: "The run was stopped first",
+  stopped: "These calls were stopped first",
   suppressed: "Asked not to be contacted",
   earlier_call_unread:
     "An earlier call could not be read, so they may have asked not to be called again",
@@ -40,11 +40,11 @@ function people(count: number): string {
 }
 
 export const runs = {
-  title: "Runs",
-  intro: "Each run calls the people you chose, with one playbook.",
-  empty: { title: "No runs yet", text: "An owner can start one with Call people." },
-  emptyForOwner: "Choose a playbook and who to call. You see the cost before anything starts.",
-  callPeople: "Call people",
+  title: "Call people",
+  intro: "Each call round calls the people you chose, with one playbook.",
+  empty: { title: "No call rounds yet", text: "An owner can start one with New call round." },
+  emptyForOwner: "Choose a playbook and who to call. You see who is called before anything starts.",
+  newRound: "New call round",
   callThese: "Call these people",
   callThis: "Call this person",
   people,
@@ -80,7 +80,8 @@ export const runs = {
     messageHint:
       "Up to 300 characters. The agent says it word for word, after it has said that it is an AI and that the call is recorded. No phone numbers or web addresses.",
     messageLeft: (left: number) => `${left} characters left`,
-    choosePeople: "Choose people, and you see here who will be called and what it can cost.",
+    choosePlaybook: "Choose a playbook first.",
+    choosePeople: "Choose people, and you see here who will be called.",
   },
 
   review: {
@@ -88,7 +89,7 @@ export const runs = {
     willBeCalled: "will be called",
     leftOut: "Left out",
     cost: "Highest cost",
-    costNote: "If every call lasts the full 5 minutes",
+    costNote: "If every call lasts the full 3 minutes",
     ofAll: (count: number, all: number) => `${count} of ${all} people can be called`,
     opening: "Each person first hears",
     cannotDial: (why: string) =>
@@ -106,27 +107,27 @@ export const runs = {
   launch: {
     title: (count: number) => `Call ${people(count)}?`,
     phone:
-      "Anueron dials them between 10 AM and 7 PM. You can stop the run, but a call that has started cannot be taken back.",
+      "Anueron dials them between 10 AM and 7 PM. You can stop these calls, but a call that has started cannot be taken back.",
     browser: "No phone rings. Each call waits until you start it in the browser.",
     cost: (amount: string) => `It costs ${amount} at most.`,
     notAdvertising: "These calls are not advertising. They are about something people agreed to.",
-    done: "Run launched.",
+    done: "Call round launched.",
   },
 
   run: {
-    one: "Run",
+    one: "Call round",
     version: (version: number) => `Version ${version} of the playbook`,
     message: "Your message:",
     stoppedAt: (time: string) => `Stopped ${time}`,
     notCalled: "Not called",
-    settling: "This page updates by itself while the run is under way.",
+    settling: "This page updates by itself while the calls are under way.",
     counts: {
       live: "So far",
       finished: "How it went",
       stopped: "Until it was stopped",
     } satisfies Record<Schemas["RunState"], string>,
     people: "People",
-    noPeople: "Nobody is in this run.",
+    noPeople: "Nobody is in this call round.",
     person: "Person",
     type: "Type",
     result: "Result",
@@ -136,17 +137,17 @@ export const runs = {
     next: (who: string) => `Next: ${who}`,
     nextHint: "No phone rings. You play this person in your browser.",
     callNext: "Start their call",
-    stop: "Stop the run",
-    stopTitle: "Stop this run?",
+    stop: "Stop these calls",
+    stopTitle: "Stop these calls?",
     stopText:
-      "Nobody else is called. A call that is going on now ends by itself. A stopped run cannot be started again.",
-    stopped: "Run stopped.",
+      "Nobody else is called. A call that is going on now ends by itself. A stopped call round cannot be started again.",
+    stopped: "Stopped.",
   },
 
   call: {
     title: (who: string) => `Call ${who}`,
     start: "Start the call",
     counts: "It counts as one of the two attempts for this person.",
-    back: "Back to the run",
+    back: "Back to the call round",
   },
 };

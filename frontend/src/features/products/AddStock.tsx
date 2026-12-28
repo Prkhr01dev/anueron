@@ -11,7 +11,7 @@ import { TextField } from "../../components/Field.tsx";
 import { Form } from "../../components/Form.tsx";
 import { Paged } from "../../components/Paged.tsx";
 import { QueryView } from "../../components/QueryView.tsx";
-import { toast } from "../../components/toast.ts";
+import { SavedNote } from "../../components/SavedNote.tsx";
 import { formatDateTime } from "../../format.ts";
 import { unitOf } from "../../strings/counted.ts";
 import { strings } from "../../strings/index.ts";
@@ -35,6 +35,7 @@ interface AddStockProps {
 export function AddStock({ product, onAdded }: AddStockProps) {
   const { id, name, available, unit } = product;
   const [added, setAdded] = useState("");
+  const [result, setResult] = useState("");
   const client = useQueryClient();
   const add = useSubmit({
     send: () =>
@@ -45,7 +46,7 @@ export function AddStock({ product, onAdded }: AddStockProps) {
     onSuccess: (changed) => {
       setAdded("");
       onAdded(changed);
-      toast(arrival.added(Number(added), unitOf(Number(added), unit), name));
+      setResult(arrival.added(Number(added), unitOf(Number(added), unit), name));
       return Promise.all([
         client.invalidateQueries({ queryKey: PRODUCTS_KEY }),
         client.invalidateQueries({ queryKey: ["dashboard"] }),
@@ -54,7 +55,13 @@ export function AddStock({ product, onAdded }: AddStockProps) {
     },
   });
   return (
-    <Form error={add.error} onSubmit={() => add.submit()}>
+    <Form
+      error={add.error}
+      onSubmit={() => {
+        setResult("");
+        add.submit();
+      }}
+    >
       <TextField
         label={arrival.label(unitOf(2, unit))}
         hint={arrival.hint}
@@ -67,14 +74,17 @@ export function AddStock({ product, onAdded }: AddStockProps) {
         value={added}
         onChange={setAdded}
       />
-      <Button type="submit" look="dark" isBusy={add.isBusy}>
-        {arrival.add}
-      </Button>
+      <div className="actions">
+        <Button type="submit" look="dark" isBusy={add.isBusy}>
+          {arrival.add}
+        </Button>
+        <SavedNote text={result} />
+      </div>
     </Form>
   );
 }
 
-/** Whoever asked for it on a call and has no answer yet. */
+/** Whoever asked for it on a call and has no answer yet. Nothing while nobody waits. */
 export function WhoWaits({ product: { id, name, available, unit } }: { product: Product }) {
   const isOwner = useUser().role === "owner";
   const path = { product_id: id };
@@ -89,12 +99,13 @@ export function WhoWaits({ product: { id, name, available, unit } }: { product: 
     queryFn: ({ signal }) =>
       api("get", "/api/v1/products/{product_id}/waiting/people", { path, signal }),
   });
+  // Nobody waits, or it is not known yet. An empty later page goes back by itself.
+  if (pages.data ? pages.data.length === 0 && pages.page === 1 : !pages.error) return null;
   return (
-    <QueryView query={pages}>
-      {(requests) =>
-        requests.length === 0 ? (
-          <p className="muted">{waiting.nobody}</p>
-        ) : (
+    <section>
+      <h3>{waiting.title}</h3>
+      <QueryView query={pages}>
+        {(requests) => (
           <div className="stack">
             <Paged label={waiting.title} pages={pages}>
               <ul className="lines">
@@ -121,9 +132,9 @@ export function WhoWaits({ product: { id, name, available, unit } }: { product: 
               )}
             </QueryView>
           </div>
-        )
-      }
-    </QueryView>
+        )}
+      </QueryView>
+    </section>
   );
 }
 

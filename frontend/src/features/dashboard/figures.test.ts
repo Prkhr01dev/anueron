@@ -8,7 +8,6 @@ import {
   linked,
   needsOf,
   pathOf,
-  percentOf,
   shadeOf,
 } from "./figures.ts";
 
@@ -40,11 +39,6 @@ void test("without a single largest loss none is named", () => {
   assert.ok(
     pathOf({ ...none, with_approved_request: 0, with_order: 0 }).every(({ isWorst }) => !isWorst),
   );
-});
-
-void test("a share of nothing is no share", () => {
-  assert.equal(percentOf(0, 0), null);
-  assert.equal(percentOf(8, 12), 67);
 });
 
 const day = (number: number) => ({

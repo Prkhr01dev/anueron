@@ -24,7 +24,7 @@ import { BulkDecision } from "./BulkDecision.tsx";
 import { canSelect, type Decision } from "./bulk.ts";
 import { Inbox, nameOf, rowId } from "./Inbox.tsx";
 import { ListTools, SEARCH_ID } from "./ListTools.tsx";
-import { openCountQuery, PROPOSALS_KEY, REQUEST_ID } from "./queries.ts";
+import { LIST_ID, openCountQuery, PROPOSALS_KEY, REQUEST_ID } from "./queries.ts";
 import { useFilters, type View } from "./useFilters.ts";
 
 const { approvals, orders } = strings;
@@ -36,8 +36,6 @@ const COUNTS = {
   decided: "decided",
 } as const satisfies Record<View, keyof Schemas["OpenProposals"]>;
 
-/** Takes the focus once several requests were decided: the bar with the buttons has gone. */
-const LIST_ID = "requests";
 const VIEWS = Object.keys(approvals.viewNames) as View[];
 
 /** The list, with the chosen request beside it. Without a choice, wide screens show the first. */
@@ -75,6 +73,14 @@ export function ApprovalsPage({ id }: { id?: string }) {
   if (isOver && firstRow) setFirst({ id: firstRow, place: query.place });
   const shownId = id ?? (isPhone ? undefined : first?.id);
   const nextId = nextOpen(rows, shownId);
+  /** What is on the screen now, for an answer that comes after somebody has left. */
+  const onScreen = useRef<string>(undefined);
+  useEffect(() => {
+    onScreen.current = shownId;
+    return () => {
+      onScreen.current = undefined;
+    };
+  }, [shownId]);
   const isSaving = useIsMutating() > 0;
   useFocusOnReturn(id, isPhone);
 
@@ -105,14 +111,15 @@ export function ApprovalsPage({ id }: { id?: string }) {
   async function goOn(decided: Schemas["ProposalDetail"]): Promise<void> {
     const text = approvals.decidedToast(approvals.statuses[decided.status], nameOf(decided));
     // Whoever has gone somewhere else meanwhile stays there.
-    const isHere = decided.id === shownId;
-    if (isHere && nextId) {
+    const isHere = () => onScreen.current === decided.id;
+    const wasHere = isHere();
+    if (wasHere && nextId) {
       setFirst(undefined);
       navigate(isPhone ? `/approvals${search}` : hrefOf(nextId), { replace: !isPhone });
     }
     const order = await orderFrom(client, decided);
     const orderHref = order && href("/orders/:id", { id: order.id });
-    if (isHere && !nextId) {
+    if (isHere() && !nextId) {
       // Nothing else waits, so the work goes on with what was approved.
       setFirst(undefined);
       navigate(orderHref ?? `/approvals${search}`, { replace: !isPhone && !orderHref });
@@ -120,7 +127,7 @@ export function ApprovalsPage({ id }: { id?: string }) {
       return;
     }
     const link = orderHref ? { href: orderHref, label: orders.view, focusId: ORDER_ID } : undefined;
-    toast(text, isPhone ? LIST_ID : REQUEST_ID, link);
+    toast(text, wasHere ? (isPhone ? LIST_ID : REQUEST_ID) : undefined, link);
   }
 
   const hasStep = stepOn !== null && stepOn === shownId;
@@ -139,17 +146,20 @@ export function ApprovalsPage({ id }: { id?: string }) {
       title={approvals.title}
       isFullWidth
       views={
-        <Segmented
-          look="views"
-          label={approvals.views}
-          options={VIEWS.map((value) => ({
-            value,
-            label: approvals.viewNames[value],
-            count: open.data?.[COUNTS[value]],
-          }))}
-          value={view}
-          onChange={asked.setView}
-        />
+        // On a phone the request stands in place of the list, so there is nothing to choose from.
+        !(isPhone && id) && (
+          <Segmented
+            look="views"
+            label={approvals.views}
+            options={VIEWS.map((value) => ({
+              value,
+              label: approvals.viewNames[value],
+              count: open.data?.[COUNTS[value]],
+            }))}
+            value={view}
+            onChange={asked.setView}
+          />
+        )
       }
     >
       {isNothing && !query.isPlaceholderData ? (

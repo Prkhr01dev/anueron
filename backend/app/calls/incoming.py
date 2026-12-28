@@ -10,13 +10,13 @@ from app.calls import incoming_repository as repository
 from app.calls.ending import end_phone_call
 from app.calls.incoming_schemas import Briefing, StartOfCall
 from app.calls.messages import agent_variables, room_for_stock
-from app.calls.models import CallSource, CallState, Direction
+from app.calls.models import CallSource, CallState, Direction, PhoneLine
 from app.commerce.briefing import stock_note
 from app.core.config import Settings
 from app.core.errors import found
 from app.core.ids import new_id
 from app.core.logging import log_event
-from app.core.phone import SealedPhone, normalise_phone, seal_phone
+from app.core.phone import SealedPhone, normalise_phone, open_phone, seal_phone
 from app.core.tenancy import across_businesses, acting_for
 from app.identity.repository import may_reach_people
 from app.playbooks import repository as playbooks
@@ -47,12 +47,18 @@ async def brief_agent(session: AsyncSession, settings: Settings, call: StartOfCa
     with acting_for(business_id):
         async with session.begin():
             is_allowed = await may_reach_people(session)
-            version = await _answering(session, settings, dialled, datetime.now(UTC))
-            version = found(version if is_allowed else None, NO_PLAYBOOK)
+            line = await _line(session, settings, dialled) if is_allowed else None
+            line = found(line, NO_PLAYBOOK)
+            version = await inbound_version(session, line.playbook_id, datetime.now(UTC))
+            version = found(version, NO_PLAYBOOK)
+            manager = _manager_phone(line, settings)
             spec = PlaybookSpec.model_validate(version.spec)
             stock = await stock_note(session, spec, room_for_stock(spec))
     return Briefing(
-        opening=spoken_opening(spec), business=str(business_id), **agent_variables(spec, stock)
+        opening=spoken_opening(spec),
+        business=str(business_id),
+        manager_phone=manager,
+        **agent_variables(spec, stock, has_manager=bool(manager)),
     )
 
 
@@ -118,11 +124,20 @@ async def inbound_version(
 async def _answering(
     session: AsyncSession, settings: Settings, dialled: str | None, at: datetime
 ) -> PlaybookVersion | None:
+    line = await _line(session, settings, dialled)
+    return await inbound_version(session, line.playbook_id, at) if line else None
+
+
+async def _line(session: AsyncSession, settings: Settings, dialled: str | None) -> PhoneLine | None:
     if phone := sealed(dialled, settings):
-        playbook_id = await repository.playbook_of(session, phone.hash)
-    else:
-        playbook_id = await repository.playbook_of_only_line(session)
-    return await inbound_version(session, playbook_id, at) if playbook_id else None
+        return await repository.line(session, phone.hash)
+    return await repository.only_line(session)
+
+
+def _manager_phone(line: PhoneLine, settings: Settings) -> str:
+    if line.manager_phone_encrypted is None or line.manager_phone_hash is None:
+        return ""
+    return open_phone(line.manager_phone_encrypted, line.manager_phone_hash, settings)
 
 
 def sealed(number: str | None, settings: Settings) -> SealedPhone | None:

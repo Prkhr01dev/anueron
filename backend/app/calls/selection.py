@@ -130,20 +130,25 @@ def visible_to(role: Role) -> list[ColumnElement[bool]]:
         Consent.withdrawn_at.is_(None),
     )
     own_test = and_(Call.contact_id.is_(None), Call.source == CallSource.BROWSER)
-    return [Call.is_public_demo.is_(True), or_(agreed, own_test), ~_may_name_an_address()]
+    return [Call.is_public_demo.is_(True), or_(agreed, own_test), ~may_name_an_address()]
 
 
-def _may_name_an_address() -> ColumnElement[bool]:
+def may_name_an_address() -> ColumnElement[bool]:
     """Then the whole call stays private: the same words stand in its transcript and recording.
 
     So does a call that nobody has read yet.
     """
     fields = func.jsonb_array_elements(Call.playbook_spec["fields"], type_=JSONB)
     asked = fields.column_valued("asked_for")
-    unsaid = exists().where(
-        FieldValue.call_id == Call.id,
-        FieldValue.field_key == asked["key"].astext,
-        FieldValue.status.in_([ValueStatus.NOT_STATED, ValueStatus.REFUSED]),
+    unsaid = (
+        exists()
+        .where(
+            FieldValue.call_id == Call.id,
+            FieldValue.field_key == asked["key"].astext,
+            FieldValue.status.in_([ValueStatus.NOT_STATED, ValueStatus.REFUSED]),
+        )
+        # Two levels down, SQLAlchemy would read `calls` anew, and any call's answer would count.
+        .correlate_except(FieldValue)
     )
     is_personal = asked["type"].astext.in_(sorted(PERSONAL))
     return select(asked).where(is_personal, ~unsaid).exists()

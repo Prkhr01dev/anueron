@@ -28,12 +28,12 @@
 
 .segmented [aria-pressed="true"] {
   background: var(--night);
-  color: #fff;
+  color: var(--on-night);
   font-weight: 600;
 }
 
 .segmented [aria-pressed="true"]:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--on-night);
 }
 
 /* The views of a screen, in its bar. */
@@ -43,6 +43,25 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* A soft edge where more of them are hidden. */
+.views:is(.cut-before, .cut-after) {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-before, 0px),
+    black calc(100% - var(--fade-after, 0px)),
+    transparent
+  );
+}
+
+.views.cut-before {
+  --fade-before: 24px;
+}
+
+.views.cut-after {
+  --fade-after: 24px;
 }
 
 .views button {
@@ -136,7 +155,7 @@ summary {
   height: 44px;
   border-radius: var(--r);
   background: var(--night);
-  color: #fff;
+  color: var(--on-night);
   transition: transform 0.16s var(--ease-out);
 }
 
@@ -182,10 +201,10 @@ summary {
   border-radius: 0;
   background: var(--edge);
   mask:
-    linear-gradient(90deg, #000 4px, transparent 4px) 0 center / 28px 10px repeat-x,
-    linear-gradient(90deg, #000 4px, transparent 4px) 7px center / 28px 20px repeat-x,
-    linear-gradient(90deg, #000 4px, transparent 4px) 14px center / 28px 30px repeat-x,
-    linear-gradient(90deg, #000 4px, transparent 4px) 21px center / 28px 20px repeat-x;
+    linear-gradient(90deg, black 4px, transparent 4px) 0 center / 28px 10px repeat-x,
+    linear-gradient(90deg, black 4px, transparent 4px) 7px center / 28px 20px repeat-x,
+    linear-gradient(90deg, black 4px, transparent 4px) 14px center / 28px 30px repeat-x,
+    linear-gradient(90deg, black 4px, transparent 4px) 21px center / 28px 20px repeat-x;
 }
 
 .bars::-webkit-progress-bar {

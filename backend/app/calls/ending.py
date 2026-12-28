@@ -10,10 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls import repository
 from app.calls.models import Call, CallState
 from app.core.logging import log_event
+from app.identity.models import Plan
 from app.jobs.queue import enqueue
 
 TICKET_LIFE = timedelta(minutes=2)
-CALL_LIMIT = timedelta(minutes=5)
+CALL_MINUTES = {Plan.FREE: 2, Plan.FULL: 3}
+CALL_LIMIT = timedelta(minutes=max(CALL_MINUTES.values()))
 FETCH_RECORDING = "fetch_recording"
 _MARGIN = timedelta(minutes=1)
 _AGENT_PAISE, _SPEECH_PAISE = 350, 100
@@ -39,7 +41,8 @@ async def finish(session: AsyncSession, call_id: UUID, *, opened: bool) -> None:
         if call and call.state is CallState.IN_PROGRESS and call.started_at:
             # The clock may have been set back since.
             now = max(datetime.now(UTC), call.started_at)
-            cost = cost_of(now - call.started_at) if opened else 0
+            # Never above the reservation: a call may end a moment after its limit.
+            cost = min(cost_of(now - call.started_at), call.cost_paise or 0) if opened else 0
             await _end(session, call, ended_at=now, cost_paise=cost)
 
 
@@ -76,9 +79,8 @@ async def settle_abandoned(session: AsyncSession, *, new_call_by: UUID | None = 
     for call in await repository.lock_abandoned(session, **_too_old(), new_call_by=new_call_by):
         if call.started_at:
             # Nobody knows when it really ended, so the full reservation stays.
-            await _end(
-                session, call, ended_at=call.started_at + CALL_LIMIT, cost_paise=MAX_COST_PAISE
-            )
+            reserved = call.cost_paise or 0
+            await _end(session, call, ended_at=call.started_at + CALL_LIMIT, cost_paise=reserved)
         else:
             call.state, call.cost_paise, call.nonce_hash = CallState.CANCELLED, 0, None
             log_event("call.cancelled", call_id=call.id)

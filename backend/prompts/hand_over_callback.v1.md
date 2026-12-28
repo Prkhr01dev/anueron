@@ -1,0 +1,1 @@
+Say in a few words that you understood, that a person from the business will call back, and goodbye. End the call in the same turn, without another question. Do not use `call_transfer`: nobody can take the call now.

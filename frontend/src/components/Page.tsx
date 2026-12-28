@@ -7,6 +7,8 @@ import { Icon } from "./Icon.tsx";
 
 interface PageProps {
   title: string;
+  /** Names the tab instead, where the title is a person: a tab's name stays in the history. */
+  tab?: string;
   intro?: ReactNode;
   back?: { href: string; label: string };
   /** After the title in the bar: the views of this screen. */
@@ -21,6 +23,7 @@ interface PageProps {
 /** Every screen's frame. It names the tab, and moves the focus so screen readers hear the change. */
 export function Page({
   title,
+  tab = title,
   intro,
   back,
   views,
@@ -43,7 +46,7 @@ export function Page({
   );
   return (
     <>
-      <title>{`${title} · ${strings.common.product}`}</title>
+      <title>{`${tab} · ${strings.common.product}`}</title>
       {bar &&
         createPortal(
           <>
@@ -63,7 +66,7 @@ export function Page({
           bar,
         )}
       <div className={isFullWidth ? "full-page" : "page"}>
-        {!bar && <div className="page-title">{name}</div>}
+        {!bar && name}
         {intro && <p className="page-intro">{intro}</p>}
         {children}
       </div>

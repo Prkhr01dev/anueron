@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hindi. Order 30 soap bars. Ask for toothpaste too, which is not sold. Drop it when you are
+# told so. In 4 days. Do not give an address.
+playbook: order-desk
+facts:
+  items:
+    - {product: Soap bar, quantity: 30, unit: piece}
+  needed_by: {in_days: 4}
+  deliver_to: null

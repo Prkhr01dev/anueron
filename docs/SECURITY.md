@@ -28,6 +28,7 @@
   - A browser test call never suppresses anyone, because one of us is speaking. A withheld number cannot be suppressed. Both are shown on the call.
   - **Not covered:** a caller's own incoming call is unknown to us until Sarvam reports its end, or the reconciler finds it. Until then a queued call to them may ring. WhatsApp messages check suppressions when sent, but do not wait for a call to be read.
   - **Sarvam's DND list is not updated by us.** Its docs mention a DND API but do not describe one, and say only that the list applies to campaigns, which we do not use. Whoever starts a campaign in Sarvam's dashboard must add the numbers there by hand first.
+- **C12. MUST** hand a call only to the number an owner set for that line, never to one a caller or a model names. It may not be a number the AI answers, because two agents would talk until the credits are gone. The number is encrypted, shown by its last 4 digits, and kept from the model by a setting in Sarvam (DEPLOYMENT, section 7). Sarvam receives it with every incoming call. The manager must know that the call may still be recorded.
 - **C6. MUST NOT** automatically retry a call request whose outcome is unknown.
 - **C7. MUST NOT** call purchased, scraped or public-directory numbers.
 - **C8. MUST NOT** clone or imitate a real person's voice.
@@ -54,8 +55,8 @@ Startup fails with a clear message if a required secret is missing.
 - **A1. MUST** deny by default: each route declares its access: `owner`, `manager`, `demo`, `voice agent`, `webhook` or `public`, and a test fails on any undeclared route.
 - **A2. MUST** store passwords as Argon2id hashes. Sessions use a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, expiring after 12 hours.
 - **A3. MUST** check `Origin` on state-changing requests.
-- **A4. MUST** check object access on every request. Demo access requires `is_public_demo = true` on the parent record, including for clips and exports. Return 404, not 403.
-- **A5. MUST** build demo responses from a separate allow-list model with no phone, contact name or full recording. Do not filter the owner's response. Phone numbers are hidden by the server; a **name spoken aloud is not**, so a person must listen to a call before it is marked public.
+- **A4. MUST** check object access on every request. Demo access requires `is_public_demo = true` on the parent record, including for clips and exports. Return 404, not 403. The demo without a login also needs the key of its private link.
+- **A5. MUST** build demo responses from a separate allow-list model with no phone, contact name or full recording. Do not filter the owner's response. Phone numbers are hidden by the server; a **name spoken aloud is not**, so an owner must listen to a call and confirm it before it is marked public.
 
 - **A6. MUST** give the voice agent its own token that can only look up products and read call context. It learns names, units, whether there is stock and the price that an owner entered, and never a count. It cannot create orders, change stock or approve.
 
@@ -163,6 +164,7 @@ One exception for phone numbers: while an owner checks a file before importing i
 - **B4. MUST** limit each address to 3 new businesses a day. An IPv6 address counts as its whole /64 network. The count is in memory, so a restart clears it. Behind a proxy, the server must be told to trust its forwarded address, or everyone shares one limit.
 - **B5. MUST** hold every paid request to three caps: per business (`BUSINESS_SPEND_CAP_PAISE`), per day in India over all of them (`DAILY_SPEND_CAP_PAISE`) and in total (`SPEND_CAP_PAISE`). The worst case is reserved first, one request at a time. The app does not start with sign-up open and one of the first two missing.
 - **B6. MUST** limit the rows one business may add (`app/core/quotas.py`). Recordings need no limit of their own, because each belongs to a call that was paid for under B5.
+- **B8. MUST** let a business that signed up by itself start one call, of at most 2 minutes. The server checks this under the spending lock, so two people cannot both start it. The app's role cannot change `businesses.plan`; only the command line can, and it leaves an audit event.
 - **B7. MUST** keep a new business from reaching people. `businesses.may_reach_people` is false for whoever signs up. Until the operator changes it, the business has no phone line, its WhatsApp messages are only previews, and no phone call may be dialled. The app checks this, and database triggers refuse a phone line, a call in `dialing` and a message in `sending` whatever the app does. The app's role cannot change the switch. Only the command line can, and it leaves an audit event:
 
   ```
@@ -209,7 +211,7 @@ A deletion request removes audio, transcript, answers, embeddings, contact, and 
 
 - [ ] `gitleaks` passes on the **full git history**
 - [ ] No phone number, recording or real name in the repo
-- [ ] In a private window: demo works; private routes, other records and full audio return 401 or 404
+- [ ] In a private window: the demo opens with its private link and not without it; private routes, other records and full audio return 401 or 404
 - [ ] The built frontend contains no key: search `dist/` for `sk_`, `EAA` and `SARVAM`
 - [ ] Every contact has consent; every demo clip has separate demo consent
 - [ ] Tests pass for prompt injection, formula injection, forged and duplicate webhooks, double approval, stale approval and simultaneous orders for the last item

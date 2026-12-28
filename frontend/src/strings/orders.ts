@@ -7,6 +7,9 @@ const stages: Record<Schemas["OrderStage"], string> = {
   handed_over: "Handed over",
 };
 
+/** A quantity and its unit stay on one line. */
+const NO_BREAK = "\u00a0";
+
 export const orders = {
   title: "Orders",
   views: {
@@ -36,16 +39,26 @@ export const orders = {
   lines: "Items",
   oneContact: "One person",
   quantity: formatAmount,
-  item: (name: string, count: number, unit: string) => `${formatAmount(count, unit)} of ${name}`,
+  item: (name: string, count: number, unit: string) =>
+    `${formatAmount(count, unit).replaceAll(" ", NO_BREAK)} of ${name}`,
   more: (count: number) => (count === 1 ? "1 more item" : `${count} more items`),
   noMessage: "No message",
   messages: "WhatsApp",
-  view: "Open the order",
-  approval: "Open the approval",
+  view: "View order",
+  approval: "Open the request",
   call: "Open the call",
 
   stage: "Progress",
   stages,
+  areLate: (count: number) => (count === 1 ? "1 order is late." : `${count} orders are late.`),
+  showLate: "Show them",
+  groups: {
+    late: "Late",
+    today: "Today",
+    tomorrow: "Tomorrow",
+    unclear: "Day unclear",
+    none: "No day given",
+  },
   /** On the button that says so. */
   mark: {
     to_prepare: "Mark as to prepare",
@@ -97,7 +110,7 @@ export const orders = {
   quantityHead: "Quantity",
   told: "Who was told",
   related: "Where it came from",
-  toApproval: "The approval",
+  toApproval: "The request",
   toCall: "The call",
   toContact: "The contact",
   toOrders: "All their orders",

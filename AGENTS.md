@@ -46,7 +46,7 @@ After the feature freeze at 10 PM on 28 Dec, only fixes, docs and the demo.
 
 ## Commands
 
-`make hooks` and `make secrets` work today. The rest arrive with the code.
+All of these work except `make smoke-live`, which is not written yet.
 
 | Command | Purpose |
 |---|---|

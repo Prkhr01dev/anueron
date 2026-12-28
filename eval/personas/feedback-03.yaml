@@ -1,0 +1,10 @@
+# What to do in the call:
+# English. Cleaning 2 of 5. Refuse to talk about the price. The fragrance is too light. Complain
+# that it leaves white marks on dark clothes. Ask for a call in 3 days.
+playbook: product-feedback
+facts:
+  cleaning_score: 2
+  fragrance: Too light
+  price: null
+  complaint: It leaves white marks on dark clothes
+  callback_on: {in_days: 3}

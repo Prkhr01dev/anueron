@@ -24,7 +24,7 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
         <ol>
           <Part icon="message" title={playbooks.saysFirst}>
             <OpeningWords spec={spec} spoken={spokenOpening} />
-            <p className="mt-2 flex items-start gap-2 text-[0.8125rem] text-muted-foreground">
+            <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
               <span className="mt-0.5">
                 <Icon name="lock" look="small" />
               </span>
@@ -43,7 +43,7 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
             <ul className="grid gap-2">
               {actions.map(({ use, from, approve }) => (
                 <li key={use} className="grid gap-1 rounded-xl border px-4 py-3">
-                  <h3>{humanise(use)}</h3>
+                  <h3>{strings.actionName(use)}</h3>
                   <p className="text-muted-foreground">
                     {playbooks.basedOn}{" "}
                     <PlainText text={fields.find(({ key }) => key === from)?.ask ?? from} />
@@ -66,7 +66,7 @@ export function SpecView({ spec, spokenOpening }: { spec: Spec; spokenOpening: s
                   >
                     <span className="min-w-0 flex-1 basis-48">
                       <strong className="block font-semibold">{eventName(on)}</strong>
-                      <span className="text-[0.8125rem] text-muted-foreground">
+                      <span className="text-sm text-muted-foreground">
                         {playbooks.template}: {humanise(template)}
                       </span>
                     </span>
@@ -130,7 +130,7 @@ function QuestionRow({ number, question }: { number: number; question: Question 
         <span className="font-medium wrap-anywhere">
           <PlainText text={ask} />
         </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <Icon name={ANSWER_ICONS[type]} look="small" />
             {playbooks.types[type]}

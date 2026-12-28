@@ -1,0 +1,132 @@
+"""A business that signed up by itself gets one short call (FR-26)."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import update
+from sqlalchemy.orm import Session as DbSession
+
+from app.calls import ending
+from app.calls.browser import FREE_CALL_USED
+from app.calls.models import Call, CallState
+from app.core.config import Settings
+from app.identity.models import Business, Plan
+from tests.api.browser_calls.steps import CALLS, Json, read, start, ticket_url, until_closed
+from tests.api.conftest import Headers
+from tests.conftest import BUSINESS_ID
+from tests.db.world import build_other_business
+
+PLAN = "/api/v1/plan"
+
+
+@pytest.fixture
+def free(db: DbSession) -> None:
+    db.execute(update(Business).where(Business.id == BUSINESS_ID).values(plan=Plan.FREE))
+    db.commit()
+
+
+def finish(db: DbSession, state: CallState) -> None:
+    now = datetime.now(UTC)
+    ended = {"state": state, "started_at": now - timedelta(minutes=1), "ended_at": now}
+    db.execute(update(Call).values(**ended))
+    db.commit()
+
+
+@pytest.mark.usefixtures("free")
+def test_the_second_call_is_refused_for_everyone_in_the_business(
+    api: TestClient, db: DbSession, owner: Headers, manager: Headers, playbook: Json
+) -> None:
+    before = {"kind": "free", "call_minutes": 2, "is_free_call_used": False}
+    assert api.get(PLAN, headers=owner).json() == before
+    call = read(db, start(api, playbook, owner))
+    assert call.cost_paise == 900
+    finish(db, CallState.COMPLETED)
+    for person in (owner, manager):
+        refused = api.post(CALLS, json=playbook, headers=person)
+        assert refused.status_code == 409
+        assert refused.json()["error"]["message"] == FREE_CALL_USED
+    assert api.get(PLAN, headers=manager).json() == before | {"is_free_call_used": True}
+
+
+@pytest.mark.usefixtures("free")
+def test_a_call_that_is_still_open_counts(
+    api: TestClient, owner: Headers, manager: Headers, playbook: Json
+) -> None:
+    start(api, playbook, owner)
+    assert api.post(CALLS, json=playbook, headers=manager).status_code == 409
+
+
+@pytest.mark.usefixtures("free")
+def test_an_open_call_is_used_only_once_it_has_connected(
+    api: TestClient, db: DbSession, owner: Headers, playbook: Json
+) -> None:
+    def is_used() -> bool:
+        return bool(api.get(PLAN, headers=owner).json()["is_free_call_used"])
+
+    start(api, playbook, owner)
+    assert not is_used()
+    db.execute(update(Call).values(state=CallState.IN_PROGRESS, started_at=datetime.now(UTC)))
+    db.commit()
+    assert not is_used()
+    db.execute(update(Call).values(interaction_id="made-up"))
+    db.commit()
+    assert is_used()
+
+
+@pytest.mark.usefixtures("free")
+@pytest.mark.parametrize("state", [CallState.CANCELLED, CallState.NOT_REACHED])
+def test_a_call_that_never_connected_does_not_count(
+    api: TestClient, db: DbSession, owner: Headers, playbook: Json, state: CallState
+) -> None:
+    start(api, playbook, owner)
+    finish(db, state)
+    assert not api.get(PLAN, headers=owner).json()["is_free_call_used"]
+    start(api, playbook, owner)
+
+
+@pytest.mark.usefixtures("free")
+def test_the_free_call_has_its_own_limit(
+    api: TestClient,
+    db: DbSession,
+    owner: Headers,
+    playbook: Json,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(ending.CALL_MINUTES, Plan.FREE, 0.5 / 60)
+    call_id = start(api, playbook, owner)
+    with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
+        _, closed = until_closed(socket)
+    assert closed.reason == "time_limit"
+    assert read(db, call_id).state is CallState.PROCESSING
+
+
+def test_the_calls_of_others_do_not_use_it_up(
+    api: TestClient, db: DbSession, owner: Headers, playbook: Json, free: None
+) -> None:
+    build_other_business(db)
+    db.commit()
+    start(api, playbook, owner)
+
+
+def test_a_full_plan_has_longer_calls_and_no_end(
+    api: TestClient, db: DbSession, owner: Headers, playbook: Json
+) -> None:
+    for _ in range(2):
+        start(api, playbook, owner)
+        finish(db, CallState.COMPLETED)
+    full = {"kind": "full", "call_minutes": 3, "is_free_call_used": False}
+    assert api.get(PLAN, headers=owner).json() == full
+
+
+def test_only_staff_see_the_plan_and_anyone_the_contact(
+    api: TestClient, app: FastAPI, settings: Settings
+) -> None:
+    assert api.get(PLAN).status_code == 401
+    assert api.get("/api/v1/contact").json() == {"email": None}
+    app.state.settings = settings.model_copy(update={"contact_email": "sales@example.test"})
+    contact = api.get("/api/v1/contact")
+    assert contact.json() == {"email": "sales@example.test"}
+    assert contact.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-origin" not in api.get(PLAN).headers

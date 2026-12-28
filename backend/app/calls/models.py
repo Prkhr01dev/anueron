@@ -203,6 +203,8 @@ class Call(Entity, Base):
     ended_at: Mapped[datetime | None]
     # Null until someone has looked for it. Until then the gate keeps the person's phone silent.
     opt_out: Mapped[OptOut | None] = mapped_column(enum_type(OptOut))
+    # Null: the agent did not hand the call over, or Sarvam has not said yet.
+    manager_answered: Mapped[bool | None]
     is_public_demo: Mapped[bool] = mapped_column(default=False)
     # When its words were deleted. The row stays: its cost counts, and decisions point at it.
     erased_at: Mapped[datetime | None]
@@ -218,11 +220,22 @@ class PhoneLine(Entity, Base):
     __table_args__ = (
         CheckConstraint("octet_length(phone_hash) = 32", name="phone_hash_length"),
         CheckConstraint("phone_last4 ~ '^[0-9]{4}$'", name="phone_last4_digits"),
+        CheckConstraint(
+            "num_nulls(manager_phone_encrypted, manager_phone_hash, manager_phone_last4) IN (0, 3)",
+            name="manager_phone_whole",
+        ),
+        CheckConstraint("manager_phone_hash <> phone_hash", name="manager_is_not_the_line"),
+        CheckConstraint("octet_length(manager_phone_hash) = 32", name="manager_phone_hash_length"),
+        CheckConstraint("manager_phone_last4 ~ '^[0-9]{4}$'", name="manager_phone_last4_digits"),
     )
 
     phone_hash: Mapped[bytes] = mapped_column(unique=True)
     phone_last4: Mapped[str]
     playbook_id: Mapped[UUID] = mapped_column(ForeignKey("playbooks.id"), index=True)
+    # Who takes a call when the caller asks for a person. Null: the agent promises a call back.
+    manager_phone_encrypted: Mapped[bytes | None]
+    manager_phone_hash: Mapped[bytes | None]
+    manager_phone_last4: Mapped[str | None]
 
 
 class Utterance(Entity, Base):

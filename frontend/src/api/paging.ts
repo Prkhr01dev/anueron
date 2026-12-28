@@ -65,11 +65,6 @@ export function rowsOn(page: number, size: Size, count: number): { first: number
   return { first, last: first + count - 1 };
 }
 
-/** Whether there is anything to choose: not while all rows fit on one page of the smallest size. */
-export function hasPages(page: number, count: number, hasNext: boolean): boolean {
-  return page > 1 || hasNext || count > SIZES[0];
-}
-
 /** What a history entry kept, if it still has the shape that this version of the app expects. */
 export function keptPlace(value: unknown): Place | null {
   if (typeof value !== "object" || value === null) return null;

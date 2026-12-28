@@ -1,0 +1,9 @@
+# What to do in the call:
+# Hindi, from a noisy place such as a street or beside a radio. Order 7 bottles of floor cleaner
+# for tomorrow. Do not give an address.
+playbook: order-desk
+facts:
+  items:
+    - {product: Floor cleaner 1 L, quantity: 7, unit: bottle}
+  needed_by: {in_days: 1}
+  deliver_to: null

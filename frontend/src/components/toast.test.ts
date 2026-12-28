@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
+import { createQueryClient, forgetUser } from "../api/queryClient.ts";
 import { notify, refuse, toast, toastStore } from "./toast.ts";
 
 before(() => {
   // The page that the words are read out in. Nothing here looks at it.
   Object.assign(globalThis, { document: { getElementById: () => null } });
+});
+
+void test("nothing is kept for whoever signs in next", () => {
+  const client = createQueryClient();
+  toast("Approved: Asha Stores");
+  assert.equal(toastStore.current(), null, "nobody is there to see it");
+  toastStore.subscribe(() => undefined);
+  toast("Approved: Asha Stores");
+  assert.ok(toastStore.current());
+  forgetUser(client);
+  assert.equal(toastStore.current(), null);
 });
 
 void test("a refusal does not look as if something had worked", () => {

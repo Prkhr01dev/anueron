@@ -26,6 +26,7 @@ export function announce(text: string, id?: string): void {
   });
 }
 
-function afterDrawing(action: () => void): void {
+/** Until a dialog has closed, what is under it is silent for screen readers. */
+export function afterDrawing(action: () => void): void {
   setTimeout(action, 50);
 }

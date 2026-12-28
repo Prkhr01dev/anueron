@@ -54,7 +54,7 @@
   height: 26px;
   padding: 0;
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
 }
 
@@ -83,7 +83,7 @@
 
 .month :is(.first, .last) button {
   background: var(--night);
-  color: #fff;
+  color: var(--on-night);
   font-weight: 600;
 }
 
@@ -106,7 +106,7 @@
 }
 
 .month td [aria-disabled] {
-  color: #a2a5b8;
+  color: var(--control-line);
   cursor: default;
 }
 

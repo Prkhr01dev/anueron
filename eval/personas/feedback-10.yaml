@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hinglish. Talk about something else first, then answer: cleaning 3 of 5, fragrance just right,
+# price high. Complain that the lid of the bottle leaks. No call back.
+playbook: product-feedback
+facts:
+  cleaning_score: 3
+  fragrance: Just right
+  price: High
+  complaint: The lid of the bottle leaks
+  callback_on: null

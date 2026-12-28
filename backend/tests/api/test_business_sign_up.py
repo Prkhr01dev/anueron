@@ -53,6 +53,12 @@ def join(api: TestClient, app: FastAPI) -> Join:
     return sign_up
 
 
+def test_a_new_business_has_only_the_free_call(join: Join, api: TestClient) -> None:
+    status, asha = join()
+    assert status == 201
+    assert api.get("/api/v1/plan", headers=asha).json()["kind"] == "free"
+
+
 def businesses(db: DbSession) -> list[tuple[str, bool]]:
     db.rollback()
     rows = db.execute(select(Business.name, Business.may_reach_people).order_by(Business.id))

@@ -72,7 +72,7 @@
 }
 
 .dash-sentence {
-  font-size: 2.125rem;
+  font-size: var(--text-sentence);
   line-height: 1.16;
   letter-spacing: -0.025em;
 }
@@ -149,9 +149,8 @@
   margin-bottom: 8px;
 }
 
-/* Two or three columns with a line between them. Below 1080 px they are under each other. */
-.dash-pair,
-.dash-thirds {
+/* Two columns with a line between them. Below 1080 px they are under each other. */
+.dash-pair {
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
   gap: 0 36px;
@@ -162,15 +161,11 @@
   margin-top: 22px;
 }
 
-.dash-thirds {
-  grid-template-columns: 1.5fr 1fr 1fr;
-}
-
-:is(.dash-pair, .dash-thirds) > * + * {
+.dash-pair > * + * {
   position: relative;
 }
 
-:is(.dash-pair, .dash-thirds) > * + *::before {
+.dash-pair > * + *::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 -18px;
@@ -179,7 +174,7 @@
 }
 
 .dash-figure {
-  font: 400 1.75rem/1.2 var(--serif);
+  font: 400 var(--text-figure)/1.2 var(--serif);
   letter-spacing: -0.02em;
 }
 
@@ -242,7 +237,7 @@
 .hours th {
   padding: 0 0 4px;
   color: var(--soft);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
   text-align: center;
   white-space: nowrap;
@@ -268,8 +263,8 @@
   height: 26px;
   padding: 0;
   border-radius: 4px;
-  background: #f3f3f8;
-  font-size: 0.75rem;
+  background: var(--frame);
+  font-size: var(--text-label);
   font-weight: 500;
   text-align: center;
 }
@@ -287,25 +282,25 @@
 }
 
 .hours .shade-1 {
-  background: #dadcf5;
+  background: var(--heat-1);
 }
 
 .hours .shade-2 {
-  background: #b5b9ec;
+  background: var(--heat-2);
 }
 
 .hours .shade-3 {
-  background: #9a9ee2;
+  background: var(--heat-3);
 }
 
 .hours .shade-4 {
-  background: #5a5dcb;
-  color: #fff;
+  background: var(--heat-4);
+  color: var(--on-night);
 }
 
 .hours .shade-5 {
-  background: #3435a6;
-  color: #fff;
+  background: var(--heat-5);
+  color: var(--on-night);
 }
 
 .dash-table {
@@ -317,7 +312,7 @@
 .dash-table thead th {
   padding: 0 10px 6px 0;
   color: var(--faint);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -459,21 +454,91 @@
   margin-top: 14px;
 }
 
-.value-bar {
-  display: block;
-  width: 100%;
-  height: 12px;
-  margin: 10px 0 4px;
-  border-radius: 3px;
+/* A label, its figure 8 below, and the note 4 below that. */
+.trust-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px 36px;
 }
 
-.value-parts a {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr) auto;
+.trust-parts h3 {
+  margin-bottom: 8px;
+  color: var(--faint);
+  font-size: var(--text-note);
+  font-weight: 400;
+}
+
+.trust-parts .dash-figure + p {
+  margin-top: 4px;
+}
+
+/* Fewer than ten calls: one row each instead of charts. */
+.few-calls {
+  margin-top: 22px;
+}
+
+.few-calls > p {
+  margin-top: 10px;
+}
+
+.few-failed {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-height: var(--small-control);
+  gap: 4px 12px;
+  margin-top: 10px;
+  color: var(--rose);
+}
+
+.call-rows {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+}
+
+.call-rows li + li {
+  border-top: 1px solid var(--line);
+}
+
+.call-row {
+  display: grid;
+  grid-template:
+    "time who became state"
+    "time playbook became state" / 136px minmax(0, 1fr) minmax(0, 1.4fr) 136px;
+  align-items: baseline;
+  gap: 0 16px;
+  padding: 10px 20px;
   text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.call-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.call-time {
+  grid-area: time;
+  font-variant-numeric: tabular-nums;
+}
+
+.call-who {
+  grid-area: who;
+}
+
+.call-playbook {
+  grid-area: playbook;
+  color: var(--faint);
+  font-size: var(--text-note);
+}
+
+.call-became {
+  display: grid;
+  grid-area: became;
+}
+
+.call-state {
+  grid-area: state;
+  justify-self: end;
 }
 
 .dash-starter {
@@ -508,7 +573,11 @@
     background: var(--frame);
   }
 
-  :is(.dash-table a, .person, .value-parts a, .problems strong):hover {
+  .call-row:hover {
+    background: var(--hover);
+  }
+
+  :is(.dash-table a, .person, .problems strong):hover {
     text-decoration: underline;
     text-decoration-color: var(--edge);
     text-underline-offset: 3px;
@@ -525,13 +594,12 @@
 
 @media (max-width: 1080px) {
   .dash-pair,
-  .dash-pair.even,
-  .dash-thirds {
+  .dash-pair.even {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
 
-  :is(.dash-pair, .dash-thirds) > * + *::before {
+  .dash-pair > * + *::before {
     inset: -14px 0 auto;
     width: auto;
     height: 1px;
@@ -555,10 +623,6 @@
 
   .dash {
     padding: 18px var(--pad) calc(var(--phone-bar) + 3rem);
-  }
-
-  .dash-sentence {
-    font-size: 1.75rem;
   }
 
   /* One row from edge to edge, which scrolls sideways. */
@@ -603,7 +667,28 @@
 
   .hours td,
   .hours td a {
-    height: 40px;
+    height: 44px;
+  }
+
+  .hours :is(tbody th, thead th:first-child) {
+    position: sticky;
+    left: -4px;
+    z-index: 1;
+    background: var(--paper);
+  }
+
+  .call-row {
+    grid-template:
+      "who who state"
+      "became became became"
+      "time playbook playbook" / auto minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    padding: 12px 16px;
+  }
+
+  .call-time {
+    color: var(--faint);
+    font-size: var(--text-note);
   }
 
   .dash-table,
@@ -648,7 +733,6 @@
     justify-self: start;
   }
 
-  .value-parts a,
   .rank li,
   .finding-row {
     min-height: 44px;

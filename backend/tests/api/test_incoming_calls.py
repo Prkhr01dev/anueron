@@ -25,7 +25,7 @@ from app.calls.incoming import FinishedCall, record_call
 from app.calls.incoming_reconciler import reconcile_calls, reconcile_forever
 from app.calls.jobs import call_jobs
 from app.calls.messages import MAX_VARIABLE, agent_variables
-from app.calls.models import Call, CallSource, CallState, Direction
+from app.calls.models import Call, CallSource, CallState, Direction, PhoneLine
 from app.contacts.models import Consent, Contact, ContactKind
 from app.core.config import REPO_ROOT, Settings
 from app.core.deps import SessionFactory
@@ -57,6 +57,7 @@ WEBHOOK = "/api/v1/webhooks/sarvam/calls"
 AGENT = {"Authorization": f"Bearer {VOICE_TOKEN}"}
 SECRET = SecretStr("webhook-secret-for-tests-only")
 OUR_NUMBER, OTHER_NUMBER, CALLER = "+919000000001", "+919000000002", "+919000000003"
+MANAGER = "+919000000004"
 LONG_AGO = datetime(2026, 1, 1, tzinfo=UTC)
 
 
@@ -155,6 +156,7 @@ def test_the_agent_opens_a_phone_call_as_it_opens_a_browser_call(
     assert response.json() == {
         "opening": spoken_opening(spec),
         "business": str(BUSINESS_ID),
+        "manager_phone": "",
         **agent_variables(spec),
     }
     # Reading the instructions writes nothing (SECURITY A6).
@@ -233,10 +235,10 @@ def test_a_list_that_cannot_be_read_is_never_a_yes(
     assert "catalogue.unreadable" in caplog.text
 
 
-@pytest.mark.parametrize("prompt", ["voice_agent.v4", "goods.v2", "goods_none.v1"])
+@pytest.mark.parametrize("prompt", ["voice_agent.v5", "goods.v2", "goods_none.v1"])
 def test_no_instruction_lets_the_agent_claim_other_goods(prompt: str) -> None:
     rules = {
-        "voice_agent.v4": "sells something only if the job below names it",
+        "voice_agent.v5": "sells something only if the job below names it",
         "goods.v2": "Say that we have or sell something only if it stands here",
         "goods_none.v1": "Never say that we have or sell something",
     }
@@ -287,6 +289,67 @@ def test_only_an_owner_decides_which_playbook_answers(
         ("phone_line.assigned", {"playbook_id": other["id"]}),
         ("phone_line.removed", {}),
     ]
+
+
+def set_manager(api: TestClient, owner: Headers, phone: str | None) -> Response:
+    [line, *_] = api.get(LINES, headers=owner).json()
+    response: Response = api.put(
+        f"{LINES}/{line['id']}/manager", json={"phone": phone}, headers=owner
+    )
+    return response
+
+
+def briefing(api: TestClient) -> Json:
+    response = api.post(START, headers=AGENT, json={"agent_phone_number": OUR_NUMBER})
+    assert response.status_code == 200
+    answer: Json = response.json()
+    return answer
+
+
+@pytest.mark.usefixtures("playbook")
+def test_a_caller_who_asks_for_a_person_reaches_the_manager_the_owner_chose(
+    api: TestClient, owner: Headers, publish: Publish, db: DbSession, audit: Audit
+) -> None:
+    assert briefing(api)["manager_phone"] == ""
+    assert "Do not use `call_transfer`" in briefing(api)["hand_over_how"]
+    assert set_manager(api, owner, "90000 00004").status_code == 204
+
+    told = briefing(api)
+    assert told["manager_phone"] == MANAGER
+    assert "use `call_transfer` in the same turn" in told["hand_over_how"]
+    # The model reads every other variable, and must never see the number (SECURITY M6).
+    others = {name: value for name, value in told.items() if name != "manager_phone"}
+    assert MANAGER.removeprefix("+91") not in json.dumps(others)
+
+    listed = api.get(LINES, headers=owner)
+    assert MANAGER.removeprefix("+91") not in listed.text
+    assert listed.json()[0]["manager_phone_last4"] == "0004"
+    line = db.scalars(select(PhoneLine)).one()
+    assert line.manager_phone_encrypted
+    assert MANAGER.encode() not in line.manager_phone_encrypted
+    db.rollback()
+
+    # Another playbook on the same number keeps the manager.
+    assert assign(api, owner, OUR_NUMBER, publish("other")).status_code == 204
+    assert briefing(api)["manager_phone"] == MANAGER
+    assert set_manager(api, owner, None).status_code == 204
+    assert briefing(api)["manager_phone"] == ""
+    changes = [detail for name, detail in audit() if name == "phone_line.manager_changed"]
+    assert changes == [{"is_set": True}, {"is_set": False}]
+
+
+@pytest.mark.usefixtures("playbook")
+def test_a_call_is_never_handed_to_another_agent(
+    api: TestClient, owner: Headers, publish: Publish
+) -> None:
+    """Two of them would talk until the credits are gone."""
+    other = publish("other")
+    assert assign(api, owner, OTHER_NUMBER, other).status_code == 204
+    assert set_manager(api, owner, OUR_NUMBER).status_code == 409
+    assert set_manager(api, owner, OTHER_NUMBER).status_code == 409
+    assert set_manager(api, owner, "12345").status_code == 422
+    assert set_manager(api, owner, MANAGER).status_code == 204
+    assert assign(api, owner, MANAGER, other).status_code == 409
 
 
 def test_only_a_published_inbound_playbook_can_answer(
@@ -523,6 +586,39 @@ def reconcile(
         asyncio.run(reconcile_calls(session_factory, agents, settings))
 
     return run
+
+
+@pytest.mark.parametrize(
+    ("statuses", "answered"),
+    [
+        ([], None),
+        (["no_answer"], False),
+        (["busy", "failed"], False),
+        (["no_answer", "connected"], True),
+        (["something new"], False),
+    ],
+)
+@pytest.mark.usefixtures("playbook")
+def test_a_call_says_whether_the_manager_took_it(
+    api: TestClient,
+    owner: Headers,
+    sarvam: FakeSarvam,
+    reconcile: Callable[[], None],
+    statuses: list[str],
+    answered: bool | None,
+) -> None:
+    assert deliver(api, payload()).status_code == 204
+    phone = {"type": "phone", "value": MANAGER}
+    sarvam.interactions = [
+        listed(forwarded_calls=[{"status": each, "forwarded_to": phone} for each in statuses])
+    ]
+    reconcile()
+    [call] = api.get("/api/v1/calls", headers=owner).json()["items"]
+    assert call["manager_answered"] is answered
+    detail = api.get(f"/api/v1/calls/{call['id']}", headers=owner)
+    assert detail.json()["manager_answered"] is answered
+    assert MANAGER.removeprefix("+91") not in detail.text
+    assert sarvam.requests[0].url.params["include_forwarded_calls"] == "true"
 
 
 @pytest.mark.usefixtures("playbook")

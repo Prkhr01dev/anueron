@@ -25,7 +25,7 @@ const steps: Record<StepName, { title: string; text: string; action: string }> =
   },
   launch: {
     title: "Make the first calls",
-    text: "You see who is called, and the cost, before anything starts.",
+    text: "You see who is called before anything starts.",
     action: "Choose people",
   },
   answer: {
@@ -95,6 +95,11 @@ export const home = {
   welcome: {
     title: "What can I do for you?",
     text: "Ask about your calls, or say what should happen next. Nothing is called, published or approved without your click.",
+    /** Before the first call there is nothing to ask about. The first one is for an owner. */
+    beforeCalls: [
+      "Call the shops on my list and ask what is running low",
+      "What can you do for me?",
+    ],
     ready: ["Which requests wait for me?", "What is in stock?", "How were the last 7 days?"],
   },
 
@@ -161,7 +166,7 @@ export const home = {
   cards: {
     publishChanged: "It has changed since, so this can no longer publish it. Open it first.",
     startTest: "Open the test call",
-    testNote: "The call uses paid voice credits. It starts only when you press the button there.",
+    testNote: "The call starts only when you press the button there.",
     readBefore: "You see each one again before you decide.",
     approve: (count: number) => `Check and approve ${count}`,
     decline: (count: number) => `Check and decline ${count}`,

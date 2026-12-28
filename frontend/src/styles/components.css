@@ -14,10 +14,6 @@
   height: 15px;
 }
 
-.icon-dots {
-  stroke-width: 2.6;
-}
-
 .button {
   display: inline-flex;
   align-items: center;
@@ -41,18 +37,18 @@
 .button.dark {
   background: var(--night);
   border-color: var(--night);
-  color: #fff;
+  color: var(--on-night);
 }
 
 .button.dark kbd {
-  border-color: rgb(255 255 255 / 0.35);
-  color: #fff;
+  border-color: color-mix(in srgb, var(--on-night) 35%, transparent);
+  color: var(--on-night);
 }
 
 .button.danger {
   background: var(--rose);
   border-color: var(--rose);
-  color: #fff;
+  color: var(--on-night);
 }
 
 .button.bare {
@@ -64,7 +60,7 @@
 .button.small-button {
   min-height: var(--small-control);
   padding-block: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .button.icon-only {
@@ -95,7 +91,7 @@
   align-items: center;
   gap: 0.3rem;
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
   font-weight: 500;
   white-space: nowrap;
   vertical-align: middle;
@@ -118,6 +114,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
+}
+
+/* What a dialog or a drawer says once something worked. */
+.saved-note {
+  color: var(--green);
+  font-size: var(--text-note);
+  font-weight: 500;
 }
 
 .page {
@@ -153,10 +156,26 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 0.9rem;
-  padding: 1.1rem 1.25rem;
+  padding: 20px;
   border: 1px solid var(--line);
   border-radius: var(--r-box);
   background: var(--paper);
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: -20px -20px 0;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.card-head h2 {
+  font: 600 var(--text-body)/1.5 var(--sans);
+  letter-spacing: 0;
 }
 
 /* A white card without padding, for a table or a list. */
@@ -175,7 +194,7 @@
 
 .facts dt {
   color: var(--soft);
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .facts dd {
@@ -216,19 +235,34 @@
 /* What will be here, and the one step that starts it. */
 .empty {
   display: grid;
-  justify-items: start;
-  gap: 0.6rem;
+  justify-items: center;
+  gap: 8px;
   max-width: 420px;
   margin-inline: auto;
-  padding: 3rem var(--pad);
+  padding: 36px 20px;
   color: var(--soft);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.empty > .icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  color: var(--faint);
+}
+
+.empty > .button {
+  margin-top: 8px;
 }
 
 /* In a card there is a heading over it already. */
 .card .empty {
+  justify-items: start;
   max-width: none;
   margin: 0;
   padding: 0;
+  text-align: left;
 }
 
 .empty h2 {
@@ -372,15 +406,15 @@ input[type="checkbox"]:indeterminate {
 
 @media (hover: hover) and (pointer: fine) {
   .button.dark:not(:disabled, [aria-disabled]):hover {
-    background: #34374e;
+    background: var(--night-hover);
   }
 
   .button.danger:not(:disabled, [aria-disabled]):hover {
-    background: #7f1b41;
+    background: var(--rose-ink);
   }
 
   .button:is(.quiet, .bare):not(:disabled, [aria-disabled]):hover {
-    background: var(--wash);
+    background: var(--hover);
   }
 }
 
@@ -519,7 +553,7 @@ blockquote {
 
 .payload th {
   color: var(--soft);
-  font-size: 0.875rem;
+  font-size: var(--text-body);
   font-weight: 600;
 }
 
@@ -530,7 +564,12 @@ blockquote {
 
 @media (max-width: 760px) {
   .card {
-    padding: 1rem;
+    padding: 16px;
+  }
+
+  .card-head {
+    margin: -16px -16px 0;
+    padding-inline: 16px;
   }
 }
 

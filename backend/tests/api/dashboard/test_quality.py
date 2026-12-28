@@ -1,11 +1,13 @@
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.orm import Session as DbSession
 
 from app.actions.models import Approval, Decision, Proposal, ProposalEdit, ProposalStatus
 from app.dashboard.service import changed_fields
 from app.evidence.models import ValueStatus
+from app.identity.models import Business, Plan
 from app.sarvam.models import UsageEvent
 from tests.api.conftest import Headers
 from tests.api.dashboard.conftest import DAY, FIRST, LAST, NOON, Count, Get, Json, Shop
@@ -128,3 +130,7 @@ def test_costs_are_for_the_owner(shop: Shop, get: Get, owner: Headers, db: DbSes
     # A request to a model that belongs to no call belongs to no playbook either.
     filtered = get("analytics/quality", owner, playbook=str(shop.playbook))["costs"]
     assert (filtered["models_paise"], filtered["spent_paise"]) == (20, 1327)
+
+    db.execute(update(Business).values(plan=Plan.FREE))
+    db.commit()
+    assert get("analytics/quality", owner)["costs"] is None

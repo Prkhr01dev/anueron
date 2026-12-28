@@ -33,6 +33,8 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("PUT", "/api/v1/business"): {OWNER},
     ("POST", "/api/v1/sign-up"): EVERYONE,
     ("GET", "/api/v1/sign-up/business"): EVERYONE,
+    ("GET", "/api/v1/contact"): EVERYONE,
+    ("GET", "/api/v1/plan"): STAFF,
     ("POST", "/api/v1/sign-up/business"): EVERYONE,
     # Admits only the token of a link from the command line. Its tests are in `test_password_reset`.
     ("POST", "/api/v1/password-reset"): EVERYONE,
@@ -97,6 +99,7 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("GET", "/api/v1/phone-lines"): {OWNER},
     ("PUT", "/api/v1/phone-lines"): {OWNER},
     ("DELETE", "/api/v1/phone-lines/{line_id}"): {OWNER},
+    ("PUT", "/api/v1/phone-lines/{line_id}/manager"): {OWNER},
     # Admits only a signed delivery. Its own tests are in `test_incoming_calls`.
     ("POST", "/api/v1/webhooks/sarvam/calls"): set(),
     # Admits only the nonce of a call we made. Its tests are in `runs`.
@@ -107,6 +110,11 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("GET", "/api/v1/runs/{run_id}"): STAFF,
     ("GET", "/api/v1/runs/{run_id}/people"): STAFF,
     ("POST", "/api/v1/runs/{run_id}/stop"): STAFF,
+    ("GET", "/api/v1/calls/{call_id}/public-demo"): {OWNER},
+    ("PUT", "/api/v1/calls/{call_id}/public-demo"): {OWNER},
+    ("DELETE", "/api/v1/calls/{call_id}/public-demo"): {OWNER},
+    # Admits only the key of the private link. Its tests are in `test_demo`.
+    ("POST", "/api/v1/demo/visit"): EVERYONE,
     ("GET", "/api/v1/demo/calls"): EVERYONE,
     ("GET", "/api/v1/demo/calls/{call_id}"): EVERYONE,
     ("GET", "/api/v1/demo/values/{value_id}/clip"): EVERYONE,

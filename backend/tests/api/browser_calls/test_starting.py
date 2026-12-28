@@ -41,7 +41,7 @@ def test_starting_reserves_the_worst_case(
     started = api.post(CALLS, json=playbook, headers=manager).json()
     assert started["base_url"] == f"{ORIGIN}{CALLS}/{started['id']}/sdk/"
     call = read(db, UUID(started["id"]))
-    assert (call.state, call.cost_paise, call.playbook_spec) == (CallState.QUEUED, 2250, spec)
+    assert (call.state, call.cost_paise, call.playbook_spec) == (CallState.QUEUED, 1350, spec)
 
 
 def test_a_ticket_works_once(api: TestClient, owner: Headers, playbook: Json) -> None:
@@ -173,7 +173,7 @@ def test_two_testers_cannot_pass_the_cap_together(
     playbook: Json,
     settings: Settings,
 ) -> None:
-    app.state.settings = settings.model_copy(update={"spend_cap_paise": 2250 * 2 - 1})
+    app.state.settings = settings.model_copy(update={"spend_cap_paise": 1350 * 2 - 1})
     with ThreadPoolExecutor() as pool:
         answers = pool.map(
             lambda who: api.post(CALLS, json=playbook, headers=who).status_code, [owner, manager]
@@ -192,7 +192,7 @@ def test_a_stopped_server_leaves_the_call_to_be_settled(
     db.commit()
     start(api, playbook, owner)
     call = read(db, connected)
-    assert (call.state, call.cost_paise) == (CallState.PROCESSING, 2250)
+    assert (call.state, call.cost_paise) == (CallState.PROCESSING, 1350)
     assert call.ended_at == began + ending.CALL_LIMIT
     assert jobs(db, connected) == ["fetch_recording"]
     call = read(db, waiting)
@@ -200,7 +200,7 @@ def test_a_stopped_server_leaves_the_call_to_be_settled(
 
 
 @pytest.mark.parametrize(
-    ("seconds", "paise"), [(0.2, 450), (60, 450), (60.1, 900), (300, 2250), (301, 2250)]
+    ("seconds", "paise"), [(0.2, 450), (60, 450), (60.1, 900), (180, 1350), (181, 1350)]
 )
 def test_a_started_minute_is_paid(seconds: float, paise: int) -> None:
     assert ending.cost_of(timedelta(seconds=seconds)) == paise

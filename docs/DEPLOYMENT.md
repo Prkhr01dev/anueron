@@ -2,7 +2,7 @@
 
 How the live site runs, how to put it up the first time, and what to do when something breaks. Rules are in [SECURITY.md](SECURITY.md). Lightsail prices were read on **26 Dec 2026**, other prices and limits a day earlier, in US dollars, before tax.
 
-**Status: the app is live since 26 Dec 2026 at https://anueron-app.amplify.app, on the server described here. The live Sarvam keys are still missing, so chat and calls do not work there yet.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
+**Status: the app is live since 26 Dec 2026 at https://anueron-app.amplify.app, on the server described here. It has answered real phone calls since 27 Dec.** Every pull request runs these scripts on a throwaway Intel server. [Section 12](#12-what-was-tested) lists what only the real one can prove. The landing page is separate: it is static and runs on AWS Amplify.
 
 ## 1. The choice
 
@@ -250,7 +250,7 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 | Safety | `CALLS_ENABLED`, `SPEND_CAP_PAISE` |
 | Models | `CHAT_MODEL`, `DECISION_MODEL`, `EMBEDDING_MODEL`, `EVIDENCE_THRESHOLD`: keep the values from `.env.example` |
 | Deletion after 45 days | `PURGE_ENABLED`. Turn it on once a restore has been practised; nothing brings the data back |
-| Public demo | `DEMO_BUSINESS_ID`, from `python -m app.cli businesses`. Empty means no demo |
+| Demo | `DEMO_BUSINESS_ID`, from `python -m app.cli businesses`, and `DEMO_KEY`, from `openssl rand -hex 32`. Without both there is no demo |
 | Sign-up | `SIGN_UP_ENABLED`, `DAILY_SPEND_CAP_PAISE`, `BUSINESS_SPEND_CAP_PAISE`. **Sign-up does not start without both caps** |
 | Leave empty | `DATABASE_URL`, `APP_ORIGIN`, `DATA_DIR`: `compose.yaml` sets them |
 
@@ -258,8 +258,17 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 
 1. Set all three caps first. `SPEND_CAP_PAISE` limits the whole site, `DAILY_SPEND_CAP_PAISE` the whole site in a day, and `BUSINESS_SPEND_CAP_PAISE` one business. The first should be what you can afford to lose completely.
 2. Set `SIGN_UP_ENABLED=true` and run `dc up --detach`.
-3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people.
-4. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
+3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people and is `free`: one browser call of up to 2 minutes. `python -m app.cli set-plan --business-id ID --plan full` lifts that.
+4. Set `CONTACT_EMAIL` to the address that people may write to for a paid plan. Everyone can see it.
+5. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
+
+**Open the demo to chosen people:**
+
+1. Find the ID of the business that made the test calls with `python -m app.cli businesses`, set `DEMO_BUSINESS_ID` and `DEMO_KEY` and run `dc up --detach`.
+2. As its owner, open a finished call, listen to all of it, and share it under **Public demo**. The person must have agreed to exactly that. Calls without a contact, or in which an address may have been said, cannot be shared.
+3. Open `/demo#token=` with the key behind it, in a private window, and play each clip. Send that link only to the people who may see it: they can pass it on.
+
+To end every link, set a new `DEMO_KEY`. To close the demo, empty it. Then run `dc up --detach`.
 
 **Someone forgot their password.** The app sends no email, so they ask you. First make sure it is really them, for example by calling a number you already know: whoever has the link can open the account. Then:
 
@@ -323,9 +332,9 @@ After changing the agent, **commit a new version in Sarvam**, set `SARVAM_AGENT_
 
 ### How the agent talks and sounds
 
-The opening line is ours and changes with a deployment. **The instructions and the voice live only in Sarvam's agent.** Its API accepts a first message, a starting language, a starting state and variables for a call, and nothing about the voice ([OpenAPI](https://docs.sarvam.ai/openapi/voice-agents.json), `OutboundAppOverrides`; [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)). The list of goods and the rules in `goods` and `call_manners` go with every call, so they need only a deployment and nothing in Sarvam. A new `backend/prompts/voice_agent.v4.md` has no effect until these steps are done:
+The opening line is ours and changes with a deployment. **The instructions and the voice live only in Sarvam's agent.** Its API accepts a first message, a starting language, a starting state and variables for a call, and nothing about the voice ([OpenAPI](https://docs.sarvam.ai/openapi/voice-agents.json), `OutboundAppOverrides`; [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)). The list of goods and the rules in `goods` and `call_manners` go with every call, so they need only a deployment and nothing in Sarvam. A new `backend/prompts/voice_agent.v5.md` has no effect until these steps are done:
 
-1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v4.md`. Its four `{{names}}` must become the variables `goal`, `questions`, `hand_over_when` and `languages`; type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
+1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v5.md`. Its five `{{names}}` must become the variables `goal`, `questions`, `hand_over_when`, `hand_over_how` and `languages`; type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
 2. **Settings, Speaking:** the values below. Play each voice with your own opening line before you choose. **We have not heard them.**
 3. **Settings:** the other values below.
 4. **Commit agent** in the version menu, and note the new number.
@@ -349,11 +358,22 @@ The opening line is ours and changes with a deployment. **The instructions and t
 | Background sound | No sound | |
 | Nudge quiet callers | After 8 s: "हेलो, आवाज़ आ रही है?" and after 8 more: "लगता है आवाज़ नहीं आ रही। बाद में बात करते हैं, नमस्ते!" | |
 | Hang up after unanswered nudges | On | |
-| Max call length | 5 minutes | Our highest cost assumes it |
+| Max call length | 3 minutes | Our highest cost assumes it |
 
 The names in Sarvam's agent settings may differ from the API's. Do not use voice cloning (SECURITY C8).
 
 **Names that are said wrongly:** write the business name in the playbook as it sounds, in Hindi letters, as Sarvam advises. For other words, upload a pronunciation dictionary under Speaking, such as `{"pronunciations": {"Hindi": {"Roshni Fabrics": "रोशनी फ़ैब्रिक्स"}}}`. It belongs to the agent, so all businesses share it, and it cannot be sent with a call.
+
+### Letting a caller reach a person
+
+Only for calls people make to us, on a number rented from Sarvam or connected through Vobiz, Plivo, Exotel or SIP ([Sarvam's page](https://docs.sarvam.ai/voice-agents/build/tools/call-transfer)). Without these steps the agent promises a call back.
+
+1. **Variables** tab: add `hand_over_how` with the text of `backend/prompts/hand_over_callback.v1.md` as its default, and `manager_phone` with an empty default. **Turn off sending `manager_phone` to the model** (SECURITY M6). Fill both from the answer of `on_start`.
+2. **Settings, In Call Actions:** turn on **Call forwarding**, type **Phone number**, value from the variable `manager_phone`.
+3. **Instruction** tab: version 5 of the instructions names `call_transfer`. Type `@` to insert the tool there.
+4. Commit, set `SARVAM_AGENT_VERSION` and restart, as above.
+5. In Anueron, an owner sets the manager's number for the phone line. It must be a phone that a person answers.
+6. Test with a real call, once with the manager answering and once not. The browser cannot test a transfer. **We have not done this yet**, and do not know whether the part after the transfer is billed or has a time limit.
 
 ## 8. Kill switch
 

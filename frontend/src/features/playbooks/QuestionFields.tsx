@@ -6,7 +6,6 @@ import { Icon } from "../../components/Icon.tsx";
 import { PlainText } from "../../components/PlainText.tsx";
 import { Accordion, AccordionItem } from "../../components/ui/Accordion.tsx";
 import { Switch } from "../../components/ui/Switch.tsx";
-import { humanise } from "../../format.ts";
 import { knownKey } from "../../keys.ts";
 import { strings } from "../../strings/index.ts";
 import { withNewQuestion, type QuestionDraft } from "./draft.ts";
@@ -109,7 +108,7 @@ function Summary({ number, question }: { number: number; question: QuestionDraft
         <span className="truncate font-medium">
           {ask ? <PlainText text={ask} /> : playbooks.noText}
         </span>
-        <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
+        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Icon name={ANSWER_ICONS[type]} look="small" />
           {playbooks.types[type]}
           {required && ` · ${playbooks.required}`}
@@ -158,7 +157,7 @@ function QuestionEditor(props: QuestionEditorProps) {
         />
         <SelectField
           label={playbooks.type}
-          hint={usedBy && playbooks.usedByAction(humanise(usedBy))}
+          hint={usedBy && playbooks.usedByAction(strings.actionName(usedBy))}
           disabled={usedBy !== undefined}
           options={Object.entries(playbooks.types).map(([value, label]) => ({ value, label }))}
           value={type}

@@ -90,7 +90,9 @@ notify:
 
 **One generic voice agent** serves every playbook. Its instructions, opening line and questions arrive as agent variables: at launch for outbound and browser calls, or from an `on_start` hook for inbound. The number dialled selects the inbound playbook.
 
-**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v4.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v4.md`, or `call_manners_english.v3.md` when the opening is English, is sent with every call at the end of `questions`, so a release changes it: how to answer before asking anything, to ask once for the name, the shop and the owner, and to say everything once at the end. **Every variable stays within 3,900 characters** (`MAX_VARIABLE` in `calls/messages.py`), because Sarvam cut a longer one (section 14): long questions of a playbook are shortened, and the last rules on talking are left out if they do not fit. `prompts/amounts.v1.md` goes with every question about goods. A name given that way is heard and transcribed but is no answer of the playbook.
+**Handing a call to a person (FR-17):** the owner sets a manager's number for each phone line. `on_start` sends it as `manager_phone`, and Sarvam's own call transfer rings it when the caller asks for a person or another `hand_over_when` case comes up. After that the agent is off the call: Sarvam documents no call with all three. `hand_over_how` tells the agent whether it may transfer or must promise a call back, so a line without a number, and every browser call, works as before. Our record and evidence end where the agent stopped. Sarvam's webhook does not say whether the manager answered, so the reconciler reads it from the list of calls and saves it as `calls.manager_answered`, up to about 15 minutes later. **Not tried on a real call yet** (section 14, row 15).
+
+**How it talks:** the AI and recording notice and the way out are fixed lines in `playbooks/disclosure.py`. They name no gender, because the voice is chosen in Sarvam's dashboard. Someone we call is asked whether now is a good time; someone who calls us is told how to decline. A greeting at the start of a playbook's own opening is left out, because the notice has just greeted. The agent's instructions are `prompts/voice_agent.v5.md`. They and the voice take effect only through a new agent version in Sarvam (DEPLOYMENT, section 7). `prompts/call_manners.v4.md`, or `call_manners_english.v3.md` when the opening is English, is sent with every call at the end of `questions`, so a release changes it: how to answer before asking anything, to ask once for the name, the shop and the owner, and to say everything once at the end. **Every variable stays within 3,900 characters** (`MAX_VARIABLE` in `calls/messages.py`), because Sarvam cut a longer one (section 14): long questions of a playbook are shortened, and the last rules on talking are left out if they do not fit. `prompts/amounts.v1.md` goes with every question about goods. A name given that way is heard and transcribed but is no answer of the playbook.
 
 ## 5. Call pipeline
 
@@ -125,7 +127,7 @@ After the recording arrives, all three follow the same path.
 
 ### 5.2 Outbound calls
 
-**Planning.** An owner picks a published playbook, an audience (everyone, a filter or chosen people) and an optional message. The preview lists who will be called, who is left out and why, the first words each person hears, and the highest cost (5 minutes for everyone). Preview and launch use one function. Launching sends back a digest of the version, the message, the eligible people and whether phones are dialled. If any of them changed, nothing is launched.
+**Planning.** An owner picks a published playbook, an audience (everyone, a filter or chosen people) and an optional message. The preview lists who will be called, who is left out and why, the first words each person hears, and the highest cost (3 minutes for everyone). Preview and launch use one function. Launching sends back a digest of the version, the message, the eligible people and whether phones are dialled. If any of them changed, nothing is launched.
 
 **Launching** freezes the people, version, message and way of calling in one transaction, and reserves the highest cost of every phone call. The database lets a run call only its own people, and gives one person at most one open call across all runs. A run launched while phone calling is off stays a browser run: turning phones on later never starts it dialling. While the kill switch stops all calls, nothing can be launched.
 
@@ -145,7 +147,7 @@ While phones are not dialled, a tester plays the people of a run here. The call 
 
 ### 5.4 Stock during a call
 
-When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list comes right after the job, with the unit, the price in digits and in Hindi words, and up to three other names of each product, and does not change during the call. If it does not fit, other names are left out first and then products, some of those in stock and some of those not; about 23 products with names of 25 characters fit. As soon as anything is left out, the agent is told so, and says of a thing it does not see that the manager will check, never that we do not have it. It is read when each call starts, for browser calls, phone calls and calls people make to us alike. If it cannot be read, the call goes on as if nothing had been imported: the agent says that it does not know. If the whole answer to `on_start` fails, no list arrives at all; `voice_agent.v4` then still says that only what the job names is sold. The order is still checked against the real stock at approval.
+When a call starts, `app/commerce/briefing.py` adds the products and whether each is in stock to the agent's `goal`, if the playbook takes orders. So the agent can say at once that something is not in stock and that we will call when it is back. It never gets the count. The list comes right after the job, with the unit, the price in digits and in Hindi words, and up to three other names of each product, and does not change during the call. If it does not fit, other names are left out first and then products, some of those in stock and some of those not; about 23 products with names of 25 characters fit. As soon as anything is left out, the agent is told so, and says of a thing it does not see that the manager will check, never that we do not have it. It is read when each call starts, for browser calls, phone calls and calls people make to us alike. If it cannot be read, the call goes on as if nothing had been imported: the agent says that it does not know. If the whole answer to `on_start` fails, no list arrives at all; `voice_agent.v5` then still says that only what the job names is sold. The order is still checked against the real stock at approval.
 
 **What is not sold.** The code decides which rule the agent gets, because it knows whether the list is whole:
 
@@ -340,7 +342,7 @@ erDiagram
 
 | Table | Key columns and rules |
 |---|---|
-| `businesses` | name (its owner can change it), `may_reach_people` (only the operator can set it) |
+| `businesses` | name (its owner can change it), `may_reach_people` and `plan` (only the operator can set them). `free` has one call (FR-26) |
 | `users`, `invitations`, `sessions` | optional name of a person, shown to the team; email unique over all businesses; hashes of passwords and tokens |
 | `password_resets` | user unique, hash of the token, expires_at; deleted once used or replaced |
 | `playbooks` | key unique per business, name |
@@ -364,7 +366,7 @@ erDiagram
 | `stock_movements` | product, change, reason, approval; append-only |
 | `notifications` | approval, recipient, template, language, approved text, status, reason; unique (approval, recipient, template); never queued again once sent or ended |
 | `assistant_messages` | user, text, file summary, reply, cards JSON, prompt versions; phone numbers sealed in their own columns; `chat_id`; a chat is its messages, and the person can open, continue or delete each one |
-| `phone_lines` | number we own (hash and last 4 digits), playbook that answers it |
+| `phone_lines` | number we own (hash and last 4 digits), playbook that answers it, and the manager who takes a call on request (encrypted number, hash, last 4 digits) |
 | `answer_groupings`, `themes`, `grouped_answers` | playbook, question, day, model, prompt_version; a label without digits; each answer once per grouping, in one theme or none |
 | `exchanges` | call, first and last line of a question and its reply, `embedding real[768]`, model; no copy of the words |
 | `jobs`, `webhook_events`, `usage_events`, `audit_events` | Operations |
@@ -394,6 +396,8 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /session` | Public, limited | Login |
 | `PUT /session/profile` | Owner, manager | One's own name |
 | `PUT /business` | Owner | The business name in the app. Playbooks keep the name they say in calls |
+| `GET /plan` | Staff | Free or full, how long a call may last, and whether the free call is used |
+| `GET /contact` | Public | The address for paid plans (`CONTACT_EMAIL`), or none. The only answer that pages of other sites may read, because the landing page shows it |
 | `GET /sign-up/business` | Public | Whether anyone may open a business |
 | `POST /sign-up/business` | Public, limited | Opens a business with its first owner, and signs them in |
 | `POST /sign-up` | Invitation link | Joins the inviter's business |
@@ -412,6 +416,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET` · `POST /browser-calls` · `/sarvam-proxy/*` | Owner, manager | Whether calls can start now. Test a playbook, or call a person of a run, in the browser |
 | `POST /voice/products/lookup` · `/voice/on-start` | Voice agent token | Read-only call context |
 | `GET` · `PUT` · `DELETE /phone-lines` | Owner | Which playbook answers which number |
+| `PUT /phone-lines/{id}/manager` | Owner | Whose phone rings when a caller asks for a person |
 | `POST /webhooks/sarvam/calls` · `/webhooks/whatsapp` | Signature | Events |
 | `POST /webhooks/sarvam/outbound-calls` | Per-call nonce | How a dialled call ended |
 | `GET /webhooks/whatsapp` | Verify token | Meta's one-time check of our address |
@@ -427,7 +432,9 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /orders/{id}/steps` | Owner, manager | How far the order is; needs the number of steps seen |
 | `GET /calls/export.xlsx` · `/contacts/export.xlsx` · `/results/export.xlsx` | Owner, manager | Excel, with the list's filters or repeated `id`. Demo visitors get it with FR-14 |
 | `GET /summary?date=&playbook=` | Owner, manager, demo | Daily counts, findings and open items |
-| `GET /demo/calls` · `/demo/calls/{id}` · `/demo/values/{id}/clip` | Public, limited | Sample calls without a login |
+| `GET /calls/{id}/public-demo` · `PUT` · `DELETE` | Owner | Whether a call is in the public demo, or why it cannot be; share it, or take it back |
+| `POST /demo/visit` | Holder of the private link, limited | Trades the key for a cookie that only the demo reads |
+| `GET /demo/calls` · `/demo/calls/{id}` · `/demo/values/{id}/clip` | Holder of the private link, limited | Sample calls without a login |
 | `GET /quotes?q=` | Owner, manager | What people said about something, by meaning |
 | `GET /analytics?from=&to=&playbook=&direction=` | Owner, manager | How calls went, by day and by hour, next to the period before |
 | `GET /analytics/attention` | Owner, manager | What waits for a person now |
@@ -436,7 +443,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 
 **Pages.** A list answers with up to `limit` rows (100 at most), newest first, and `next_before`, the ID to continue from, so rows that come or go meanwhile are never skipped or repeated. The screens show 10, 25 or 50 rows, remember the cursor of each page to go back, and drop a selection when the page or a filter changes: nobody acts on rows that are not on the screen.
 
-**Public demo.** Off until `DEMO_BUSINESS_ID` is set. Every route reads through `demo_session` in `app/demo/access.py`: it counts the request against the address, opens a transaction in which PostgreSQL refuses changes, and is the one place to choose the business once businesses are separate. A call appears only when it is finished, marked `is_public_demo`, and its contact has a `public_demo` consent that was not withdrawn; anything else is 404. Our own testers' browser calls have no contact, so they never appear here. The responses are models of their own, without times, costs, contacts, transcripts or the content of a request. A clip in which a phone number is spoken is not played.
+**Demo.** Off until `DEMO_BUSINESS_ID` and `DEMO_KEY` are set. It opens without a login, but only from the private link `/demo#token=DEMO_KEY` that the owner hands out: a fragment never reaches a server or its logs. The key is traded for a cookie, and a new key ends every old link. Whoever has the link can pass it on. The demo only reads what is saved, so visitors spend no Sarvam credits. Every route reads through `demo_session` in `app/demo/access.py`: it counts the request against the address, opens a transaction in which PostgreSQL refuses changes, and is the one place to choose the business once businesses are separate. A call appears only when it is finished, marked `is_public_demo`, and its contact has a `public_demo` consent that was not withdrawn; anything else is 404. Our own testers' browser calls have no contact, so they never appear here. An owner shares a call from its page, after confirming that they heard all of it and saying when and how the person agreed. When the last shared call of a person is taken back, the agreement ends too, so a later one needs their word again. The responses are models of their own, without times, costs, contacts, transcripts or the content of a request. A clip in which a phone number is spoken is not played.
 
 ## 10. Background jobs
 
@@ -522,9 +529,10 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 | 8 | Is `initial_bot_message` spoken on an instant outbound call? | The `opening` variable already holds the notice; the message would then be lost |
 | 9 | Does the agent's `on_start` hook also run on outbound calls, and replace the variables with the inbound playbook? | A separate agent for outbound calls |
 | 10 | Does Sarvam itself dial again when nobody answers? Its webhook has a `server_retry_attempt`. | Turn it off, or keep phones off: C3 allows 2 attempts |
-| 11 | Is the agent's longest call set to 5 minutes in Sarvam? The highest cost assumes it. | Raise the reserved cost |
+| 11 | Is the agent's longest call set to 3 minutes in Sarvam? The highest cost assumes it. | Raise the reserved cost |
 | 12 | Are unanswered calls billed? | We already count one minute for each |
 | 13 | Is there a DND API, and does the list also stop instant outbound calls? The docs name it without describing it | Add numbers by hand before a campaign; our own gate protects our calls |
+| 15 | Does the agent use `call_transfer` with a number from `on_start`, stay on the line when nobody answers, and is the transferred part billed or limited in length? | Leave the number empty: the agent promises a call back, as before |
 | 14 | Does the model find opt-outs in real Hindi and Hinglish calls? Only invented answers were tested | Change the prompt; staff can stop a number at any time |
 
 **Seen on 25 Dec, in one 83-second browser call:**
@@ -627,7 +635,7 @@ backend/
   prompts/  migrations/  tests/
 playbooks/          order-desk, restock-calls, product-feedback
 frontend/src/       features/, components/, api/
-eval/               personas/, splits.json, report.md
+eval/               personas/, splits.json, products.csv, report.md
 deploy/  docs/
 ```
 

@@ -488,6 +488,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Plan */
+    get: operations["plan_api_v1_plan_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/contact": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Contact */
+    get: operations["contact_api_v1_contact_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/runs/preview": {
     parameters: {
       query?: never;
@@ -670,6 +704,23 @@ export interface paths {
     get: operations["list_phone_lines_api_v1_phone_lines_get"];
     /** Assign Phone Line */
     put: operations["assign_phone_line_api_v1_phone_lines_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/phone-lines/{line_id}/manager": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Line Manager */
+    put: operations["set_line_manager_api_v1_phone_lines__line_id__manager_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1267,6 +1318,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/demo/visit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Visit Demo
+     * @description Trades the key of the private link for a cookie, which the player of a clip sends too.
+     */
+    post: operations["visit_demo_api_v1_demo_visit_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/demo/calls": {
     parameters: {
       query?: never;
@@ -1313,6 +1384,25 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/calls/{call_id}/public-demo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read Sharing */
+    get: operations["read_sharing_api_v1_calls__call_id__public_demo_get"];
+    /** Share Call */
+    put: operations["share_call_api_v1_calls__call_id__public_demo_put"];
+    post?: never;
+    /** Stop Sharing */
+    delete: operations["stop_sharing_api_v1_calls__call_id__public_demo_delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1451,6 +1541,16 @@ export interface components {
        * @enum {string}
        */
       type: "address";
+    };
+    /** Agreement */
+    Agreement: {
+      /**
+       * Agreed On
+       * Format: date
+       */
+      agreed_on: string;
+      /** Method */
+      method: string;
     };
     /** Answer */
     Answer: {
@@ -1609,8 +1709,12 @@ export interface components {
       questions: string;
       /** Hand Over When */
       hand_over_when: string;
+      /** Hand Over How */
+      hand_over_how: string;
       /** Languages */
       languages: string;
+      /** Manager Phone */
+      manager_phone: string;
       /** Business */
       business: string;
     };
@@ -1665,6 +1769,8 @@ export interface components {
       cost_paise: number | null;
       /** Recording Ms */
       recording_ms: number | null;
+      /** Manager Answered */
+      manager_answered: boolean | null;
       /** Started At */
       started_at: string | null;
       /** Ended At */
@@ -1840,6 +1946,8 @@ export interface components {
       cost_paise: number | null;
       /** Recording Ms */
       recording_ms: number | null;
+      /** Manager Answered */
+      manager_answered: boolean | null;
       /** Started At */
       started_at: string | null;
       /** Ended At */
@@ -1850,6 +1958,11 @@ export interface components {
        */
       created_at: string;
     };
+    /**
+     * CannotShare
+     * @enum {string}
+     */
+    CannotShare: "no_demo" | "erased" | "no_contact" | "not_finished" | "may_name_an_address";
     Card:
       | components["schemas"]["PlaybookDraftCard"]
       | components["schemas"]["PublishCard"]
@@ -1952,6 +2065,11 @@ export interface components {
      * @enum {string}
      */
     ConsentPurpose: "ai_call" | "public_demo" | "whatsapp";
+    /** Contact */
+    Contact: {
+      /** Email */
+      email: string | null;
+    };
     /**
      * ContactKind
      * @enum {string}
@@ -2231,6 +2349,14 @@ export interface components {
       quotes: components["schemas"]["DemoQuote"][];
       /** Has Clip */
       has_clip: boolean;
+    };
+    /** DemoVisit */
+    DemoVisit: {
+      /**
+       * Key
+       * Format: password
+       */
+      key: string;
     };
     /** DraftEdit */
     DraftEdit: {
@@ -2588,6 +2714,11 @@ export interface components {
        * @default 1000
        */
       max_quantity: number;
+    };
+    /** LineManager */
+    LineManager: {
+      /** Phone */
+      phone: string | null;
     };
     /** LookupRequest */
     LookupRequest: {
@@ -3110,6 +3241,8 @@ export interface components {
       id: string;
       /** Phone Last4 */
       phone_last4: string;
+      /** Manager Phone Last4 */
+      manager_phone_last4: string | null;
       /**
        * Playbook Id
        * Format: uuid
@@ -3117,6 +3250,19 @@ export interface components {
       playbook_id: string;
       /** Playbook */
       playbook: string;
+    };
+    /**
+     * Plan
+     * @enum {string}
+     */
+    Plan: "free" | "full";
+    /** PlanDetail */
+    PlanDetail: {
+      kind: components["schemas"]["Plan"];
+      /** Call Minutes */
+      call_minutes: number;
+      /** Is Free Call Used */
+      is_free_call_used: boolean;
     };
     /**
      * PlannedMessage
@@ -3754,6 +3900,23 @@ export interface components {
       version: number;
       /** Revision */
       revision: number;
+    };
+    /** ShareCall */
+    ShareCall: {
+      /**
+       * Has Listened
+       * @constant
+       */
+      has_listened: true;
+      agreement?: components["schemas"]["Agreement"] | null;
+    };
+    /** Sharing */
+    Sharing: {
+      /** Is Shared */
+      is_shared: boolean;
+      why_not: components["schemas"]["CannotShare"] | null;
+      /** Has Agreed */
+      has_agreed: boolean;
     };
     /** SignUp */
     SignUp: {
@@ -5175,6 +5338,46 @@ export interface operations {
       };
     };
   };
+  plan_api_v1_plan_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlanDetail"];
+        };
+      };
+    };
+  };
+  contact_api_v1_contact_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Contact"];
+        };
+      };
+    };
+  };
   preview_run_api_v1_runs_preview_post: {
     parameters: {
       query?: never;
@@ -5574,6 +5777,39 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["LineAssignment"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_line_manager_api_v1_phone_lines__line_id__manager_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        line_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LineManager"];
       };
     };
     responses: {
@@ -6828,6 +7064,37 @@ export interface operations {
       };
     };
   };
+  visit_demo_api_v1_demo_visit_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DemoVisit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_demo_calls_api_v1_demo_calls_get: {
     parameters: {
       query?: {
@@ -6836,7 +7103,9 @@ export interface operations {
       };
       header?: never;
       path?: never;
-      cookie?: never;
+      cookie?: {
+        anueron_demo?: string;
+      };
     };
     requestBody?: never;
     responses: {
@@ -6867,7 +7136,9 @@ export interface operations {
       path: {
         call_id: string;
       };
-      cookie?: never;
+      cookie?: {
+        anueron_demo?: string;
+      };
     };
     requestBody?: never;
     responses: {
@@ -6898,7 +7169,9 @@ export interface operations {
       path: {
         value_id: string;
       };
-      cookie?: never;
+      cookie?: {
+        anueron_demo?: string;
+      };
     };
     requestBody?: never;
     responses: {
@@ -6919,6 +7192,99 @@ export interface operations {
         content: {
           "audio/wav": unknown;
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_sharing_api_v1_calls__call_id__public_demo_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        call_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Sharing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  share_call_api_v1_calls__call_id__public_demo_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        call_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ShareCall"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  stop_sharing_api_v1_calls__call_id__public_demo_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        call_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

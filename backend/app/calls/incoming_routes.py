@@ -4,7 +4,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 
 from app.calls import incoming, incoming_lines
-from app.calls.incoming_schemas import Briefing, LineAssignment, PhoneLineDetail, StartOfCall
+from app.calls.incoming_schemas import (
+    Briefing,
+    LineAssignment,
+    LineManager,
+    PhoneLineDetail,
+    StartOfCall,
+)
 from app.core.deps import SessionDep, SettingsDep
 from app.core.limits import ClientIp, LimitsDep
 from app.core.paging import AnyRow
@@ -31,6 +37,13 @@ async def assign_phone_line(
     line: LineAssignment, owner: Owner, session: SessionDep, settings: SettingsDep
 ) -> None:
     await incoming_lines.assign_line(session, settings, line, owner.id)
+
+
+@router.put("/phone-lines/{line_id}/manager", status_code=status.HTTP_204_NO_CONTENT)
+async def set_line_manager(
+    line_id: UUID, manager: LineManager, owner: Owner, session: SessionDep, settings: SettingsDep
+) -> None:
+    await incoming_lines.set_manager(session, settings, line_id, manager.phone, owner.id)
 
 
 @router.delete("/phone-lines/{line_id}", status_code=status.HTTP_204_NO_CONTENT)

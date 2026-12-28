@@ -1,0 +1,10 @@
+# What to do in the call:
+# Hinglish. Dish liquid and floor cleaner are running low, but order only the dish liquid: 12
+# bottles. Tomorrow. Do not give an address.
+playbook: restock-calls
+facts:
+  running_low: Dish liquid and floor cleaner
+  items:
+    - {product: Dish liquid 500 ml, quantity: 12, unit: bottle}
+  needed_by: {in_days: 1}
+  deliver_to: null
