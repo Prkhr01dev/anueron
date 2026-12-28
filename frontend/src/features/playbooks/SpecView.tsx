@@ -107,11 +107,11 @@ function Part({ icon, title, isLast = false, children }: PartProps) {
 function QuestionRow({ number, question }: { number: number; question: Question }) {
   const { ask, type, required } = question;
   return (
-    <li className="flex gap-3 bg-background px-4 py-3">
+    <li className="flex gap-3 bg-background px-4 py-3 max-sm:flex-wrap max-sm:gap-y-2">
       <span className="w-4 shrink-0 text-faint" aria-hidden="true">
         {number}
       </span>
-      <div className="grid min-w-0 flex-1 gap-1">
+      <div className="grid min-w-0 flex-1 gap-1 max-sm:basis-[calc(100%-1.75rem)]">
         <span className="font-medium wrap-anywhere">
           <PlainText text={ask} />
         </span>
@@ -124,7 +124,7 @@ function QuestionRow({ number, question }: { number: number; question: Question 
         </span>
       </div>
       {required && (
-        <Badge variant="info" className="self-start whitespace-nowrap">
+        <Badge variant="info" className="self-start whitespace-nowrap max-sm:ml-7">
           {playbooks.required}
         </Badge>
       )}

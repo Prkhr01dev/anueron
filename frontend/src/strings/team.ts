@@ -106,9 +106,10 @@ export const team = {
     note: "Which playbook answers your number, and who takes over when a caller asks for a person.",
     notLoaded: "The phone line could not be loaded. Try again.",
     line: (last4: string) => `Line that ends in ${last4}`,
-    none: "No number set. The agent promises that somebody calls back.",
-    rings: (last4: string) => `Rings the number that ends in ${last4}.`,
-    add: "Add a number",
+    none: "No number is set for callers who ask for a person. The agent promises that somebody calls back.",
+    rings: (last4: string) =>
+      `A caller who asks for a person is passed to the number that ends in ${last4}.`,
+    add: "Add a manager's number",
     change: "Change number",
     remove: "Remove number",
     field: "Manager's phone number",
