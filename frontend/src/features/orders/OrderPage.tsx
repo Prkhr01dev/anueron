@@ -10,6 +10,7 @@ import { QueryView } from "../../components/QueryView.tsx";
 import { Section } from "../../components/Section.tsx";
 import { strings } from "../../strings/index.ts";
 import { NotificationList } from "../notifications/NotificationList.tsx";
+import { BillCard } from "./BillCard.tsx";
 import { OrderLines } from "./OrderLines.tsx";
 import { OrderProgress } from "./OrderProgress.tsx";
 import { ORDER_ID, orderQuery } from "./queries.ts";
@@ -52,6 +53,7 @@ function OrderView({ order }: { order: Order }) {
         </h2>
       </div>
       <OrderProgress order={order} />
+      <BillCard order={order} />
       <div className="two-columns">
         <Section title={orders.ordered}>
           <OrderLines order={order} />

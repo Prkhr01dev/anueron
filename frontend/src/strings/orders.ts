@@ -70,7 +70,7 @@ export const orders = {
   next: {
     to_prepare: "Next: pack it, then mark it as ready.",
     ready: "Next: hand it over, then say so here.",
-    handed_over: "Nothing is left to do.",
+    handed_over: "This order has left.",
   } satisfies Record<Schemas["OrderStage"], string>,
   onlyNoted: "This only keeps track. It changes no stock and sends no message.",
   changedMeanwhile:
@@ -80,6 +80,55 @@ export const orders = {
   notYet: "Not yet",
   skipped: "Not noted",
   history: (count: number) => `All ${count} steps, with corrections`,
+
+  left: {
+    title: "How it left",
+    vehicle: "Vehicle",
+    number: "Vehicle number",
+    driver: "Driver",
+    supervisor: "Supervisor",
+    collected: "The customer collected it.",
+    nobodyNoted: "Nobody noted how this order left.",
+    saved: (who: string, when: string) => `Saved by ${who}, ${when}`,
+    change: "Change details",
+    add: "Add details",
+  },
+  leaving: {
+    title: "How does this order leave?",
+    titleLater: "How did this order leave?",
+    which: (who: string, items: string) => `${who}: ${items}`,
+    way: "How it leaves",
+    ways: { vehicle: "By vehicle", collected: "Customer collects" } satisfies Record<
+      Schemas["DispatchWay"],
+      string
+    >,
+    vehicle: "Vehicle",
+    vehicleHint: "What it is, such as Tata Ace or Bike",
+    number: "Vehicle number",
+    numberHint: "Such as MH 12 AB 1234",
+    driver: "Driver's name",
+    supervisor: "Supervisor's name",
+    supervisorHint: "Who is responsible for sending it",
+    save: "Save details",
+    saving: "Saving",
+    saved: (who: string) => `Details saved: ${who}`,
+  },
+  /** After a request without an answer. */
+  unknown: {
+    text: "The server did not answer, so this may or may not have been saved.",
+    check: "Check the order",
+    checking: "Checking",
+    notSaved: "It was not saved. You can send it now.",
+    failed: "The order could not be loaded. Check your connection.",
+  },
+  missing: {
+    title: "Missing",
+    before: "Missing:",
+    left: "How it left",
+    bill: "Bill",
+    both: "How it left, bill",
+  },
+  openBill: "Open the bill",
 
   needed: "Needed",
   due: {

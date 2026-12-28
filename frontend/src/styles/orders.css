@@ -60,6 +60,10 @@
   text-align: right;
 }
 
+.with-units td {
+  overflow-wrap: anywhere;
+}
+
 /* The name reads as text and still leads on. */
 .plain-link {
   font-weight: 600;

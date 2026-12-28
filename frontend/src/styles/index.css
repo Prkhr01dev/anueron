@@ -13,6 +13,7 @@
 @import "./overlays.css" layer(components);
 @import "./approvals.css" layer(components);
 @import "./orders.css" layer(components);
+@import "./bill.css" layer(components);
 @import "./calls.css" layer(components);
 @import "./management.css" layer(components);
 @import "./calendar.css" layer(components);
