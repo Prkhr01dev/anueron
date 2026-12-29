@@ -19,9 +19,7 @@ from app.calls.messages import MAX_VARIABLE
 from app.calls.models import Call, CallState
 from app.core.config import REPO_ROOT
 from app.identity.models import Plan, Session, User
-from app.playbooks.disclosure import spoken_opening
 from app.playbooks.files import read_playbooks
-from app.playbooks.spec import PlaybookSpec
 from tests.api.browser_calls.steps import (
     CALLS,
     Json,
@@ -140,7 +138,9 @@ def test_sarvam_hears_our_opening_and_only_allowed_messages(
     talked: Talked, sarvam: FakeSarvam, spec: Json
 ) -> None:
     first, *others = sarvam.received
-    assert first["initial_bot_message"] == spoken_opening(PlaybookSpec.model_validate(spec))
+    # Outside a run, the tester plays someone who calls: this playbook is for both directions.
+    assert first["initial_bot_message"] == "Hello! This is Shubh."
+    assert "This call is being recorded. We are calling" in first["agent_variables"]["goal"]
     assert first["initial_language_name"] == "English"
     assert first["agent_variables"]["goal"].partition("\n\n")[0].endswith(spec["goal"])
     assert first["agent_variables"]["business"] == str(BUSINESS_ID)

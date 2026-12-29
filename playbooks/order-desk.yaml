@@ -4,7 +4,7 @@ business_name: अन्यूरॉन
 direction: inbound
 goal: Take an order from a shop, check each product in the catalogue and read the order back. Say that a manager will confirm it, and never promise delivery.
 languages: [hi-IN, en-IN]
-opening: यहाँ ऑर्डर लिखवा सकते हैं।
+opening: ताकि ऑर्डर सही लिखा जाए। तो बताइए, आपको क्या सामान चाहिए होगा?
 hand_over_when:
   - The caller asks to speak to a person
   - The caller has a complaint or a question about payment

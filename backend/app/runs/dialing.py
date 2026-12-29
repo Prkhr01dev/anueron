@@ -27,7 +27,7 @@ from app.core.tenancy import across_businesses
 from app.identity.credentials import digest, new_token
 from app.identity.repository import may_reach_people
 from app.jobs.runner import JobKind
-from app.playbooks.disclosure import spoken_opening
+from app.playbooks.disclosure import first_words
 from app.playbooks.spec import PlaybookSpec
 from app.runs import repository
 from app.runs.gate import EarlierCall, Line, Wait, may_dial, phone_problem
@@ -129,12 +129,12 @@ class Dialer:
     ) -> PhoneCall:
         return PhoneCall(
             to=open_phone(person.phone_encrypted, person.phone_hash, self.settings),
-            first_words=spoken_opening(spec, person.message),
+            first_words=first_words(spec, person.message),
             language=spec.languages[0].spoken_name,
             # The agent's own greeting is `opening`. Should Sarvam ignore the first words above,
             # the AI and recording notice is still spoken (SECURITY C4).
             variables={
-                "opening": spoken_opening(spec),
+                "opening": first_words(spec),
                 "business": str(call.business_id),
                 **agent_variables(spec, stock),
             },

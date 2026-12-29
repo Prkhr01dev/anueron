@@ -20,7 +20,7 @@ from app.core.phone import SealedPhone, normalise_phone, open_phone, seal_phone
 from app.core.tenancy import across_businesses, acting_for
 from app.identity.repository import may_reach_people
 from app.playbooks import repository as playbooks
-from app.playbooks.disclosure import spoken_opening
+from app.playbooks.disclosure import first_words
 from app.playbooks.models import PlaybookVersion
 from app.playbooks.spec import Direction as PlaybookDirection
 from app.playbooks.spec import PlaybookSpec
@@ -53,9 +53,11 @@ async def brief_agent(session: AsyncSession, settings: Settings, call: StartOfCa
             version = found(version, NO_PLAYBOOK)
             manager = _manager_phone(line, settings)
             spec = PlaybookSpec.model_validate(version.spec)
+            # Also for a playbook that works in both directions.
+            spec = spec.model_copy(update={"direction": PlaybookDirection.INBOUND})
             stock = await stock_note(session, spec, room_for_stock(spec))
     return Briefing(
-        opening=spoken_opening(spec),
+        opening=first_words(spec),
         business=str(business_id),
         manager_phone=manager,
         **agent_variables(spec, stock, has_manager=bool(manager)),

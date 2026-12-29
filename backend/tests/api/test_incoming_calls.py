@@ -36,7 +36,7 @@ from app.core.prompts import read_prompt
 from app.identity.models import Business
 from app.jobs.models import Job
 from app.jobs.runner import run_next
-from app.playbooks.disclosure import spoken_opening
+from app.playbooks.disclosure import first_words
 from app.playbooks.files import read_playbooks
 from app.playbooks.models import PlaybookVersion
 from app.playbooks.spec import PlaybookSpec
@@ -155,7 +155,7 @@ def test_the_agent_opens_a_phone_call_as_it_opens_a_browser_call(
     spec = spoken(playbook)
     assert response.status_code == 200
     assert response.json() == {
-        "opening": spoken_opening(spec),
+        "opening": first_words(spec),
         "business": str(BUSINESS_ID),
         "manager_phone": "",
         **agent_variables(spec),
@@ -256,11 +256,23 @@ def test_the_number_dialled_selects_the_playbook(
         response: Response = api.post(START, headers=AGENT, json={"agent_phone_number": number})
         return response
 
-    assert opening(OUR_NUMBER).json()["opening"] == spoken_opening(spoken(playbook))
-    assert opening("+91 90000-00002").json()["opening"] == spoken_opening(spoken(other))
+    assert opening(OUR_NUMBER).json()["opening"] == first_words(spoken(playbook))
+    assert opening("+91 90000-00002").json()["opening"] == first_words(spoken(other))
     assert opening("+919000000009").status_code == 404
     # With two lines, a missing number could mean either.
     assert opening(None).status_code == opening("{{number}}").status_code == 404
+
+
+def test_a_playbook_for_both_directions_lets_a_caller_say_hello_first(
+    api: TestClient, owner: Headers, publish: Publish
+) -> None:
+    """SECURITY C4: the notice is then the agent's first reply."""
+    both = publish("both", direction="both")
+    assign(api, owner, OTHER_NUMBER, both)
+    body = {"agent_phone_number": OTHER_NUMBER}
+    told = api.post(START, headers=AGENT, json=body).json()
+    assert told["opening"] == "Hello! This is Shubh."
+    assert "I'm the AI assistant for Example Clinic. This call is being recorded." in told["goal"]
 
 
 @pytest.mark.parametrize("body", [{}, {"agent_phone_number": None}, {"agent_phone_number": ""}])

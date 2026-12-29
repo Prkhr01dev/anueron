@@ -53,7 +53,7 @@ def test_the_ai_and_recording_notice_comes_first_whatever_the_opening_says(
     body = edit(spec, 1, 1, opening="Good morning.")
     spoken = api.put(f"{url}/draft", headers=owner, json=body).json()["spoken_opening"]
     assert spoken.startswith(
-        "Hello! I'm the AI assistant for Example Clinic, and this call is recorded."
+        "Hello! This is Shubh. I'm the AI assistant for Example Clinic. This call is being recorded"
     )
 
 

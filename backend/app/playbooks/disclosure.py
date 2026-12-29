@@ -8,35 +8,51 @@ import re
 from app.core.language import Language
 from app.playbooks.spec import Direction, PlaybookSpec
 
-# The Hindi lines name no gender, because the voice is chosen in Sarvam's dashboard.
+# The agent has the name of its voice in Sarvam's dashboard, Shubh, and speaks as a man (DEPLOYMENT,
+# "How the agent talks and sounds"). Another voice needs another name here.
+_HELLO = {Language.HINDI: "हेलो! मैं शुभ।", Language.ENGLISH: "Hello! This is Shubh."}
 _NOTICE = {
-    Language.HINDI: "नमस्ते! मैं {business} का AI असिस्टेंट हूँ, कॉल रिकॉर्ड हो रही है।",
-    Language.ENGLISH: "Hello! I'm the AI assistant for {business}, and this call is recorded.",
+    Language.HINDI: ("नमस्ते, मैं {business} का AI असिस्टेंट बोल रहा हूँ। यह कॉल रिकॉर्ड की जा रही है।"),
+    Language.ENGLISH: "I'm the AI assistant for {business}. This call is being recorded.",
 }
 _PERMISSION = {
     Language.HINDI: "अभी बात कर सकते हैं?",
     Language.ENGLISH: "Is now a good time?",
-}
-# Someone who called us is not asked whether they want to talk, only shown the way out.
-_WAY_OUT = {
-    Language.HINDI: "रिकॉर्डिंग ठीक न लगे तो बता दीजिए। क्या मदद करूँ?",
-    Language.ENGLISH: "If you'd rather not be recorded, say so. How can I help?",
 }
 _FULL_STOP = {Language.HINDI: "।", Language.ENGLISH: "."}
 # The notice has just greeted. Older playbooks and some drafts greet once more.
 _GREETING = re.compile(r"^(?:नमस्ते|नमस्कार|hello|hi|namaste)(?: जी| ji)?\s*[,.!।]\s*", re.IGNORECASE)
 
 
-def spoken_opening(spec: PlaybookSpec, message: str | None = None) -> str:
-    """The exact first words of every call. Callers must speak this, never `spec.opening` alone.
+def first_words(spec: PlaybookSpec, message: str | None = None) -> str:
+    """What the agent says before anybody else speaks. Never `spec.opening` alone.
 
-    `message` is the owner's own for one run. It can only follow the notice, and it is spoken
-    text: it never reaches the agent's instructions.
+    Someone who called us says hello back first, and `first_reply` then holds the notice. Someone we
+    call hears everything at once, because `message`, the owner's own for one run, may only be
+    spoken: it never reaches the agent's instructions.
     """
+    if spec.direction is Direction.INBOUND:
+        return _HELLO[spec.languages[0]]
+    return spoken_opening(spec, message)
+
+
+def first_reply(spec: PlaybookSpec) -> str | None:
+    """What the agent must say as soon as a caller has answered its hello. The model speaks it, so
+    unlike `first_words` nothing guarantees it."""
+    return _notice_and_opening(spec) if spec.direction is Direction.INBOUND else None
+
+
+def spoken_opening(spec: PlaybookSpec, message: str | None = None) -> str:
+    """The whole beginning of a call, as staff read it."""
     language = spec.languages[0]
-    opening = _GREETING.sub("", spec.opening) or spec.opening
-    words = [_NOTICE[language].format(business=spec.business_name), opening]
+    words = [_HELLO[language], _notice_and_opening(spec)]
     if message:
         words.append(message if message[-1] in ".!?।…" else message + _FULL_STOP[language])
-    last = _WAY_OUT if spec.direction is Direction.INBOUND else _PERMISSION
-    return " ".join([*words, last[language]])
+    if spec.direction is not Direction.INBOUND:
+        words.append(_PERMISSION[language])
+    return " ".join(words)
+
+
+def _notice_and_opening(spec: PlaybookSpec) -> str:
+    notice = _NOTICE[spec.languages[0]].format(business=spec.business_name)
+    return f"{notice} {_GREETING.sub('', spec.opening) or spec.opening}"

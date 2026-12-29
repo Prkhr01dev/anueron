@@ -146,8 +146,10 @@ async def ticket_holder(
             )
             if begun is None:
                 raise refusal
-            call_id, saved, message = begun
-            spec = PlaybookSpec.model_validate(saved)
+            spec = PlaybookSpec.model_validate(begun.playbook_spec)
+            if begun.run_id is None and spec.direction is PlaybookDirection.BOTH:
+                # Outside a run, the tester plays someone who calls us.
+                spec = spec.model_copy(update={"direction": PlaybookDirection.INBOUND})
             stock = await stock_note(session, spec, room_for_stock(spec))
             limit = timedelta(minutes=CALL_MINUTES[(await business(session)).plan])
-        yield LiveCall(call_id, business_id, spec, limit, message, stock)
+        yield LiveCall(begun.id, business_id, spec, limit, begun.message, stock)
