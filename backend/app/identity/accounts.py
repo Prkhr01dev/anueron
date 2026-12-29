@@ -105,7 +105,7 @@ async def _lock_owners(session: AsyncSession, acting: UUID) -> Sequence[User]:
     """An owner removed while their request was waiting must not grant access to anyone."""
     owners = await repository.lock_active_owners(session)
     if acting not in [owner.id for owner in owners]:
-        raise Forbidden("Your role does not allow this.")
+        raise Forbidden("Your role does not allow this. Ask an owner to do it.")
     return owners
 
 

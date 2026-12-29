@@ -34,7 +34,7 @@ class Access:
             raise Unauthenticated("Sign in to continue.")
         user, business = signed_in
         if user.role not in self.roles:
-            raise Forbidden("Your role does not allow this.")
+            raise Forbidden("Your role does not allow this. Ask an owner to do it.")
         with acting_for(business.id):
             yield CurrentUser(
                 id=user.id,

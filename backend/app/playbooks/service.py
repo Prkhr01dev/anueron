@@ -18,6 +18,11 @@ from app.playbooks.repository import Summary
 from app.playbooks.schemas import DraftEdit, SeenVersion
 from app.playbooks.spec import PlaybookSpec
 
+_KEY_TAKEN = (
+    "Nothing was saved, because you already have a playbook with this short name."
+    " Look for it under Playbooks."
+)
+
 
 @dataclass(frozen=True)
 class PlaybookHistory:
@@ -43,7 +48,7 @@ async def create_playbook(
     check_actions(spec, registry)
     playbook = Playbook(id=new_id(), key=spec.key, name=spec.name)
     draft = PlaybookVersion(playbook_id=playbook.id, version=1, revision=1, spec=_stored(spec))
-    async with begin_unique(session, Conflict("A playbook with this key already exists.")):
+    async with begin_unique(session, Conflict(_KEY_TAKEN)):
         await require_room(session, Playbook)
         await add_first(session, playbook)
         session.add(draft)

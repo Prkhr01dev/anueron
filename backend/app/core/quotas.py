@@ -34,4 +34,6 @@ async def require_room(session: AsyncSession, table: type[Base], adding: int = 1
     saved = await session.scalar(select(func.count()).select_from(table)) or 0
     if saved + adding > MAX_ROWS[name]:
         what = name.replace("_", " ")
-        raise Conflict(f"Your business can keep at most {MAX_ROWS[name]} {what}.")
+        raise Conflict(
+            f"Nothing was saved, because your business can keep at most {MAX_ROWS[name]} {what}."
+        )
