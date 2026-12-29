@@ -23,7 +23,7 @@ export interface TestCall {
   captions: Caption[];
   isMuted: boolean;
   end: EndReason | null;
-  /** Asked for once the call is over: only the server knows whether a free call is used. */
+  /** Asked for once the call is over: only the server knows whether a free call is left. */
   planAfter: PlanAfter;
 }
 

@@ -8,18 +8,19 @@ interface Answer<Data> {
 
 export type PlanState = "loading" | "failed" | "unused" | "used" | "full";
 
-/** Only an answer from the server can say that the free call is used. */
+/** Only an answer from the server can say that the free calls are used. */
 export function planStateOf({ data, error }: Answer<Schemas["PlanDetail"]>): PlanState {
   if (!data) return error ? "failed" : "loading";
   if (data.kind === "full") return "full";
-  return data.is_free_call_used ? "used" : "unused";
+  return data.free_calls_left === 0 ? "used" : "unused";
 }
 
 /** What a free account is told in place of a cost, because it pays nothing. Null for any other. */
 export function freeNoteOf(plan: Schemas["PlanDetail"] | undefined): string | null {
   if (plan?.kind !== "free") return null;
-  const { callUsed, oneCall, whenUsed } = strings.plan;
-  return plan.is_free_call_used ? callUsed : `${oneCall(plan.call_minutes)}. ${whenUsed}`;
+  const { callUsed, callsLeft, whenUsed } = strings.plan;
+  const left = plan.free_calls_left ?? 0;
+  return left ? `${callsLeft(left, plan.call_minutes)}. ${whenUsed}` : callUsed;
 }
 
 /** Undefined while it loads, and null when there is no address to show. */

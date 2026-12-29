@@ -12,7 +12,7 @@ from starlette.requests import HTTPConnection
 
 from app.audit.service import record
 from app.calls import repository
-from app.calls.ending import CALL_MINUTES, TICKET_LIFE, cost_of, settle_abandoned
+from app.calls.ending import CALL_MINUTES, FREE_CALLS, TICKET_LIFE, cost_of, settle_abandoned
 from app.calls.messages import room_for_stock
 from app.calls.models import Call, CallSource, CallState, Direction
 from app.calls.schemas import NewBrowserCall
@@ -36,7 +36,7 @@ from app.runs.people import next_attempt
 from app.sarvam.agents import VoiceAgents
 
 CALLS_ARE_OFF = "All calls are switched off. None can start until they are switched on."
-FREE_CALL_USED = "You have used your free call. Paid plans are coming soon."
+FREE_CALLS_USED = "You have used your free calls. Paid plans are coming soon."
 _NOT_SET_UP = "Calls are not set up on this server yet, so none can start."
 
 
@@ -76,8 +76,8 @@ async def start_call(
         await repository.lock_spending(session)
         await settle_abandoned(session, new_call_by=tester_id)
         plan = (await business(session)).plan
-        if plan is Plan.FREE and await repository.has_called(session):
-            raise Conflict(FREE_CALL_USED)
+        if plan is Plan.FREE and await repository.count_called(session) >= FREE_CALLS:
+            raise Conflict(FREE_CALLS_USED)
         worst_paise = cost_of(timedelta(minutes=CALL_MINUTES[plan]))
         if cap := await cap_in_the_way(session, settings.spend_caps, worst_paise):
             raise Conflict(_REFUSALS[cap])

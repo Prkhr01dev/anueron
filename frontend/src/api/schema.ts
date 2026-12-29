@@ -3711,8 +3711,8 @@ export interface components {
       kind: components["schemas"]["Plan"];
       /** Call Minutes */
       call_minutes: number;
-      /** Is Free Call Used */
-      is_free_call_used: boolean;
+      /** Free Calls Left */
+      free_calls_left: number | null;
     };
     /**
      * PlannedMessage

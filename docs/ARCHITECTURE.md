@@ -352,7 +352,7 @@ erDiagram
 
 | Table | Key columns and rules |
 |---|---|
-| `businesses` | name (its owner can change it), `may_reach_people` and `plan` (only the operator can set them). `free` has one call (FR-26) |
+| `businesses` | name (its owner can change it), `may_reach_people` and `plan` (only the operator can set them). `free` has 3 calls (FR-26) |
 | `users`, `invitations`, `sessions` | optional name of a person, shown to the team; email unique over all businesses; hashes of passwords and tokens |
 | `password_resets` | user unique, hash of the token, expires_at; deleted once used or replaced |
 | `playbooks` | key unique per business, name |
@@ -408,7 +408,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `POST /session` | Public, limited | Login |
 | `PUT /session/profile` | Owner, manager | One's own name |
 | `PUT /business` | Owner | The business name in the app. Playbooks keep the name they say in calls |
-| `GET /plan` | Staff | Free or full, how long a call may last, and whether the free call is used |
+| `GET /plan` | Staff | Free or full, how long a call may last, and how many free calls are left |
 | `GET /contact` | Public | The address for paid plans (`CONTACT_EMAIL`), or none. The only answer that pages of other sites may read, because the landing page shows it |
 | `GET /sign-up/business` | Public | Whether anyone may open a business |
 | `POST /sign-up/business` | Public, limited | Opens a business with its first owner, and signs them in |

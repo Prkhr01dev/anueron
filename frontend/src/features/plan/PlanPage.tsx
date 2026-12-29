@@ -54,7 +54,11 @@ function WhatYouHave({ plan }: { plan: UseQueryResult<Schemas["PlanDetail"]> }) 
       );
     case "unused":
       return (
-        <Have icon="mic" title={now.unused.title} text={now.unused.text(minutes)}>
+        <Have
+          icon="mic"
+          title={now.unused.title(plan.data?.free_calls_left ?? 0)}
+          text={now.unused.text(minutes)}
+        >
           <Link className="button dark" href="/calls/new">
             {now.unused.action}
           </Link>

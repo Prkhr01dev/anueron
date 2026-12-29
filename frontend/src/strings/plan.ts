@@ -7,14 +7,15 @@ export const plan = {
   now: {
     label: "What you have now",
     unused: {
-      title: "You have one free call",
+      title: (calls: number) =>
+        calls === 1 ? "You have 1 free call left" : `You have ${calls} free calls left`,
       text: (minutes: number) =>
-        `Talk to one of your playbooks in this browser, for up to ${minutes} minutes. It works once.`,
+        `Talk to one of your playbooks in this browser, for up to ${minutes} minutes a call.`,
       action: "Go to the test call",
     },
     used: {
-      title: "Your free call is used",
-      text: "The recording and what was said stay in Calls.",
+      title: "Your free calls are used",
+      text: "The recordings and what was said stay in Calls.",
       action: "Open Calls",
     },
     full: {
@@ -33,14 +34,14 @@ export const plan = {
       {
         name: "Single",
         audience: "For 1 business",
-        price: "₹2,199",
+        price: "₹3,999",
         terms: "a month + GST",
         holds: ["300 minutes a month", "1 phone number", "Up to 3 minutes a call"],
       },
       {
         name: "Multi",
         audience: "For up to 3 businesses",
-        price: "₹6,999",
+        price: "₹10,000",
         terms: "a month + GST",
         holds: [
           "1,000 minutes a month, shared",
@@ -67,10 +68,13 @@ export const plan = {
     unknown: "Ask whoever runs this service.",
   },
   signUp:
-    "Free: one call in your browser, up to 2 minutes. Paid plans for more calls are coming soon.",
+    "Free: 3 calls in your browser, up to 2 minutes each. Paid plans for more calls are coming soon.",
   /** Where a browser call starts. */
-  oneCall: (minutes: number) => `One free call, up to ${minutes} minutes`,
-  whenUsed: "Once you are connected it is used, also if you end it early.",
-  callUsed: "Your free call is used. Paid plans are coming soon.",
+  callsLeft: (calls: number, minutes: number) =>
+    calls === 1
+      ? `1 free call left, up to ${minutes} minutes`
+      : `${calls} free calls left, up to ${minutes} minutes each`,
+  whenUsed: "A call counts once you are connected, also if you end it early.",
+  callUsed: "Your free calls are used. Paid plans are coming soon.",
   seePlans: "See the plans",
 };
