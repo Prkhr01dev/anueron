@@ -456,6 +456,7 @@ All under `/api/v1`. Errors share one shape: `{"error": {"code", "message", "req
 | `GET /analytics/attention` | Owner, manager | What waits for a person now |
 | `GET /analytics/products` · `/findings` · `/people` | Owner, manager | What was ordered and answered, and who to talk to |
 | `GET /analytics/quality` | Owner, manager | Checked and corrected answers. Cost for the owner only |
+| `GET /accuracy` | Owner, manager | What was measured about the product itself, with every error. The same for every business |
 
 **Pages.** A list answers with up to `limit` rows (100 at most), newest first, and `next_before`, the ID to continue from, so rows that come or go meanwhile are never skipped or repeated. The screens show 10, 25 or 50 rows, remember the cursor of each page to go back, and drop a selection when the page or a filter changes: nobody acts on rows that are not on the screen.
 
@@ -500,6 +501,8 @@ When a release stops the worker, it takes no new job and gives those that run 25
 Logs carry request, call and job IDs, never phone numbers or transcripts. `usage_events` records each paid model request. Its highest possible cost is saved before the request, corrected afterwards, and counts towards the spend cap. `audit_events` records who published, launched, approved, edited or declined.
 
 `make eval` compares results with persona cards and writes `eval/report.md`: PRD metrics per playbook, every error, model and prompt versions, and commit hash. Held-out calls are fixed in a committed file before tuning.
+
+The results are computed once. `make eval` saves them as `eval/report.json` too, and `GET /accuracy` reads that file and the consultant's rounds from the image. Both the report and the page come from `combine` in `app/evaluation/report.py`. No file means "Not measured yet"; a file that cannot be read is said to be so, and logged as `evaluation.unreadable`.
 
 `make eval-consultant` asks the real model the 20 questions of the newest round, now `eval/consultant-3.json`, once each, through `POST /assistant/messages` and against a made-up shop. Code decides what is right (`app/evaluation/consultant.py`), and every reply is saved beside the questions. A new round is committed before the assistant is changed.
 
@@ -655,7 +658,7 @@ backend/
   prompts/  migrations/  tests/
 playbooks/          order-desk, restock-calls, product-feedback
 frontend/src/       features/, components/, api/
-eval/               personas/, splits.json, products.csv, report.md
+eval/               personas/, splits.json, products.csv, report.md, report.json
 deploy/  docs/
 ```
 
