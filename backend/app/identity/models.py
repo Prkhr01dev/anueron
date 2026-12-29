@@ -19,7 +19,10 @@ class Business(Base):
     """Owns every other row. Its policy compares its own ID, so nobody sees another's name."""
 
     __tablename__ = "businesses"
-    __table_args__ = (CheckConstraint("btrim(name) <> ''", name="name_not_blank"),)
+    __table_args__ = (
+        CheckConstraint("btrim(name) <> ''", name="name_not_blank"),
+        CheckConstraint("spend_cap_paise >= 0", name="spend_cap_not_negative"),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
     name: Mapped[str]
@@ -28,6 +31,9 @@ class Business(Base):
     may_reach_people: Mapped[bool] = mapped_column(server_default=text("false"))
     # Only the operator's role can change it.
     plan: Mapped[Plan] = mapped_column(enum_type(Plan), server_default=text("'free'"))
+    # Only the operator's role can change it. It can lower the cap that all businesses have, never
+    # raise it, and on the free plan it takes the place of the number of calls.
+    spend_cap_paise: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

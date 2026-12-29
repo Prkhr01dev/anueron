@@ -14,6 +14,7 @@ from app.calls.schemas import Pause
 from app.core.config import SpendCaps
 from app.core.schemas import IST
 from app.core.tenancy import across_businesses
+from app.identity.repository import business
 from app.jobs.queue import Subjects, waiting_jobs
 
 
@@ -54,10 +55,12 @@ async def cap_passed(session: AsyncSession, caps: SpendCaps, adding_paise: int =
     """An answer for now. Only the lock above keeps it true until something is saved."""
     midnight = datetime.combine(datetime.now(IST), time(), IST)
     own = await spent_paise(session)
+    own_cap = (await business(session)).spend_cap_paise
     async with across_businesses(session):
         today = await spent_paise(session, since=midnight)
         total = await spent_paise(session)
     checks = (
+        (Cap.BUSINESS, own, own_cap),
         (Cap.BUSINESS, own, caps.business),
         (Cap.DAILY, today, caps.daily),
         (Cap.TOTAL, total, caps.total),

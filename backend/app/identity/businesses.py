@@ -90,6 +90,19 @@ async def set_plan(session: AsyncSession, business_id: UUID, plan: Plan) -> None
             record(session, None, "business.plan_changed", business_id, plan=plan)
 
 
+async def set_spend_cap(session: AsyncSession, business_id: UUID, paise: int | None) -> None:
+    """For the operator. Counts everything the business has ever spent. None takes it away."""
+    with acting_for(business_id):
+        async with session.begin():
+            async with as_operator(session):
+                is_known = await repository.change_business(
+                    session, business_id, spend_cap_paise=paise
+                )
+            if not is_known:
+                raise NotFound("Business not found.")
+            record(session, None, "business.spend_cap_changed", business_id, paise=paise)
+
+
 async def require_permission_to_reach_people(session: AsyncSession) -> None:
     if not await repository.may_reach_people(session):
         raise Forbidden(

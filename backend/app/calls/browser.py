@@ -86,8 +86,11 @@ async def start_call(
         )
         await repository.lock_spending(session)
         await settle_abandoned(session, new_call_by=tester_id)
-        plan = (await business(session)).plan
-        if plan is Plan.FREE and await repository.count_called(session) >= FREE_CALLS:
+        own = await business(session)
+        plan = own.plan
+        # A cap of its own takes the place of the number of calls.
+        is_counted = plan is Plan.FREE and own.spend_cap_paise is None
+        if is_counted and await repository.count_called(session) >= FREE_CALLS:
             raise Conflict(FREE_CALLS_USED)
         worst_paise = cost_of(timedelta(minutes=CALL_MINUTES[plan]))
         if cap := await cap_in_the_way(session, settings.spend_caps, worst_paise):
