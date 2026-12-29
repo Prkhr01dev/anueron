@@ -42,6 +42,8 @@ services:
       test: pg_isready --host=127.0.0.1 --username=anueron --dbname=anueron
       interval: 5s
       retries: 20
+    # The last one to be stopped when the server itself runs out of memory.
+    oom_score_adj: -500
     restart: unless-stopped
     stop_grace_period: 1m
     cap_drop: [ALL]
@@ -64,6 +66,9 @@ services:
       # Believe the visitor's address only from Caddy, which alone shares this network. The limits per address depend on it.
       FORWARDED_ALLOW_IPS: &proxy-subnet 172.30.250.0/24
     volumes: [recordings:/data]
+    # More than four times its highest use so far. A hostile file then stops its own reader, not the database.
+    mem_limit: 1100m
+    pids_limit: 300
     networks: [private, proxy, internet]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -79,6 +84,8 @@ services:
     <<: *app
     command: [python, -m, app.worker]
     volumes: [recordings:/data]
+    mem_limit: 700m
+    pids_limit: 300
     networks: [private, internet]
     depends_on:
       migrate: { condition: service_completed_successfully }
