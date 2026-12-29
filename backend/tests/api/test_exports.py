@@ -191,26 +191,23 @@ def test_an_odd_export_is_refused(api: TestClient, manager: Headers, query: dict
 
 
 def test_only_two_files_are_built_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    running, most = 0, 0
-    lock, both = threading.Lock(), threading.Barrier(2)
+    started: list[int] = []
+    may_finish = threading.Event()
 
     def build(*_: object) -> bytes:
-        nonlocal running, most
-        with lock:
-            running += 1
-            most = max(most, running)
-        both.wait(timeout=5)  # Only a second one lets the first go on.
-        with lock:
-            running -= 1
+        started.append(1)
+        assert may_finish.wait(timeout=10)
         return b"file"
 
     monkeypatch.setattr(spreadsheets, "_write", build)
     monkeypatch.setattr(spreadsheets, "_at_once", asyncio.Semaphore(2))
     export = spreadsheets.Export("x", "About.", [], [], is_cut=False)
 
-    async def ask_for_six() -> list[bytes]:
-        answers = await asyncio.gather(*(spreadsheets.download(export) for _ in range(6)))
-        return [bytes(each.body) for each in answers]
+    async def ask_for_four() -> tuple[int, list[bytes]]:
+        asked = asyncio.gather(*(spreadsheets.download(export) for _ in range(4)))
+        await asyncio.sleep(0.1)  # Time enough for all four to start, if nothing held them back.
+        at_once = len(started)
+        may_finish.set()
+        return at_once, [bytes(each.body) for each in await asked]
 
-    assert asyncio.run(ask_for_six()) == [b"file"] * 6
-    assert most == 2
+    assert asyncio.run(ask_for_four()) == (2, [b"file"] * 4)
