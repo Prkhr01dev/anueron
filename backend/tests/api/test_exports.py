@@ -1,6 +1,8 @@
 """Excel files to download: safe to open, no full phone number, and never cut in silence."""
 
+import asyncio
 import io
+import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -186,3 +188,29 @@ def test_a_button_can_send_the_dashboards_filters(
 def test_an_odd_export_is_refused(api: TestClient, manager: Headers, query: dict[str, str]) -> None:
     response = api.get("/api/v1/calls/export.xlsx", headers=manager, params=query)
     assert response.status_code == 422
+
+
+def test_only_two_files_are_built_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    running, most = 0, 0
+    lock, both = threading.Lock(), threading.Barrier(2)
+
+    def build(*_: object) -> bytes:
+        nonlocal running, most
+        with lock:
+            running += 1
+            most = max(most, running)
+        both.wait(timeout=5)  # Only a second one lets the first go on.
+        with lock:
+            running -= 1
+        return b"file"
+
+    monkeypatch.setattr(spreadsheets, "_write", build)
+    monkeypatch.setattr(spreadsheets, "_at_once", asyncio.Semaphore(2))
+    export = spreadsheets.Export("x", "About.", [], [], is_cut=False)
+
+    async def ask_for_six() -> list[bytes]:
+        answers = await asyncio.gather(*(spreadsheets.download(export) for _ in range(6)))
+        return [bytes(each.body) for each in answers]
+
+    assert asyncio.run(ask_for_six()) == [b"file"] * 6
+    assert most == 2
