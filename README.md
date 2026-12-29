@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" width="100%" alt="Anueron. The call is just the start. A new order for ten packets of washing powder waits for a manager, and the quantity links to the audio clip where the shopkeeper says it. Sample data.">
+  <img src="docs/assets/hero.svg" width="100%" alt="Anueron. The call is just the start. A new order for ten double bedsheets waits for a manager, and the quantity links to the audio clip where the shopkeeper says it. Sample data.">
 </p>
 
 <p align="center">
@@ -33,13 +33,22 @@
 
 ## Try it
 
-**Live: [anueron-app.amplify.app](https://anueron-app.amplify.app).** The [landing page](https://anueron.amplify.app) shows one order through the day, without an account. Create an account to look around, draft a playbook and talk to it in 3 browser calls of up to 2 minutes each. A new account cannot phone anyone. The agent says that it is an AI and that the call is recorded, so please use made-up names and addresses.
+**[Watch the demo video on X](https://x.com/Simplifytrend_s/status/2137923276387258595).**
+
+**Live: [anueron-app.amplify.app](https://anueron-app.amplify.app).** The [landing page](https://anueron.amplify.app) shows one order through the day, without an account. It needs no shared login:
+
+1. **Create an account.** There is no email to verify.
+2. On **Home**, say what your phone should do, for example: *"Answer calls from shops and take their orders. Ask which items, how many of each, by which day, and the delivery address."* Save the draft it writes.
+3. In **Playbooks**, open the draft and click **Test call**. Play the customer, in Hindi or English, and change your mind halfway.
+4. In **Calls**, see the transcript, what was written down and the recording. An order waits in **Approvals**.
+
+You get 3 browser calls of up to 2 minutes each, and nobody's phone rings. A new account has no products, so add a few under **Stock** first if you want a complete order. The agent says that it is an AI and that the call is recorded, so please use made-up names and addresses.
 
 To run it yourself, see [Run it locally](#run-it-locally).
 
 ## The problem
 
-A detergent maker supplies dozens of local shops. Shops call to order while the owner is driving. Orders go into a notebook. Stock gets updated later, if at all. When a shop says "I asked for 10, not 12", nobody can check.
+A textile wholesaler supplies dozens of local shops. Shops call to order while the owner is driving. Orders go into a notebook. Stock gets updated later, if at all. When a shop says "I asked for 10, not 12", nobody can check.
 
 And the feedback calls that would improve the product? Those are always for next week.
 
@@ -51,7 +60,7 @@ One person cannot be on every call. An AI can, but it should not change your sto
   <img src="docs/assets/how-it-works.svg" width="100%" alt="Four steps. Describe the job and review the playbook. Agents talk: they call out or pick up, and say they are AI. You approve after hearing the proof. Owner and shop get a WhatsApp confirmation.">
 </p>
 
-**One order, start to finish:** a shopkeeper calls and says *"दस पैकेट वॉशिंग पाउडर भेज दो।"* The agent checks the catalogue and reads the order back. The manager clicks `10`, hears those words and approves. The order is saved, stock is reserved, and the shop and the owner get a WhatsApp message.
+**One order, start to finish:** a shopkeeper calls and says *"दस डबल बेडशीट भेज दो।"* The agent checks the catalogue and reads the order back. The manager clicks `10`, hears those words and approves. The order is saved, stock is reserved, and the shop and the owner get a WhatsApp message.
 
 ## One engine, many jobs
 
@@ -64,11 +73,11 @@ Each job is a **playbook**: whom to talk to, what to ask, what the agent may pro
 ```yaml
 key: product-feedback
 direction: outbound
-goal: Learn what customers think of our washing powder
+goal: Learn what customers think of our cotton sarees
 fields:
-  - key: cleaning_score
+  - key: fabric_score
     type: number
-    ask: From 1 to 5, how well did it clean?
+    ask: From 1 to 5, how do you like the fabric?
   - key: complaint
     type: text
     ask: Is there anything you would change?
@@ -81,7 +90,7 @@ The same approach could suit dealer surveys, delivery confirmation or service fo
 ## The day, on one screen
 
 <p align="center">
-  <img src="docs/assets/daily-summary.svg" width="100%" alt="Today's product feedback: 24 calls made, 18 completed, 2 ended early, 4 not reached. Cleaning score 4.1 out of 5 from 16 answers. Top complaint: fragrance is too strong, 7 of 18. Two items wait for a decision. Sample data.">
+  <img src="docs/assets/daily-summary.svg" width="100%" alt="Today's product feedback: 24 calls made, 18 completed, 2 ended early, 4 not reached. Fabric score 4.1 out of 5 from 16 answers. Top complaint: the colour fades, 7 of 18. Two items wait for a decision. Sample data.">
 </p>
 
 Every call is saved and organised: who was called, what they said and what happened next. At the end of the day, the owner sees how many calls were made, **what the answer turned out to be**, and what still needs a decision. Click any figure to open the calls behind it, or download everything to Excel.
@@ -162,13 +171,16 @@ We will publish what we measure, including the mistakes. Each test caller gets a
 
 `make eval` writes the full report, with every mistake: [eval/report.md](eval/report.md). The app shows the same figures under Dashboard, "How accurate is Anueron?".
 
-**What single calls have shown.** The 30 measured calls are not made yet. These are checks by the project's owner and one automatic run, all on 29 Dec. They show that the parts work together, not how accurate they are.
+**What single calls have shown.** The 30 measured calls are not made yet. These are checks by the project's owner and a few automatic runs, all on 29 Dec. They show that the parts work together, not how accurate they are.
 
 | Check | What worked | What did not |
 |---|---|---|
 | Order desk, in the browser, 1 min 51 s | "Ten, no, twelve" was saved as 12. Day and address were verified, and the order was read back | The caller said packets, the stock counts pieces. The agent cleared it up, but the unit was still saved as packets and marked "needs review" |
 | Restock calls, a real outgoing phone call, 56 s, ₹4.50 | The notice was spoken, "saree" matched the right product, and the order waited for approval without a quantity instead of guessing | The agent did not ask for the day or the address, and did not read the whole order back. The unit was unclear again |
 | Outgoing calls before that one | No phone rang and nothing was charged | Sarvam refused four requests. We logged no reason for the first three; the fourth named a variable that the agent's version lacked. Adding it fixed the calls |
+| Order desk, in the browser, 1 min 48 s, made to be difficult | The caller changed 10 to 20 in one breath, and 20 was saved. The agent followed from Hindi to English after asking again. 25 sarees and the address were verified. "Bedsheet" fits two products, so it went to a person instead of being guessed | The agent spoke for another business on the same server and offered goods this one does not sell. Sarvam also runs our call-start hook for browser calls, and we answered it with the wrong business. Fixed the same day; not yet checked on a real call. The day went to review |
+| 30 playbook drafts from one request, on the real model, after a fix | 29 were usable | One was cut off. Before the fix this also stopped a real draft in the app |
+| Four made-up written orders through the real models, three times each | No wrong quantity was verified | A clear correction in digits still went to review, at a probability of 0.79 |
 | `make smoke-live`, one made-up order through the real models, ₹0.39 | All five steps passed | One sample proves no accuracy |
 
 > [!IMPORTANT]
@@ -198,7 +210,7 @@ The full rules are in [SECURITY.md](docs/SECURITY.md). What only a real call can
 | Daily summary, consultant and Excel export | 28 Dec | ✅ Built |
 | Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md), the report command and the accuracy page are ready. The calls are not made yet. The consultant's 20 questions were asked |
 | Demo by private link | 28 Dec | 🟨 Built. It opens once calls are shared with the callers' consent |
-| Demo video and submission | 29 Dec | ⬜ Planned |
+| Demo video and submission | 29 Dec | 🟨 [The video is out](https://x.com/Simplifytrend_s/status/2137923276387258595) |
 
 ## Run it locally
 
