@@ -325,7 +325,7 @@ Replace `HOST` with your name. Every address starts with `https://HOST/api/v1`.
 |---|---|---|
 | Sarvam **Settings → Webhooks** | `/webhooks/sarvam/calls` | A new webhook shows its signing secret **once**: put it in `SARVAM_WEBHOOK_SECRET`. Choose this saved webhook in the inbound line. A typed URL is not signed, so we refuse it |
 | Sarvam agent, lookup tool | `/voice/products/lookup` | Bearer token from Sarvam's **Secrets**, equal to `VOICE_TOOL_TOKEN` |
-| Sarvam agent, `on_start` | `/voice/on-start` | Same token |
+| Sarvam agent, `on_start` | `/voice/on-start` | Same token. Body: `user_identifier`, filled with **User Identifier** from the `@` list |
 | Meta webhook, if WhatsApp is used | `/webhooks/whatsapp` | Verify token equal to `WHATSAPP_VERIFY_TOKEN` |
 
 After changing the agent, **commit a new version in Sarvam**, set `SARVAM_AGENT_VERSION` to it and run `dc up --detach`. If the address ever changes, repeat this section and set `SITE_HOST`.

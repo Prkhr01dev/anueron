@@ -8,10 +8,13 @@ from app.core.schemas import Schema
 
 
 class StartOfCall(Schema):
-    """What the agent's `on_start` hook sends: nothing about the caller, as nothing needs it."""
+    """What the agent's `on_start` hook sends."""
 
     # Sarvam documents no variable for it, so it may be missing.
     agent_phone_number: Annotated[str, StringConstraints(max_length=100)] | None = None
+    # A browser call goes by our own ID. For a phone call it is the caller's number, which only says
+    # that this is one: never stored or logged.
+    user_identifier: Annotated[str, StringConstraints(max_length=200)] | None = None
 
 
 class Briefing(Schema):
