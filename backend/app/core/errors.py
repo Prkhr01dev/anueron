@@ -1,14 +1,13 @@
 import re
 from collections.abc import Iterable, Mapping
 from http import HTTPStatus
-from typing import Any, ClassVar, Self
+from typing import Any, ClassVar
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from app.core.external import ExternalFailure, OutOfCredits
 from app.core.logging import request_id
 
 
@@ -61,14 +60,6 @@ class Unavailable(DomainError):
 
     status = HTTPStatus.SERVICE_UNAVAILABLE
     code = "unavailable"
-
-    @classmethod
-    def because(cls, failure: ExternalFailure) -> Self:
-        if isinstance(failure, OutOfCredits):
-            return cls(
-                "The spending limit is reached, so this is paused. Everything else keeps working."
-            )
-        return cls("This is not available right now. Try again in a minute.")
 
 
 def found[T](item: T | None, what: str) -> T:
@@ -149,6 +140,17 @@ def _size(limit: int, given: object) -> str:
     return f"{limit} {unit}"
 
 
+# What the framework refuses by itself, where a person can cause it.
+_HTTP_REASONS = {
+    HTTPStatus.REQUEST_ENTITY_TOO_LARGE: (
+        "This is too large to send, so nothing was saved. Choose a smaller file, or split it."
+    ),
+    HTTPStatus.UNSUPPORTED_MEDIA_TYPE: (
+        "This kind of file cannot be read here, so nothing was saved. Choose a CSV file."
+    ),
+}
+
+
 async def _on_error(_: Request, error: Exception) -> JSONResponse:
     match error:
         case DomainError():
@@ -158,7 +160,8 @@ async def _on_error(_: Request, error: Exception) -> JSONResponse:
             return error_response(InvalidInput.status, InvalidInput.code, message)
         case HTTPException():
             status = HTTPStatus(error.status_code)
-            return error_response(status, status.name.lower(), status.phrase, error.headers)
+            message = _HTTP_REASONS.get(status, status.phrase)
+            return error_response(status, status.name.lower(), message, error.headers)
     raise error
 
 

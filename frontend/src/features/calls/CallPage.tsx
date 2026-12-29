@@ -54,6 +54,7 @@ function hasContent({ recording_ms, transcript, values }: Call): boolean {
 }
 
 function CallView({ call }: { call: Call }) {
+  const code = call.failed_job && calls.failureCode(call.failed_job.error);
   const { id, proposals, state, failed_job, paused_by, values } = call;
   const isPhone = useIsPhone();
   const publicDemo = <PublicDemo callId={id} isUnfinished={isUnfinished(call)} />;
@@ -77,7 +78,8 @@ function CallView({ call }: { call: Call }) {
       {failed_job && (
         <Notice tone="danger">
           <p>{calls.failed(failed_job.kind, failed_job.error)}</p>
-          <p className="small">{calls.failureCode(failed_job.error)}</p>
+          <p>{calls.afterFailure(failed_job.kind)}</p>
+          {code && <p className="small">{code}</p>}
         </Notice>
       )}
       {call.opt_out && <OptOut {...call.opt_out} />}

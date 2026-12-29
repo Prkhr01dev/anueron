@@ -193,7 +193,10 @@ async def approve(
         proposal = await _lock_seen(session, proposal_id, seen)
         await _require_approver(session, proposal, staff)
         if proposal.status is ProposalStatus.NEEDS_REVIEW:
-            raise Conflict("Some values still need review. Correct or remove them first.")
+            raise Conflict(
+                "This cannot be approved yet, because some details are unclear."
+                " Correct or remove them first."
+            )
         if not _already(proposal, Decision.APPROVED):
             data = await checked_input(session, registry, proposal, proposal.payload)
             approval_id = await _decide(session, proposal, Decision.APPROVED, staff)
@@ -256,7 +259,7 @@ def _already(proposal: Proposal, wanted: Decision) -> bool:
     if proposal.status is ProposalStatus(wanted):
         return True
     if proposal.status in (ProposalStatus.APPROVED, ProposalStatus.DECLINED):
-        raise Conflict(f"This was already {proposal.status}.")
+        raise Conflict(f"This was already {proposal.status}, so nothing was changed now.")
     return False
 
 

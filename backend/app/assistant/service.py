@@ -27,11 +27,10 @@ from app.assistant.schemas import (
     Progress,
     Step,
 )
-from app.calls.spending import Cap
 from app.core.config import Settings
 from app.core.deps import SessionFactory
 from app.core.errors import Conflict, NotFound, Unavailable, found
-from app.core.external import ExternalFailure, OutOfCredits
+from app.core.external import ExternalFailure
 from app.core.ids import new_id
 from app.core.logging import log_event
 from app.core.paging import PageRequest, Slice
@@ -40,9 +39,11 @@ from app.core.roles import Role
 from app.core.text import change_text
 from app.identity.schemas import CurrentUser
 from app.playbooks.drafting import Drafter
+from app.sarvam.causes import NOT_SET_UP, unavailable
 from app.sarvam.chat import LanguageModels
 
 SECONDS = 30
+_WHAT_NOW = "Nothing was saved, and your message is still here. Send it again."
 _CARD: TypeAdapter[Card] = TypeAdapter(Card)
 
 
@@ -72,7 +73,7 @@ class Assistant:
     async def send(self, user: CurrentUser, message: NewMessage) -> AssistantReply:
         """After any error nothing is saved, so the page keeps the text and can send it again."""
         if self._pipeline is None:
-            raise Unavailable("The assistant needs the SARVAM settings listed in .env.example.")
+            raise Unavailable(NOT_SET_UP)
         with self._only_one(user.id) as steps:
             chat_id = await self._chat(user.id, message.chat)
             try:
@@ -84,7 +85,7 @@ class Assistant:
                 ) from None
             except ExternalFailure as failure:
                 log_event("assistant.failed", user_id=user.id, error=failure.code)
-                raise _unavailable(failure) from None
+                raise unavailable(failure, "the assistant", _WHAT_NOW) from None
             row = self._row(user.id, message, turn, outcome)
             row.chat_id = chat_id
             async with self._sessions() as session, session.begin():
@@ -195,43 +196,3 @@ def _card(saved: object, role: Role) -> Card | None:
     except ValidationError:
         return None
     return None if isinstance(card, OWNER_CARDS) and role is not Role.OWNER else card
-
-
-_INCOMPLETE = "Sarvam's AI model started an answer but did not finish it."
-_NOT_REACHED = "Sarvam's AI service did not respond."
-_FAILING = "Sarvam's AI service has a problem right now."
-_REFUSED = (
-    "Sarvam refused this server's request. If it happens again, tell whoever runs this service."
-)
-_UNKNOWN_CAUSE = "Something went wrong while the AI was answering."
-_CAUSES = {
-    "model_answer_cut": _INCOMPLETE,
-    "model_did_not_answer": "Sarvam's AI model gave no answer to this message.",
-    "model_bad_answer": "Sarvam's AI model gave an answer that could not be used.",
-    "sarvam_bad_reply": "Sarvam's AI model gave an answer that could not be used.",
-    "sarvam_timeout": _NOT_REACHED,
-    "sarvam_unreachable": _NOT_REACHED,
-    "sarvam_429": "Sarvam's AI service is getting too many requests. Wait a minute.",
-    "sarvam_500": _FAILING,
-    "sarvam_502": _FAILING,
-    "sarvam_503": _FAILING,
-    "sarvam_401": _REFUSED,
-    "sarvam_403": _REFUSED,
-}
-_WHAT_NOW = "Nothing was saved, and your message is still here. Send it again."
-
-
-def _unavailable(failure: ExternalFailure) -> Unavailable:
-    if failure.code == Cap.DAILY:
-        return Unavailable(
-            "Today's spending limit is reached, so the assistant is paused until tomorrow."
-            " Everything else keeps working."
-        )
-    if failure.code in set(Cap):
-        return Unavailable(
-            "The spending limit for AI is reached, so the assistant is paused. Everything else"
-            " keeps working."
-        )
-    if isinstance(failure, OutOfCredits):
-        return Unavailable("The Sarvam account has no credits left, so the assistant is paused.")
-    return Unavailable(f"{_CAUSES.get(failure.code, _UNKNOWN_CAUSE)} {_WHAT_NOW}")

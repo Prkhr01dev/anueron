@@ -6,6 +6,7 @@ from starlette.requests import HTTPConnection
 from app.core.config import SarvamAccount, Settings
 from app.core.deps import SessionFactory
 from app.core.errors import Unavailable
+from app.sarvam.causes import NOT_SET_UP
 from app.sarvam.chat import LanguageModels
 from app.sarvam.usage import Spending
 
@@ -26,7 +27,7 @@ def connect_models(
 def language_models(connection: HTTPConnection) -> LanguageModels:
     models: LanguageModels | None = connection.app.state.language_models
     if models is None:
-        raise Unavailable("This needs the SARVAM settings listed in .env.example.")
+        raise Unavailable(NOT_SET_UP)
     return models
 
 

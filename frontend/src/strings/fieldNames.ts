@@ -8,6 +8,7 @@ export const fieldNames: Readonly<Record<string, string>> = {
   price: "Price",
   q: "Search",
   message: "Your message",
+  items: "Products",
   email: "Email",
   password: "Password",
   current_password: "Current password",

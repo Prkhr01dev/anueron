@@ -178,7 +178,10 @@ async def _move_stock(
 ) -> dict[UUID, Product]:
     products = await _products(session, changes, lock=True)
     if shortages := _shortages(products, changes):
-        raise Conflict(" ".join(shortages))
+        raise Conflict(
+            f"Nothing was approved, because there is too little stock. {' '.join(shortages)}"
+            " Add stock or change the amount first."
+        )
     session.add_all(
         StockMovement(product_id=product_id, change=change, reason=reason, approval_id=approval_id)
         for product_id, change in changes.items()
@@ -191,7 +194,7 @@ async def _products(
 ) -> dict[UUID, Product]:
     products = await repository.products_by_id(session, changes, lock=lock)
     if len(products) != len(changes):
-        raise InvalidInput("items: a product is not in the catalogue")
+        raise InvalidInput("items: one of these is no longer in your products")
     return products
 
 

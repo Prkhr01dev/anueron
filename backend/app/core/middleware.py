@@ -87,7 +87,8 @@ class RequestGuard:
             failure = error_response(
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 "internal_error",
-                "Something went wrong. Try again, and quote the request ID if it continues.",
+                "Something went wrong on our server. Try again. If it continues, give the request"
+                " ID to whoever runs this service.",
             )
             await failure(scope, receive, guarded_send)
         route = getattr(scope.get("route"), "path", "unmatched")

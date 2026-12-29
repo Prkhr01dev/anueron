@@ -275,7 +275,7 @@ def test_without_settings_the_rest_still_works(
         owner = sign_in(Role.OWNER)
         response = api.post(MESSAGES, json={"text": "hello"}, headers=owner)
         assert response.status_code == 503
-        assert "SARVAM settings" in response.json()["error"]["message"]
+        assert "not set up" in response.json()["error"]["message"]
         assert api.get(MESSAGES, headers=owner).json()["items"] == []
     assert saved(db) == 0
 

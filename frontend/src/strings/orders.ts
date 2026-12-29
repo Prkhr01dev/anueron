@@ -115,7 +115,7 @@ export const orders = {
   },
   /** After a request without an answer. */
   unknown: {
-    text: "The server did not answer, so this may or may not have been saved.",
+    text: "No clear answer came from the server, so this may or may not have been saved.",
     check: "Check the order",
     checking: "Checking",
     notSaved: "It was not saved. You can send it now.",
