@@ -15,14 +15,14 @@ from app.core.fields import FieldType
 from app.core.language import Language
 from app.core.logging import log_event
 from app.core.prompts import read_prompt
-from app.playbooks.disclosure import spoken_opening
+from app.playbooks.disclosure import first_reply, first_words
 from app.playbooks.spec import ChoiceField, PlaybookField, PlaybookSpec
 from app.sarvam.agents import InteractionId
 
 # By the language of the opening. Hindi examples alone pulled an English call into Hindi.
 _MANNERS = {
-    Language.HINDI: read_prompt("call_manners.v4"),
-    Language.ENGLISH: read_prompt("call_manners_english.v3"),
+    Language.HINDI: read_prompt("call_manners.v5"),
+    Language.ENGLISH: read_prompt("call_manners_english.v4"),
 }
 
 # Beside the question itself. Further up, in the goal, the agent did not follow it (27 Dec 2026).
@@ -31,6 +31,7 @@ _BESIDE = {
     FieldType.ADDRESS: read_prompt("address.v2"),
 }
 
+_FIRST_REPLY = read_prompt("first_reply.v1")
 _CALL_BACK, _TRANSFER = read_prompt("hand_over_callback.v1"), read_prompt("hand_over_transfer.v1")
 
 # Sarvam's record of a call shows a variable cut after 4,096 characters, and the agent then did not
@@ -159,7 +160,7 @@ def start_message(
     """Written here and never by the browser, so nobody can remove the AI notice (SECURITY C4)."""
     return _client_message(
         "client.action.interaction_start",
-        initial_bot_message=spoken_opening(spec, message),
+        initial_bot_message=first_words(spec, message),
         initial_language_name=spec.languages[0].spoken_name,
         # For the product lookup tool, which must send it back. The model has no use for it.
         agent_variables={"business": str(business_id), **agent_variables(spec, stock)},
@@ -201,7 +202,13 @@ def room_for_stock(spec: PlaybookSpec) -> int:
 
 
 def _job(spec: PlaybookSpec) -> str:
-    return f"You speak for {spec.business_name}. {spec.goal}"
+    job = f"You speak for {spec.business_name}. {spec.goal}"
+    reply = first_reply(spec)
+    if reply is None:
+        return job
+    # Before the job, as the notice comes before everything else (SECURITY C4).
+    rule = _FIRST_REPLY.text.strip().replace("{{hello}}", first_words(spec))
+    return f"{rule.replace('{{reply}}', reply)}\n{job}"
 
 
 def _questions(spec: PlaybookSpec) -> str:

@@ -24,7 +24,7 @@ from app.core.fields import FieldType
 from app.core.ids import new_id
 from app.core.language import Language
 from app.core.prompts import read_prompt
-from app.playbooks.disclosure import spoken_opening
+from app.playbooks.disclosure import first_words, spoken_opening
 from app.playbooks.files import read_playbooks
 from app.playbooks.spec import Direction, PlaybookSpec
 from tests.fake_sarvam import CONNECTED, ENDED, server_message
@@ -128,14 +128,19 @@ def test_the_browser_sees_our_id_instead_of_sarvams() -> None:
 @pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
 def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) -> None:
     start = json.loads(start_message(spec, new_id()))
-    assert start["initial_bot_message"] == spoken_opening(spec)
-    notice = f"हेलो! मैं शुभ, {spec.business_name} का AI असिस्टेंट बोल रहा हूँ। नमस्ते। यह कॉल रिकॉर्ड"
-    assert start["initial_bot_message"].startswith(notice)
+    assert start["initial_bot_message"] == first_words(spec)
+    notice = f"नमस्ते, मैं {spec.business_name} का AI असिस्टेंट बोल रहा हूँ। यह कॉल रिकॉर्ड की जा रही है।"
+    assert spoken_opening(spec).startswith(f"हेलो! मैं शुभ। {notice}")
     assert start["initial_language_name"] == "Hindi"
     variables = start["agent_variables"]
-    assert variables["goal"] == f"You speak for {spec.business_name}. {spec.goal}"
+    rule, _, job = variables["goal"].rpartition("\n")
+    assert job == f"You speak for {spec.business_name}. {spec.goal}"
+    if spec.direction is Direction.INBOUND:
+        assert f'begin your first reply with exactly these words: "{notice}' in rule
+    else:
+        assert (start["initial_bot_message"], rule) == (spoken_opening(spec), "")
     # All of them, also with the notes beside the questions of the longest playbook.
-    assert variables["questions"].endswith(read_prompt("call_manners.v4").text.strip())
+    assert variables["questions"].endswith(read_prompt("call_manners.v5").text.strip())
     assert all(field.ask in variables["questions"] for field in spec.fields)
     assert all(rule in variables["hand_over_when"] for rule in spec.hand_over_when)
     assert variables["languages"] == "Hindi, English"
@@ -194,15 +199,17 @@ def test_no_variable_is_ever_long_enough_to_be_cut(
     for spec in (*shipped, _huge(direction, languages)):
         for products in ([], _products(0, 0), _products(60, 6), _products(190, 19)):
             stock = describe_stock(products, room_for_stock(spec))
-            variables = agent_variables(spec, stock) | {"opening": spoken_opening(spec)}
+            variables = agent_variables(spec, stock) | {"opening": first_words(spec)}
             assert {k: len(v) for k, v in variables.items() if len(v) > MAX_VARIABLE} == {}
             # Whole, and right after the job.
             assert variables["goal"].partition("\n\n")[2] == stock
             if products:
+                assert "so never say that we do not" in stock
+            # The longest job and opening leave the agent of a caller little room for goods.
+            if products and (spec.key != "huge" or direction is not Direction.INBOUND):
                 assert "Item 1 " in stock
                 assert "₹100.01" in stock
                 assert "Not in stock now: Item 0 " in stock
-                assert "so never say that we do not" in stock
 
 
 @pytest.mark.parametrize("languages", [HINDI, ENGLISH], ids=["hindi", "english"])
@@ -223,7 +230,7 @@ def test_only_a_question_about_goods_brings_the_rule_about_units(spec: PlaybookS
 @pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
 def test_our_own_playbooks_leave_room_for_every_rule(spec: PlaybookSpec) -> None:
     english = spec.model_copy(update={"languages": ENGLISH})
-    for each, prompt in ((spec, "call_manners.v4"), (english, "call_manners_english.v3")):
+    for each, prompt in ((spec, "call_manners.v5"), (english, "call_manners_english.v4")):
         rules = read_prompt(prompt).text.strip()
         assert agent_variables(each)["questions"].endswith(rules)
 
@@ -235,26 +242,29 @@ def test_an_english_opening_brings_english_rules() -> None:
     start = json.loads(start_message(spec.model_copy(update={"languages": both}), new_id()))
     variables = start["agent_variables"]
     assert start["initial_language_name"] == "English"
-    assert variables["questions"].endswith(read_prompt("call_manners_english.v3").text.strip())
-    assert read_prompt("call_manners.v4").text.strip() not in variables["questions"]
+    assert variables["questions"].endswith(read_prompt("call_manners_english.v4").text.strip())
+    assert read_prompt("call_manners.v5").text.strip() not in variables["questions"]
     assert "in the language they are speaking now" in variables["questions"]
     one = spec.model_copy(update={"languages": [Language.HINDI]})
     questions = json.loads(start_message(one, new_id()))["agent_variables"]["questions"]
     assert "they are speaking now" not in questions
 
 
-def test_someone_we_call_is_asked_and_someone_who_calls_is_shown_the_way_out() -> None:
-    """SECURITY C4, for both directions and both languages."""
+def test_someone_we_call_is_asked_and_a_caller_may_say_hello_first() -> None:
+    """SECURITY C4, for every direction and both languages."""
     [spec, *_] = SPECS.values()
-    for languages, ask, way_out in (
-        ([Language.HINDI], "अभी बात कर सकते हैं?", "न चाहें तो बता दीजिए"),
-        ([Language.ENGLISH], "Is now a good time?", "rather not be recorded"),
+    for languages, hello, ask in (
+        ([Language.HINDI], "हेलो! मैं शुभ।", "अभी बात कर सकते हैं?"),
+        ([Language.ENGLISH], "Hello! This is Shubh.", "Is now a good time?"),
     ):
         for direction in Direction:
-            changes = {"languages": languages, "direction": direction}
-            words = spoken_opening(spec.model_copy(update=changes))
-            assert (way_out in words) is (direction is Direction.INBOUND)
-            assert (ask in words) is (direction is not Direction.INBOUND)
+            each = spec.model_copy(update={"languages": languages, "direction": direction})
+            they_called = direction is Direction.INBOUND
+            assert (first_words(each) == hello) is they_called
+            assert first_words(each).endswith(ask) is not they_called
+            told = f"{first_words(each)} {agent_variables(each)['goal']}"
+            assert "AI" in told.partition(spec.goal)[0]
+            assert spoken_opening(each).startswith(f"{hello} ")
 
 
 @pytest.mark.parametrize(
@@ -287,7 +297,7 @@ def test_the_agents_own_rules_come_before_the_job() -> None:
 
 @pytest.mark.parametrize(
     ("prompt", "name"),
-    [("call_manners.v4", "आपका शुभ नाम?"), ("call_manners_english.v3", "May I know your name?")],
+    [("call_manners.v5", "आपका शुभ नाम?"), ("call_manners_english.v4", "May I know your name?")],
 )
 def test_the_manners_ask_who_it_is_and_keep_the_notice_true(prompt: str, name: str) -> None:
     """They reach agents with older instructions too, so they may not weaken C4 or C5."""
@@ -302,7 +312,7 @@ def test_the_manners_ask_who_it_is_and_keep_the_notice_true(prompt: str, name: s
         assert rule in manners
 
 
-@pytest.mark.parametrize("spec", SPECS.values(), ids=SPECS)
+@pytest.mark.parametrize("spec", [s for s in SPECS.values() if s.direction is Direction.OUTBOUND])
 def test_a_message_follows_the_notice_and_never_reaches_the_instructions(
     spec: PlaybookSpec,
 ) -> None:

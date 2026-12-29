@@ -14,7 +14,6 @@ from app.calls.schemas import CallCriteria, CallExport, CallFilter
 from app.calls.selection import selected
 from app.calls.who import said_name, who
 from app.contacts.models import Contact
-from app.core.db import JsonObject
 from app.core.paging import AnyRow, Slice, newest, paginate
 from app.core.roles import StaffRole
 from app.core.search import mentions
@@ -117,7 +116,7 @@ async def tester_may_go_on(session: AsyncSession, call_id: UUID) -> bool:
 
 async def begin_call(
     session: AsyncSession, nonce_hash: bytes, *, created_after: datetime, now: datetime
-) -> tuple[UUID, JsonObject, str | None] | None:
+) -> AnyRow | None:
     """One statement, so of two people with the same ticket only one gets the call."""
     statement = (
         update(Call)
@@ -131,11 +130,11 @@ async def begin_call(
         .returning(
             Call.id,
             Call.playbook_spec,
+            Call.run_id,
             select(Run.message).where(Run.id == Call.run_id).scalar_subquery().label("message"),
         )
     )
-    row = (await session.execute(statement)).one_or_none()
-    return (row.id, row.playbook_spec, row.message) if row else None
+    return (await session.execute(statement)).one_or_none()
 
 
 async def save_interaction(session: AsyncSession, call_id: UUID, interaction_id: str) -> None:

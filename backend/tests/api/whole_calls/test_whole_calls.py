@@ -25,7 +25,7 @@ from tests.api.whole_calls.shop import LINE_MS, ORDERED, STOCK, Json, Shop, Way,
 PLAYBOOKS = read_playbooks(REPO_ROOT / "playbooks") | read_playbooks(DATA)
 NOTICE = {
     Language.HINDI: ("AI असिस्टेंट बोल रहा हूँ", "यह कॉल रिकॉर्ड की जा रही है"),
-    Language.ENGLISH: ("the AI assistant for", "This call is recorded"),
+    Language.ENGLISH: ("I'm the AI assistant for", "This call is being recorded"),
 }
 # People can ring only a playbook for incoming calls. Any playbook can be tried in the browser.
 WAYS = [(Way.BROWSER, name) for name in PLAYBOOKS] + [
@@ -50,7 +50,8 @@ def test_a_playbook_runs_from_the_first_word_to_the_approval(
 
     # The agent got this playbook, although another version was published during the call.
     told = talk.told
-    assert all(words in told["opening"] for words in (*NOTICE[spec.languages[0]], spec.opening))
+    beginning = told["opening"] + told["goal"].partition(spec.goal)[0]
+    assert all(words in beginning for words in (*NOTICE[spec.languages[0]], spec.opening))
     assert spec.goal in told["goal"]
     assert all(asked.ask in told["questions"] for asked in spec.fields)
     assert told["languages"] == ", ".join(each.spoken_name for each in spec.languages)
@@ -182,8 +183,9 @@ def test_the_agent_is_told_to_read_back_and_that_a_manager_confirms(
     """In the instructions as Sarvam fills them. Whether the agent obeys, only a real call shows."""
     body: Json = as_body(PLAYBOOKS[name]) | {"languages": languages, "opening": opening}
     told = shop.call(way, body).told
-    assert opening in told["opening"]
-    assert all(words in told["opening"] for words in NOTICE[Language(languages[0])])
+    beginning = told["opening"] + told["goal"].partition(body["goal"])[0]
+    assert opening in beginning
+    assert all(words in beginning for words in NOTICE[Language(languages[0])])
     instructions = read_prompt("voice_agent.v5").text
     for variable, text in told.items():
         instructions = instructions.replace(f"{{{{{variable}}}}}", text)

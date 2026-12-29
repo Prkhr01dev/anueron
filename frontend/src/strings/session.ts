@@ -2,7 +2,7 @@ export const session = {
   /** Beside the form. Only what the product does, in the order it does it. */
   promise: {
     label: "How every call begins",
-    words: "हेलो! मैं शुभ, आपकी दुकान का AI असिस्टेंट बोल रहा हूँ। नमस्ते। यह कॉल रिकॉर्ड की जा रही है।",
+    words: "हेलो! मैं शुभ। नमस्ते, मैं आपकी दुकान का AI असिस्टेंट बोल रहा हूँ। यह कॉल रिकॉर्ड की जा रही है।",
     steps: [
       { icon: "calls", title: "It does the phone work", text: "In Hindi and in English." },
       {
