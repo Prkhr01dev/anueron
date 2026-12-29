@@ -27,6 +27,7 @@ from app.quotes.jobs import quote_jobs
 from app.quotes.models import DIMENSIONS, IndexedExchange
 from app.quotes.schemas import FoundQuote, QuoteQuery
 from app.quotes.service import search_quotes
+from app.sarvam.causes import NOT_SET_UP
 from app.sarvam.chat import LanguageModels
 from app.sarvam.models import UsageEvent
 from app.sarvam.usage import Spending
@@ -262,7 +263,7 @@ def test_what_stops_a_search_is_said_plainly(
         answer = api.get(QUOTES, params={"q": "खुशबू"}, headers=manager)
         return answer.status_code, answer.json()["error"]["message"]
 
-    assert refusal() == (503, "This needs the SARVAM settings listed in .env.example.")
+    assert refusal() == (503, NOT_SET_UP)
     archive.cap = 0
     app.state.language_models = archive.models()
     status, message = refusal()
