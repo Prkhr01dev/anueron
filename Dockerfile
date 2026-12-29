@@ -30,8 +30,10 @@ COPY eval /app/eval
 COPY --from=web /src/frontend/dist /app/frontend/dist
 ENV DATA_DIR=/data PATH=/app/backend/.venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 10001:10001
-# One process: the login limits are counted in its memory.
+# One process: the login limits are counted in its memory. What a live call may send is
+# limited too, far above what our screens send.
 CMD ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", \
+  "--ws-max-size", "256000", "--ws-per-message-deflate", "false", \
   "--no-access-log", "--no-server-header", "--timeout-graceful-shutdown", "20"]
 
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS proxy
