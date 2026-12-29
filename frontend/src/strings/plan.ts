@@ -33,14 +33,14 @@ export const plan = {
       {
         name: "Single",
         audience: "For 1 business",
-        price: "₹2,199",
+        price: "₹3,999",
         terms: "a month + GST",
         holds: ["300 minutes a month", "1 phone number", "Up to 3 minutes a call"],
       },
       {
         name: "Multi",
         audience: "For up to 3 businesses",
-        price: "₹6,999",
+        price: "₹10,000",
         terms: "a month + GST",
         holds: [
           "1,000 minutes a month, shared",
