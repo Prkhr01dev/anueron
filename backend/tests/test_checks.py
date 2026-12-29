@@ -142,6 +142,7 @@ def test_the_last_quantity_wins(lines: list[str], quantity: int) -> None:
     [
         ["C: 10 साड़ी चाहिए"],
         ["C: can I get 10 साड़ी"],
+        ["C: 10 साड़ी, नहीं 12, नहीं 10 साड़ी"],
         ["A: कितनी साड़ी?", "C: साड़ी दस"],
         ["C: इस बार 10 साड़ी और 5 किलो चीनी"],
         # The agent uses the unit of the shop, and the reply says more than yes.
@@ -164,6 +165,8 @@ def test_a_count_without_a_unit_means_pieces(lines: list[str], unit: str | None)
         (["A: कितने पैकेट चाहिए?", "C: साड़ी 10"], 10),
         (["C: साड़ी 10", "A: दस पैकेट साड़ी, और कुछ?", "C: बस"], 10),
         (["C: साड़ी पाँच दर्जन"], 60),
+        (["C: दस-बारह साड़ी"], 10),
+        (["C: 10 या 12 साड़ी"], 12),
         (["C: साड़ी दस पैकेट नहीं, बारह"], 12),
         (["C: साड़ी", "A: कितनी?", "C: दस पैकेट", "C: नहीं, बारह कर दो"], 12),
     ],

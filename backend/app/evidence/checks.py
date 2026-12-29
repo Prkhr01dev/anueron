@@ -6,6 +6,7 @@ Each one errs towards a person. A value that passes here still has to pass Prism
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from itertools import pairwise
 from uuid import UUID
 
 from app.calls.models import Speaker, Utterance
@@ -56,6 +57,7 @@ _OTHER_UNITS = word_set(NOT_PIECES)
 _ALSO_ORDINARY = word_set("बार can than")
 _HOW_MANY = word_set("कितने कितना कितनी kitne kitna kitni many much")
 _AND = word_set("और and aur")
+_BETWEEN = word_set("- – या से or to ya se")
 
 
 @dataclass(frozen=True)
@@ -252,12 +254,16 @@ def _unit_in(unit: str, heard: str) -> bool:
 def _may_be_another_unit(value: object, exchange: Exchange) -> bool:
     """A count without a unit means pieces, unless the call has a sign that it does not.
 
+    A range such as "दस-बारह" settles nothing either.
+
     The model may leave out "packet", or write "piece" because the agent said so.
     """
     item = LineItem.model_validate(value)
     if item.unit and not (is_piece(item.unit) and not _unit_in(item.unit, exchange.heard)):
         return False
     name = item.name or ""
+    if any(item.quantity in pair for pair in _ranges(exchange.from_contact)):
+        return True
     amounts = {item.quantity, (item.quantity or 0) * DOZEN}
     if any(
         numbers_in(" ".join(part)) & amounts or _places(name, part)
@@ -269,6 +275,19 @@ def _may_be_another_unit(value: object, exchange: Exchange) -> bool:
     if any(word_set(line.text) & _CHANGE for line in cited) and _in_another_unit(cited, name):
         return True
     return any(_HOW_MANY & set(part) for part in _in_another_unit(_questions(exchange), name))
+
+
+def _ranges(lines: Sequence[Utterance]) -> Iterator[set[float]]:
+    """ "दस-बारह" or "ten or twelve": two amounts side by side, and neither is settled."""
+    for line in lines:
+        words = [word for word in words_of(line.text) if word not in _BETWEEN]
+        for one, other in pairwise(words):
+            if (
+                numbers_in(one)
+                and numbers_in(other)
+                and len(both := numbers_in(f"{one} {other}")) > 1
+            ):
+                yield both
 
 
 def _questions(exchange: Exchange) -> list[Utterance]:
