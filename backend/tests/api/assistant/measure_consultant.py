@@ -85,7 +85,7 @@ def test_ask_every_question_once(
     result = Replies(
         questions_sha256=fingerprint(FOLDER, ROUND),
         commit=_git("rev-parse", "HEAD"),
-        asked_on=datetime.now(IST).date().isoformat(),
+        asked_on=datetime.now(IST).date(),
         model=settings.chat_model,
         prompts=sorted({each.prompt_version for each in used if each.prompt_version}),
         cost_paise=sum(each.cost_paise for each in used),

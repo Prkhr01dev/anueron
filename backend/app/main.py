@@ -21,6 +21,7 @@ from app.core.middleware import RequestGuard
 from app.dashboard import routes as dashboard
 from app.demo import routes as demo
 from app.demo import sharing_routes as demo_sharing
+from app.evaluation import routes as evaluation
 from app.evidence import routes as evidence
 from app.files import routes as files
 from app.files.formats import MAX_FILE_BYTES
@@ -98,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(demo.router)
     api.include_router(demo_sharing.router)
     api.include_router(dashboard.router)
+    api.include_router(evaluation.router)
     app.include_router(api)
     if undeclared := list(undeclared_routes(app)):
         raise RuntimeError(f"Routes without declared access: {undeclared}")

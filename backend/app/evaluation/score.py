@@ -35,7 +35,8 @@ class Score:
     lines: int = 0
     right_lines: int = 0
     invented: int = 0
-    verified: list[UUID] = field(default_factory=list)
+    verified: list[tuple[UUID, str]] = field(default_factory=list)
+    """Each verified value, and where it belongs in words."""
     seconds: list[float] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
@@ -54,7 +55,7 @@ def score(name: str, persona: Persona, call: SavedCall | None) -> Score:
     if call.seconds_to_proposal is not None:
         result.seconds.append(call.seconds_to_proposal)
     if call.state is not CallState.COMPLETED:
-        result.errors.append(f"{name}: the call ended as {call.state}")
+        result.errors.append(f"{name}: the call ended as {_plain(call.state)}")
     for asked in call.spec.fields:
         filled = [
             value
@@ -62,8 +63,8 @@ def score(name: str, persona: Persona, call: SavedCall | None) -> Score:
             if value.field_key == asked.key and value.value is not None
         ]
         verified = [value for value in filled if value.status is ValueStatus.VERIFIED]
-        result.verified += [value.id for value in verified]
-        where = f"{name}, {asked.key}"
+        where = f"{name}, {_plain(asked.key)}"
+        result.verified += [(value.id, where) for value in verified]
         fact = persona.facts[asked.key]
         if isinstance(fact, list) or asked.type is FieldType.LINE_ITEMS:
             expected = fact if isinstance(fact, list) else []
@@ -133,7 +134,7 @@ def _score_lines(
             if not is_verified:
                 result.errors.append(f"{where}: {_words(got)} is right, but {_why([value])}")
         elif expected:
-            wrong.append(f"{_words(got)} ({value.status})")
+            wrong.append(f"{_words(got)} ({_plain(value.status)})")
     verified = sum(value.status is ValueStatus.VERIFIED for value in filled)
     result.found += min(verified, len(expected))
     if expected and (extra := len(filled) - len(expected)) > 0:
@@ -145,7 +146,9 @@ def _score_lines(
 
 def _invented(result: Score, where: str, filled: Sequence[FieldValue]) -> None:
     result.invented += len(filled)
-    result.errors += [f"{where}: filled ({value.status}), though not given" for value in filled]
+    result.errors += [
+        f"{where}: filled ({_plain(value.status)}), though not given" for value in filled
+    ]
 
 
 def _line(product: str, quantity: object, unit: str) -> tuple[str, object, str]:
@@ -165,5 +168,10 @@ def _words(line: tuple[str, object, str]) -> str:
 
 
 def _why(filled: Iterable[FieldValue]) -> str:
-    reasons = {f"{value.status}: {value.review_reason}" for value in filled}
+    reasons = {_plain(f"{value.status}: {value.review_reason}") for value in filled}
     return f"not verified ({', '.join(sorted(reasons))})" if reasons else "nothing was found"
+
+
+def _plain(key: str) -> str:
+    """The report is read by people who never saw our names for things."""
+    return key.replace("_", " ")

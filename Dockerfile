@@ -26,6 +26,7 @@ RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin anueron \
 COPY --from=packages /app/backend/.venv .venv
 COPY backend ./
 COPY playbooks /app/playbooks
+COPY eval /app/eval
 COPY --from=web /src/frontend/dist /app/frontend/dist
 ENV DATA_DIR=/data PATH=/app/backend/.venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 10001:10001

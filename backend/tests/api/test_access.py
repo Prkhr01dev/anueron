@@ -135,6 +135,7 @@ ALLOWED: Mapping[tuple[str, str], Set[str]] = {
     ("GET", "/api/v1/analytics/people"): STAFF,
     ("GET", "/api/v1/analytics/products"): STAFF,
     ("GET", "/api/v1/analytics/quality"): STAFF,
+    ("GET", "/api/v1/accuracy"): STAFF,
 }
 
 

@@ -1,3 +1,4 @@
+import { accuracy } from "./accuracy.ts";
 import { alerts } from "./alerts.ts";
 import { approvals } from "./approvals.ts";
 import { bills } from "./bills.ts";
@@ -47,6 +48,7 @@ export const strings = {
   references,
   actionName,
   session,
+  accuracy,
   alerts,
   approvals,
   bills,
