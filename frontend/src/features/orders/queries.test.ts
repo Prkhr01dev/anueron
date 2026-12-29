@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { Schemas } from "../../api/client.ts";
-import { orderFrom, orderOfQuery } from "./queries.ts";
+import { hasMovingMessage, orderFrom, orderOfQuery } from "./queries.ts";
 
 void test("the order of an approval is found although its request closes meanwhile", async (context) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -19,4 +19,15 @@ void test("the order of an approval is found although its request closes meanwhi
   } as Schemas["ProposalDetail"]);
   close();
   assert.equal((await order)?.id, "order");
+});
+
+void test("an open order asks again until every message has arrived or failed", () => {
+  type Message = Schemas["NotificationDetail"];
+  const asksAgain = (...statuses: Message["status"][]) =>
+    hasMovingMessage({ notifications: statuses.map((status) => ({ status }) as Message) });
+  for (const status of ["queued", "sending", "sent"] as const) {
+    assert.ok(asksAgain("delivered", status), status);
+  }
+  assert.ok(!asksAgain("delivered", "failed", "unknown", "preview"));
+  assert.ok(!asksAgain());
 });

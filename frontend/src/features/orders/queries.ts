@@ -5,11 +5,22 @@ export const ORDERS_KEY = ["orders"] as const;
 /** The sentence of an order's page. */
 export const ORDER_ID = "order";
 
+const REFRESH_MS = 5_000;
+/** The worker or WhatsApp still has something to say about these. */
+const MOVING: readonly Schemas["NotificationStatus"][] = ["queued", "sending", "sent"];
+
+/** Messages go out after the approval, so an open page asks until each has arrived or failed. */
+export function hasMovingMessage(order: Pick<Schemas["OrderDetail"], "notifications">): boolean {
+  return order.notifications.some(({ status }) => MOVING.includes(status));
+}
+
 export function orderQuery(id: string) {
   return queryOptions({
     queryKey: [...ORDERS_KEY, "detail", id],
     queryFn: ({ signal }) =>
       api("get", "/api/v1/orders/{order_id}", { path: { order_id: id }, signal }),
+    refetchInterval: ({ state }) =>
+      state.data && hasMovingMessage(state.data) ? REFRESH_MS : false,
   });
 }
 
