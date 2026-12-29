@@ -10,6 +10,7 @@ from app.assistant.service import Assistant
 from app.calls import incoming_routes as incoming_calls
 from app.calls import plan_routes as plan
 from app.calls import routes as calls
+from app.calls.starting import StartingCalls
 from app.commerce import routes as commerce
 from app.contacts import routes as contacts
 from app.core.config import Settings, load_settings
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.limits = Limits()
     app.state.voice_agents = agents
+    app.state.starting_calls = StartingCalls()
     app.state.language_models = models
     app.state.assistant = Assistant(sessions, settings, actions, TEMPLATES, models)
     app.add_middleware(

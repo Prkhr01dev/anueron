@@ -16,6 +16,7 @@ from app.calls.schemas import (
     NewBrowserCall,
     StartedCall,
 )
+from app.calls.starting import StartingCallsDep
 from app.core.deps import SessionDep, SessionFactoryDep, SettingsDep
 from app.core.paging import AnyRow, Page, Slice
 from app.core.spreadsheets import XLSX_RESPONSE, download
@@ -70,8 +71,9 @@ async def relay_call(
     call: Annotated[LiveCall, Depends(browser.ticket_holder)],
     sessions: SessionFactoryDep,
     agents: VoiceAgentsDep,
+    starting: StartingCallsDep,
 ) -> None:
-    await relay.carry(websocket, call, sessions, agents)
+    await relay.carry(websocket, call, sessions, agents, starting)
 
 
 @router.get("/calls", response_model=Page[CallSummary])

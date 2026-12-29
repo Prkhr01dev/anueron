@@ -12,6 +12,7 @@ from app.calls.incoming_schemas import (
     PhoneLineDetail,
     StartOfCall,
 )
+from app.calls.starting import StartingCallsDep
 from app.core.deps import SessionDep, SettingsDep
 from app.core.limits import ClientIp, LimitsDep
 from app.core.paging import AnyRow
@@ -22,10 +23,15 @@ router = APIRouter(tags=["incoming calls"])
 
 @router.post("/voice/on-start", dependencies=[Depends(voice_agent)])
 async def brief_agent(
-    call: StartOfCall, session: SessionDep, settings: SettingsDep, ip: ClientIp, limits: LimitsDep
+    call: StartOfCall,
+    session: SessionDep,
+    settings: SettingsDep,
+    starting: StartingCallsDep,
+    ip: ClientIp,
+    limits: LimitsDep,
 ) -> Briefing:
     limits.call_start_by_ip.hit(ip)
-    return await incoming.brief_agent(session, settings, call)
+    return await incoming.brief_agent(session, settings, starting, call)
 
 
 @router.get("/phone-lines", response_model=list[PhoneLineDetail])
