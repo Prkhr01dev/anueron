@@ -46,7 +46,7 @@ The site has answered real calls since 27 Dec. If **Calls → Incoming** has one
 
 ## 3. One call from our number: #16
 
-*All its criteria are covered by tests. Still open: a real outgoing call. **Do this only after** the telecom provider has confirmed the declaration in writing (SECURITY C11). Until then, #16 stays open.*
+*All its criteria are covered by tests. A real outgoing call was made on 29 Dec: one person, 56 seconds, the notice spoken, the recording and transcript saved. For any other, **do this only after** the telecom provider has confirmed the declaration in writing (SECURITY C11).*
 
 **Before:** `OUTBOUND_NUMBER_DECLARED=true`, `CALLS_ENABLED=true` and the outgoing number are set. It is between 10 AM and 7 PM. The person is in **Contacts** as "Can be called", and really agreed to an AI call, the recording and its use here.
 

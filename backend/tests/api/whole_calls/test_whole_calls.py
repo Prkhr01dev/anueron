@@ -24,8 +24,8 @@ from tests.api.whole_calls.shop import LINE_MS, ORDERED, STOCK, Json, Shop, Way,
 
 PLAYBOOKS = read_playbooks(REPO_ROOT / "playbooks") | read_playbooks(DATA)
 NOTICE = {
-    Language.HINDI: ("AI असिस्टेंट हूँ", "यह कॉल रिकॉर्ड हो रही है"),
-    Language.ENGLISH: ("I'm the AI assistant", "This call is being recorded"),
+    Language.HINDI: ("AI असिस्टेंट हूँ", "कॉल रिकॉर्ड हो रही है"),
+    Language.ENGLISH: ("I'm the AI assistant", "this call is recorded"),
 }
 # People can ring only a playbook for incoming calls. Any playbook can be tried in the browser.
 WAYS = [(Way.BROWSER, name) for name in PLAYBOOKS] + [
