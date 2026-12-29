@@ -33,18 +33,18 @@ async def lock_spending(session: AsyncSession) -> None:
     await session.execute(select(func.pg_advisory_xact_lock(_SPENDING_LOCK)))
 
 
-async def has_called(session: AsyncSession) -> bool:
-    """One that never connected does not count."""
+async def count_called(session: AsyncSession) -> int:
+    """Calls that never connected do not count."""
     unheard = [CallState.CANCELLED, CallState.NOT_REACHED]
-    made = select(Call).where(Call.state.not_in(unheard)).exists()
-    return bool(await session.scalar(select(made)))
+    made = select(func.count(Call.id)).where(Call.state.not_in(unheard))
+    return await session.scalar(made) or 0
 
 
-async def has_connected(session: AsyncSession) -> bool:
-    """Whether a call was made, leaving out one that is open and may never connect."""
+async def count_connected(session: AsyncSession) -> int:
+    """Calls that were made, leaving out one that is open and may never connect."""
     unheard = [CallState.CANCELLED, CallState.NOT_REACHED, CallState.QUEUED, CallState.IN_PROGRESS]
-    made = select(Call).where(or_(Call.state.not_in(unheard), Call.interaction_id.is_not(None)))
-    return bool(await session.scalar(select(made.exists())))
+    was_heard = or_(Call.state.not_in(unheard), Call.interaction_id.is_not(None))
+    return await session.scalar(select(func.count(Call.id)).where(was_heard)) or 0
 
 
 async def spent_paise(session: AsyncSession, *, since: datetime | None = None) -> int:

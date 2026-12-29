@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter, Depends, Response
 
-from app.calls.ending import CALL_MINUTES
-from app.calls.repository import has_connected
+from app.calls.ending import CALL_MINUTES, FREE_CALLS
+from app.calls.repository import count_connected
 from app.core.deps import SessionDep, SettingsDep
 from app.core.schemas import Schema
 from app.identity.access import Staff, public
@@ -17,8 +17,8 @@ class PlanDetail(Schema):
     kind: Plan
     call_minutes: int
     """The longest that one call may last."""
-    is_free_call_used: bool
-    """No other call can start. Everything else goes on working."""
+    free_calls_left: int | None
+    """At 0 no other call can start, and everything else goes on working. Null: no such limit."""
 
 
 class Contact(Schema):
@@ -28,10 +28,13 @@ class Contact(Schema):
 @router.get("/plan")
 async def plan(_: Staff, session: SessionDep) -> PlanDetail:
     own = (await business(session)).plan
+    left = None
+    if own is Plan.FREE:
+        left = max(0, FREE_CALLS - await count_connected(session))
     return PlanDetail(
         kind=own,
         call_minutes=CALL_MINUTES[own],
-        is_free_call_used=own is Plan.FREE and await has_connected(session),
+        free_calls_left=left,
     )
 
 

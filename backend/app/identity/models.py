@@ -11,7 +11,7 @@ from app.core.roles import Role
 
 
 class Plan(StrEnum):
-    FREE = "free"  # one call in the browser, once
+    FREE = "free"  # a few calls in the browser, once
     FULL = "full"
 
 

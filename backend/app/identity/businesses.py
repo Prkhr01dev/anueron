@@ -80,7 +80,7 @@ async def allow_reaching_people(session: AsyncSession, business_id: UUID, *, all
 
 
 async def set_plan(session: AsyncSession, business_id: UUID, plan: Plan) -> None:
-    """For the operator. A business that signs up by itself has only the free call."""
+    """For the operator. A business that signs up by itself has only the free calls."""
     with acting_for(business_id):
         async with session.begin():
             async with as_operator(session):

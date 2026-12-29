@@ -2,28 +2,31 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addressOf, freeNoteOf, mailtoFor, planStateOf } from "./state.ts";
 
-const FREE = { kind: "free", call_minutes: 2, is_free_call_used: false } as const;
-const FULL = { kind: "full", call_minutes: 3, is_free_call_used: false } as const;
+const FREE = { kind: "free", call_minutes: 2, free_calls_left: 3 } as const;
+const FULL = { kind: "full", call_minutes: 3, free_calls_left: null } as const;
 const failure = new Error("no answer");
 
 test("what the account has comes from the server's answer", () => {
   assert.equal(planStateOf({ data: FREE, error: null }), "unused");
-  assert.equal(planStateOf({ data: { ...FREE, is_free_call_used: true }, error: null }), "used");
+  assert.equal(planStateOf({ data: { ...FREE, free_calls_left: 0 }, error: null }), "used");
   assert.equal(planStateOf({ data: FULL, error: null }), "full");
-  assert.equal(planStateOf({ data: { ...FULL, is_free_call_used: true }, error: null }), "full");
 });
 
-test("without an answer the free call never looks used", () => {
+test("without an answer the free calls never look used", () => {
   assert.equal(planStateOf({ data: undefined, error: null }), "loading");
   assert.equal(planStateOf({ data: undefined, error: failure }), "failed");
   assert.equal(planStateOf({ data: FREE, error: failure }), "unused");
 });
 
-test("only a free account is told about its one call where a cost would stand", () => {
+test("only a free account is told about its free calls where a cost would stand", () => {
   assert.equal(freeNoteOf(undefined), null);
   assert.equal(freeNoteOf(FULL), null);
-  assert.match(freeNoteOf(FREE) ?? "", /^One free call, up to 2 minutes\./);
-  assert.match(freeNoteOf({ ...FREE, is_free_call_used: true }) ?? "", /is used/);
+  assert.match(freeNoteOf(FREE) ?? "", /^3 free calls left, up to 2 minutes each\./);
+  assert.match(
+    freeNoteOf({ ...FREE, free_calls_left: 1 }) ?? "",
+    /^1 free call left, up to 2 minutes\./,
+  );
+  assert.match(freeNoteOf({ ...FREE, free_calls_left: 0 }) ?? "", /are used/);
 });
 
 test("a slow address is not a missing one", () => {

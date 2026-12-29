@@ -116,7 +116,7 @@ def _arguments() -> argparse.Namespace:
     )
     reach.add_argument("--business-id", type=UUID, required=True)
     reach.add_argument("--allow", action=argparse.BooleanOptionalAction, required=True)
-    plan = commands.add_parser("set-plan", help="decide if a business has only the free call")
+    plan = commands.add_parser("set-plan", help="decide if a business has only the free calls")
     plan.add_argument("--business-id", type=UUID, required=True)
     plan.add_argument("--plan", type=Plan, choices=list(Plan), required=True)
     playbooks = commands.add_parser("load-playbooks", help="add missing playbooks as drafts")

@@ -15,6 +15,7 @@ from app.jobs.queue import enqueue
 
 TICKET_LIFE = timedelta(minutes=2)
 CALL_MINUTES = {Plan.FREE: 2, Plan.FULL: 3}
+FREE_CALLS = 3
 CALL_LIMIT = timedelta(minutes=max(CALL_MINUTES.values()))
 FETCH_RECORDING = "fetch_recording"
 _MARGIN = timedelta(minutes=1)

@@ -280,7 +280,7 @@ export const calls = {
     agent: "AI agent",
     ends,
     after: {
-      free: "That was your free call.",
+      free: "That was your last free call.",
       freeLimit: (minutes: number) => `It reached its ${minutes} minutes, so it ended by itself.`,
       limit: (minutes: number) => `The call reached its ${minutes} minutes and ended.`,
       reading: "What was said is being written down.",

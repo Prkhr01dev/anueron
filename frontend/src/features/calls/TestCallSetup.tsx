@@ -210,7 +210,7 @@ interface StartProps {
 
 function Start({ plan, whyNot, onStart }: StartProps) {
   if (whyNot) return <Reason text={whyNot} />;
-  if (plan?.is_free_call_used) {
+  if (plan?.free_calls_left === 0) {
     return (
       <>
         <Reason text={planWords.callUsed} />
@@ -224,7 +224,9 @@ function Start({ plan, whyNot, onStart }: StartProps) {
     <>
       {plan?.kind === "free" && (
         <div className="grid gap-1">
-          <p className="font-semibold">{planWords.oneCall(plan.call_minutes)}</p>
+          <p className="font-semibold">
+            {planWords.callsLeft(plan.free_calls_left ?? 0, plan.call_minutes)}
+          </p>
           <p className="text-sm text-night-soft">{planWords.whenUsed}</p>
         </div>
       )}

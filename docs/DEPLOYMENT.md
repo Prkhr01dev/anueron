@@ -258,7 +258,7 @@ All live in `~/anueron/.env`, with mode 600. **Names only here; never paste a va
 
 1. Set all three caps first. `SPEND_CAP_PAISE` limits the whole site, `DAILY_SPEND_CAP_PAISE` the whole site in a day, and `BUSINESS_SPEND_CAP_PAISE` one business. The first should be what you can afford to lose completely.
 2. Set `SIGN_UP_ENABLED=true` and run `dc up --detach`.
-3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people and is `free`: one browser call of up to 2 minutes. `python -m app.cli set-plan --business-id ID --plan full` lifts that.
+3. Sign up as a second business: it must see none of the first one's data, and `python -m app.cli businesses` must say that it may not reach people and is `free`: 3 browser calls of up to 2 minutes each. `python -m app.cli set-plan --business-id ID --plan full` lifts that.
 4. Set `CONTACT_EMAIL` to the address that people may write to for a paid plan. Everyone can see it.
 5. Keep Sarvam's prepaid balance low. Our caps count only what our server starts. Sarvam bills incoming phone calls itself.
 

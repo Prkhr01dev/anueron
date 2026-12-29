@@ -90,7 +90,9 @@ function Before({ error, onStart, onClose }: BeforeProps) {
     <Form error={error} onSubmit={onStart}>
       {plan?.kind === "free" && (
         <div>
-          <p className="font-semibold">{words.oneCall(plan.call_minutes)}</p>
+          <p className="font-semibold">
+            {words.callsLeft(plan.free_calls_left ?? 0, plan.call_minutes)}
+          </p>
           <p className="text-muted-foreground">{words.whenUsed}</p>
         </div>
       )}
