@@ -655,6 +655,27 @@ def test_a_cut_answer_is_asked_for_once_more_with_room(desk: Desk) -> None:
     assert outcome(desk, call) == [("verified", None)]
 
 
+def test_an_answer_that_runs_on_in_blanks_is_asked_for_twice_more(desk: Desk) -> None:
+    blank = "{" + " \n\t" * 100
+    desk.answers(blank, blank, order(POWDER))
+    desk.sarvam.chat_ends = ["length", "length", "stop"]
+    call = desk.call(*ORDERED)
+    desk.work()
+    # More room would only buy more blanks.
+    sent = [each["max_tokens"] for each in desk.sarvam.sent("/chat/completions")]
+    assert sent == [2048, 2048, 2048]
+    assert outcome(desk, call) == [("verified", None)]
+
+
+def test_blanks_without_end_stop_after_three_requests(desk: Desk) -> None:
+    desk.answers("{" + " " * 100)
+    desk.sarvam.chat_ends = ["length"]
+    desk.call(*ORDERED)
+    desk.work(rounds=3)
+    assert desk.job(EXTRACT).error == "model_answer_cut"
+    assert desk.sarvam.count("/chat/completions") == 3
+
+
 @pytest.mark.parametrize(
     ("end", "error", "asked"),
     [("length", "model_answer_cut", 2), ("content_filter", "model_did_not_answer", 1)],

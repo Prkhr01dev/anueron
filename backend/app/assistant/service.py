@@ -79,7 +79,9 @@ class Assistant:
                 async with asyncio.timeout(SECONDS):
                     turn, outcome = await self._pipeline.answer(user, message, steps.append)
             except TimeoutError:
-                raise Unavailable("The assistant took too long. Send your message again.") from None
+                raise Unavailable(
+                    f"The AI took longer than {SECONDS} seconds, so it was stopped. {_WHAT_NOW}"
+                ) from None
             except ExternalFailure as failure:
                 log_event("assistant.failed", user_id=user.id, error=failure.code)
                 raise _unavailable(failure) from None
@@ -195,6 +197,30 @@ def _card(saved: object, role: Role) -> Card | None:
     return None if isinstance(card, OWNER_CARDS) and role is not Role.OWNER else card
 
 
+_INCOMPLETE = "Sarvam's AI model started an answer but did not finish it."
+_NOT_REACHED = "Sarvam's AI service did not respond."
+_FAILING = "Sarvam's AI service has a problem right now."
+_REFUSED = (
+    "Sarvam refused this server's request. If it happens again, tell whoever runs this service."
+)
+_UNKNOWN_CAUSE = "Something went wrong while the AI was answering."
+_CAUSES = {
+    "model_answer_cut": _INCOMPLETE,
+    "model_did_not_answer": "Sarvam's AI model gave no answer to this message.",
+    "model_bad_answer": "Sarvam's AI model gave an answer that could not be used.",
+    "sarvam_bad_reply": "Sarvam's AI model gave an answer that could not be used.",
+    "sarvam_timeout": _NOT_REACHED,
+    "sarvam_unreachable": _NOT_REACHED,
+    "sarvam_429": "Sarvam's AI service is getting too many requests. Wait a minute.",
+    "sarvam_500": _FAILING,
+    "sarvam_502": _FAILING,
+    "sarvam_503": _FAILING,
+    "sarvam_401": _REFUSED,
+    "sarvam_403": _REFUSED,
+}
+_WHAT_NOW = "Nothing was saved, and your message is still here. Send it again."
+
+
 def _unavailable(failure: ExternalFailure) -> Unavailable:
     if failure.code == Cap.DAILY:
         return Unavailable(
@@ -208,4 +234,4 @@ def _unavailable(failure: ExternalFailure) -> Unavailable:
         )
     if isinstance(failure, OutOfCredits):
         return Unavailable("The Sarvam account has no credits left, so the assistant is paused.")
-    return Unavailable("The assistant could not answer now. Send your message again.")
+    return Unavailable(f"{_CAUSES.get(failure.code, _UNKNOWN_CAUSE)} {_WHAT_NOW}")

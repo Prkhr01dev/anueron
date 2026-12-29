@@ -234,7 +234,13 @@ def test_the_request_uses_only_documented_schema_keywords(sarvam: FakeSarvam, sa
 
 @pytest.mark.parametrize(
     ("status", "part"),
-    [(429, "Send your message again"), (500, "Send your message again"), (402, "no credits left")],
+    [
+        (429, "too many requests. Wait a minute. Nothing was saved"),
+        (500, "has a problem right now. Nothing was saved"),
+        (403, "refused this server's request"),
+        (404, "Something went wrong while the AI was answering"),
+        (402, "no credits left"),
+    ],
 )
 def test_a_failed_request_saves_nothing(
     api: TestClient, owner: Headers, sarvam: FakeSarvam, db: DbSession, status: int, part: str
@@ -250,7 +256,9 @@ def test_a_second_step_that_fails_saves_nothing(
     api: TestClient, owner: Headers, sarvam: FakeSarvam, db: DbSession
 ) -> None:
     sarvam.chat_answers, sarvam.chat_ends = [choice("draft_playbook"), ""], ["stop", "length"]
-    assert api.post(MESSAGES, json={"text": "draft"}, headers=owner).status_code == 503
+    refused = api.post(MESSAGES, json={"text": "draft"}, headers=owner)
+    assert refused.status_code == 503
+    assert "did not finish it. Nothing was saved" in refused.json()["error"]["message"]
     assert saved(db) == 0
 
 
@@ -302,7 +310,7 @@ def test_a_slow_model_is_given_up(
     monkeypatch.setattr(service, "SECONDS", 0)
     response = api.post(MESSAGES, json={"text": "hello"}, headers=owner)
     assert response.status_code == 503
-    assert "took too long" in response.json()["error"]["message"]
+    assert "so it was stopped. Nothing was saved" in response.json()["error"]["message"]
     assert saved(db) == 0
 
 
