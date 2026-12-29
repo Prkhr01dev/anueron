@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 MAX_LINES = 500 + 20
 MAX_COLUMNS = 50
 MAX_CHARACTERS = 1_000_000
+# Blank cells count too: one filled cell at the far right brings 16,383 of them.
+MAX_CELLS = 1_000_000
 
 
 class Refused(Exception):

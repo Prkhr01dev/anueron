@@ -47,8 +47,14 @@ async def read_sheet(body: bytes) -> Sheet:
     # UTF-16 text holds these too, but starts with a mark. The CSV reader explains that case.
     if b"\0" in body and not body.startswith((b"\xff\xfe", b"\xfe\xff")):
         raise InvalidInput("This is not an Excel (.xlsx), CSV or PDF file.")
-    lines = [Line(number, [one_line(cell) for cell in cells]) for number, cells in read_lines(body)]
-    return Sheet(lines)
+    # In a thread, because everybody else would wait while a large one is read.
+    return await asyncio.to_thread(_read_text, body)
+
+
+def _read_text(body: bytes) -> Sheet:
+    return Sheet(
+        [Line(number, [one_line(cell) for cell in cells]) for number, cells in read_lines(body)]
+    )
 
 
 @asynccontextmanager
