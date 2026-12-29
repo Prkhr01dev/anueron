@@ -577,7 +577,7 @@ It refuses, and leaves the last report as it was, when a file is missing, no hel
 **Run against the real models on 26 Dec, with made-up conversations:**
 
 - `sarvam-105b` often broke our JSON shapes: it ended answers in line breaks until the limit was reached, and called clear orders `refused` when `status` came first. `sarvam-105b-conversations` costs the same and fitted the order shape in 12 of 12 tries, against 9 to 11 of 12. So we use it, ask for the items before the status, and send no `$ref` or `anyOf`.
-- A `frequency_penalty` stops answers that run on, but makes the model misquote. It is used in the assistant and never where words are quoted.
+- A `frequency_penalty` stops answers that run on, but makes the model misquote. It is used in the assistant. Where words are quoted it is only the last resort, after two answers ran on: two short calls without an order could not be read at all without it (0 of 8 requests answered, 8 of 8 with it, 29 Dec).
 - Sarvam bills input that repeats an earlier request's start at ₹0.25 instead of ₹10 for a million tokens. Our instructions come first in every request, so about 85% of the input was billed that way: 50 questions cost ₹0.44.
 - Six made-up Hindi and Hinglish calls went through reading, checking and opt-out search for ₹0.22. Every quantity was right, including a correction; a vague amount and a missing unit went to review; "do not call again" was found; and a claim that the owner had already approved 500 changed nothing. **Six calls are no accuracy figure.** Real recordings, real speech errors and the 0.80 threshold are still to be measured.
 

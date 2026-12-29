@@ -6,11 +6,8 @@ from app.core.db import JsonObject
 from app.core.external import TryAgainLater
 from app.core.prompts import Prompt
 from app.core.schemas import Schema
-from app.sarvam.chat import LanguageModels
+from app.sarvam.chat import AGAINST_RUNNING_ON, LanguageModels
 from app.sarvam.usage import Purpose
-
-# The shapes used here hold many short fields and no long quotes.
-_AGAINST_RUNNING_ON = 0.3
 
 
 class StrictShape(Schema):
@@ -47,9 +44,10 @@ async def _attempt[Shape: StrictShape, Result](
     data: JsonObject,
     check: Callable[[Shape], Result],
 ) -> Result:
+    # The shapes used here hold many short fields and no long quotes.
     try:
         answer = await models.write_json(
-            shape, prompt.text, data, Purpose(prompt.version), penalty=_AGAINST_RUNNING_ON
+            shape, prompt.text, data, Purpose(prompt.version), penalty=AGAINST_RUNNING_ON
         )
     except TryAgainLater as failure:
         if failure.code != "model_bad_answer":

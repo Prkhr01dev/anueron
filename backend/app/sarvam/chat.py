@@ -35,6 +35,8 @@ _MAX_TOKENS = 2048
 _MAX_ATTEMPTS = 3
 # This many blank characters at the end of a cut answer mean that it ran on.
 _BLANK_END = 40
+# How strongly to hold a model back from repeating itself.
+AGAINST_RUNNING_ON = 0.3
 # People write to the assistant many seconds apart. An open connection saved about 0.1 s of the
 # next answer (26 Dec 2026).
 _KEEP_OPEN = 90
@@ -160,11 +162,14 @@ class LanguageModels:
         """`data` may hold untrusted text, so it is sent apart from the instructions.
 
         A `penalty` for repeating stops answers that run on in line breaks. It also makes the model
-        copy worse, so never use it where words are quoted (both measured on 26 Dec 2026).
+        copy worse, so do not ask for it where words are quoted (both measured on 26 Dec 2026).
+        The last attempt after an answer that ran on always has it: two short calls without an order
+        ran on 8 times out of 8 without it, and never in 8 with it (29 Dec 2026). A misquote only
+        goes to a person.
         """
-        ask = partial(self._chat, shape, instructions, data, purpose, penalty)
+        ask = partial(self._chat, shape, instructions, data, purpose)
         room, attempts = _MAX_TOKENS, 1
-        text, finished = await ask(room)
+        text, finished = await ask(penalty, room)
         while finished == "length":
             ran_on = _ends_blank(text)
             if attempts == _MAX_ATTEMPTS or (room > _MAX_TOKENS and not ran_on):
@@ -172,7 +177,9 @@ class LanguageModels:
             if not ran_on:
                 room = _MAX_TOKENS * 2
             attempts += 1
-            text, finished = await ask(room)
+            if ran_on and attempts == _MAX_ATTEMPTS:
+                penalty = max(penalty, AGAINST_RUNNING_ON)
+            text, finished = await ask(penalty, room)
         if finished != "stop" or text is None:
             raise ExternalFailure("model_did_not_answer")
         try:
