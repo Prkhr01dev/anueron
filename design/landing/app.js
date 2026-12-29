@@ -1,3 +1,5 @@
+import { glass } from "./glass.js";
+
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wide = matchMedia("(min-width:960px) and (min-height:700px)"); // as in styles.css
@@ -260,7 +262,8 @@ if (calm) {
     draw(strip, chapter.querySelector(".scene").dataset.thread.split(":").at(-1));
   });
 } else {
-  setTimeout(() => draw(voice, "line"), 4200);
+  if (glass($("glass"))) voice.parentElement.classList.add("lit");
+  else setTimeout(() => draw(voice, "line"), 4200);
   document.documentElement.classList.add("live");
   journey.querySelectorAll(".talk p").forEach((p) => {
     p.replaceChildren(...p.textContent.split(" ").flatMap((text, i) => {
@@ -350,9 +353,11 @@ const seen = new IntersectionObserver((entries) => {
   });
 }, { rootMargin: "0px 0px -8%" });
 document.querySelectorAll(".block, .finale").forEach((section) => {
-  section.querySelectorAll(".h, .plans, .stack div, .faq, .end, .finale .btn").forEach((part, i) => {
+  // Each group comes in as one wave: the gaps shrink, and the heading, which leads, travels furthest
+  section.querySelectorAll(".h, .plans>li, .stack div, .faq details, .ask-plan, .end, .finale .btn").forEach((part) => {
     part.classList.add("reveal");
-    part.style.setProperty("--wait", `${Math.min(i * 60, 240)}ms`);
+    const place = part.matches(".h, .end") ? 0 : [...part.parentElement.children].indexOf(part) + 1;
+    part.style.setProperty("--wait", `${Math.round(110 * Math.sqrt(place))}ms`);
     seen.observe(part);
   });
 });

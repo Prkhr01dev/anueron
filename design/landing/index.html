@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
-<script src="app.js" defer></script>
+<script src="app.js" type="module"></script>
 <script src="contact.js" type="module"></script>
 </head>
 <body>
@@ -45,13 +45,13 @@
 <div class="sky tall">
   <div class="glow" aria-hidden="true"></div>
   <section class="hero wrap">
-    <h1>The call is<br>just the start.</h1>
-    <p class="lead">Anueron answers the phone, writes the order, updates the stock, follows it to handover and tells you how the day went. Nothing changes until you say yes.</p>
+    <h1><span class="line"><span>The call is</span></span> <span class="line"><span>just the start.</span></span></h1>
+    <p class="lead"><span>Anueron answers the phone, writes the order, updates the stock, follows it to handover and tells you how the day went. Nothing changes until you say yes.</span></p>
     <div class="cta">
       <a class="btn dark" href="https://anueron-app.amplify.app/sign-up">Create account</a>
       <button class="btn light" type="button" data-hear>Hear a sample call</button>
     </div>
-    <div class="voice"><div class="strip" id="voice" aria-hidden="true"></div></div>
+    <div class="voice"><div class="strip" id="voice" aria-hidden="true"></div><canvas class="glass" id="glass" aria-hidden="true"></canvas></div>
     <p class="follow">Follow one order through the day.</p>
   </section>
 </div>
