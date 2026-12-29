@@ -21,7 +21,9 @@ async def may_reach_people(session: AsyncSession) -> bool:
     return (await business(session)).may_reach_people
 
 
-async def change_business(session: AsyncSession, business_id: UUID, **values: Plan | bool) -> bool:
+async def change_business(
+    session: AsyncSession, business_id: UUID, **values: Plan | bool | int | None
+) -> bool:
     """Only as the operator. False when there is no such business."""
     statement = update(Business).where(Business.id == business_id)
     changed = statement.values(**values).returning(Business.id)

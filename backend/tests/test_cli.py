@@ -148,6 +148,29 @@ def test_the_operator_decides_who_has_only_the_free_call(
         run("set-plan", "--business-id", str(uuid4()), "--plan", "full")
 
 
+def test_the_operator_limits_what_one_business_may_spend(
+    run: Run, sync_engine: Engine, capsys: pytest.CaptureFixture[str]
+) -> None:
+    one = ("set-spend-cap", "--business-id", str(BUSINESS_ID))
+    run(*one, "--rupees", "100")
+    run("businesses")
+    assert "  full  up to ₹100  Test Traders" in capsys.readouterr().out
+    run(*one, "--none")
+    run("businesses")
+    assert "up to" not in capsys.readouterr().out
+    with sync_engine.connect() as connection:
+        events = connection.execute(text("SELECT action, detail FROM audit_events ORDER BY id"))
+        assert [tuple(event) for event in events] == [
+            ("business.spend_cap_changed", {"paise": 10_000}),
+            ("business.spend_cap_changed", {"paise": None}),
+        ]
+    for wrong in ("-1", "1.5", "100001"):
+        with pytest.raises(SystemExit):
+            run(*one, "--rupees", wrong)
+    with pytest.raises(SystemExit, match="Business not found"):
+        run("set-spend-cap", "--business-id", str(uuid4()), "--rupees", "100")
+
+
 def test_loading_the_shipped_playbooks_twice_adds_them_once(run: Run, sync_engine: Engine) -> None:
     add_user(sync_engine, "owner@example.test", Role.OWNER)
     for _ in range(2):

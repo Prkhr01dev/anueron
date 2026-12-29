@@ -15,7 +15,7 @@ from app.core.roles import Role, StaffRole
 from app.core.tenancy import across_businesses, acting_for, as_operator, business_with
 from app.identity import repository as identity
 from app.identity.accounts import invite
-from app.identity.businesses import add_business, allow_reaching_people, set_plan
+from app.identity.businesses import add_business, allow_reaching_people, set_plan, set_spend_cap
 from app.identity.models import Plan, User
 from app.identity.resets import create_reset_link
 from app.identity.schemas import BusinessName, NewInvitation
@@ -23,6 +23,8 @@ from app.playbooks.files import read_playbooks
 from app.playbooks.service import create_playbook
 from app.playbooks.spec import PlaybookSpec
 from app.registry import all_actions
+
+_MOST_RUPEES = 100_000
 
 
 async def invite_owner(
@@ -63,7 +65,9 @@ async def list_businesses(session: AsyncSession) -> None:
     async with session.begin(), as_operator(session):
         for business in await identity.businesses(session):
             reach = "may reach people" if business.may_reach_people else "may not reach people"
-            print(f"{business.id}  {reach}  {business.plan}  {business.name}")
+            most = business.spend_cap_paise
+            cap = "" if most is None else f"  up to ₹{most / 100:g}"
+            print(f"{business.id}  {reach}  {business.plan}{cap}  {business.name}")
 
 
 async def load_playbooks(
@@ -98,6 +102,13 @@ async def _add_drafts(
             print(f"{filename}: added as a draft")
 
 
+def _rupees(text: str) -> int:
+    amount = int(text)
+    if not 0 <= amount <= _MOST_RUPEES:
+        raise argparse.ArgumentTypeError(f"must be between 0 and {_MOST_RUPEES}")
+    return amount
+
+
 def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -119,6 +130,13 @@ def _arguments() -> argparse.Namespace:
     plan = commands.add_parser("set-plan", help="decide if a business has only the free calls")
     plan.add_argument("--business-id", type=UUID, required=True)
     plan.add_argument("--plan", type=Plan, choices=list(Plan), required=True)
+    cap = commands.add_parser(
+        "set-spend-cap", help="limit what a business may spend in all, instead of its free calls"
+    )
+    cap.add_argument("--business-id", type=UUID, required=True)
+    amount = cap.add_mutually_exclusive_group(required=True)
+    amount.add_argument("--rupees", type=_rupees, help="including what it has already spent")
+    amount.add_argument("--none", action="store_true", help="take the limit away")
     playbooks = commands.add_parser("load-playbooks", help="add missing playbooks as drafts")
     playbooks.add_argument("--owner", required=True, help="email of the owner who is adding them")
     playbooks.add_argument("--directory", type=Path, default=REPO_ROOT / "playbooks")
@@ -149,6 +167,9 @@ async def _run(arguments: argparse.Namespace) -> None:
                     )
                 case "set-plan":
                     await set_plan(session, arguments.business_id, arguments.plan)
+                case "set-spend-cap":
+                    paise = None if arguments.none else arguments.rupees * 100
+                    await set_spend_cap(session, arguments.business_id, paise)
                 case _:
                     specs = read_playbooks(arguments.directory)
                     await load_playbooks(session, arguments.owner, specs)
