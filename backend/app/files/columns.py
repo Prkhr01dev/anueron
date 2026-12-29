@@ -14,6 +14,8 @@ from app.files.sheet import MAX_COLUMNS, Line
 
 # A title or two may stand above the column names.
 _SEARCHED_LINES = 10
+# No spreadsheet is wider, and a column beyond this has no letters to name it by.
+_WIDEST = 16_384
 # One class only: a pattern that has to go back would take minutes on a long hostile cell.
 _NUMBER_SIGNS = re.compile(r"[\d ().,+/-]+")
 
@@ -35,13 +37,16 @@ def read_table(lines: Sequence[Line], kind: FileKind) -> Table:
     rows = lines[0 if at is None else at + 1 :]
     if not rows:
         raise InvalidInput("The file has no rows under the column names.")
-    width = max(len(names), *(len(line.cells) for line in rows))
-    used = [
-        index
-        for index in range(width)
-        if _cell(names, index) or any(_cell(line.cells, index) for line in rows)
-    ]
-    if len(used) > MAX_COLUMNS:
+    # One look at each cell. Width times rows would take minutes when a single line is very wide.
+    used = sorted(
+        {
+            index
+            for cells in (names, *(line.cells for line in rows))
+            for index, cell in enumerate(cells)
+            if cell
+        }
+    )
+    if len(used) > MAX_COLUMNS or max(used, default=0) >= _WIDEST:
         raise InvalidInput(f"The file has more than {MAX_COLUMNS} columns. Remove some of them.")
     shown = [_cell(names, index) or f"Column {get_column_letter(index + 1)}" for index in used]
     rows = [
@@ -67,7 +72,7 @@ def _cell(cells: Sequence[str], index: int) -> str:
 def _header(lines: Sequence[Line], kind: FileKind) -> int | None:
     """The line with the most known names, or else the first one unless it holds numbers."""
     known = [
-        sum(field_named(kind, cell) is not None for cell in line.cells)
+        sum(field_named(kind, cell) is not None for cell in line.cells if cell)
         for line in lines[:_SEARCHED_LINES]
     ]
     if most := max(known):
