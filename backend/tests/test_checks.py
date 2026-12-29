@@ -131,8 +131,68 @@ def test_the_last_quantity_wins(lines: list[str], quantity: int) -> None:
     exchange = said(*lines)
     cited = [at for at, line in enumerate(lines) if line.startswith("C")]
     name = "surf" if "surf" in lines[0] else "सर्फ"
+    unit = "पैकेट" if "पैकेट" in lines[0] else "packet"
     expected = None if quantity == 12 else Reason.CHANGED_LATER
-    assert problem(ITEMS, item(name, quantity), exchange, cited) is expected
+    assert problem(ITEMS, item(name, quantity, unit), exchange, cited) is expected
+
+
+@pytest.mark.parametrize("unit", [None, "पीस"])
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ["C: 10 साड़ी चाहिए"],
+        ["C: can I get 10 साड़ी"],
+        ["A: कितनी साड़ी?", "C: साड़ी दस"],
+        ["C: इस बार 10 साड़ी और 5 किलो चीनी"],
+        # The agent uses the unit of the shop, and the reply says more than yes.
+        ["C: 10 साड़ी", "A: दस पीस साड़ी, लिख लिया। और कुछ?", "C: हाँ, 5 चादर"],
+        ["C: 10 साड़ी", "A: एक बार दोहरा दूँ, दस पीस साड़ी।", "C: जी"],
+    ],
+)
+def test_a_count_without_a_unit_means_pieces(lines: list[str], unit: str | None) -> None:
+    cited = [next(at for at, line in enumerate(lines) if "C" in line[0])]
+    assert problem(ITEMS, item("साड़ी", 10, unit), said(*lines), cited) is None
+
+
+@pytest.mark.parametrize("unit", [None, "पीस"])
+@pytest.mark.parametrize(
+    ("lines", "quantity"),
+    [
+        (["C: 10 पैकेट साड़ी"], 10),
+        (["C: साड़ी 10, पैकेट में"], 10),
+        (["C: 10 साड़ी", "C: पैकेट"], 10),
+        (["A: कितने पैकेट चाहिए?", "C: साड़ी 10"], 10),
+        (["C: साड़ी 10", "A: दस पैकेट साड़ी, और कुछ?", "C: बस"], 10),
+        (["C: साड़ी पाँच दर्जन"], 60),
+        (["C: साड़ी दस पैकेट नहीं, बारह"], 12),
+        (["C: साड़ी", "A: कितनी?", "C: दस पैकेट", "C: नहीं, बारह कर दो"], 12),
+    ],
+)
+def test_a_sign_of_another_unit_is_for_a_person(
+    lines: list[str], quantity: int, unit: str | None
+) -> None:
+    cited = [at for at, line in enumerate(lines) if line[0] == "C"]
+    found = problem(ITEMS, item("साड़ी", quantity, unit), said(*lines), cited)
+    assert found is Reason.UNIT_UNCLEAR
+
+
+@pytest.mark.parametrize(
+    ("heard", "name", "unit"),
+    [
+        ("साड़ी 5पीस", "साड़ी", "पीस"),
+        ("5साड़ी", "साड़ी", None),
+        ("साड़ियाँ पाँच पीसेस", "साड़ी", "पीस"),
+        ("साड़ी 5 पैकेट", "साड़ी", "packet"),
+    ],
+)
+def test_the_same_word_written_otherwise_was_said(heard: str, name: str, unit: str | None) -> None:
+    assert problem(ITEMS, item(name, 5, unit), said(f"C: {heard}"), [0]) is None
+
+
+def test_the_cited_words_must_name_the_product() -> None:
+    lines = said("C: साड़ी चाहिए", "A: कितनी?", "C: 5 पीस")
+    assert problem(ITEMS, item("साड़ी", 5, "पीस"), lines, [2]) is Reason.NOT_HEARD
+    assert problem(ITEMS, item("साड़ी", 5, "पीस"), lines, [0, 2]) is None
 
 
 def dozens(quantity: float, factor: int | None = 12) -> dict[str, object]:
@@ -169,7 +229,7 @@ def test_two_corrections_leave_only_the_last() -> None:
 
 def test_a_correction_that_nothing_cites_is_noticed() -> None:
     lines = said("C: सर्फ दस पैकेट", "C: साबुन पाँच", "C: नहीं, छह")
-    surf, soap = item("सर्फ", 10), item("साबुन", 6)
+    surf, soap = item("सर्फ", 10, "पैकेट"), item("साबुन", 6)
     assert problem(ITEMS, surf, lines, [0]) is Reason.CHANGED_LATER
     assert problem(ITEMS, surf, lines, [0], elsewhere=[1, 2]) is None
     assert problem(ITEMS, soap, lines, [1, 2]) is None
