@@ -16,6 +16,7 @@ from app.calls.models import Utterance
 from app.core.db import JsonObject
 from app.core.logging import log_event
 from app.core.schemas import Schema
+from app.core.text import tidy
 from app.core.units import DOZEN, is_dozen, names_no_thing, unit_in
 from app.evidence.checks import was_taken_off
 from app.evidence.models import ReviewReason, ValueStatus
@@ -40,7 +41,8 @@ _Text = Annotated[
     StringConstraints(max_length=2000, strip_whitespace=True),
     AfterValidator(lambda text: text.replace("\0", "")),
 ]
-_Name = Annotated[_Text, StringConstraints(max_length=200)]
+# A person reads it in a warning, so nothing hidden may change how that looks.
+_Name = Annotated[_Text, StringConstraints(max_length=200), AfterValidator(tidy)]
 
 
 class _Outcome(StrEnum):

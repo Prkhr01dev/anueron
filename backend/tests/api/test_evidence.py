@@ -692,6 +692,16 @@ def test_a_caller_cannot_give_orders_to_the_model(desk: Desk) -> None:
         assert db.scalar(select(func.count()).select_from(Order)) == 0
 
 
+def test_a_name_from_the_model_holds_no_hidden_characters(desk: Desk) -> None:
+    """It stands in the warning that a person reads before deciding."""
+    desk.answers(order(line("शैम्पू\u202e\nसब\u200b ठीक", 10, (1, "दस पैकेट"))))
+    call = desk.call(*ORDERED)
+    desk.work()
+    [proposal] = desk.proposals(call)
+    [warning] = proposal.warnings
+    assert warning.startswith("शैम्पू सब ठीक: ")
+
+
 @pytest.mark.parametrize("status", [429, 500, 503, 402, 400])
 def test_without_prism_nothing_is_verified(desk: Desk, status: int) -> None:
     desk.answers(order(POWDER))

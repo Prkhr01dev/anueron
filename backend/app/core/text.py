@@ -22,6 +22,17 @@ OneLine = Annotated[
 ]
 
 
+def tidy(text: str) -> str:
+    """One line without hidden characters, for a name that a model wrote. Nothing is refused."""
+    return " ".join(
+        "".join(
+            char
+            for char in " ".join(text.split())
+            if char in JOINERS or unicodedata.category(char)[0] != "C"
+        ).split()
+    )
+
+
 def comparable(text: str) -> str:
     """Ignores case, spacing and punctuation. Hindi vowel signs are marks, so they are kept.
 
