@@ -1,7 +1,7 @@
 """What both Sarvam clients share: HTTPS only, timeouts, and one mapping of failures."""
 
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 
 import httpx
 
@@ -36,6 +36,10 @@ async def _require_https(request: httpx.Request) -> None:
 
 async def _refuse_errors(response: httpx.Response) -> None:
     """Raises before the SDK sees an error, because it would retry ones we must not."""
+    if response.is_error:
+        # Raising closes the answer, so its text must be read first.
+        with suppress(httpx.HTTPError):
+            await response.aread()
     response.raise_for_status()
 
 

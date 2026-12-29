@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -215,8 +216,11 @@ def test_the_log_says_what_was_refused_and_never_quotes_it(
     person = db.scalars(select(Contact)).one()
     phone = open_phone(person.phone_encrypted, person.phone_hash, settings)
     details = f"user_config.user_phone_number: Invalid format `{phone}` of Kamla Textiles"
-    answer = httpx.Response(422, json={"error": {"data": {"details": details}}})
-    monkeypatch.setattr(sarvam, "_voice_agents", lambda _: answer)
+
+    async def body() -> AsyncIterator[bytes]:  # Read from the network, as a real answer is.
+        yield json.dumps({"error": {"data": {"details": details}}}).encode()
+
+    monkeypatch.setattr(sarvam, "_voice_agents", lambda _: httpx.Response(422, content=body()))
     runs.launch()
     with caplog.at_level(logging.DEBUG):
         work()
@@ -224,6 +228,28 @@ def test_the_log_says_what_was_refused_and_never_quotes_it(
     assert line.endswith("status=422 about=user_config,user_phone_number,invalid,format")
     assert phone not in caplog.text
     assert "kamla" not in caplog.text.lower()
+    [call] = saved_calls(db)
+    assert (call.state, call.refusal) == (CallState.CANCELLED, NotCalled.REFUSED_BY_PROVIDER)
+
+
+def test_a_refusal_whose_text_is_lost_is_still_a_refusal(
+    runs: Runs,
+    add_person: AddPerson,
+    work: Work,
+    db: DbSession,
+    sarvam: FakeSarvam,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def body() -> AsyncIterator[bytes]:
+        yield b"{"
+        raise httpx.ReadError("cut")
+
+    monkeypatch.setattr(sarvam, "_voice_agents", lambda _: httpx.Response(422, content=body()))
+    add_person()
+    runs.launch()
+    work()
+    [call] = saved_calls(db)
+    assert (call.state, call.refusal) == (CallState.CANCELLED, NotCalled.REFUSED_BY_PROVIDER)
 
 
 def test_without_credits_the_other_calls_wait(

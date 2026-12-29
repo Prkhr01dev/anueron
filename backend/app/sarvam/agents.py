@@ -240,7 +240,7 @@ class VoiceAgents:
                         f"{_API}/outbounds/v1/{workspace}/outbounds", json=request
                     )
                 except httpx.HTTPStatusError as error:
-                    await _log_refusal(error.response)
+                    _log_refusal(error.response)
                     raise
         except ExternalFailure as failure:
             raise _dialling_failure(failure) from None
@@ -282,13 +282,13 @@ class VoiceAgents:
         return listed
 
 
-async def _log_refusal(response: httpx.Response) -> None:
+def _log_refusal(response: httpx.Response) -> None:
     """Which part of the request Sarvam names. Its text may quote a phone number (SECURITY D3), so
     only words from our own list are kept."""
     try:
-        said = (await response.aread()).decode(errors="replace").lower()
-    except httpx.HTTPError:
-        return
+        said = response.text.lower()
+    except httpx.StreamError:  # The connection broke before all of it arrived.
+        said = ""
     log_event(
         "sarvam.call_refused",
         status=response.status_code,
