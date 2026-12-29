@@ -6,7 +6,7 @@
   <a href="https://docs.sarvam.ai"><img alt="Built with Sarvam AI" src="https://img.shields.io/badge/Built_with-Sarvam_AI-7C5CE0?style=flat-square"></a>
   <a href="https://www.sarvam.ai/year-end-hackathon"><img alt="Sarvam Year-End Hackathon 2026" src="https://img.shields.io/badge/Year--End_Hackathon-2026-2B2BB8?style=flat-square"></a>
   <img alt="Track: Stop Procrastinating" src="https://img.shields.io/badge/Track-Stop_Procrastinating-1F2130?style=flat-square">
-  <img alt="Status: in progress" src="https://img.shields.io/badge/Status-In_progress-8F9FF0?style=flat-square">
+  <a href="https://anueron-app.amplify.app"><img alt="Live app" src="https://img.shields.io/badge/Live-anueron--app.amplify.app-1F8A5B?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="#try-it">Try it</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#one-engine-many-jobs">Use cases</a> ·
   <a href="#why-you-can-trust-it">Trust</a> ·
@@ -28,7 +29,13 @@
 ---
 
 > [!NOTE]
-> The build runs from 25 to 29 December 2026. This page describes what we are building; [Status](#status) shows what works today.
+> Built from 25 to 29 December 2026. [Status](#status) says what works today, and [Results](#results) what we measured and what went wrong.
+
+## Try it
+
+**Live: [anueron-app.amplify.app](https://anueron-app.amplify.app).** Create an account to look around, draft a playbook and talk to it in one browser call of up to 2 minutes. A new account cannot phone anyone. The agent says that it is an AI and that the call is recorded, so please use made-up names and addresses.
+
+To run it yourself, see [Run it locally](#run-it-locally).
 
 ## The problem
 
@@ -154,6 +161,15 @@ We will publish what we measure, including the mistakes. Each test caller gets a
 
 The app shows the same figures, with every mistake, under Dashboard, "How accurate is Anueron?".
 
+**What single calls have shown.** The 30 measured calls are not made yet. These are checks by the project's owner and one automatic run, all on 29 Dec. They show that the parts work together, not how accurate they are.
+
+| Check | What worked | What did not |
+|---|---|---|
+| Order desk, in the browser, 1 min 51 s | "Ten, no, twelve" was saved as 12. Day and address were verified, and the order was read back | The caller said packets, the stock counts pieces. The agent cleared it up, but the unit was still saved as packets and marked "needs review" |
+| Restock calls, a real outgoing phone call, 56 s, ₹4.50 | The notice was spoken, "saree" matched the right product, and the order waited for approval without a quantity instead of guessing | The agent did not ask for the day or the address, and did not read the whole order back. The unit was unclear again |
+| Outgoing calls before that one | No phone rang and nothing was charged | Sarvam refused four requests. We logged no reason for the first three; the fourth named a variable that the agent's version lacked. Adding it fixed the calls |
+| `make smoke-live`, one made-up order through the real models, ₹0.39 | All five steps passed | One sample proves no accuracy |
+
 > [!IMPORTANT]
 > **Simulated respondents.** People we know play shopkeepers and customers, with their consent. The results test Anueron, not demand for any product.
 
@@ -161,7 +177,7 @@ The app shows the same figures, with every mistake, under Dashboard, "How accura
 
 - The agent says it is an AI and that the call is recorded
 - We call only people who agreed, and "don't call again" applies everywhere
-- Outgoing phone calls stay off until the number is declared to the telecom provider, as TRAI requires
+- Outgoing phone calls are off unless the owner confirms that the number is declared to the telecom provider, as TRAI requires
 - Several businesses can share one deployment. The database itself keeps their data apart
 - Secret-scanning hooks check every commit and push once enabled
 - No phone numbers, recordings or keys in this repository
@@ -176,14 +192,23 @@ The full rules are in [SECURITY.md](docs/SECURITY.md). What only a real call can
 | Browser calls: a live conversation, then a saved recording and transcript | 25 Dec | ✅ Built, with the call screen in the app |
 | A call becomes an order proposal with playable evidence | 25 Dec | ✅ Built. Accuracy is not measured yet |
 | Approval, stock and WhatsApp confirmation | 26 Dec | 🟨 Works in the app; WhatsApp shows a preview until an account is connected |
-| Incoming phone calls | 26 Dec | 🟨 The agent answers a real number. A whole order by phone is not measured yet |
-| Restock and feedback playbooks, playbook builder, outgoing calls | 27 Dec | 🟨 Work in the app. Outgoing phone calls stay off until the telecom declaration; until then they run in the browser |
+| Incoming phone calls | 26 Dec | 🟨 The agent answers a real number. Accuracy by phone is not measured yet |
+| Restock and feedback playbooks, playbook builder, outgoing calls | 27 Dec | ✅ Built. One real outgoing call was made on 29 Dec; the switch is off again between tests |
 | Daily summary, consultant and Excel export | 28 Dec | ✅ Built |
 | Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md), the report command and the accuracy page are ready. The calls are not made yet. The consultant's 20 questions were asked |
 | Demo by private link | 28 Dec | 🟨 Built. It opens once calls are shared with the callers' consent |
 | Demo video and submission | 29 Dec | ⬜ Planned |
 
-**Contributing now:** install [gitleaks](https://github.com/gitleaks/gitleaks), then run `make hooks`. Copy `.env.example` to `.env` for your own keys; Git ignores it. Setup steps, the live link and the demo video will be added as they become real.
+## Run it locally
+
+You need Docker, [uv](https://docs.astral.sh/uv/), Node.js 24 and, for commits, [gitleaks](https://github.com/gitleaks/gitleaks).
+
+1. `cp .env.example .env` and fill in what its comments ask for, with `APP_ORIGIN=http://localhost:5173`. Git ignores the file. Without Sarvam's keys everything except calls and AI works.
+2. `make dev` starts the database and the API.
+3. `make web`, in a second terminal, serves the screens on http://localhost:5173.
+4. `make worker`, in a third, runs the background jobs: reading calls and sending messages.
+
+`make hooks` turns on the secret scan for your commits, and `make check` runs every check. To put it on a server and connect Sarvam's agent, follow [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ---
 
