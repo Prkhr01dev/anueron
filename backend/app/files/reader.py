@@ -11,7 +11,7 @@ from dataclasses import asdict
 
 from app.files.excel import read_excel
 from app.files.pdf import read_pdf
-from app.files.sheet import MAX_CHARACTERS, NoTable, Refused, Sheet
+from app.files.sheet import MAX_CELLS, MAX_CHARACTERS, NoTable, Refused, Sheet
 
 MAX_MEMORY_BYTES = 1_000_000_000
 _READERS: dict[str, Callable[[bytes], Sheet]] = {"excel": read_excel, "pdf": read_pdf}
@@ -30,7 +30,10 @@ def main() -> None:
 def _read(kind: str, body: bytes) -> dict[str, object]:
     try:
         sheet = _READERS[kind](body)
-        if sum(len(cell) for line in sheet.lines for cell in line.cells) > MAX_CHARACTERS:
+        if (
+            sum(len(line.cells) for line in sheet.lines) > MAX_CELLS
+            or sum(len(cell) for line in sheet.lines for cell in line.cells) > MAX_CHARACTERS
+        ):
             raise Refused("The file holds too much text. Keep only the columns to import.")
         return {"sheet": asdict(sheet)}
     except Refused as refusal:

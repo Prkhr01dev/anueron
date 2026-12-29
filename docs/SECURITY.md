@@ -128,7 +128,7 @@ One exception for phone numbers: while an owner checks a file before importing i
 ## 7. Input and output
 
 - **I1. MUST** validate all input with Pydantic, reject unknown fields, and cap sizes: JSON 1 MB, CSV 1 MB and 500 rows, audio 50 MB and 15 minutes.
-  - An uploaded Excel, CSV or PDF file is at most 2 MB, 500 rows, 50 columns and 20 pages. Its content decides its type, never its name. The size, number and compression of an Excel file's parts are checked before it is opened.
+  - An uploaded Excel, CSV or PDF file is at most 2 MB, 500 rows, 50 columns and 20 pages. An Excel or PDF file may hold at most a million cells, blank ones between others included. Its content decides its type, never its name. The size, number and compression of an Excel file's parts are checked before it is opened.
   - Excel and PDF files are read in a separate process without our settings or keys, which is stopped after 15 seconds. Files with a password or macros are refused, and formulas are never run.
   - Reading a file saves nothing. A model may see column names and the shape of a few cells, never what they say, and may never suggest a consent column (C1).
 - **I2. MUST** check audio by content, not extension. Store it under a generated name outside the web root.

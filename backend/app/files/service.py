@@ -1,5 +1,7 @@
 """From an uploaded file to rows a person can check. Nothing here saves anything."""
 
+import asyncio
+
 from app.core.imports import RowError, check_row_count
 from app.core.logging import log_event
 from app.files.columns import read_table
@@ -17,7 +19,7 @@ async def read_file(models: LanguageModels | None, kind: FileKind, body: bytes) 
         return FileReading(
             kind=kind, columns=[], rows=[], errors=[], notes=[], unread_reason=str(reason)
         )
-    table = read_table(sheet.lines, kind)
+    table = await asyncio.to_thread(read_table, sheet.lines, kind)
     check_row_count(len(table.rows))
     columns = await suggest_columns(models, table, kind) if models else table.columns
     log_event("file.read", kind=kind, rows=len(table.rows), columns=len(columns))
