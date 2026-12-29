@@ -2,7 +2,7 @@
 
 30 test calls measure how accurate Anueron is (FR-15). People we know play the callers, with their consent. **Simulated respondents:** the results say nothing about real demand.
 
-No call was measured yet. `report.md` and `report.json` appear once the calls are made. The app shows the same results under Dashboard, "How accurate is Anueron?", and says "Not measured yet" until then.
+No call was measured yet. Until then, `make eval` writes a [report.md](report.md) that names every metric and says "Not measured", next to the consultant's results. `report.json` appears once calls are measured. The app shows the same results under Dashboard, "How accurate is Anueron?", and says "Not measured yet" until then.
 
 | File | What it is |
 |---|---|

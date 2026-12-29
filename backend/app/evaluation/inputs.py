@@ -60,6 +60,7 @@ class Inputs(Schema):
     splits: Splits
     personas: dict[PersonaId, Persona]
     calls: dict[PersonaId, UUID]
+    """Empty until the first test call was made."""
     by_ear: dict[UUID, bool]
     """By value: whether a person who played the clip heard the value in it."""
     changed_cards: list[PersonaId]
@@ -73,12 +74,12 @@ def read_inputs(folder: Path) -> Inputs:
     ids = [*splits.tuning, *splits.held_out]
     if len(set(ids)) != len(ids):
         raise Refused(f"{SPLITS}: a persona is listed twice.")
-    calls = _json(folder / CALLS, TypeAdapter(dict[PersonaId, UUID]))
+    calls = _calls(folder)
     if unknown := calls.keys() - set(ids):
         raise Refused(f"{CALLS}: not in {SPLITS}: {', '.join(sorted(unknown))}.")
     if len(set(calls.values())) != len(calls):
         raise Refused(f"{CALLS}: two personas share a call.")
-    if not calls.keys() & set(splits.held_out):
+    if calls and not calls.keys() & set(splits.held_out):
         raise Refused(f"{CALLS}: no held-out call was made yet, so there is nothing to report.")
     cards = {persona: folder / "personas" / f"{persona}.yaml" for persona in ids}
     _require_frozen(folder, splits, cards)
@@ -96,6 +97,15 @@ def read_inputs(folder: Path) -> Inputs:
             _git(folder, "status", "--porcelain", "--", ":/", f":!{REPORT}", f":!{RESULTS}").strip()
         ),
     )
+
+
+def _calls(folder: Path) -> dict[PersonaId, UUID]:
+    """Empty before the first call. Never empty after one was measured."""
+    path = folder / CALLS
+    calls = _json(path, TypeAdapter(dict[PersonaId, UUID])) if path.is_file() else {}
+    if not calls and (folder / RESULTS).exists():
+        raise Refused(f"{RESULTS} holds measured calls, but {CALLS} is missing or empty.")
+    return calls
 
 
 def _require_frozen(folder: Path, splits: Splits, cards: dict[str, Path]) -> None:

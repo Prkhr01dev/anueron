@@ -572,6 +572,32 @@ def test_the_order_and_the_proposal_show_delivery_but_no_number(
 
 
 @pytest.mark.parametrize(
+    ("connected", "event", "status", "reason"),
+    [
+        (True, "sent", "sent", None),
+        (True, "delivered", "delivered", None),
+        (True, "failed", "failed", "whatsapp_131026"),
+        (False, None, "preview", None),
+    ],
+    ids=["sent", "delivered", "failed", "not connected"],
+)
+def test_the_page_of_an_order_gets_the_status_of_its_message(
+    shop: Shop, event: str | None, status: str, reason: str | None
+) -> None:
+    shop.approve_for_shop_only()
+    if event:
+        shop.work()
+        problem = {"errors": [{"code": 131026}]}
+        assert shop.report(("wamid.1", event), **problem) == 200
+    [listed] = shop.api.get("/api/v1/orders", headers=shop.staff).json()["items"]
+    order = shop.api.get(f"/api/v1/orders/{listed['id']}", headers=shop.staff).json()
+    [message] = order["notifications"]
+    assert (message["status"], message["reason"]) == (status, reason)
+    assert "Washing powder 1 kg × 10 packet" in message["text"]
+    assert listed["notifications"] == order["notifications"]
+
+
+@pytest.mark.parametrize(
     ("events", "status"),
     [
         (["sent", "delivered", "read"], DELIVERED),

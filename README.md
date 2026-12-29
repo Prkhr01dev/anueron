@@ -158,8 +158,9 @@ We will publish what we measure, including the mistakes. Each test caller gets a
 | Clips that contain the claimed value | ≥ 95% | *Not yet* |
 | Orders or stock changed without approval | 0 | *Not yet* |
 | Consultant questions answered correctly | ≥ 18 of 20 | 18 of 20 on 28 Dec, in the third round. The first two gave 17 and 15 ([all three](eval/README.md#the-consultant)) |
+| From the saved recording to a request ready for approval, median | ≤ 2 min | *Not yet* |
 
-The app shows the same figures, with every mistake, under Dashboard, "How accurate is Anueron?".
+`make eval` writes the full report, with every mistake: [eval/report.md](eval/report.md). The app shows the same figures under Dashboard, "How accurate is Anueron?".
 
 **What single calls have shown.** The 30 measured calls are not made yet. These are checks by the project's owner and one automatic run, all on 29 Dec. They show that the parts work together, not how accurate they are.
 

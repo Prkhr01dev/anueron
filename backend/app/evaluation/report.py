@@ -187,20 +187,17 @@ def write(accuracy: Accuracy) -> str:
     calls = accuracy.calls
     if calls is None:
         raise ValueError("a report needs measured calls")
-    dirty = ", with uncommitted changes" if calls.has_uncommitted_changes else ""
     parts = [
         "# Evaluation",
         f"**{RESPONDENTS}.** People we know played shopkeepers and customers from persona cards. "
         "These figures show how well Anueron works, and nothing about real demand.",
-        f"- Made by `make eval` at commit `{calls.commit}`{dirty}",
+        _made_at(calls.commit, is_dirty=calls.has_uncommitted_changes),
         f"- Held-out calls: {calls.made} made, {calls.listed} listed, {calls.planned} planned",
         "- Models and prompts: "
         + (", ".join(f"`{each.model}` ({each.prompt})" for each in calls.versions) or "none"),
     ]
     if calls.changed_cards:
-        parts.append(
-            f"- **Cards edited after their first commit:** {', '.join(calls.changed_cards)}"
-        )
+        parts.append(_changed(calls.changed_cards))
     parts += ["", "## Held-out calls", "", *_table(accuracy.metrics)]
     for each in calls.playbooks:
         parts += ["", f"### {each.playbook}", "", *_table(_details(each.results))]
@@ -216,7 +213,37 @@ def write(accuracy: Accuracy) -> str:
             "",
             *_list(calls.tuning.errors),
         ]
-    parts += ["", "## Consultant", ""]
+    return "\n".join([*parts, *_ending(accuracy)]) + "\n"
+
+
+def write_without_calls(accuracy: Accuracy, inputs: Inputs) -> str:
+    """Before the first test call: every metric is there, and says that it was not measured."""
+    held_out, tuning = inputs.splits.held_out, inputs.splits.tuning
+    parts = [
+        "# Evaluation",
+        f"**No test call was measured yet.** **{RESPONDENTS}:** people we know will "
+        "play shopkeepers and customers from persona cards.",
+        _made_at(inputs.commit, is_dirty=inputs.uncommitted),
+        f"- Held-out calls: 0 made, {len(held_out)} listed, {PLANNED_HELD_OUT} planned",
+        f"- Tuning calls: 0 made, {len(tuning)} listed",
+    ]
+    if inputs.changed_cards:
+        parts.append(_changed(inputs.changed_cards))
+    parts += ["", "## Held-out calls", "", *_table(accuracy.metrics)]
+    return "\n".join([*parts, *_ending(accuracy)]) + "\n"
+
+
+def _made_at(commit: str, *, is_dirty: bool) -> str:
+    dirty = ", with uncommitted changes" if is_dirty else ""
+    return f"- Made by `make eval` at commit `{commit}`{dirty}"
+
+
+def _changed(cards: Sequence[str]) -> str:
+    return f"- **Cards edited after their first commit:** {', '.join(cards)}"
+
+
+def _ending(accuracy: Accuracy) -> list[str]:
+    parts = ["", "## Consultant", ""]
     parts += [
         "The older rounds were used to improve the assistant, so they prove nothing about it now.",
         "",
@@ -225,7 +252,7 @@ def write(accuracy: Accuracy) -> str:
     parts += ["", "## How it is counted", ""]
     parts += [f"- **{each.title}:** {each.meaning}" for each in ABOUT.values()]
     parts += ["- Free text cannot be compared by a program. Only whether it was found is counted."]
-    return "\n".join(parts) + "\n"
+    return parts
 
 
 def _details(results: Sequence[Result]) -> list[MetricResult]:
