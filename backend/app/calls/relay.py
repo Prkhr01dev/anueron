@@ -166,7 +166,6 @@ async def _from_sarvam(
             await connected(message.interaction_id)
             message = message.under_our_id(call.id)
         elif isinstance(message, messages.AudioOut):
-            # The hook runs before the agent speaks, so it will not come any more.
             started()
         await browser.send_text(message.model_dump_json(exclude_none=True))
         if isinstance(message, messages.Ended):

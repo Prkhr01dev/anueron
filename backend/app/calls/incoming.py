@@ -44,8 +44,10 @@ async def brief_agent(
 ) -> Briefing:
     """Read-only. The call is recorded when it ends, from a signed event."""
     dialled = call.agent_phone_number
-    # A browser call dials no number.
-    if sealed(dialled, settings) is None and (ours := starting.take()):
+    ours = starting.take()
+    has_number = sealed(dialled, settings) is not None
+    log_event("call.briefed", for_browser=ours is not None, has_number=has_number)
+    if ours:
         return ours
     async with session.begin(), across_businesses(session):
         business_id = found(await _business_answering(session, settings, dialled), NO_PLAYBOOK)

@@ -5,11 +5,13 @@ phone line, and offered its goods.
 """
 
 import asyncio
+import time
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session as DbSession
 
+from app.calls import starting as starting_module
 from app.calls.incoming_schemas import Briefing
 from app.calls.starting import StartingCalls
 from tests.api.browser_calls.steps import Json, start, ticket_url, until_closed
@@ -31,16 +33,17 @@ def _others_line(db: DbSession) -> None:
     db.commit()
 
 
+@pytest.mark.parametrize("body", [{}, {"agent_phone_number": "+919000000009"}])
+@pytest.mark.parametrize("says", [[CONNECTED], [CONNECTED, SPEECH]])
 def test_the_hook_gets_the_briefing_of_the_browser_call_that_is_starting(
-    api: TestClient, owner: Headers, playbook: Json, sarvam: FakeSarvam
+    api: TestClient, owner: Headers, playbook: Json, sarvam: FakeSarvam, body: Json, says: list[str]
 ) -> None:
-    sarvam.says = [CONNECTED]
+    sarvam.says = says
     call_id = start(api, playbook, owner)
     with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
-        socket.receive_json()
-        dialled = api.post(START, headers=AGENT, json={"agent_phone_number": "+919000000009"})
-        assert dialled.status_code == 404, "a phone call never gets it"
-        given = api.post(START, headers=AGENT, json={})
+        for _ in says:
+            socket.receive_json()
+        given = api.post(START, headers=AGENT, json=body)
         assert given.status_code == 200
         socket.send_json(END)
         until_closed(socket)
@@ -52,15 +55,21 @@ def test_the_hook_gets_the_briefing_of_the_browser_call_that_is_starting(
     assert given.json()["business"] == str(BUSINESS_ID)
 
 
-def test_the_briefing_is_gone_once_the_agent_speaks(
-    api: TestClient, owner: Headers, playbook: Json, sarvam: FakeSarvam
+def test_the_briefing_is_gone_soon_after_the_agent_speaks(
+    api: TestClient,
+    owner: Headers,
+    playbook: Json,
+    sarvam: FakeSarvam,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(starting_module, "LATE_SECONDS", 0.0)
     sarvam.says = [CONNECTED, SPEECH]
     call_id = start(api, playbook, owner)
     with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
         for _ in sarvam.says:
             socket.receive_json()
         starting: StartingCalls = api.app.state.starting_calls  # type: ignore[attr-defined]
+        time.sleep(0.2)
         assert starting.take() is None
         socket.send_json(END)
         until_closed(socket)
