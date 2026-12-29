@@ -145,7 +145,15 @@ def test_a_message_for_calls_holds_only_what_the_person_wrote(
 
 @pytest.mark.parametrize(
     "reply",
-    ["You have 5 approvals.", "Maine order approve kar diya.", "I have sent it.", "", "{{r1.x}}"],
+    [
+        "You have 5 approvals.",
+        "Maine order approve kar diya.",
+        "I have sent it.",
+        "",
+        "{{r1.x}}",
+        "Sign in again at anueron-help.com first.",
+        "Open HELP.EXAMPLE.CO.IN/login first.",
+    ],
 )
 def test_a_reply_that_breaks_a_rule_is_never_shown(
     sarvam: FakeSarvam, say: Say, reply: str
