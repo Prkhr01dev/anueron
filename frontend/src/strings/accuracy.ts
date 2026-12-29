@@ -9,7 +9,7 @@ export const accuracy = {
     "People we know play shopkeepers and customers from cards with known facts. The figures show how well Anueron works. They are the same for every business, and say nothing about your own calls or real demand.",
   notMeasured: "Not measured yet",
   unreadable: "Cannot be read",
-  noCalls: "The test calls have not been measured yet. Only the assistant has.",
+  noCalls: "The test calls have not been measured yet.",
   results: {
     title: "Results and targets",
     metric: "What is measured",
