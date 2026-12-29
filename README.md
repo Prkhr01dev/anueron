@@ -179,7 +179,7 @@ The full rules are in [SECURITY.md](docs/SECURITY.md). What only a real call can
 | Incoming phone calls | 26 Dec | 🟨 The agent answers a real number. A whole order by phone is not measured yet |
 | Restock and feedback playbooks, playbook builder, outgoing calls | 27 Dec | 🟨 Work in the app. Outgoing phone calls stay off until the telecom declaration; until then they run in the browser |
 | Daily summary, consultant and Excel export | 28 Dec | ✅ Built |
-| Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md) the report command and the accuracy page are ready. The calls are not made yet. The consultant's 20 questions were asked |
+| Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md), the report command and the accuracy page are ready. The calls are not made yet. The consultant's 20 questions were asked |
 | Demo by private link | 28 Dec | 🟨 Built. It opens once calls are shared with the callers' consent |
 | Demo video and submission | 29 Dec | ⬜ Planned |
 
