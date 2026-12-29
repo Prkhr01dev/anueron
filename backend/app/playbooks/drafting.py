@@ -102,6 +102,7 @@ class Drafter:
 
         def check(shape: DraftShape) -> Drafted:
             nonlocal doubted
+            shape = self._tidied(shape)
             doubts = [] if doubted else self._doubts(shape)
             doubted = True
             try:
@@ -127,6 +128,24 @@ class Drafter:
         except InvalidInput as error:
             raise Rejected([str(error)]) from None
         return Drafted(spec, shape.not_possible, shape.ask_the_owner)
+
+    def _tidied(self, shape: DraftShape) -> DraftShape:
+        """Takes away what cannot change the playbook's meaning, so it costs no second attempt."""
+        taken = {
+            asked.then
+            for asked in shape.questions
+            if (action := self.actions.get(asked.then)) and action.accepts is asked.type
+        }
+
+        def then(asked: _Question) -> str:
+            action = self.actions.get(asked.then)
+            # Another question already gives this action a value that fits.
+            is_spare = action and action.accepts is not asked.type and asked.then in taken
+            is_blank = taken and not asked.then.strip()
+            return NO_ACTION if is_spare or is_blank else asked.then
+
+        questions = [asked.model_copy(update={"then": then(asked)}) for asked in shape.questions]
+        return shape.model_copy(update={"questions": questions})
 
     def _doubts(self, shape: DraftShape) -> list[str]:
         """A day can mean many things, and the type alone cannot tell a delivery from a callback.

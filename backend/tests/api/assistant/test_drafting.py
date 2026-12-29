@@ -80,6 +80,24 @@ def test_an_action_must_exist_and_fit_its_question(say: Say, then: str) -> None:
     assert reply["cards"] == []
 
 
+@pytest.mark.parametrize("then", ["create_order", "", " "])
+def test_a_spare_or_blank_action_costs_no_second_attempt(
+    sarvam: FakeSarvam, say: Say, then: str
+) -> None:
+    items = draft()["questions"][0]
+    address = SCORE | {"key": "deliver_to", "ask": "Where to?", "type": "address", "then": then}
+    reply = say("Take orders", choice("draft_playbook"), draft(questions=[items, address]))
+    spec = reply["cards"][0]["spec"]
+    assert spec["actions"] == [{"use": "create_order", "from": "items", "approve": "manager"}]
+    assert len(asked(sarvam)) == 2
+
+
+def test_a_blank_action_without_any_other_is_asked_about(sarvam: FakeSarvam, say: Say) -> None:
+    items = draft()["questions"][0] | {"then": ""}
+    say("Take orders", choice("draft_playbook"), draft(questions=[items]), draft())
+    assert len(asked(sarvam)) == 3
+
+
 def test_a_question_that_does_not_fit_is_named_as_the_model_knows_it(
     sarvam: FakeSarvam, say: Say
 ) -> None:
