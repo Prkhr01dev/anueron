@@ -12,6 +12,7 @@ from websockets.exceptions import ConnectionClosed
 from app.calls import messages, repository
 from app.calls.browser import LiveCall
 from app.calls.ending import finish
+from app.calls.starting import StartingCalls
 from app.core.deps import SessionFactory
 from app.core.external import ExternalFailure, OutOfCredits
 from app.core.logging import log_event
@@ -40,12 +41,16 @@ _CLOSE_CODES = {Reason.NOT_ALLOWED: 1008, Reason.NO_CREDITS: 1011, Reason.UNAVAI
 
 
 async def carry(
-    browser: WebSocket, call: LiveCall, sessions: SessionFactory, agents: VoiceAgents
+    browser: WebSocket,
+    call: LiveCall,
+    sessions: SessionFactory,
+    agents: VoiceAgents,
+    starting: StartingCalls,
 ) -> None:
     opened = asyncio.Event()
     try:
         await browser.accept()
-        reason = await _talk(browser, call, sessions, agents, opened)
+        reason = await _talk(browser, call, sessions, agents, starting, opened)
     finally:
         # Shielded, so the call is settled even when the server cancels this task.
         await asyncio.shield(_finish(sessions, call, opened=opened.is_set()))
@@ -64,9 +69,11 @@ async def _talk(
     call: LiveCall,
     sessions: SessionFactory,
     agents: VoiceAgents,
+    starting: StartingCalls,
     opened: asyncio.Event,
 ) -> Reason:
     ends = asyncio.get_running_loop().time() + call.limit.total_seconds()
+    briefing = messages.briefing(call.spec, call.business_id, call.message, call.stock)
 
     async def connected(interaction_id: str) -> None:
         async with sessions() as session, session.begin():
@@ -74,7 +81,11 @@ async def _talk(
         limit.reschedule(ends)
 
     try:
-        async with asyncio.timeout(CONNECT_SECONDS) as limit, agents.call(call.id) as sarvam:
+        async with (
+            asyncio.timeout(CONNECT_SECONDS) as limit,
+            starting.next(briefing) as started,
+            agents.call(call.id) as sarvam,
+        ):
             opened.set()
             try:
                 start = messages.start_message(
@@ -83,7 +94,7 @@ async def _talk(
                 await sarvam.send(start)
                 return await _first_to_end(
                     _from_browser(browser, sarvam),
-                    _from_sarvam(sarvam, browser, call, connected),
+                    _from_sarvam(sarvam, browser, call, connected, started),
                     _until_not_allowed(sessions, call),
                 )
             finally:
@@ -142,6 +153,7 @@ async def _from_sarvam(
     browser: WebSocket,
     call: LiveCall,
     connected: Callable[[str], Awaitable[None]],
+    started: Callable[[], None],
 ) -> Reason:
     confirmed = False
     async for data in sarvam:
@@ -153,6 +165,9 @@ async def _from_sarvam(
             confirmed = True
             await connected(message.interaction_id)
             message = message.under_our_id(call.id)
+        elif isinstance(message, messages.AudioOut):
+            # The hook runs before the agent speaks, so it will not come any more.
+            started()
         await browser.send_text(message.model_dump_json(exclude_none=True))
         if isinstance(message, messages.Ended):
             break

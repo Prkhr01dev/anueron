@@ -9,8 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.calls import incoming_repository as repository
 from app.calls.ending import end_phone_call
 from app.calls.incoming_schemas import Briefing, StartOfCall
-from app.calls.messages import agent_variables, room_for_stock
+from app.calls.messages import briefing, room_for_stock
 from app.calls.models import CallSource, CallState, Direction, PhoneLine
+from app.calls.starting import StartingCalls
 from app.commerce.briefing import stock_note
 from app.core.config import Settings
 from app.core.errors import found
@@ -20,7 +21,6 @@ from app.core.phone import SealedPhone, normalise_phone, open_phone, seal_phone
 from app.core.tenancy import across_businesses, acting_for
 from app.identity.repository import may_reach_people
 from app.playbooks import repository as playbooks
-from app.playbooks.disclosure import first_words
 from app.playbooks.models import PlaybookVersion
 from app.playbooks.spec import Direction as PlaybookDirection
 from app.playbooks.spec import PlaybookSpec
@@ -39,9 +39,14 @@ class FinishedCall:
     ended_at: datetime
 
 
-async def brief_agent(session: AsyncSession, settings: Settings, call: StartOfCall) -> Briefing:
+async def brief_agent(
+    session: AsyncSession, settings: Settings, starting: StartingCalls, call: StartOfCall
+) -> Briefing:
     """Read-only. The call is recorded when it ends, from a signed event."""
     dialled = call.agent_phone_number
+    # A browser call dials no number.
+    if sealed(dialled, settings) is None and (ours := starting.take()):
+        return ours
     async with session.begin(), across_businesses(session):
         business_id = found(await _business_answering(session, settings, dialled), NO_PLAYBOOK)
     with acting_for(business_id):
@@ -56,12 +61,7 @@ async def brief_agent(session: AsyncSession, settings: Settings, call: StartOfCa
             # Also for a playbook that works in both directions.
             spec = spec.model_copy(update={"direction": PlaybookDirection.INBOUND})
             stock = await stock_note(session, spec, room_for_stock(spec))
-    return Briefing(
-        opening=first_words(spec),
-        business=str(business_id),
-        manager_phone=manager,
-        **agent_variables(spec, stock, has_manager=bool(manager)),
-    )
+    return briefing(spec, business_id, stock=stock, manager_phone=manager)
 
 
 async def business_of(session: AsyncSession, settings: Settings, call: FinishedCall) -> UUID | None:

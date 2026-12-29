@@ -11,6 +11,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
+from app.calls.incoming_schemas import Briefing
 from app.core.fields import FieldType
 from app.core.language import Language
 from app.core.logging import log_event
@@ -164,6 +165,22 @@ def start_message(
         initial_language_name=spec.languages[0].spoken_name,
         # For the product lookup tool, which must send it back. The model has no use for it.
         agent_variables={"business": str(business_id), **agent_variables(spec, stock)},
+    )
+
+
+def briefing(
+    spec: PlaybookSpec,
+    business_id: UUID,
+    message: str | None = None,
+    stock: str = "",
+    manager_phone: str = "",
+) -> Briefing:
+    """What the `on_start` hook gets. For a browser call it repeats the start message."""
+    return Briefing(
+        opening=first_words(spec, message),
+        business=str(business_id),
+        manager_phone=manager_phone,
+        **agent_variables(spec, stock, has_manager=bool(manager_phone)),
     )
 
 
