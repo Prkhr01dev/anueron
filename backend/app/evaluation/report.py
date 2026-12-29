@@ -221,8 +221,8 @@ def write_without_calls(accuracy: Accuracy, inputs: Inputs) -> str:
     held_out, tuning = inputs.splits.held_out, inputs.splits.tuning
     parts = [
         "# Evaluation",
-        f"**No test call was measured yet.** They will be calls with {RESPONDENTS.lower()}: people "
-        "we know, who play shopkeepers and customers from persona cards.",
+        f"**No test call was measured yet.** **{RESPONDENTS}:** people we know will "
+        "play shopkeepers and customers from persona cards.",
         _made_at(inputs.commit, is_dirty=inputs.uncommitted),
         f"- Held-out calls: 0 made, {len(held_out)} listed, {PLANNED_HELD_OUT} planned",
         f"- Tuning calls: 0 made, {len(tuning)} listed",
