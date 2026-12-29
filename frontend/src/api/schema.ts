@@ -1632,10 +1632,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/accuracy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Accuracy */
+    get: operations["get_accuracy_api_v1_accuracy_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * Accuracy
+     * @description The whole report. `report.md` and the page in the app are two views of it.
+     */
+    Accuracy: {
+      /** Metrics */
+      metrics: components["schemas"]["MetricResult"][];
+      calls: components["schemas"]["CallResults"] | null;
+      /** Is Calls File Broken */
+      is_calls_file_broken: boolean;
+      /** Rounds */
+      rounds: components["schemas"]["ConsultantRound"][];
+    };
     /** ActionRule */
     ActionRule: {
       /** Use */
@@ -2110,6 +2140,33 @@ export interface components {
       values: components["schemas"]["ResultValue"][];
     };
     /**
+     * CallResults
+     * @description Everything that `make eval` measured. Only whole: a part would be no honest report.
+     */
+    CallResults: {
+      /** Commit */
+      commit: string;
+      /** Has Uncommitted Changes */
+      has_uncommitted_changes: boolean;
+      /** Made */
+      made: number;
+      /** Listed */
+      listed: number;
+      /** Planned */
+      planned: number;
+      /** Versions */
+      versions: components["schemas"]["ModelVersion"][];
+      /** Changed Cards */
+      changed_cards: string[];
+      /** Results */
+      results: components["schemas"]["Result"][];
+      /** Playbooks */
+      playbooks: components["schemas"]["PlaybookResults"][];
+      /** Errors */
+      errors: string[];
+      tuning: components["schemas"]["TuningResults"] | null;
+    };
+    /**
      * CallSource
      * @enum {string}
      */
@@ -2271,6 +2328,14 @@ export interface components {
      * @enum {string}
      */
     ConsentPurpose: "ai_call" | "public_demo" | "whatsapp";
+    /** ConsultantRound */
+    ConsultantRound: {
+      /** Number */
+      number: number;
+      measured: components["schemas"]["Measured"] | null;
+      /** Reason */
+      reason: string | null;
+    };
     /** Contact */
     Contact: {
       /** Email */
@@ -3018,6 +3083,64 @@ export interface components {
      * @enum {string}
      */
     MatchedBy: "name" | "cells" | "model";
+    /** Measured */
+    Measured: {
+      /** Right */
+      right: number;
+      /** Total */
+      total: number;
+      /** Errors */
+      errors: components["schemas"]["WrongReply"][];
+      /** Model */
+      model: string;
+      /** Prompts */
+      prompts: string[];
+      /**
+       * Asked On
+       * Format: date
+       */
+      asked_on: string;
+      /** Commit */
+      commit: string;
+      /** Cost Paise */
+      cost_paise: number;
+    };
+    /**
+     * Metric
+     * @description PRD section 10, in its order.
+     * @enum {string}
+     */
+    Metric:
+      | "order_lines"
+      | "coverage"
+      | "false_values"
+      | "evidence"
+      | "unapproved"
+      | "consultant"
+      | "processing_time";
+    /** MetricResult */
+    MetricResult: {
+      /** Title */
+      title: string;
+      /** Target */
+      target: string;
+      /** Meaning */
+      meaning: string;
+      metric: components["schemas"]["Metric"];
+      /** Measured */
+      measured: string | null;
+      /** Is Met */
+      is_met: boolean | null;
+      /** Reason */
+      reason: string | null;
+    };
+    /** ModelVersion */
+    ModelVersion: {
+      /** Model */
+      model: string;
+      /** Prompt */
+      prompt: string;
+    };
     /** MovementDetail */
     MovementDetail: {
       /**
@@ -3650,6 +3773,13 @@ export interface components {
       /** Problems */
       problems: string[];
     };
+    /** PlaybookResults */
+    PlaybookResults: {
+      /** Playbook */
+      playbook: string;
+      /** Results */
+      results: components["schemas"]["Result"][];
+    };
     /** PlaybookSpec */
     PlaybookSpec: {
       /** Key */
@@ -4021,6 +4151,16 @@ export interface components {
       date: string;
       /** Count */
       count: number;
+    };
+    /** Result */
+    Result: {
+      metric: components["schemas"]["Metric"];
+      /** Measured */
+      measured: string | null;
+      /** Is Met */
+      is_met: boolean | null;
+      /** Reason */
+      reason?: string | null;
     };
     /** ResultValue */
     ResultValue: {
@@ -4424,6 +4564,17 @@ export interface components {
       /** End Ms */
       end_ms: number;
     };
+    /** TuningResults */
+    TuningResults: {
+      /** Made */
+      made: number;
+      /** Listed */
+      listed: number;
+      /** Results */
+      results: components["schemas"]["Result"][];
+      /** Errors */
+      errors: string[];
+    };
     /** UploadCard */
     UploadCard: {
       /** Title */
@@ -4628,6 +4779,17 @@ export interface components {
       started_at: string;
       /** Field Key */
       field_key: string;
+    };
+    /** WrongReply */
+    WrongReply: {
+      /** Id */
+      id: string;
+      /** Question */
+      question: string;
+      /** Wanted */
+      wanted: string;
+      /** Reply */
+      reply: string | null;
     };
     /**
      * Direction
@@ -8043,6 +8205,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_accuracy_api_v1_accuracy_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Accuracy"];
         };
       };
     };

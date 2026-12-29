@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Role } from "../api/client.ts";
+import { AccuracyPage } from "../features/accuracy/AccuracyPage.tsx";
 import { ApprovalsPage } from "../features/approvals/ApprovalsPage.tsx";
 import { CallPage } from "../features/calls/CallPage.tsx";
 import { CallsPage } from "../features/calls/CallsPage.tsx";
@@ -51,6 +52,7 @@ function screen<Pattern extends string>(
 export const SCREENS: readonly Screen[] = [
   screen("/home", STAFF, () => <HomePage />),
   screen("/dashboard", STAFF, () => <DashboardPage />),
+  screen("/accuracy", STAFF, () => <AccuracyPage />),
   screen("/today", STAFF, () => <TodayRedirect />),
   screen("/approvals", STAFF, () => <ApprovalsPage />),
   screen("/approvals/:id", STAFF, ({ id }) => <ApprovalsPage id={id} />),
