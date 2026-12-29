@@ -1,8 +1,10 @@
 """From a finished call to a proposal with evidence, through the real jobs and a fake Sarvam."""
 
+import ast
 import asyncio
 import io
 import json
+import struct
 import wave
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -216,6 +218,41 @@ def outcome(desk: Desk, call: UUID) -> list[tuple[str, str | None]]:
     return [(value.status, value.review_reason) for value in desk.values(call)]
 
 
+def counting(milliseconds: int) -> bytes:
+    """A recording in which every millisecond sounds different, so a clip shows where it is from."""
+    file = io.BytesIO()
+    with wave.open(file, "wb") as audio:
+        audio.setparams((2, 2, 8000, 0, "NONE", ""))
+        audio.writeframes(b"".join(struct.pack("<hh", at, at) * 8 for at in range(milliseconds)))
+    return file.getvalue()
+
+
+def milliseconds_in(audio: wave.Wave_read) -> list[int]:
+    return [at for at, _ in struct.iter_unpack("<hh", audio.readframes(audio.getnframes()))][::8]
+
+
+def test_only_the_verification_step_can_set_verified() -> None:
+    """Everywhere else in the application the status is only compared (SECURITY, FR-8)."""
+    app = REPO_ROOT / "backend" / "app"
+    found = set()
+    for path in app.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        compared = {
+            id(part)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Compare)
+            for part in ast.walk(node)
+        }
+        found |= {
+            str(path.relative_to(app))
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Attribute)
+            and node.attr == "VERIFIED"
+            and id(node) not in compared
+        }
+    assert found == {"evidence/jobs.py"}
+
+
 def test_a_finished_call_becomes_a_proposal_with_a_clip(
     api: TestClient, manager: Headers, desk: Desk, db: DbSession
 ) -> None:
@@ -225,7 +262,7 @@ def test_a_finished_call_becomes_a_proposal_with_a_clip(
     others = {"Cookie": f"anueron_session={elsewhere.owner}"}
     shop = save(db, contact(name="Sample Stores")).id
     db.commit()
-    desk.sarvam.recording = stereo(20_000)
+    desk.sarvam.recording = counting(20_000)
     desk.sarvam.words = {
         "agent.wav": [word("क्या", 1, 1.2), word("चाहिए?", 1.3, 2)],
         "contact.wav": [
@@ -282,7 +319,8 @@ def test_a_finished_call_becomes_a_proposal_with_a_clip(
     assert clip.headers["cache-control"] == "no-store"
     with wave.open(io.BytesIO(clip.content)) as audio:
         assert (audio.getnchannels(), audio.getsampwidth()) == (2, 2)
-        assert 3.8 < audio.getnframes() / audio.getframerate() < 4
+        # Said from 5 to 7.9 seconds, and heard with half a second around it.
+        assert milliseconds_in(audio) == list(range(4500, 8400))
 
     shown = api.get(f"/api/v1/calls/{call}", headers=manager).json()
     assert value in shown["values"]
