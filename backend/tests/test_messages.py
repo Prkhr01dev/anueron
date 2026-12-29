@@ -129,7 +129,7 @@ def test_the_browser_sees_our_id_instead_of_sarvams() -> None:
 def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) -> None:
     start = json.loads(start_message(spec, new_id()))
     assert start["initial_bot_message"] == spoken_opening(spec)
-    notice = f"नमस्ते! मैं {spec.business_name} का AI असिस्टेंट हूँ। यह कॉल रिकॉर्ड हो रही है।"
+    notice = f"नमस्ते! मैं {spec.business_name} का AI असिस्टेंट हूँ, कॉल रिकॉर्ड हो रही है।"
     assert start["initial_bot_message"].startswith(notice)
     assert start["initial_language_name"] == "Hindi"
     variables = start["agent_variables"]
@@ -247,8 +247,8 @@ def test_someone_we_call_is_asked_and_someone_who_calls_is_shown_the_way_out() -
     """SECURITY C4, for both directions and both languages."""
     [spec, *_] = SPECS.values()
     for languages, ask, way_out in (
-        ([Language.HINDI], "मना कर दीजिए", "रिकॉर्डिंग ठीक न लगे तो बता दीजिए"),
-        ([Language.ENGLISH], "It's fine to say no", "rather not be recorded"),
+        ([Language.HINDI], "अभी बात कर सकते हैं?", "रिकॉर्डिंग ठीक न लगे तो बता दीजिए"),
+        ([Language.ENGLISH], "Is now a good time?", "rather not be recorded"),
     ):
         for direction in Direction:
             changes = {"languages": languages, "direction": direction}

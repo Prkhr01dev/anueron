@@ -334,7 +334,7 @@ After changing the agent, **commit a new version in Sarvam**, set `SARVAM_AGENT_
 
 The opening line is ours and changes with a deployment. **The instructions and the voice live only in Sarvam's agent.** Its API accepts a first message, a starting language, a starting state and variables for a call, and nothing about the voice ([OpenAPI](https://docs.sarvam.ai/openapi/voice-agents.json), `OutboundAppOverrides`; [Web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web)). The list of goods and the rules in `goods` and `call_manners` go with every call, so they need only a deployment and nothing in Sarvam. A new `backend/prompts/voice_agent.v5.md` has no effect until these steps are done:
 
-1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v5.md`. Its five `{{names}}` must become the variables `goal`, `questions`, `hand_over_when`, `hand_over_how` and `languages`; type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
+1. **Instruction** tab: replace the whole instructions with `backend/prompts/voice_agent.v5.md`. Its five `{{names}}` must become the variables `goal`, `questions`, `hand_over_when`, `hand_over_how` and `languages`. All of them must exist in the committed version: Sarvam refuses an outgoing call with 422 if we send one that it does not know, although a browser call still works (29 Dec); type `@` to insert one if it is not recognised. Leave the greeting as the variable `opening` alone.
 2. **Settings, Speaking:** the values below. Play each voice with your own opening line before you choose. **We have not heard them.**
 3. **Settings:** the other values below.
 4. **Commit agent** in the version menu, and note the new number.
