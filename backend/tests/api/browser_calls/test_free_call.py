@@ -113,6 +113,42 @@ def test_a_free_call_has_its_own_limit(
     assert read(db, call_id).state is CallState.PROCESSING
 
 
+def limit_spending(db: DbSession, paise: int) -> None:
+    db.execute(update(Business).where(Business.id == BUSINESS_ID).values(spend_cap_paise=paise))
+    db.commit()
+
+
+@pytest.mark.usefixtures("free")
+def test_a_spend_cap_of_its_own_takes_the_place_of_the_number_of_calls(
+    api: TestClient, db: DbSession, owner: Headers, playbook: Json
+) -> None:
+    use_up_all_but_one(api, db, owner, playbook)
+    start(api, playbook, owner)
+    finish(db, CallState.COMPLETED)
+    assert api.post(CALLS, json=playbook, headers=owner).status_code == 409
+    # Three calls of ₹9 are spent, so two more fit and a third does not.
+    limit_spending(db, 5_000)
+    for left in (2, 1):
+        assert api.get(PLAN, headers=owner).json() == {
+            "kind": "free",
+            "call_minutes": 2,
+            "free_calls_left": left,
+        }
+        start(api, playbook, owner)
+        finish(db, CallState.COMPLETED)
+    assert api.get(PLAN, headers=owner).json()["free_calls_left"] == 0
+    refused = api.post(CALLS, json=playbook, headers=owner)
+    assert refused.status_code == 409
+    assert "your business may spend" in refused.json()["error"]["message"]
+
+
+def test_a_spend_cap_of_its_own_also_holds_on_the_full_plan(
+    api: TestClient, db: DbSession, owner: Headers, playbook: Json
+) -> None:
+    limit_spending(db, 0)
+    assert api.post(CALLS, json=playbook, headers=owner).status_code == 409
+
+
 def test_the_calls_of_others_do_not_use_it_up(
     api: TestClient, db: DbSession, owner: Headers, playbook: Json, free: None
 ) -> None:

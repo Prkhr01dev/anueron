@@ -103,7 +103,9 @@ READABLE_BY_LOOKUP = {
         "leased_until",
     },
 }
-READABLE_BY_OPERATOR = {"businesses": {"id", "name", "may_reach_people", "plan", "created_at"}}
+READABLE_BY_OPERATOR = {
+    "businesses": {"id", "name", "may_reach_people", "plan", "spend_cap_paise", "created_at"}
+}
 names = pytest.mark.parametrize("table", OWNED, ids=lambda table: table.name)
 
 
@@ -334,7 +336,8 @@ def test_the_roles_have_no_more_rights_than_listed(db: DbSession) -> None:
         {"roles": [tenancy.LOOKUP_ROLE, tenancy.OPERATOR_ROLE]},
     )
     assert {tuple(write) for write in writes} == {
-        (tenancy.OPERATOR_ROLE, "businesses", column) for column in ("may_reach_people", "plan")
+        (tenancy.OPERATOR_ROLE, "businesses", column)
+        for column in ("may_reach_people", "plan", "spend_cap_paise")
     }
     truncate = "SELECT has_table_privilege('anueron_app', :name, 'TRUNCATE')"
     assert not any(db.scalar(text(truncate), {"name": name}) for name in Base.metadata.tables)

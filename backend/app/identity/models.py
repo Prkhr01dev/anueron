@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, func, text
+from sqlalchemy import CheckConstraint, FetchedValue, ForeignKey, Index, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, Entity, enum_type
@@ -33,7 +33,8 @@ class Business(Base):
     plan: Mapped[Plan] = mapped_column(enum_type(Plan), server_default=text("'free'"))
     # Only the operator's role can change it. It can lower the cap that all businesses have, never
     # raise it, and on the free plan it takes the place of the number of calls.
-    spend_cap_paise: Mapped[int | None]
+    # Left out of an INSERT, as whoever signs up has no right to set it.
+    spend_cap_paise: Mapped[int | None] = mapped_column(server_default=FetchedValue())
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
