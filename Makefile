@@ -1,4 +1,4 @@
-.PHONY: hooks secrets dev web worker migrate check eval eval-consultant
+.PHONY: hooks secrets dev web worker migrate check eval eval-consultant smoke-live
 
 # Tests create and drop their own databases on this server.
 export TEST_DATABASE_URL ?= postgresql+psycopg://anueron@127.0.0.1:5433/anueron
@@ -28,6 +28,9 @@ eval: ## Measure the saved calls against their persona cards
 
 eval-consultant: ## Ask the real model the 20 fixed questions once; costs a few rupees
 	cd backend && uv run --locked pytest -q tests/api/assistant/measure_consultant.py
+
+smoke-live: ## Send one made-up order through the real Sarvam; asks first, costs under 2 rupees
+	cd backend && uv run --locked python -m tests.smoke_live
 
 check: secrets ## Format, lint, types, tests, secret scan
 	cd backend && uv run --locked ruff format --check .
