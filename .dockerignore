@@ -16,6 +16,8 @@
 !frontend/tsconfig.json
 !frontend/vite.config.ts
 !playbooks
+!eval/consultant*.json
+!eval/report.json
 !deploy/Caddyfile
 **/.env*
 **/__pycache__

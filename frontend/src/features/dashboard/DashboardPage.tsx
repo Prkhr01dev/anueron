@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Schemas } from "../../api/client.ts";
+import { Link } from "../../app/router.tsx";
 import { FigureBones } from "../../components/FigureStrip.tsx";
 import { Page } from "../../components/Page.tsx";
 import { strings } from "../../strings/index.ts";
@@ -33,6 +34,9 @@ export function DashboardPage() {
         {ever.isPending && <FigureBones />}
         {ever.data === false && <Starter />}
         {(ever.data ?? ever.isError) && <TheDays scope={scope} />}
+        <Link className="text-link small" href="/accuracy">
+          {strings.accuracy.link}
+        </Link>
       </div>
     </Page>
   );

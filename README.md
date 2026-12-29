@@ -152,6 +152,8 @@ We will publish what we measure, including the mistakes. Each test caller gets a
 | Orders or stock changed without approval | 0 | *Not yet* |
 | Consultant questions answered correctly | ≥ 18 of 20 | 18 of 20 on 28 Dec, in the third round. The first two gave 17 and 15 ([all three](eval/README.md#the-consultant)) |
 
+The app shows the same figures, with every mistake, under Dashboard, "How accurate is Anueron?".
+
 > [!IMPORTANT]
 > **Simulated respondents.** People we know play shopkeepers and customers, with their consent. The results test Anueron, not demand for any product.
 
@@ -164,7 +166,7 @@ We will publish what we measure, including the mistakes. Each test caller gets a
 - Secret-scanning hooks check every commit and push once enabled
 - No phone numbers, recordings or keys in this repository
 
-The full rules are in [SECURITY.md](docs/SECURITY.md).
+The full rules are in [SECURITY.md](docs/SECURITY.md). What only a real call can prove is listed in [REAL_CHECKS.md](docs/REAL_CHECKS.md).
 
 ## Status
 
@@ -177,7 +179,7 @@ The full rules are in [SECURITY.md](docs/SECURITY.md).
 | Incoming phone calls | 26 Dec | 🟨 The agent answers a real number. A whole order by phone is not measured yet |
 | Restock and feedback playbooks, playbook builder, outgoing calls | 27 Dec | 🟨 Work in the app. Outgoing phone calls stay off until the telecom declaration; until then they run in the browser |
 | Daily summary, consultant and Excel export | 28 Dec | ✅ Built |
-| Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md) and the report command are ready. The calls are not made yet. The consultant's 20 questions were asked |
+| Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md), the report command and the accuracy page are ready. The calls are not made yet. The consultant's 20 questions were asked |
 | Demo by private link | 28 Dec | 🟨 Built. It opens once calls are shared with the callers' consent |
 | Demo video and submission | 29 Dec | ⬜ Planned |
 

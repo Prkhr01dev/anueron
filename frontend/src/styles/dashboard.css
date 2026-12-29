@@ -67,6 +67,11 @@
   margin-top: 20px;
 }
 
+/* Leads away from this business, to what was measured about Anueron itself. */
+.dash > .text-link {
+  margin-top: 20px;
+}
+
 /* The questions of the owner. Two cards side by side are equally high. */
 .panels {
   display: grid;

@@ -2,7 +2,7 @@
 
 30 test calls measure how accurate Anueron is (FR-15). People we know play the callers, with their consent. **Simulated respondents:** the results say nothing about real demand.
 
-No call was measured yet. `report.md` appears once the calls are made.
+No call was measured yet. `report.md` and `report.json` appear once the calls are made. The app shows the same results under Dashboard, "How accurate is Anueron?", and says "Not measured yet" until then.
 
 | File | What it is |
 |---|---|
@@ -13,6 +13,7 @@ No call was measured yet. `report.md` appears once the calls are made.
 | `consultant…-replies.json` | Written by `make eval-consultant`: every reply, right or wrong |
 | `calls.json` | Written by hand: which call belongs to which card |
 | `by_ear.json` | Written by hand: whether the clip of each verified value really says it |
+| `report.md`, `report.json` | Written by `make eval`, never by hand: the report, and the same results for the app |
 
 ## Making the calls
 
@@ -21,13 +22,14 @@ No call was measured yet. `report.md` appears once the calls are made.
 3. Make each held-out call **once**. If the line fails, note it; do not pick the better of two calls.
 4. Add the call's ID, from its address in the app, to `calls.json`: `{"order-01": "…"}`.
 5. Play the clip of each verified value and write what you heard to `by_ear.json`: `{"value ID": true}`.
-6. Run `make eval`. It writes `report.md`, with every error.
+6. Run `make eval`. It writes `report.md` and `report.json`, with every error.
+7. Commit both. The next release then shows them in the app: only `report.json` and the consultant's files go into the image, never `calls.json`, `by_ear.json` or a card.
 
 Change prompts and wording only with the tuning calls. Do not edit a held-out card: the report names each one that was changed. A card left without a call is reported as "no call was made".
 
 ## The consultant
 
-`make eval-consultant` asks the real model the questions of the newest round, once each, about a made-up shop in a temporary database. It costs a few rupees and places no call. `make eval` puts every round into `report.md`.
+`make eval-consultant` asks the real model the questions of the newest round, once each, about a made-up shop in a temporary database. It costs a few rupees and places no call. `make eval` puts every round into `report.md`. The app reads the rounds from their files, with the same code.
 
 Do not change a question because of a reply. After a change to the assistant, write and commit a new round **before** the change: the old questions have been looked at. If a round's questions change, the report says that it was not measured.
 

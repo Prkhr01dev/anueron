@@ -2,7 +2,6 @@
 
 import argparse
 import asyncio
-from collections.abc import Mapping
 from pathlib import Path
 from uuid import UUID
 
@@ -13,40 +12,39 @@ from app.core.db import create_engine, create_session_factory
 from app.core.deps import SessionFactory
 from app.core.tenancy import across_businesses, acting_for
 from app.evaluation import consultant, saved
-from app.evaluation.inputs import REPORT, Inputs, Refused, read_inputs
-from app.evaluation.report import Results, write
+from app.evaluation.inputs import REPORT, RESULTS, Inputs, Refused, read_inputs
+from app.evaluation.report import Compared, combine, summarise, write
 from app.evaluation.score import score
 from app.identity.repository import only_business
 
 
 async def evaluate(sessions: SessionFactory, folder: Path) -> Path:
-    """For the business in force. Replaces the report only when everything could be measured."""
+    """For the business in force. Replaces the results only when everything could be measured."""
     inputs = read_inputs(folder)
-    asked = {name: consultant.measured(folder, name) for name in consultant.ROUNDS}
     async with sessions() as session, session.begin():
         read_only = {"isolation_level": "REPEATABLE READ", "postgresql_readonly": True}
         await session.connection(execution_options=read_only)
-        results = await _measure(session, inputs, asked)
+        calls = summarise(await _compare(session, inputs))
     report = folder / REPORT
-    report.write_text(write(results))
+    text = write(combine(calls, consultant.all_rounds(folder)))
+    # The app shows this file, so its page and the report cannot differ.
+    (folder / RESULTS).write_text(calls.model_dump_json(indent=2) + "\n")
+    report.write_text(text)
     return report
 
 
-async def _measure(
-    session: AsyncSession, inputs: Inputs, asked: Mapping[str, consultant.Measured | str]
-) -> Results:
+async def _compare(session: AsyncSession, inputs: Inputs) -> Compared:
     scores = {}
     for name, persona in inputs.personas.items():
         call_id = inputs.calls.get(name)
         call = await saved.saved_call(session, name, call_id) if call_id else None
         scores[name] = score(name, persona, call)
-    return Results(
+    return Compared(
         inputs=inputs,
         scores=scores,
         playbooks={name: persona.playbook for name, persona in inputs.personas.items()},
         unapproved_changes=await saved.unapproved_changes(session),
         versions=await saved.versions(session, inputs.calls.values()),
-        consultant=asked,
     )
 
 

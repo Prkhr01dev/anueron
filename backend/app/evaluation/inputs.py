@@ -19,7 +19,8 @@ from app.playbooks.spec import Identifier, PlaybookKey
 
 # Names a card, never a person.
 PersonaId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{1,49}$")]
-REPORT, SPLITS, CALLS, BY_EAR = "report.md", "splits.json", "calls.json", "by_ear.json"
+REPORT, RESULTS = "report.md", "report.json"
+SPLITS, CALLS, BY_EAR = "splits.json", "calls.json", "by_ear.json"
 
 
 class Refused(Exception):
@@ -91,7 +92,9 @@ def read_inputs(folder: Path) -> Inputs:
             persona for persona in splits.held_out if len(_commits(folder, cards[persona])) > 1
         ],
         commit=_git(folder, "rev-parse", "HEAD").strip(),
-        uncommitted=bool(_git(folder, "status", "--porcelain", "--", ":/", f":!{REPORT}").strip()),
+        uncommitted=bool(
+            _git(folder, "status", "--porcelain", "--", ":/", f":!{REPORT}", f":!{RESULTS}").strip()
+        ),
     )
 
 

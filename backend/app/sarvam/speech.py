@@ -1,5 +1,7 @@
-"""Sarvam speech to text (`api.sarvam.ai`), through its official SDK."""
+"""Sarvam speech to text and back (`api.sarvam.ai`), through its official SDK."""
 
+import binascii
+from base64 import b64decode
 from collections.abc import Awaitable, Callable, Sequence
 from math import isfinite
 from pathlib import Path
@@ -9,6 +11,8 @@ from typing import Annotated
 import httpx
 from pydantic import AfterValidator, BaseModel, ValidationError
 from sarvamai import AsyncSarvamAI
+from sarvamai.core.api_error import ApiError
+from sarvamai.core.request_options import RequestOptions
 
 from app.core.config import SarvamAccount
 from app.core.external import ExternalFailure
@@ -105,3 +109,39 @@ def _words(output: Path) -> list[Word]:
     if not result.words and result.transcript.strip():
         raise ExternalFailure("transcription_without_times")
     return result.words or []
+
+
+class TextToSpeech:
+    """Made-up callers for `make smoke-live`. In a call, Sarvam's own agent speaks."""
+
+    def __init__(
+        self,
+        account: SarvamAccount,
+        model: str,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._model = model
+        self._http = http_client(transport)
+        self._sdk = AsyncSarvamAI(
+            api_subscription_key=account.speech_key.get_secret_value(), httpx_client=self._http
+        )
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
+
+    async def speak(self, text: str, language: Language, speaker: str, rate: int) -> bytes:
+        """A WAV file. Never retried, because each request is billed."""
+        try:
+            with external_errors():
+                reply = await self._sdk.text_to_speech.convert(
+                    text=text,
+                    language_code=language.value,
+                    speaker=speaker,
+                    model=self._model,
+                    speech_sample_rate=rate,
+                    output_audio_codec="wav",
+                    request_options=RequestOptions(max_retries=0),
+                )
+            return b64decode("".join(reply.audios), validate=True)
+        except (ApiError, ValidationError, binascii.Error):
+            raise ExternalFailure("sarvam_bad_reply") from None

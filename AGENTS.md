@@ -46,8 +46,6 @@ After the feature freeze at 10 PM on 28 Dec, only fixes, docs and the demo.
 
 ## Commands
 
-All of these work except `make smoke-live`, which is not written yet.
-
 | Command | Purpose |
 |---|---|
 | `make hooks` | Turn on the secret-scanning Git hooks (run once after cloning) |
@@ -59,7 +57,7 @@ All of these work except `make smoke-live`, which is not written yet.
 | `make migrate` | Apply migrations |
 | `make eval` | Produce `eval/report.md` |
 | `make eval-consultant` | Ask the real model the newest 20 fixed questions; costs a few rupees |
-| `make smoke-live` | Small paid check against Sarvam; places no calls |
+| `make smoke-live` | Send one made-up order through the real Sarvam; places no calls, asks before it spends up to 2 rupees |
 
 ## Sarvam AI
 
