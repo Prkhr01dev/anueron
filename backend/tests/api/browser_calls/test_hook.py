@@ -6,6 +6,7 @@ phone line, and offered its goods.
 
 import asyncio
 import time
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -33,7 +34,15 @@ def _others_line(db: DbSession) -> None:
     db.commit()
 
 
-@pytest.mark.parametrize("body", [{}, {"agent_phone_number": "+919000000009"}])
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"agent_phone_number": "+919000000009"},
+        {"user_identifier": ""},
+        {"user_identifier": "ID", "agent_phone_number": "+919000000009"},
+    ],
+)
 @pytest.mark.parametrize("says", [[CONNECTED], [CONNECTED, SPEECH]])
 def test_the_hook_gets_the_briefing_of_the_browser_call_that_is_starting(
     api: TestClient, owner: Headers, playbook: Json, sarvam: FakeSarvam, body: Json, says: list[str]
@@ -43,6 +52,8 @@ def test_the_hook_gets_the_briefing_of_the_browser_call_that_is_starting(
     with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
         for _ in says:
             socket.receive_json()
+        if body.get("user_identifier"):
+            body = body | {"user_identifier": str(call_id)}
         given = api.post(START, headers=AGENT, json=body)
         assert given.status_code == 200
         socket.send_json(END)
@@ -75,6 +86,45 @@ def test_the_briefing_is_gone_soon_after_the_agent_speaks(
         until_closed(socket)
 
 
+def test_a_hook_that_names_its_call_never_gets_another_ones_briefing(
+    api: TestClient, owner: Headers, playbook: Json, sarvam: FakeSarvam
+) -> None:
+    sarvam.says = [CONNECTED]
+    call_id = start(api, playbook, owner)
+    with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
+        socket.receive_json()
+        over = api.post(START, headers=AGENT, json={"user_identifier": str(uuid4())})
+        assert over.status_code == 404
+        # A phone call that begins in the same moment: nobody has this number.
+        phoned = {"user_identifier": "+919000000001", "agent_phone_number": "+919000000009"}
+        assert api.post(START, headers=AGENT, json=phoned).status_code == 404
+        ours = api.post(START, headers=AGENT, json={"user_identifier": str(call_id)})
+        assert ours.json()["business"] == str(BUSINESS_ID)
+        socket.send_json(END)
+        until_closed(socket)
+    after = api.post(START, headers=AGENT, json={"user_identifier": str(call_id)})
+    assert after.status_code == 404
+
+
+def test_a_call_that_stays_silent_does_not_keep_the_others_waiting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(starting_module, "TURN_SECONDS", 0.01)
+
+    async def scenario() -> None:
+        starting = StartingCalls()
+        silent = uuid4()
+        async with (
+            starting.next(silent, briefing("silent")),
+            asyncio.timeout(1),
+            starting.next(uuid4(), briefing("next")),
+        ):
+            assert starting.of(silent) == briefing("silent")
+            assert starting.take() == briefing("next")
+
+    asyncio.run(scenario())
+
+
 def briefing(business: str) -> Briefing:
     fields = dict.fromkeys(Briefing.model_fields, "")
     return Briefing(**fields | {"business": business})
@@ -85,7 +135,7 @@ def test_calls_that_start_together_never_get_each_others_briefing() -> None:
         starting, asked = StartingCalls(), []
 
         async def call(name: str) -> None:
-            async with starting.next(briefing(name)):
+            async with starting.next(uuid4(), briefing(name)):
                 await asyncio.sleep(0)
                 given = starting.take()
                 asked.append((name, given and given.business))
@@ -104,12 +154,12 @@ def test_a_call_that_fails_or_gives_up_lets_the_next_one_start() -> None:
         starting = StartingCalls()
         with pytest.raises(TimeoutError):
             async with (
-                starting.next(briefing("a")),
+                starting.next(uuid4(), briefing("a")),
                 asyncio.timeout(0.01),
-                starting.next(briefing("b")),
+                starting.next(uuid4(), briefing("b")),
             ):
                 pytest.fail("two calls started at once")
-        async with asyncio.timeout(1), starting.next(briefing("c")):
+        async with asyncio.timeout(1), starting.next(uuid4(), briefing("c")):
             given = starting.take()
         assert given == briefing("c")
 

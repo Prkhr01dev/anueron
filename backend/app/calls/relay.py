@@ -83,7 +83,6 @@ async def _talk(
     try:
         async with (
             asyncio.timeout(CONNECT_SECONDS) as limit,
-            starting.next(briefing) as started,
             agents.call(call.id) as sarvam,
         ):
             opened.set()
@@ -91,12 +90,14 @@ async def _talk(
                 start = messages.start_message(
                     call.spec, call.business_id, call.message, call.stock
                 )
-                await sarvam.send(start)
-                return await _first_to_end(
-                    _from_browser(browser, sarvam),
-                    _from_sarvam(sarvam, browser, call, connected, started),
-                    _until_not_allowed(sessions, call),
-                )
+                # Only now, and not during the goodbye, so that a turn is as short as it can be.
+                async with starting.next(call.id, briefing) as started:
+                    await sarvam.send(start)
+                    return await _first_to_end(
+                        _from_browser(browser, sarvam),
+                        _from_sarvam(sarvam, browser, call, connected, started),
+                        _until_not_allowed(sessions, call),
+                    )
             finally:
                 await _say_goodbye(sarvam)
     except TimeoutError:
