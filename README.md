@@ -33,7 +33,7 @@
 
 ## Try it
 
-**Live: [anueron-app.amplify.app](https://anueron-app.amplify.app).** Create an account to look around, draft a playbook and talk to it in one browser call of up to 2 minutes. A new account cannot phone anyone. The agent says that it is an AI and that the call is recorded, so please use made-up names and addresses.
+**Live: [anueron-app.amplify.app](https://anueron-app.amplify.app).** The [landing page](https://anueron.amplify.app) shows one order through the day, without an account. Create an account to look around, draft a playbook and talk to it in one browser call of up to 2 minutes. A new account cannot phone anyone. The agent says that it is an AI and that the call is recorded, so please use made-up names and addresses.
 
 To run it yourself, see [Run it locally](#run-it-locally).
 
