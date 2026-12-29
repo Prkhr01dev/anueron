@@ -26,6 +26,11 @@ export function passed(headers) {
   );
 }
 
+/** Says that a body follows, where the visitor said so. Node adds this by itself only for some methods. */
+export function framing(headers) {
+  return "transfer-encoding" in headers ? { "transfer-encoding": "chunked" } : {};
+}
+
 /**
  * Amazon's edge writes this header itself, with a port at the end, and replaces one that a visitor
  * sent (tried on 26 Dec 2026). `x-forwarded-for` is no use: a visitor can write its start, and it

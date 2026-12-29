@@ -15,6 +15,7 @@ from app.core.schemas import Schema
 from app.core.transactions import add_first
 from app.evidence.phones import without_phone_numbers
 from app.jobs.runner import JobKind
+from app.playbooks.text import PlainText
 from app.sarvam.chat import LanguageModels
 from app.sarvam.usage import Purpose
 from app.themes import repository
@@ -26,8 +27,8 @@ _MIN_IN_THEME = 2
 
 
 class _Theme(Schema):
-    # No digits in any script, no line breaks: a label is plain words.
-    label: Annotated[str, StringConstraints(pattern=r"^[^\d\n\r]{2,80}$")]
+    # No digits in any script, no line breaks, no web address or markup: a label is plain words.
+    label: Annotated[PlainText, StringConstraints(pattern=r"^[^\d\n\r]{2,80}$")]
     answers: Annotated[
         list[Annotated[str, StringConstraints(pattern=r"^a\d{1,3}$")]],
         Field(max_length=MAX_ANSWERS),

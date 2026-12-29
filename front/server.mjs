@@ -2,7 +2,7 @@
 // keeps nothing. Live calls cannot come this way: the page opens those at the server itself.
 import { createServer } from "node:http";
 import { request as send } from "node:https";
-import { passed, visitorOf } from "./headers.mjs";
+import { framing, passed, visitorOf } from "./headers.mjs";
 
 const { SERVER_HOST, FRONT_SECRET, HOST = "127.0.0.1", PORT = "3000" } = process.env;
 if (!/^[a-z0-9.-]+$/.test(SERVER_HOST ?? "") || (FRONT_SECRET ?? "").length < 32) {
@@ -25,6 +25,7 @@ createServer((visit, answer) => {
       timeout: TIMEOUT_MS,
       headers: {
         ...passed(visit.headers),
+        ...framing(visit.headers),
         "x-front-secret": FRONT_SECRET,
         "x-visitor-address": visitorOf(visit.headers),
       },

@@ -23,6 +23,8 @@ MAX_EXPORTED = 5_000
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 # For a route that answers with a file.
 XLSX_RESPONSE: dict[int | str, dict[str, Any]] = {200: {"content": {XLSX: {}}}}
+# Building one keeps a processor busy, and live calls need it too. The others wait in line.
+_at_once = asyncio.Semaphore(2)
 _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 _MAX_CELL = 32_000
 _WIDTHS = (12, 60)
@@ -70,7 +72,8 @@ def words(value: str) -> str:
 
 async def download(export: Export) -> Response:
     now = datetime.now(IST)
-    content = await asyncio.to_thread(_write, export, now)
+    async with _at_once:
+        content = await asyncio.to_thread(_write, export, now)
     headers: Mapping[str, str] = {
         "Content-Disposition": f'attachment; filename="anueron-{export.name}-{now:%Y-%m-%d}.xlsx"',
         "Cache-Control": "no-store",

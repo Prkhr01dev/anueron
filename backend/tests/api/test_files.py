@@ -1,8 +1,10 @@
 """Reading an uploaded file: what is understood, what is refused, and what a model may see."""
 
+import asyncio
 import io
 import json
 from datetime import datetime
+from types import ModuleType
 from typing import Any
 from zipfile import ZipFile
 
@@ -15,7 +17,7 @@ from app.commerce.schemas import ProductRow
 from app.contacts.schemas import ContactRow
 from app.core.config import Settings, SpendCaps
 from app.core.middleware import MAX_BODY_BYTES
-from app.files import formats
+from app.files import formats, reader, service, suggest
 from app.files.kinds import FIELDS
 from app.files.schemas import FileKind
 from app.files.sheet import MAX_COLUMNS
@@ -273,6 +275,17 @@ def test_a_file_may_be_larger_than_other_bodies_but_not_without_end(
     assert send(api, owner, bytes(formats.MAX_FILE_BYTES + 1)).status_code == 413
 
 
+def test_blank_cells_count_too() -> None:
+    def far(rows: int) -> bytes:
+        book = workbook()
+        for row in range(1, rows + 1):
+            book.active.cell(row, 16_384, "x")
+        return saved(book)
+
+    assert "sheet" in reader._read("excel", far(5))
+    assert "too much text" in str(reader._read("excel", far(62))["refused"])
+
+
 def test_a_file_that_keeps_the_reader_busy_is_given_up(
     api: TestClient, owner: Headers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -338,6 +351,33 @@ def test_the_model_suggests_only_what_rules_did_not_find(
     everything = json.dumps(sent, ensure_ascii=False)
     for private in (PHONE, OTHER, "Asha", "शर्मा", "x@y"):
         assert private not in everything
+
+
+def test_nobody_else_waits_while_a_file_is_read(
+    api: TestClient, owner: Headers, model: FakeSarvam, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    called = []
+
+    def apart(module: ModuleType, name: str) -> None:
+        real = getattr(module, name)
+
+        def checked(*given: object) -> object:
+            with pytest.raises(RuntimeError):
+                asyncio.get_running_loop()
+            called.append(name)
+            return real(*given)
+
+        monkeypatch.setattr(module, name, checked)
+
+    apart(formats, "read_lines")
+    apart(service, "read_table")
+    apart(suggest, "_asked")
+    model.chat_answers = [answer(c0="name")]
+    assert fields(read(api, owner, f"Dukandar,Mobile\nAsha,{PHONE}\n".encode())) == [
+        "name",
+        "phone",
+    ]
+    assert called == ["read_lines", "read_table", "_asked"]
 
 
 @pytest.mark.parametrize(

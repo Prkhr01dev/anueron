@@ -218,6 +218,12 @@ def test_a_limit_holds_for_what_would_be_ordered() -> None:
     assert problem(ITEMS, dozens(9), said("C: सर्फ नौ दर्जन"), [0]) is Reason.NOT_ALLOWED
 
 
+def test_an_amount_beyond_any_number_goes_to_a_person() -> None:
+    """It used to stop the check of the whole call."""
+    huge = item("सर्फ", 1e308, "दर्जन") | {"factor": 12}
+    assert problem(ITEMS, huge, said("C: सर्फ दस दर्जन"), [0]) is Reason.NOT_ALLOWED
+
+
 @pytest.mark.parametrize("heard", ["ढाई मीटर", "two and a half मीटर", "2.5 मीटर"])
 @pytest.mark.parametrize("quantity", [2, 2.5, 3])
 def test_a_part_is_never_rounded(heard: str, quantity: float) -> None:

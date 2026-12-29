@@ -25,7 +25,10 @@ _DONE = re.compile(
     re.IGNORECASE,
 )
 _SENTENCE_END = re.compile(r"[.!?]\s|[।\n]")
-_WEB_ADDRESS = re.compile(r"://|\bwww\.", re.IGNORECASE)
+# Only common endings: after a missing space, any other word would look like one too.
+_WEB_ADDRESS = re.compile(
+    r"://|\bwww\.|\w\.(?:com|net|org|info|biz|xyz|io|co|in)\b|\w\.[a-z]{2,}/\w", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)

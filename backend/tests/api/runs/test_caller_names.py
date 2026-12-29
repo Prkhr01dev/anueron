@@ -113,8 +113,17 @@ def test_a_said_name_stands_beside_the_number_until_staff_save_one(
         {"person": said(9, "रमेश"), "shop": NOBODY},
         {"person": said(1, ""), "shop": NOBODY},
         {"person": said(1, "रमेश", "someone_else"), "shop": NOBODY},
+        {"person": said(1, "स्टोर\nरमेश"), "shop": NOBODY},
     ],
-    ids=["none", "not said", "only the agent said it", "no such line", "empty", "someone else"],
+    ids=[
+        "none",
+        "not said",
+        "only the agent said it",
+        "no such line",
+        "empty",
+        "someone else",
+        "put together from pieces",
+    ],
 )
 def test_only_what_the_caller_said_is_kept(line: Line, answer: Json) -> None:
     call = line.call("A: मैं क्रू का असिस्टेंट हूँ।", SAID)

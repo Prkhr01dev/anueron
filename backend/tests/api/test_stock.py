@@ -164,6 +164,15 @@ def test_the_agent_knows_the_other_names_of_a_product() -> None:
     assert "नहीं रखते" not in note
 
 
+def test_a_products_name_cannot_name_a_variable_of_the_agent() -> None:
+    """The manager's number is one of them, and the model must not learn it (SECURITY C12)."""
+    towel = _stocked("Towel {{manager_phone}}", 5)
+    towel.aliases = ["{{business}}"]
+    note = describe_stock([towel], ROOM)
+    assert "Towel manager_phone (only by the piece; price not known; also called business)" in note
+    assert not {"{", "}"} & set(note)
+
+
 def test_other_names_go_before_products_do() -> None:
     names = [f"another word {number}" for number in range(3)]
     many = [

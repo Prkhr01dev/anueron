@@ -1,6 +1,8 @@
 """Excel files to download: safe to open, no full phone number, and never cut in silence."""
 
+import asyncio
 import io
+import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -186,3 +188,26 @@ def test_a_button_can_send_the_dashboards_filters(
 def test_an_odd_export_is_refused(api: TestClient, manager: Headers, query: dict[str, str]) -> None:
     response = api.get("/api/v1/calls/export.xlsx", headers=manager, params=query)
     assert response.status_code == 422
+
+
+def test_only_two_files_are_built_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[int] = []
+    may_finish = threading.Event()
+
+    def build(*_: object) -> bytes:
+        started.append(1)
+        assert may_finish.wait(timeout=10)
+        return b"file"
+
+    monkeypatch.setattr(spreadsheets, "_write", build)
+    monkeypatch.setattr(spreadsheets, "_at_once", asyncio.Semaphore(2))
+    export = spreadsheets.Export("x", "About.", [], [], is_cut=False)
+
+    async def ask_for_four() -> tuple[int, list[bytes]]:
+        asked = asyncio.gather(*(spreadsheets.download(export) for _ in range(4)))
+        await asyncio.sleep(0.1)  # Time enough for all four to start, if nothing held them back.
+        at_once = len(started)
+        may_finish.set()
+        return at_once, [bytes(each.body) for each in await asked]
+
+    assert asyncio.run(ask_for_four()) == (2, [b"file"] * 4)

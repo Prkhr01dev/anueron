@@ -53,12 +53,14 @@ async def suggest_columns(
     # Names that nobody recognises at all may be the first row of a list without column names.
     if not (open_fields and unknown and table.is_named):
         return table.columns
+    # In a thread, because names and cells can be very long.
+    asked = await asyncio.to_thread(_asked, table, unknown, open_fields)
     try:
         async with asyncio.timeout(SECONDS):
             answer = await models.write_json(
                 _answer_shape(list(open_fields)),
                 PROMPT.text,
-                _asked(table, unknown, open_fields),
+                asked,
                 Purpose(PROMPT.version),
             )
     except (ExternalFailure, TimeoutError) as error:
