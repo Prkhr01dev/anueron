@@ -6,7 +6,7 @@ import { planQuery } from "../plan/queries.ts";
 import type { PlanAfter } from "./afterCall.ts";
 import type { EndReason } from "./endReason.ts";
 import { CALLS_KEY } from "./queries.ts";
-import { loadSdk, mayUseMicrophone, talk, type Agent, type Caption } from "./talk.ts";
+import { askForMicrophone, loadSdk, talk, type Agent, type Caption } from "./talk.ts";
 
 /** The headings that take the focus when a call starts or ends, and before the next one. */
 export const CALL_ID = "test-call";
@@ -58,7 +58,8 @@ export function useTestCall() {
   }
 
   async function converse(chosen: Schemas["NewBrowserCall"], signal: AbortSignal) {
-    if (!(await mayUseMicrophone(signal))) return "no_microphone";
+    const problem = await askForMicrophone(signal);
+    if (problem) return problem;
     const sdk = await loadSdk();
     if (signal.aborted) return "not_connected";
     update({ phase: "connecting" });

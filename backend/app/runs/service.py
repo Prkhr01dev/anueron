@@ -57,6 +57,7 @@ from app.runs.schemas import (
 
 PLACE_CALL = "place_call"
 SHOWN = 100
+_OVER_CAP = "These calls could cost more than the spending limit allows. Choose fewer people."
 _WHY_NOT = {
     NotCalled.CALLS_OFF: CALLS_ARE_OFF,
     NotCalled.NOT_DECLARED: "Our number is not declared for automated calls yet.",
@@ -112,7 +113,7 @@ async def launch(
         if not plan.eligible:
             raise Conflict("Nobody in this selection can be called.")
         if plan.is_over_cap:
-            raise Conflict("These calls could pass the spend cap. Choose fewer people.")
+            raise Conflict(_OVER_CAP)
         by_phone = plan.problem is None
         await require_room(session, Run)
         await require_room(session, RunPerson, len(plan.eligible))

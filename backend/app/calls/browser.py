@@ -58,10 +58,21 @@ def voice_agents(connection: HTTPConnection, why_not: WhyNoCalls) -> VoiceAgents
 
 
 VoiceAgentsDep = Annotated[VoiceAgents, Depends(voice_agents)]
+_ALREADY_OPEN = (
+    "You already have a call open, maybe in another tab. End it there, then start again."
+)
 _REFUSALS = {
-    Cap.BUSINESS: "This call could pass what your business may spend on calls.",
-    Cap.DAILY: "This service has reached what it may spend today. Try again tomorrow.",
-    Cap.TOTAL: "This call could pass the spend cap. Raise SPEND_CAP_PAISE to go on.",
+    Cap.BUSINESS: (
+        "No call was started, because it could cost more than your business may spend."
+        " Ask whoever runs this service to raise the limit."
+    ),
+    Cap.DAILY: (
+        "No call was started, because it could pass today's spending limit. Try again tomorrow."
+    ),
+    Cap.TOTAL: (
+        "No call was started, because it could pass the spending limit of this service."
+        " Ask whoever runs it to raise the limit."
+    ),
 }
 
 
@@ -69,7 +80,7 @@ async def start_call(
     session: AsyncSession, settings: Settings, request: NewBrowserCall, tester_id: UUID
 ) -> UUID:
     call_id = new_id()
-    async with begin_unique(session, Conflict("You already have a call open. End it first.")):
+    async with begin_unique(session, Conflict(_ALREADY_OPEN)):
         version = found(
             await playbooks.version(session, request.playbook_id, request.version), "Playbook"
         )

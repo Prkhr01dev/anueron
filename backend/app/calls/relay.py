@@ -13,7 +13,7 @@ from app.calls import messages, repository
 from app.calls.browser import LiveCall
 from app.calls.ending import finish
 from app.core.deps import SessionFactory
-from app.core.external import ExternalFailure
+from app.core.external import ExternalFailure, OutOfCredits
 from app.core.logging import log_event
 from app.sarvam.agents import VoiceAgents
 
@@ -30,12 +30,13 @@ class Reason(StrEnum):
     """Why a call ended. The browser sees it as the close reason."""
 
     COMPLETED = "completed"
+    NO_CREDITS = "no_credits"
     NOT_ALLOWED = "not_allowed"
     TIME_LIMIT = "time_limit"
     UNAVAILABLE = "unavailable"
 
 
-_CLOSE_CODES = {Reason.NOT_ALLOWED: 1008, Reason.UNAVAILABLE: 1011}
+_CLOSE_CODES = {Reason.NOT_ALLOWED: 1008, Reason.NO_CREDITS: 1011, Reason.UNAVAILABLE: 1011}
 
 
 async def carry(
@@ -95,7 +96,7 @@ async def _talk(
         return Reason.UNAVAILABLE
     except ExternalFailure as failure:
         log_event("call.refused", call_id=call.id, error=failure.code)
-        return Reason.UNAVAILABLE
+        return Reason.NO_CREDITS if isinstance(failure, OutOfCredits) else Reason.UNAVAILABLE
 
 
 async def _first_to_end(*directions: Coroutine[None, None, Reason]) -> Reason:

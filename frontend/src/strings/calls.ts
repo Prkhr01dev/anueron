@@ -38,15 +38,25 @@ const speakers: Record<Schemas["Speaker"], string> = {
   contact: "Caller",
 };
 
-/** Why a test call ended. The first four are the server's words, in `calls/relay.py`. */
+/** Why a test call ended. The first five are the server's words, in `calls/relay.py`. */
 const ends = {
   completed: "The call has ended.",
-  not_allowed: "The server stopped this call, because your session ended or it was not allowed.",
+  not_allowed:
+    "This call was stopped, probably because you were signed out or your access changed. Sign in again before the next call.",
   time_limit: "The call reached its time limit and was ended.",
-  unavailable: "The voice service could not connect or stopped answering.",
+  unavailable:
+    "The voice service could not be reached, so the call did not start. Wait a minute, then start again.",
+  no_credits:
+    "The Sarvam account has no credits left, so the call did not start. Tell whoever runs this service.",
+  dropped:
+    "The voice service stopped answering, so the call ended early. What was said until then is being written down.",
   no_microphone:
-    "The microphone could not be used. Allow it for this site in your browser, then start again.",
-  lost: "The connection was lost, so the call ended.",
+    "The browser did not let this page use the microphone. Allow it for this site in your browser, then start again.",
+  microphone_missing:
+    "No microphone was found, so no call was started. Connect one, then start again.",
+  microphone_busy:
+    "The microphone could not be opened, so no call was started. Another app may be using it. Close that app, then start again.",
+  lost: "The connection to our server was lost, so the call ended. Check your internet before the next call.",
   not_connected: "You ended this before the call connected.",
 };
 
@@ -57,6 +67,19 @@ const jobs: Record<string, string> = {
     "Nobody could check whether they asked not to be called again, so their phone is not dialled",
   extract: "The details could not be taken from the transcript",
   verify: "The details could not be checked",
+};
+
+/** What is left of the call, and what a person can do. Nothing tries the step again by itself. */
+const afterJobs: Record<string, string> = {
+  fetch_recording:
+    "So nothing from this call was written down, and it made no request. Ask the caller again, or make a new test call.",
+  transcribe:
+    "So no details were taken from it, and it made no request. If the recording is below, an owner can listen to it.",
+  find_opt_out: "Read the conversation below, or let an owner listen to the recording.",
+  extract:
+    "So it made no request. The conversation is saved below. Read it to see what they asked for.",
+  verify:
+    "So it made no request. The conversation is saved below. Read it to see what they asked for.",
 };
 
 const jobErrors: Record<string, string> = {
@@ -74,15 +97,22 @@ const jobErrors: Record<string, string> = {
   model_answer_cut: "the AI model's answer was cut off",
   model_did_not_answer: "the AI model did not answer",
   model_bad_answer: "the AI model's answer could not be used",
-  sarvam_bad_reply: "the voice service sent an answer we cannot read",
+  sarvam_bad_reply: "Sarvam sent an answer we cannot read",
   spend_cap: "the spending limit was reached",
   daily_spend_cap: "today's spending limit for this service was reached",
   business_spend_cap: "your business has reached its spending limit",
-  sarvam_timeout: "the voice service did not answer in time",
-  sarvam_unreachable: "the voice service could not be reached",
-  sarvam_402: "the credits have run out",
-  worker_stopped: "the background worker kept stopping",
+  sarvam_timeout: "Sarvam did not answer in time",
+  sarvam_unreachable: "Sarvam could not be reached",
+  sarvam_401: "Sarvam refused our server's request",
+  sarvam_402: "the Sarvam account has no credits left",
+  sarvam_403: "Sarvam refused our server's request",
+  sarvam_429: "Sarvam was getting too many requests",
+  sarvam_500: "Sarvam had a problem",
+  sarvam_502: "Sarvam had a problem",
+  sarvam_503: "Sarvam had a problem",
+  worker_stopped: "our server was interrupted each time it tried",
   job_timeout: "it took too long",
+  unexpected: "something went wrong on our server",
 };
 
 const paused: Record<Schemas["Pause"], string> = {
@@ -213,7 +243,9 @@ export const calls = {
   failed: (job: string, error: string) =>
     `${jobs[job] ?? "A step after the call failed"}: ${jobErrors[error] ?? "an unexpected problem"}.`,
   paused,
-  failureCode: (error: string) => `Code: ${error}`,
+  afterFailure: (job: string) => afterJobs[job],
+  /** Only for a cause that has no words here, so that somebody can still look it up. */
+  failureCode: (error: string) => (Object.hasOwn(jobErrors, error) ? undefined : `Code: ${error}`),
 
   recordingFailed: "The recording could not be played. Reload the page and try again.",
   noRecording: "No recording is saved for this call.",

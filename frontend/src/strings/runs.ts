@@ -24,7 +24,7 @@ const refusals: Record<Schemas["NotCalled"], string> = {
   not_declared: "Our number is not declared for automated calls",
   not_set_up: "No phone number was set up",
   not_allowed: "Phone calls are not switched on for your business",
-  spend_cap: "The spend cap was reached",
+  spend_cap: "The spending limit was reached",
   out_of_credits: "The voice credits ran out",
   refused_by_provider: "The voice service refused the call",
   worker_stopped: "The call could not be prepared",
@@ -118,7 +118,7 @@ export const runs = {
     opening: "Each person first hears",
     cannotDial: (why: string) =>
       `${why} Launching rings nobody's phone: you start each call in the browser and play the person.`,
-    overCap: "These calls could pass the spend cap. Choose fewer people.",
+    overCap: "These calls could cost more than the spending limit allows. Choose fewer people.",
     fixMessage: "Change your message first. The reason is shown there.",
     nobody: "Nobody in this selection can be called.",
     exclusions,
