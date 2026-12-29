@@ -30,8 +30,11 @@ _PRICES = {
 _EMBEDDINGS = "https://api.sarvam.ai/v2/embeddings"
 # Sarvam names no limit for one request, so a long call is sent in parts.
 _TEXTS_PER_REQUEST = 50
-# Doubled once if the answer is cut. 4096 is the most that Sarvam's Starter plan allows.
+# Doubled once if a real answer is cut. 4096 is the most that Sarvam's Starter plan allows.
 _MAX_TOKENS = 2048
+_MAX_ATTEMPTS = 3
+# This many blank characters at the end of a cut answer mean that it ran on.
+_BLANK_END = 40
 # People write to the assistant many seconds apart. An open connection saved about 0.1 s of the
 # next answer (26 Dec 2026).
 _KEEP_OPEN = 90
@@ -160,11 +163,16 @@ class LanguageModels:
         copy worse, so never use it where words are quoted (both measured on 26 Dec 2026).
         """
         ask = partial(self._chat, shape, instructions, data, purpose, penalty)
-        text, finished = await ask(_MAX_TOKENS)
-        if finished == "length":
-            text, finished = await ask(_MAX_TOKENS * 2)
-        if finished == "length":
-            raise ExternalFailure("model_answer_cut")
+        room, attempts = _MAX_TOKENS, 1
+        text, finished = await ask(room)
+        while finished == "length":
+            ran_on = _ends_blank(text)
+            if attempts == _MAX_ATTEMPTS or (room > _MAX_TOKENS and not ran_on):
+                raise ExternalFailure("model_answer_cut")
+            if not ran_on:
+                room = _MAX_TOKENS * 2
+            attempts += 1
+            text, finished = await ask(room)
         if finished != "stop" or text is None:
             raise ExternalFailure("model_did_not_answer")
         try:
@@ -284,6 +292,14 @@ class LanguageModels:
             output_tokens=written,
         )
         return reply
+
+
+def _ends_blank(text: str | None) -> bool:
+    """About 1 in 12 drafts ran on in spaces and line breaks until it was cut (29 Dec 2026).
+
+    More room never helps then, but asking again mostly does.
+    """
+    return text is not None and text != "" and not text[-_BLANK_END:].strip()
 
 
 def _size(*parts: object) -> int:

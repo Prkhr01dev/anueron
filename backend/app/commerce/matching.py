@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.commerce import repository
 from app.commerce.catalogue import find_products, sounding_like
 from app.commerce.models import Product
-from app.core.units import units_in_one
+from app.core.units import is_piece, units_in_one
 from app.evidence.extraction import Heard, ItemMatch
 from app.evidence.models import ReviewReason
 
@@ -28,7 +28,9 @@ async def match_product(session: AsyncSession, heard: Heard) -> ItemMatch:
         return ItemMatch(problem=ReviewReason.SEVERAL_MATCHES)
     [product] = found
     factor = units_in_one(heard.unit, product.unit) if heard.unit else 1
-    clear = heard.unit and factor
+    # "Ten shirts" are ten pieces. Of soap sold by the packet, "ten" may mean bars or packets.
+    # The check of the words then looks for another unit that the model left out.
+    clear = factor if heard.unit else is_piece(product.unit)
     problem = None if clear else ReviewReason.UNIT_UNCLEAR
     return ItemMatch(product.id, product.name, factor, problem)
 

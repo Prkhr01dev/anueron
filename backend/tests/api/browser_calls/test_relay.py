@@ -277,7 +277,7 @@ def test_however_sarvam_leaves_the_call_is_settled(
     assert jobs(db, call_id) == (["fetch_recording"] if reached else [])
 
 
-@pytest.mark.parametrize("problem", ["error", "foreign", "plain", "refuses", "nonsense"])
+@pytest.mark.parametrize("problem", ["credits", "error", "foreign", "plain", "refuses", "nonsense"])
 def test_a_call_sarvam_refuses_costs_nothing(
     api: TestClient,
     owner: Headers,
@@ -287,6 +287,8 @@ def test_a_call_sarvam_refuses_costs_nothing(
     problem: str,
 ) -> None:
     match problem:
+        case "credits":
+            sarvam.errors = {"/url": 402}
         case "error":
             sarvam.errors = {"/url": 500}
         case "foreign":
@@ -300,7 +302,8 @@ def test_a_call_sarvam_refuses_costs_nothing(
     call_id = start(api, playbook, owner)
     with api.websocket_connect(ticket_url(api, call_id, owner)) as socket:
         seen, closed = until_closed(socket)
-    assert (seen, closed.code, closed.reason) == ([], 1011, "unavailable")
+    reason = "no_credits" if problem == "credits" else "unavailable"
+    assert (seen, closed.code, closed.reason) == ([], 1011, reason)
     call = read(db, call_id)
     assert (call.state, call.cost_paise) == (CallState.NOT_REACHED, 0)
     assert jobs(db, call_id) == []

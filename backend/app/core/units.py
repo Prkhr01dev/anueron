@@ -49,6 +49,10 @@ _UNITS_OR_THINGS = _groups(
 )
 # True for every product. How many metres a bolt has, or pieces a set, is for a person to say.
 _HOLDS = (("dozen", "piece", DOZEN), ("kg", "gram", 1000), ("litre", "ml", 1000))
+NOT_PIECES = " ".join(
+    word for unit in _ONLY_UNITS + _UNITS_OR_THINGS if "piece" not in unit for word in sorted(unit)
+)
+"""Every word that counts in something else than single pieces."""
 [_FILLERS] = _groups("और ऐसे ही aur aise hi more other")
 
 
@@ -69,6 +73,10 @@ def units_in_one(said: str, wanted: str) -> int | None:
         ),
         None,
     )
+
+
+def is_piece(unit: str | None) -> bool:
+    return unit is not None and same_unit(unit, "piece")
 
 
 def is_dozen(unit: str | None) -> bool:

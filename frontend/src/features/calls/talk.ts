@@ -6,7 +6,7 @@ import type {
 import { ApiError } from "../../api/errors.ts";
 import { strings } from "../../strings/index.ts";
 import captureUrl from "./capture.worklet.js?url";
-import { endReasonFrom, type EndReason } from "./endReason.ts";
+import { endReasonFrom, microphoneProblem, type EndReason } from "./endReason.ts";
 import { Speaker } from "./playback.ts";
 
 const SAMPLE_RATE = 16_000;
@@ -41,15 +41,12 @@ async function openMicrophoneOnce(): Promise<void> {
   for (const track of stream.getTracks()) track.stop();
 }
 
-/** False when the person or the browser refused. Hanging up does not wait for the question. */
-export async function mayUseMicrophone(signal: AbortSignal): Promise<boolean> {
-  const { promise: hungUp, resolve: hangUp } = Promise.withResolvers<true>();
-  signal.addEventListener("abort", () => hangUp(true), { once: true });
-  const allowed = openMicrophoneOnce().then(
-    () => true,
-    () => false,
-  );
-  return Promise.race([allowed, hungUp]);
+/** Why it cannot be used, or null when it can. Hanging up does not wait for the question. */
+export async function askForMicrophone(signal: AbortSignal): Promise<EndReason | null> {
+  const { promise: hungUp, resolve: hangUp } = Promise.withResolvers<null>();
+  signal.addEventListener("abort", () => hangUp(null), { once: true });
+  const problem = openMicrophoneOnce().then(() => null, microphoneProblem);
+  return Promise.race([problem, hungUp]);
 }
 
 /** Holds one conversation, and lets go of the microphone and the connection however it ends. */
@@ -95,7 +92,8 @@ export async function talk(sdk: SarvamSdk, options: TalkOptions): Promise<EndRea
     // The SDK reports a lost or closed connection nowhere else.
     telemetryCallback: ({ name, properties }) => {
       if (name === "ws_disconnected") {
-        endAfterLastWords(endReasonFrom("reason" in properties ? properties.reason : undefined));
+        const reason = "reason" in properties ? properties.reason : undefined;
+        endAfterLastWords(endReasonFrom(reason, wasConnected));
       }
     },
   });

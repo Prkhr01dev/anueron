@@ -17,6 +17,8 @@ from app.core.quotas import require_room
 from app.core.schemas import IST
 from app.core.transactions import add_first, begin_unique
 
+_CHANGED = "Someone else changed the contacts meanwhile, so nothing was imported. Try again."
+
 
 async def list_contacts(session: AsyncSession, query: ContactFilter) -> Slice[AnyRow]:
     return await repository.contacts(session, query)
@@ -44,7 +46,7 @@ async def import_contacts(
     dry_run: bool,
 ) -> ImportReport:
     phones = {row.data.phone: seal_phone(row.data.phone, settings) for row in sheet.valid}
-    async with begin_unique(session, Conflict("Contacts changed during the import. Try again.")):
+    async with begin_unique(session, Conflict(_CHANGED)):
         hashes = [phone.hash for phone in phones.values()]
         saved = await repository.known_phone_hashes(session, hashes)
         rows, repeated = drop_duplicates(sheet.valid, lambda row: {phones[row.phone].hash}, saved)

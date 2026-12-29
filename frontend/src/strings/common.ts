@@ -93,8 +93,9 @@ export const errors = {
   toList: (label: string) => `Go to ${label}`,
   mayBeDeleted: "The link may be wrong, or it was deleted.",
   changeUnknown:
-    "The server did not answer, so this may or may not have been saved. Reload the page to check before you try again.",
-  unreadable: "The server gave an answer that could not be read. Try again in a moment.",
+    "No clear answer came from the server, so this may or may not have been saved. Reload the page to check before you try again.",
+  unreadable:
+    "The server could not answer properly. It may be restarting. Nothing was changed. Try again in a minute.",
   unexpected: "Something went wrong on this page. Reload it and try again.",
   reference: (requestId: string) => `Request ID: ${requestId}`,
 };

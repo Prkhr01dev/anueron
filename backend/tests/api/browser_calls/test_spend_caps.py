@@ -101,7 +101,7 @@ def test_model_requests_count_towards_every_cap(
     build_other_business(db)
     save(db, UsageEvent(model="test", prompt_version="v1", cost_paise=60_000))
     db.commit()
-    assert "SPEND_CAP_PAISE" in str(refusal(api, playbook, owner))
+    assert "spending limit of this service" in str(refusal(api, playbook, owner))
 
 
 def test_two_businesses_cannot_pass_the_deployments_cap_together(

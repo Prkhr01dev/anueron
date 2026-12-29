@@ -518,6 +518,99 @@ def test_an_amount_that_does_not_fit_the_unit_goes_to_a_person(
     assert warning in proposal.warnings[0]
 
 
+LINEN = {
+    "Double bedsheet": ["डबल बेडशीट", "डबल चादर", "डबल बेड की चादर", "double bed sheet"],
+    "Single bedsheet": ["सिंगल बेडशीट", "सिंगल चादर"],
+    "Cotton saree": ["कॉटन साड़ी", "सूती साड़ी"],
+    "Bath towel": ["तौलिया", "टॉवल", "नहाने का तौलिया", "towel"],
+    "Curtain": ["पर्दा"],
+    "Pillow cover": ["तकिया कवर"],
+}
+OK = ("verified", None)
+
+
+def pieces(name: str, quantity: float, *said: tuple[int, str], **more: object) -> Json:
+    return line(name, quantity, *said, **{"unit": "पीस"} | more)
+
+
+@pytest.mark.parametrize(
+    ("lines", "items", "expected"),
+    [
+        (
+            ["डबल बेडशीट दस पीस… नहीं, डबल बेडशीट बारह पीस कर दो। और बाथ टॉवल बीस पीस।"],
+            [
+                pieces("डबल बेडशीट", 12, (0, "डबल बेडशीट दस पीस… नहीं, डबल बेडशीट बारह पीस")),
+                pieces("बाथ टॉवल", 20, (0, "बाथ टॉवल बीस पीस"), product="Bath towel"),
+            ],
+            [OK, OK],
+        ),
+        (
+            [
+                "डबल बेड शीट 10 पीस",
+                "नहीं, डबल बेड शीट 12 पीस कर दो",
+                "और टॉवल 20 पीस",
+                "A: तो बारह पीस डबल बेडशीट और बीस पीस टॉवल। सही है?",
+                "हाँ, सही है",
+            ],
+            [
+                pieces(
+                    "डबल बेड शीट",
+                    12,
+                    (0, "डबल बेड शीट 10 पीस"),
+                    (1, "नहीं, डबल बेड शीट 12 पीस"),
+                    (3, "बारह पीस डबल बेडशीट"),
+                    (4, "हाँ, सही है"),
+                ),
+                pieces("टॉवल", 20, (2, "टॉवल 20 पीस"), (3, "बीस पीस टॉवल"), (4, "हाँ")),
+            ],
+            [OK, OK],
+        ),
+        # Which bedsheet is for a person. The sarees are clear.
+        (
+            ["मुझे चाहिए 10 साड़ी और 10 बेडशीट"],
+            [
+                pieces("साड़ी", 10, (0, "10 साड़ी"), unit=None),
+                pieces("बेडशीट", 10, (0, "10 बेडशीट"), unit=None, product="Double bedsheet"),
+            ],
+            [OK, ("needs_review", "several_matches")],
+        ),
+        # The first amount, though it was corrected.
+        (
+            ["डबल बेडशीट दस पीस, नहीं, बारह पीस"],
+            [pieces("डबल बेडशीट", 10, (0, "डबल बेडशीट दस पीस"))],
+            [("needs_review", "changed_later")],
+        ),
+        (
+            ["डबल बेडशीट दस पैकेट"],
+            [pieces("डबल बेडशीट", 10, (0, "डबल बेडशीट दस पैकेट"), unit="पैकेट")],
+            [("needs_review", "unit_unclear")],
+        ),
+        # The model left the unit out.
+        (
+            ["डबल बेडशीट दस पैकेट"],
+            [pieces("डबल बेडशीट", 10, (0, "डबल बेडशीट दस"), unit=None)],
+            [("needs_review", "unit_unclear")],
+        ),
+        # Neither the list nor the model knows this name.
+        (
+            ["बाथ टॉवल बीस पीस"],
+            [pieces("बाथ टॉवल", 20, (0, "बाथ टॉवल बीस पीस"))],
+            [("needs_review", "no_match")],
+        ),
+    ],
+)
+def test_goods_sold_by_the_piece(
+    desk: Desk, lines: list[str], items: list[Json], expected: list[tuple[str, str | None]]
+) -> None:
+    with DbSession(desk.engine) as db, db.begin():
+        for name, aliases in LINEN.items():
+            save(db, product(name=name, aliases=aliases, unit="piece"))
+    desk.answers(order(*items))
+    call = desk.call(*(each if each.startswith("A: ") else f"C: {each}" for each in lines))
+    desk.work()
+    assert outcome(desk, call) == expected
+
+
 # The contact's "सर्फ" was written down as another word, as in a real call of 28 Dec 2026.
 TAKEN_OFF = ("C: सर्फ पाँच पैकेट", "C: बर्फ नहीं चाहिए", "A: जी, सर्फ हटा दिया। सही है?", "C: हाँ जी")
 
@@ -653,6 +746,27 @@ def test_a_cut_answer_is_asked_for_once_more_with_room(desk: Desk) -> None:
     desk.work()
     assert [sent["max_tokens"] for sent in desk.sarvam.sent("/chat/completions")] == [2048, 4096]
     assert outcome(desk, call) == [("verified", None)]
+
+
+def test_an_answer_that_runs_on_in_blanks_is_asked_for_twice_more(desk: Desk) -> None:
+    blank = "{" + " \n\t" * 100
+    desk.answers(blank, blank, order(POWDER))
+    desk.sarvam.chat_ends = ["length", "length", "stop"]
+    call = desk.call(*ORDERED)
+    desk.work()
+    # More room would only buy more blanks.
+    sent = [each["max_tokens"] for each in desk.sarvam.sent("/chat/completions")]
+    assert sent == [2048, 2048, 2048]
+    assert outcome(desk, call) == [("verified", None)]
+
+
+def test_blanks_without_end_stop_after_three_requests(desk: Desk) -> None:
+    desk.answers("{" + " " * 100)
+    desk.sarvam.chat_ends = ["length"]
+    desk.call(*ORDERED)
+    desk.work(rounds=3)
+    assert desk.job(EXTRACT).error == "model_answer_cut"
+    assert desk.sarvam.count("/chat/completions") == 3
 
 
 @pytest.mark.parametrize(

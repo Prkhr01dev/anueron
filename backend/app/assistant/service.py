@@ -27,11 +27,10 @@ from app.assistant.schemas import (
     Progress,
     Step,
 )
-from app.calls.spending import Cap
 from app.core.config import Settings
 from app.core.deps import SessionFactory
 from app.core.errors import Conflict, NotFound, Unavailable, found
-from app.core.external import ExternalFailure, OutOfCredits
+from app.core.external import ExternalFailure
 from app.core.ids import new_id
 from app.core.logging import log_event
 from app.core.paging import PageRequest, Slice
@@ -40,9 +39,11 @@ from app.core.roles import Role
 from app.core.text import change_text
 from app.identity.schemas import CurrentUser
 from app.playbooks.drafting import Drafter
+from app.sarvam.causes import NOT_SET_UP, unavailable
 from app.sarvam.chat import LanguageModels
 
 SECONDS = 30
+_WHAT_NOW = "Nothing was saved, and your message is still here. Send it again."
 _CARD: TypeAdapter[Card] = TypeAdapter(Card)
 
 
@@ -72,17 +73,19 @@ class Assistant:
     async def send(self, user: CurrentUser, message: NewMessage) -> AssistantReply:
         """After any error nothing is saved, so the page keeps the text and can send it again."""
         if self._pipeline is None:
-            raise Unavailable("The assistant needs the SARVAM settings listed in .env.example.")
+            raise Unavailable(NOT_SET_UP)
         with self._only_one(user.id) as steps:
             chat_id = await self._chat(user.id, message.chat)
             try:
                 async with asyncio.timeout(SECONDS):
                     turn, outcome = await self._pipeline.answer(user, message, steps.append)
             except TimeoutError:
-                raise Unavailable("The assistant took too long. Send your message again.") from None
+                raise Unavailable(
+                    f"The AI took longer than {SECONDS} seconds, so it was stopped. {_WHAT_NOW}"
+                ) from None
             except ExternalFailure as failure:
                 log_event("assistant.failed", user_id=user.id, error=failure.code)
-                raise _unavailable(failure) from None
+                raise unavailable(failure, "the assistant", _WHAT_NOW) from None
             row = self._row(user.id, message, turn, outcome)
             row.chat_id = chat_id
             async with self._sessions() as session, session.begin():
@@ -193,19 +196,3 @@ def _card(saved: object, role: Role) -> Card | None:
     except ValidationError:
         return None
     return None if isinstance(card, OWNER_CARDS) and role is not Role.OWNER else card
-
-
-def _unavailable(failure: ExternalFailure) -> Unavailable:
-    if failure.code == Cap.DAILY:
-        return Unavailable(
-            "Today's spending limit is reached, so the assistant is paused until tomorrow."
-            " Everything else keeps working."
-        )
-    if failure.code in set(Cap):
-        return Unavailable(
-            "The spending limit for AI is reached, so the assistant is paused. Everything else"
-            " keeps working."
-        )
-    if isinstance(failure, OutOfCredits):
-        return Unavailable("The Sarvam account has no credits left, so the assistant is paused.")
-    return Unavailable("The assistant could not answer now. Send your message again.")
