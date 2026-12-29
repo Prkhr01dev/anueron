@@ -263,6 +263,19 @@ def test_the_number_dialled_selects_the_playbook(
     assert opening(None).status_code == opening("{{number}}").status_code == 404
 
 
+def test_a_playbook_for_both_directions_shows_a_caller_the_way_out(
+    api: TestClient, owner: Headers, publish: Publish
+) -> None:
+    """SECURITY C4: they called us, so they hear how to refuse the recording."""
+    both = publish("both", direction="both")
+    assign(api, owner, OTHER_NUMBER, both)
+    body = {"agent_phone_number": OTHER_NUMBER}
+    opening = api.post(START, headers=AGENT, json=body).json()["opening"]
+    assert opening == spoken_opening(spoken(both), they_called=True)
+    assert opening != spoken_opening(spoken(both))
+    assert "rather not be recorded" in opening
+
+
 @pytest.mark.parametrize("body", [{}, {"agent_phone_number": None}, {"agent_phone_number": ""}])
 @pytest.mark.usefixtures("playbook")
 def test_with_one_line_the_number_is_not_needed(api: TestClient, body: Json) -> None:

@@ -55,7 +55,7 @@ async def brief_agent(session: AsyncSession, settings: Settings, call: StartOfCa
             spec = PlaybookSpec.model_validate(version.spec)
             stock = await stock_note(session, spec, room_for_stock(spec))
     return Briefing(
-        opening=spoken_opening(spec),
+        opening=spoken_opening(spec, they_called=True),
         business=str(business_id),
         manager_phone=manager,
         **agent_variables(spec, stock, has_manager=bool(manager)),

@@ -27,16 +27,19 @@ _FULL_STOP = {Language.HINDI: "।", Language.ENGLISH: "."}
 _GREETING = re.compile(r"^(?:नमस्ते|नमस्कार|hello|hi|namaste)(?: जी| ji)?\s*[,.!।]\s*", re.IGNORECASE)
 
 
-def spoken_opening(spec: PlaybookSpec, message: str | None = None) -> str:
+def spoken_opening(
+    spec: PlaybookSpec, message: str | None = None, *, they_called: bool = False
+) -> str:
     """The exact first words of every call. Callers must speak this, never `spec.opening` alone.
 
     `message` is the owner's own for one run. It can only follow the notice, and it is spoken
-    text: it never reaches the agent's instructions.
+    text: it never reaches the agent's instructions. `they_called` matters for a playbook that
+    works in both directions.
     """
     language = spec.languages[0]
     opening = _GREETING.sub("", spec.opening) or spec.opening
     words = [_NOTICE[language].format(business=spec.business_name), opening]
     if message:
         words.append(message if message[-1] in ".!?।…" else message + _FULL_STOP[language])
-    last = _WAY_OUT if spec.direction is Direction.INBOUND else _PERMISSION
+    last = _WAY_OUT if they_called or spec.direction is Direction.INBOUND else _PERMISSION
     return " ".join([*words, last[language]])
