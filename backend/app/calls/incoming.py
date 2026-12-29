@@ -44,9 +44,23 @@ async def brief_agent(
 ) -> Briefing:
     """Read-only. The call is recorded when it ends, from a signed event."""
     dialled = call.agent_phone_number
-    # A browser call dials no number.
-    if sealed(dialled, settings) is None and (ours := starting.take()):
-        return ours
+    by_phone = sealed(call.user_identifier, settings) is not None
+    our_id = _our_id(call.user_identifier)
+    ours = None
+    if our_id:
+        ours = starting.of(our_id)
+    elif not by_phone:
+        ours = starting.take()
+    log_event(
+        "call.briefed",
+        for_browser=ours is not None,
+        names_call=our_id is not None,
+        by_phone=by_phone,
+        has_number=sealed(dialled, settings) is not None,
+    )
+    # A browser call that is over must not get the briefing of a phone line.
+    if ours or our_id:
+        return found(ours, "Call")
     async with session.begin(), across_businesses(session):
         business_id = found(await _business_answering(session, settings, dialled), NO_PLAYBOOK)
     with acting_for(business_id):
@@ -62,6 +76,13 @@ async def brief_agent(
             spec = spec.model_copy(update={"direction": PlaybookDirection.INBOUND})
             stock = await stock_note(session, spec, room_for_stock(spec))
     return briefing(spec, business_id, stock=stock, manager_phone=manager)
+
+
+def _our_id(identifier: str | None) -> UUID | None:
+    try:
+        return UUID(identifier or "")
+    except ValueError:
+        return None
 
 
 async def business_of(session: AsyncSession, settings: Settings, call: FinishedCall) -> UUID | None:
