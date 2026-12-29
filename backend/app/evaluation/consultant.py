@@ -6,7 +6,7 @@ After a change to the assistant, a new round is written first: the old one was l
 
 import json
 import re
-from collections.abc import Sequence
+from datetime import date
 from hashlib import sha256
 from pathlib import Path
 from typing import Annotated, Self
@@ -16,6 +16,7 @@ from pydantic import Field, TypeAdapter, ValidationError, model_validator
 from app.assistant.choice import Period, Tool
 from app.assistant.wording import NO_DATA, NOT_POSSIBLE, Tongue
 from app.core.schemas import Schema
+from app.evaluation.schemas import ConsultantRound, Measured, WrongReply
 
 ROUNDS = ("consultant", "consultant-2", "consultant-3")
 # In the first round nobody counted the language. Since the second, a reply in another is wrong.
@@ -53,18 +54,11 @@ class Question(Schema):
 class Replies(Schema):
     questions_sha256: str
     commit: str
-    asked_on: str
+    asked_on: date
     model: str
     prompts: list[str]
     cost_paise: int
     replies: dict[str, str]
-
-
-class Measured(Schema):
-    right: int
-    total: int
-    errors: list[str]
-    about: str
 
 
 def questions_file(folder: Path, name: str) -> Path:
@@ -110,9 +104,9 @@ def measured(folder: Path, name: str) -> Measured | str:
         saved = Replies.model_validate_json(replies_file(folder, name).read_bytes())
         questions = read_questions(folder, name)
     except FileNotFoundError:
-        return "run `make eval-consultant`"
+        return "its questions were not asked"
     except (json.JSONDecodeError, ValidationError):
-        return f"{replies_file(folder, name).name} cannot be read"
+        return "its saved replies cannot be read"
     if saved.questions_sha256 != fingerprint(folder, name):
         return "the questions changed after they were asked"
     wrong = [
@@ -123,26 +117,31 @@ def measured(folder: Path, name: str) -> Measured | str:
     return Measured(
         right=len(questions) - len(wrong),
         total=len(questions),
-        errors=[_error(each, saved.replies.get(each.id)) for each in wrong],
-        about=f"`{saved.model}` ({', '.join(saved.prompts)}), asked on {saved.asked_on} at commit "
-        f"`{saved.commit}` for {saved.cost_paise / 100:.2f} rupees",
+        errors=tuple(_wrong_reply(each, saved.replies.get(each.id)) for each in wrong),
+        model=saved.model,
+        prompts=tuple(saved.prompts),
+        asked_on=saved.asked_on,
+        commit=saved.commit,
+        cost_paise=saved.cost_paise,
     )
 
 
-def _error(question: Question, reply: str | None) -> str:
-    wanted = " and ".join(question.shows) or f"to say that it is not known ({question.no_answer})"
-    said = "no reply" if reply is None else " ".join(reply.split())
-    return f"{question.id}, {question.text} Wanted: {wanted}. Reply: {said}"
+def _wrong_reply(question: Question, reply: str | None) -> WrongReply:
+    return WrongReply(
+        id=question.id,
+        question=question.text,
+        wanted=" and ".join(question.shows)
+        or f"to say that it is not known ({question.no_answer})",
+        reply=reply,
+    )
 
 
-def lines(name: str, result: Measured | str) -> Sequence[str]:
-    """One round in the report."""
-    if isinstance(result, str):
-        return [f"**{name}:** not measured, {result}."]
-    title = f"**{name}:** {result.right} of {result.total}"
-    return [
-        title,
-        "",
-        f"- {result.about}",
-        *[f"- {error}" for error in result.errors or ["No errors."]],
-    ]
+def all_rounds(folder: Path) -> tuple[ConsultantRound, ...]:
+    """Newest first."""
+    found = [(number, measured(folder, name)) for number, name in enumerate(ROUNDS, start=1)]
+    return tuple(
+        ConsultantRound(number=number, measured=None, reason=result)
+        if isinstance(result, str)
+        else ConsultantRound(number=number, measured=result, reason=None)
+        for number, result in reversed(found)
+    )

@@ -142,6 +142,8 @@ class Settings(BaseSettings):
     data_dir: Path = REPO_ROOT / "data"
     # Built by `npm run build`. During development Vite serves the screens instead.
     web_dir: Path = REPO_ROOT / "frontend" / "dist"
+    # What was measured about the product itself. Read only, and the same for every business.
+    eval_dir: Path = REPO_ROOT / "eval"
 
     @field_validator("phone_hash_key")
     @classmethod

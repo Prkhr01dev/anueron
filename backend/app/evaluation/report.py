@@ -1,20 +1,44 @@
-"""Writes the report as Markdown. It has no name, no quoted words and no phone number."""
+"""Turns the counts into results, once, and writes them as Markdown.
+
+They have no name of a person, no words from a call, no phone number and no ID of a saved row.
+"""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from math import ceil
 from statistics import median
 
-from app.evaluation import consultant
 from app.evaluation.inputs import Inputs
+from app.evaluation.schemas import (
+    ABOUT,
+    OF_CALLS,
+    OF_SOME_CALLS,
+    About,
+    Accuracy,
+    CallResults,
+    ConsultantRound,
+    Metric,
+    MetricResult,
+    ModelVersion,
+    PlaybookResults,
+    Result,
+    TuningResults,
+)
 from app.evaluation.score import Score
 from app.results.service import RESPONDENTS
 
 # PRD section 10.
 PLANNED_HELD_OUT = 20
+CONSULTANT_TARGET = 18
+LONGEST_SECONDS = 120
+NO_CALLS = "the test calls were not measured"
+BROKEN = "the saved results cannot be read"
 
 
 @dataclass(frozen=True)
-class Results:
+class Compared:
+    """Each call next to its card."""
+
     inputs: Inputs
     scores: Mapping[str, Score]
     """By persona."""
@@ -22,127 +46,217 @@ class Results:
     """The playbook of each persona."""
     unapproved_changes: int
     versions: Sequence[tuple[str, str]]
-    consultant: Mapping[str, consultant.Measured | str]
-    """By round, oldest first: the result, or why there is none."""
 
 
-def write(results: Results) -> str:
-    inputs = results.inputs
+def summarise(compared: Compared) -> CallResults:
+    inputs, playbooks = compared.inputs, compared.playbooks
     held_out, tuning = inputs.splits.held_out, inputs.splits.tuning
-    made = sum(persona in inputs.calls for persona in held_out)
-    dirty = ", with uncommitted changes" if inputs.uncommitted else ""
+    return CallResults(
+        commit=inputs.commit,
+        has_uncommitted_changes=inputs.uncommitted,
+        made=_made(inputs, held_out),
+        listed=len(held_out),
+        planned=PLANNED_HELD_OUT,
+        versions=tuple(ModelVersion(model=model, prompt=p) for model, p in compared.versions),
+        changed_cards=tuple(inputs.changed_cards),
+        results=_results(compared, held_out, OF_CALLS),
+        playbooks=tuple(
+            PlaybookResults(
+                playbook=playbook,
+                results=_results(
+                    compared, [each for each in held_out if playbooks[each] == playbook]
+                ),
+            )
+            for playbook in sorted({playbooks[persona] for persona in held_out})
+        ),
+        errors=_errors(compared, held_out),
+        tuning=TuningResults(
+            made=_made(inputs, tuning),
+            listed=len(tuning),
+            results=_results(compared, tuning),
+            errors=_errors(compared, tuning),
+        )
+        if tuning
+        else None,
+    )
+
+
+def combine(
+    calls: CallResults | None, rounds: tuple[ConsultantRound, ...], *, is_broken: bool = False
+) -> Accuracy:
+    """Every metric of the PRD, also those that nobody measured."""
+    found = {each.metric: each for each in calls.results} if calls else {}
+    found[Metric.CONSULTANT] = _consultant(rounds[0])
+    without = BROKEN if is_broken else NO_CALLS
+    return Accuracy(
+        metrics=tuple(
+            _detail(ABOUT[metric], found.get(metric) or _missing(metric, without))
+            for metric in Metric
+        ),
+        calls=calls,
+        is_calls_file_broken=is_broken,
+        rounds=rounds,
+    )
+
+
+def _detail(about: About, result: Result) -> MetricResult:
+    return MetricResult(**about.model_dump(), **result.model_dump())
+
+
+def _made(inputs: Inputs, personas: Sequence[str]) -> int:
+    return sum(persona in inputs.calls for persona in personas)
+
+
+def _results(
+    compared: Compared, personas: Sequence[str], metrics: Sequence[Metric] = OF_SOME_CALLS
+) -> tuple[Result, ...]:
+    total = sum((compared.scores[persona] for persona in personas), Score())
+    found = {
+        Metric.ORDER_LINES: _share(
+            Metric.ORDER_LINES, total.right_lines, total.lines, 95, "no order line was verified"
+        ),
+        Metric.COVERAGE: _share(
+            Metric.COVERAGE, total.found, total.given, 80, "no value was given"
+        ),
+        Metric.FALSE_VALUES: _none_wanted(Metric.FALSE_VALUES, total.invented),
+        Metric.EVIDENCE: _evidence(compared, total),
+        Metric.UNAPPROVED: _none_wanted(Metric.UNAPPROVED, compared.unapproved_changes),
+        Metric.PROCESSING_TIME: _time(total.seconds),
+    }
+    return tuple(found[metric] for metric in metrics)
+
+
+def _missing(metric: Metric, reason: str) -> Result:
+    return Result(metric=metric, measured=None, is_met=None, reason=reason)
+
+
+def _share(metric: Metric, part: int, whole: int, target: int, empty: str) -> Result:
+    if not whole:
+        return _missing(metric, empty)
+    # Rounded down, so 94.96% never looks like the target of 95%.
+    text = f"{part * 1000 // whole / 10}% ({part} of {whole})"
+    return Result(metric=metric, measured=text, is_met=part * 100 >= target * whole)
+
+
+def _none_wanted(metric: Metric, count: int) -> Result:
+    return Result(metric=metric, measured=str(count), is_met=count == 0)
+
+
+def _evidence(compared: Compared, total: Score) -> Result:
+    by_ear = compared.inputs.by_ear
+    played = [by_ear[value] for value, _ in total.verified if value in by_ear]
+    if len(played) < len(total.verified):
+        reason = f"{len(played)} of {len(total.verified)} clips were played"
+        return _missing(Metric.EVIDENCE, reason)
+    return _share(Metric.EVIDENCE, sum(played), len(played), 95, "no value was verified")
+
+
+def _time(seconds: Sequence[float]) -> Result:
+    if not seconds:
+        return _missing(Metric.PROCESSING_TIME, "no proposals")
+    middle = median(seconds)
+    # Rounded up, so 120.4 seconds never look like the target of 2 minutes.
+    text = f"{ceil(middle)} s ({len(seconds)} calls)"
+    return Result(metric=Metric.PROCESSING_TIME, measured=text, is_met=middle <= LONGEST_SECONDS)
+
+
+def _consultant(newest: ConsultantRound) -> Result:
+    if newest.measured is None:
+        return _missing(Metric.CONSULTANT, newest.reason or "")
+    right, total = newest.measured.right, newest.measured.total
+    return Result(
+        metric=Metric.CONSULTANT,
+        measured=f"{right} of {total}",
+        is_met=right >= CONSULTANT_TARGET,
+    )
+
+
+def _errors(compared: Compared, personas: Sequence[str]) -> tuple[str, ...]:
+    scores = [compared.scores[persona] for persona in personas]
+    found = [error for score in scores for error in score.errors]
+    found += [
+        f"{where}: a verified value is not heard in its clip"
+        for score in scores
+        for value, where in score.verified
+        if compared.inputs.by_ear.get(value) is False
+    ]
+    return tuple(found)
+
+
+def write(accuracy: Accuracy) -> str:
+    calls = accuracy.calls
+    if calls is None:
+        raise ValueError("a report needs measured calls")
+    dirty = ", with uncommitted changes" if calls.has_uncommitted_changes else ""
     parts = [
         "# Evaluation",
         f"**{RESPONDENTS}.** People we know played shopkeepers and customers from persona cards. "
         "These figures show how well Anueron works, and nothing about real demand.",
-        f"- Made by `make eval` at commit `{inputs.commit}`{dirty}",
-        f"- Held-out calls: {made} made, {len(held_out)} listed, {PLANNED_HELD_OUT} planned",
+        f"- Made by `make eval` at commit `{calls.commit}`{dirty}",
+        f"- Held-out calls: {calls.made} made, {calls.listed} listed, {calls.planned} planned",
         "- Models and prompts: "
-        + (", ".join(f"`{model}` ({prompt})" for model, prompt in results.versions) or "none"),
+        + (", ".join(f"`{each.model}` ({each.prompt})" for each in calls.versions) or "none"),
     ]
-    if inputs.changed_cards:
+    if calls.changed_cards:
         parts.append(
-            f"- **Cards edited after their first commit:** {', '.join(inputs.changed_cards)}"
+            f"- **Cards edited after their first commit:** {', '.join(calls.changed_cards)}"
         )
-    parts += ["", "## Held-out calls", "", *_table(results, held_out)]
-    for playbook in sorted({results.playbooks[persona] for persona in held_out}):
-        chosen = [persona for persona in held_out if results.playbooks[persona] == playbook]
-        parts += ["", f"### {playbook}", "", *_table(results, chosen, overall=False)]
-    parts += ["", "## Every error in the held-out calls", "", *_errors(results, held_out)]
-    if tuning:
+    parts += ["", "## Held-out calls", "", *_table(accuracy.metrics)]
+    for each in calls.playbooks:
+        parts += ["", f"### {each.playbook}", "", *_table(_details(each.results))]
+    parts += ["", "## Every error in the held-out calls", "", *_list(calls.errors)]
+    if calls.tuning:
         parts += [
             "",
             "## Tuning calls",
             "",
             "Used while building, so these figures prove nothing.",
             "",
-            *_table(results, tuning, overall=False),
+            *_table(_details(calls.tuning.results)),
             "",
-            *_errors(results, tuning),
+            *_list(calls.tuning.errors),
         ]
-    parts += ["", "## Consultant", "", *_rounds(results)]
-    parts += ["", "## How it is counted", "", *_DEFINITIONS]
+    parts += ["", "## Consultant", ""]
+    parts += [
+        "The older rounds were used to improve the assistant, so they prove nothing about it now.",
+        "",
+    ]
+    parts += [line for each in accuracy.rounds for line in (*_round(each), "")]
+    parts += ["", "## How it is counted", ""]
+    parts += [f"- **{each.title}:** {each.meaning}" for each in ABOUT.values()]
+    parts += ["- Free text cannot be compared by a program. Only whether it was found is counted."]
     return "\n".join(parts) + "\n"
 
 
-_DEFINITIONS = (
-    "- **Order line accuracy:** verified lines whose product, quantity and unit match the card.",
-    "- **Coverage:** verified values among those the card says to give. Each product is one value. "
-    "A wrong value counts here and is listed as an error.",
-    "- **False values:** anything filled in where the card gives nothing, even if it still waits "
-    "for a person.",
-    "- **Evidence accuracy:** needs `by_ear.json` with every verified value; a part is not enough.",
-    "- **Processing time:** from the saved recording to the first proposal. "
-    "Calls without a proposal have none.",
-    "- **Consultant accuracy:** the newest round of 20 fixed questions about a made-up shop, each "
-    "asked once. The older rounds were used to improve the assistant. Right means "
-    "that every expected figure or name stands in the reply. Five have no answer in the records, "
-    "and only saying so is right. A wrong sentence beside a right figure is not noticed.",
-    "- Free text cannot be compared by a program. Only whether it was found is counted.",
-)
+def _details(results: Sequence[Result]) -> list[MetricResult]:
+    return [_detail(ABOUT[each.metric], each) for each in results]
 
 
-def _table(results: Results, personas: Sequence[str], *, overall: bool = True) -> list[str]:
-    total = sum((results.scores[persona] for persona in personas), Score())
-    rows = [
-        ("Order line accuracy", _share(total.right_lines, total.lines), "≥ 95%"),
-        ("Coverage", _share(total.found, total.given), "≥ 80%"),
-        ("False values", str(total.invented), "0"),
-        ("Evidence accuracy", _evidence(results, total), "≥ 95%"),
-        ("Processing time, median", _time(total.seconds), "≤ 2 min"),
+def _table(metrics: Sequence[MetricResult]) -> list[str]:
+    lines = [
+        f"| {each.title} | {each.measured or f'Not measured: {each.reason}'} | {each.target} |"
+        for each in metrics
     ]
-    if overall:
-        rows += [
-            ("Unapproved changes, whole business", str(results.unapproved_changes), "0"),
-            (
-                "Consultant accuracy",
-                _consultant(results.consultant[consultant.ROUNDS[-1]]),
-                "≥ 18 of 20",
-            ),
-        ]
-    lines = [f"| {metric} | {result} | {target} |" for metric, result, target in rows]
     return ["| Metric | Result | Target |", "|---|---|---|", *lines]
 
 
-def _consultant(result: consultant.Measured | str) -> str:
-    if isinstance(result, str):
-        return f"Not measured: {result}"
-    return f"{result.right} of {result.total}"
+def _list(errors: Sequence[str]) -> list[str]:
+    return [f"- {error}" for error in errors] or ["None."]
 
 
-def _rounds(results: Results) -> list[str]:
+def _round(each: ConsultantRound) -> list[str]:
+    result = each.measured
+    if result is None:
+        return [f"**Round {each.number}:** not measured, {each.reason}."]
+    errors = [
+        f"{wrong.id}, {wrong.question} Wanted: {wrong.wanted}. "
+        f"Reply: {'no reply' if wrong.reply is None else ' '.join(wrong.reply.split())}"
+        for wrong in result.errors
+    ]
     return [
-        line
-        for name, result in results.consultant.items()
-        for line in (*consultant.lines(name, result), "")
+        f"**Round {each.number}:** {result.right} of {result.total}",
+        "",
+        f"- `{result.model}` ({', '.join(result.prompts)}), asked on {result.asked_on} at commit "
+        f"`{result.commit}` for {result.cost_paise / 100:.2f} rupees",
+        *[f"- {error}" for error in errors or ["No errors."]],
     ]
-
-
-def _share(part: int, whole: int) -> str:
-    # Rounded down, so 94.96% never looks like the target of 95%.
-    return f"{part * 1000 // whole / 10}% ({part} of {whole})" if whole else "Not measured: none"
-
-
-def _evidence(results: Results, total: Score) -> str:
-    by_ear = results.inputs.by_ear
-    played = [value for value in total.verified if value in by_ear]
-    if len(played) < len(total.verified):
-        return f"Not measured: {len(played)} of {len(total.verified)} clips were played"
-    return _share(sum(by_ear[value] for value in played), len(played))
-
-
-def _time(seconds: Sequence[float]) -> str:
-    if not seconds:
-        return "Not measured: no proposals"
-    return f"{median(seconds):.0f} s ({len(seconds)} calls)"
-
-
-def _errors(results: Results, personas: Sequence[str]) -> list[str]:
-    found = [error for persona in personas for error in results.scores[persona].errors]
-    found += [
-        f"{persona}: the value `{value}` is not heard in its clip"
-        for persona in personas
-        for value in results.scores[persona].verified
-        if results.inputs.by_ear.get(value) is False
-    ]
-    return [f"- {error}" for error in found] or ["None."]

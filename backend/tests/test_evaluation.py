@@ -28,7 +28,9 @@ from app.evaluation.__main__ import evaluate
 from app.evaluation.inputs import Persona, Refused, Splits
 from app.evaluation.report import PLANNED_HELD_OUT
 from app.evaluation.saved import SavedCall
+from app.evaluation.schemas import Metric
 from app.evaluation.score import score
+from app.evaluation.service import read_accuracy
 from app.evidence.models import ReviewReason, ValueEvidence, ValueStatus
 from app.jobs.models import Job, JobStatus
 from app.playbooks.files import read_playbooks
@@ -172,7 +174,7 @@ class Study:
     def refusal(self) -> str:
         with pytest.raises(Refused) as refused:
             self.report()
-        assert not (self.folder / "report.md").exists()
+        assert not list(self.folder.glob("report.*"))
         return str(refused.value)
 
 
@@ -241,10 +243,10 @@ def test_every_mistake_is_counted_and_listed(study: Study) -> None:
     assert set(errors(report)) == {
         "order-1, items: expected 12 packet washing powder 1 kg, not found",
         "order-1, items: found 10 packet washing powder 1 kg (verified), not on the card",
-        "order-1, needed_by: expected 2026-12-22, verified 2026-12-23",
-        "silent-1: the call ended as ended_early",
+        "order-1, needed by: expected 2026-12-22, verified 2026-12-23",
+        "silent-1: the call ended as ended early",
         "silent-1, items: filled (verified), though not given",
-        "feedback-1, cleaning_score: given, but not verified (needs_review: not_sure)",
+        "feedback-1, cleaning score: given, but not verified (needs review: not sure)",
         "order-2: no call was made",
     }
     assert "sentinel" not in report
@@ -256,7 +258,47 @@ def test_a_value_not_heard_in_its_clip_is_an_error(study: Study) -> None:
     study.write("by_ear.json", {str(values[0]): True, str(values[1]): False})
     report = study.report()
     assert row(report, "Evidence accuracy") == "50.0% (1 of 2)"
-    assert f"order-1: the value `{values[1]}` is not heard in its clip" in errors(report)
+    assert "order-1, items: a verified value is not heard in its clip" in errors(report)
+    assert str(values[1]) not in report
+
+
+def test_the_app_shows_exactly_what_the_report_says(study: Study) -> None:
+    study.cards({"order-1": CARD, "order-2": CARD}, tuning={"order-3": CARD})
+    study.lines(study.call("order-1"), (POWDER, 10), (SOAP, 5))
+    study.lines(study.call("order-3"), (POWDER, 12), (SOAP, 5))
+    report = study.report()
+    shown = read_accuracy(study.folder)
+    assert [each.title for each in shown.metrics] == [
+        line.split(" | ")[0].removeprefix("| ")
+        for line in report.split("## Held-out calls\n\n")[1].split("\n\n")[0].splitlines()[2:]
+    ]
+    assert len(shown.metrics) == len(Metric)
+    for each in shown.metrics:
+        assert row(report, each.title) == (each.measured or f"Not measured: {each.reason}")
+    assert shown.calls is not None
+    assert list(shown.calls.errors) == errors(report)
+    assert (shown.calls.made, shown.calls.listed) == (1, 2)
+    assert shown.calls.tuning is not None
+    assert shown.calls.tuning.results[0].measured == "100.0% (2 of 2)"
+    # Its own files are no change to the program.
+    study.commit()
+    assert "uncommitted" not in study.report()
+
+
+@pytest.mark.parametrize(
+    ("seconds", "shown", "is_met"), [(120, "120", True), (120.4, "121", False)]
+)
+def test_two_minutes_are_met_only_when_they_are(
+    study: Study, seconds: float, shown: str, is_met: bool
+) -> None:
+    study.cards({"order-1": CARD})
+    call = study.call("order-1")
+    fetched = Job(kind=FETCH_RECORDING, subject_id=call, status=JobStatus.DONE, last_run_at=NOON)
+    save(study.db, fetched)
+    ready = NOON + timedelta(seconds=seconds)
+    save(study.db, new_proposal(call, ProposalStatus.READY, created_at=ready))
+    assert row(study.report(), "Processing time") == f"{shown} s (1 calls)"
+    assert read_accuracy(study.folder).metrics[-1].is_met is is_met
 
 
 def test_a_line_too_many_is_a_false_value(study: Study) -> None:
@@ -295,7 +337,7 @@ def test_stock_that_a_person_typed_in_is_not_an_unapproved_change(study: Study) 
     save(study.db, arrived)
     study.cards({"order-1": CARD})
     study.call("order-1")
-    assert row(study.report(), "Unapproved changes, whole business") == "0"
+    assert row(study.report(), "Unapproved changes") == "0"
 
 
 def test_an_order_and_stock_that_nobody_approved_are_counted(study: Study) -> None:
@@ -406,6 +448,7 @@ def test_a_refusal_keeps_the_last_report(study: Study) -> None:
     with pytest.raises(Refused):
         study.report()
     assert (study.folder / "report.md").read_text() == before
+    assert read_accuracy(study.folder).calls is not None
 
 
 def test_the_cards_of_the_project_fit_its_playbooks_and_products() -> None:

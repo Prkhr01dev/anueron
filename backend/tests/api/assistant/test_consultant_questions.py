@@ -12,16 +12,15 @@ from app.assistant.wording import NO_DATA, NO_MONEY, Tongue
 from app.core.config import REPO_ROOT
 from app.evaluation.consultant import (
     ROUNDS,
-    Measured,
     Question,
     fingerprint,
     is_right,
-    lines,
     measured,
     questions_file,
     read_questions,
     replies_file,
 )
+from app.evaluation.schemas import Measured
 from tests.api.assistant.conftest import Say, asked
 from tests.api.assistant.consultant_shop import ConsultantShop
 from tests.api.conftest import DATA, Headers
@@ -114,7 +113,7 @@ def test_the_result_counts_errors_and_goes_stale(tmp_path: Path) -> None:
     first, last = FIXED[name][0], FIXED[name][-1]
     kept = [first.model_dump(mode="json"), last.model_dump(mode="json")]
     questions_file(tmp_path, name).write_text(json.dumps(kept))
-    assert measured(tmp_path, name) == "run `make eval-consultant`"
+    assert measured(tmp_path, name) == "its questions were not asked"
     saved: dict[str, Any] = {
         "questions_sha256": fingerprint(tmp_path, name),
         "commit": "abc",
@@ -129,12 +128,11 @@ def test_the_result_counts_errors_and_goes_stale(tmp_path: Path) -> None:
     assert isinstance(result, Measured)
     assert (result.right, result.total) == (1, 2)
     [error] = result.errors
-    assert "Reply: no reply" in error
-    assert lines(name, result)[0] == "**consultant:** 1 of 2"
+    assert (error.question, error.reply) == (first.text, None)
     questions_file(tmp_path, name).write_text(json.dumps(kept[:1]))
     assert measured(tmp_path, name) == "the questions changed after they were asked"
     replies_file(tmp_path, name).write_text("{")
-    assert measured(tmp_path, name) == "consultant-replies.json cannot be read"
+    assert measured(tmp_path, name) == "its saved replies cannot be read"
 
 
 def test_a_reply_in_another_language_is_wrong_since_the_second_round() -> None:
