@@ -129,7 +129,7 @@ def test_the_browser_sees_our_id_instead_of_sarvams() -> None:
 def test_every_call_starts_with_the_notice_and_the_playbook(spec: PlaybookSpec) -> None:
     start = json.loads(start_message(spec, new_id()))
     assert start["initial_bot_message"] == spoken_opening(spec)
-    notice = f"नमस्ते! मैं {spec.business_name} का AI असिस्टेंट हूँ, कॉल रिकॉर्ड हो रही है।"
+    notice = f"हेलो! मैं शुभ, {spec.business_name} का AI असिस्टेंट बोल रहा हूँ। नमस्ते। यह कॉल रिकॉर्ड"
     assert start["initial_bot_message"].startswith(notice)
     assert start["initial_language_name"] == "Hindi"
     variables = start["agent_variables"]
@@ -247,7 +247,7 @@ def test_someone_we_call_is_asked_and_someone_who_calls_is_shown_the_way_out() -
     """SECURITY C4, for both directions and both languages."""
     [spec, *_] = SPECS.values()
     for languages, ask, way_out in (
-        ([Language.HINDI], "अभी बात कर सकते हैं?", "रिकॉर्डिंग ठीक न लगे तो बता दीजिए"),
+        ([Language.HINDI], "अभी बात कर सकते हैं?", "न चाहें तो बता दीजिए"),
         ([Language.ENGLISH], "Is now a good time?", "rather not be recorded"),
     ):
         for direction in Direction:
@@ -260,10 +260,10 @@ def test_someone_we_call_is_asked_and_someone_who_calls_is_shown_the_way_out() -
 @pytest.mark.parametrize(
     ("opening", "spoken"),
     [
-        ("नमस्ते। बस यह पूछना था कि सब ठीक है।", "रही है। बस यह पूछना था कि सब ठीक है। "),
-        ("नमस्ते जी, एक बात पूछनी थी।", "रही है। एक बात पूछनी थी। "),
-        ("नमस्ते", "रही है। नमस्ते "),
-        ("Hindi में बात करेंगे।", "रही है। Hindi में बात करेंगे। "),
+        ("नमस्ते। बस यह पूछना था कि सब ठीक है।", " बस यह पूछना था कि सब ठीक है।"),
+        ("नमस्ते जी, एक बात पूछनी थी।", " एक बात पूछनी थी।"),
+        ("नमस्ते", " नमस्ते"),
+        ("Hindi में बात करेंगे।", " Hindi में बात करेंगे।"),
     ],
 )
 def test_the_playbook_does_not_greet_a_second_time(opening: str, spoken: str) -> None:

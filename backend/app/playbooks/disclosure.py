@@ -8,10 +8,17 @@ import re
 from app.core.language import Language
 from app.playbooks.spec import Direction, PlaybookSpec
 
-# The Hindi lines name no gender, because the voice is chosen in Sarvam's dashboard.
+# The agent has the name of its voice in Sarvam's dashboard, Shubh, and speaks as a man (DEPLOYMENT,
+# "How the agent talks and sounds"). Another voice needs another name here.
 _NOTICE = {
-    Language.HINDI: "नमस्ते! मैं {business} का AI असिस्टेंट हूँ, कॉल रिकॉर्ड हो रही है।",
-    Language.ENGLISH: "Hello! I'm the AI assistant for {business}, and this call is recorded.",
+    Language.HINDI: (
+        "हेलो! मैं शुभ, {business} का AI असिस्टेंट बोल रहा हूँ। नमस्ते। "
+        "यह कॉल रिकॉर्ड की जा रही है, ताकि बात सही लिखी जाए।"
+    ),
+    Language.ENGLISH: (
+        "Hello! This is Shubh, the AI assistant for {business}. "
+        "This call is recorded, so that we write everything down correctly."
+    ),
 }
 _PERMISSION = {
     Language.HINDI: "अभी बात कर सकते हैं?",
@@ -19,8 +26,8 @@ _PERMISSION = {
 }
 # Someone who called us is not asked whether they want to talk, only shown the way out.
 _WAY_OUT = {
-    Language.HINDI: "रिकॉर्डिंग ठीक न लगे तो बता दीजिए। क्या मदद करूँ?",
-    Language.ENGLISH: "If you'd rather not be recorded, say so. How can I help?",
+    Language.HINDI: "न चाहें तो बता दीजिए।",
+    Language.ENGLISH: "If you'd rather not be recorded, say so.",
 }
 _FULL_STOP = {Language.HINDI: "।", Language.ENGLISH: "."}
 # The notice has just greeted. Older playbooks and some drafts greet once more.
@@ -38,8 +45,11 @@ def spoken_opening(
     """
     language = spec.languages[0]
     opening = _GREETING.sub("", spec.opening) or spec.opening
-    words = [_NOTICE[language].format(business=spec.business_name), opening]
+    notice = _NOTICE[language].format(business=spec.business_name)
+    said = [opening]
     if message:
-        words.append(message if message[-1] in ".!?।…" else message + _FULL_STOP[language])
-    last = _WAY_OUT if they_called or spec.direction is Direction.INBOUND else _PERMISSION
-    return " ".join([*words, last[language]])
+        said.append(message if message[-1] in ".!?।…" else message + _FULL_STOP[language])
+    if they_called or spec.direction is Direction.INBOUND:
+        # Right after the recording it is about. They speak next, so what they can do is last.
+        return " ".join([notice, _WAY_OUT[language], *said])
+    return " ".join([notice, *said, _PERMISSION[language]])
