@@ -191,9 +191,20 @@ def _matches(products: Sequence[Product], spoken_names: Sequence[str]) -> list[l
 
 
 def _matching(named: Sequence[tuple[Product, set[str]]], wanted: str) -> list[Product]:
-    """An exact name or alias, also in the plural, or else every name with all the words said."""
+    """An exact name or alias, also spaced otherwise or in the plural.
+
+    Without one, every name with all the words said.
+    """
     if exact := [item for item, names in named if wanted in names]:
         return exact
+    # Speech recognition writes "bedsheet" and "bed sheet" alike.
+    joined = wanted.replace(" ", "")
+    if joined and (
+        spaced := [
+            item for item, names in named if any(name.replace(" ", "") == joined for name in names)
+        ]
+    ):
+        return spaced
     words = [word_forms(word) for word in wanted.split()]
     if not words:
         return []
