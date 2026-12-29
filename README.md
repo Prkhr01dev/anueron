@@ -33,6 +33,8 @@
 
 ## Try it
 
+**[Watch the demo video on X](https://x.com/Simplifytrend_s/status/2137923276387258595).**
+
 **Live: [anueron-app.amplify.app](https://anueron-app.amplify.app).** The [landing page](https://anueron.amplify.app) shows one order through the day, without an account. It needs no shared login:
 
 1. **Create an account.** There is no email to verify.
@@ -208,7 +210,7 @@ The full rules are in [SECURITY.md](docs/SECURITY.md). What only a real call can
 | Daily summary, consultant and Excel export | 28 Dec | ✅ Built |
 | Evaluation | 28 Dec | 🟨 [Persona cards](eval/README.md), the report command and the accuracy page are ready. The calls are not made yet. The consultant's 20 questions were asked |
 | Demo by private link | 28 Dec | 🟨 Built. It opens once calls are shared with the callers' consent |
-| Demo video and submission | 29 Dec | 🟨 The video is recorded |
+| Demo video and submission | 29 Dec | 🟨 [The video is out](https://x.com/Simplifytrend_s/status/2137923276387258595) |
 
 ## Run it locally
 
