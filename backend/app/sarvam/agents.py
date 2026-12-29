@@ -28,6 +28,24 @@ _SARVAM_HOST = re.compile(r"(?:[a-z0-9-]+\.)*sarvam\.ai")
 _PAGE, _MAX_PAGES = 100, 10
 MOST_LISTED = _PAGE * _MAX_PAGES
 
+# The names in a request to ring someone, and the usual reasons to refuse one.
+_REFUSAL_WORDS = re.compile(
+    r"""\b(?:
+    app_config | app_id | app_version | connection_config | connection_id | agent_phone_number
+    | agent_variables | app_overrides | initial_bot_message | initial_language_name
+    | user_config | user_phone_number | webhook_config | url | metadata | opening | business
+    | goal | questions | hand_over_when | hand_over_how | languages | manager_phone | agent
+    | version | connection | variable | variables | language | webhook | phone | number
+    | deployment | campaign | provider | telephony | outbound | inbound | credits | balance
+    | plan | kyc | concurrency | invalid | missing | required | unknown | unsupported
+    | undefined | unexpected | extra | allowed | permitted | supported | found | exist
+    | exists | inactive | disabled | expired | blocked | verified | verification | format
+    | match | length | long | short | empty | string | integer | type | limit | exceeded | not
+    | dnd
+    )\b""",
+    re.VERBOSE,
+)
+
 Connect = Callable[[str], Awaitable[ClientConnection]]
 
 
@@ -217,9 +235,13 @@ class VoiceAgents:
         }
         try:
             with external_errors():
-                reply = await self._http.post(
-                    f"{_API}/outbounds/v1/{workspace}/outbounds", json=request
-                )
+                try:
+                    reply = await self._http.post(
+                        f"{_API}/outbounds/v1/{workspace}/outbounds", json=request
+                    )
+                except httpx.HTTPStatusError as error:
+                    await _log_refusal(error.response)
+                    raise
         except ExternalFailure as failure:
             raise _dialling_failure(failure) from None
         try:
@@ -258,6 +280,20 @@ class VoiceAgents:
                 return listed
         log_event("sarvam.list_cut", what=what, count=len(listed))
         return listed
+
+
+async def _log_refusal(response: httpx.Response) -> None:
+    """Which part of the request Sarvam names. Its text may quote a phone number (SECURITY D3), so
+    only words from our own list are kept."""
+    try:
+        said = (await response.aread()).decode(errors="replace").lower()
+    except httpx.HTTPError:
+        return
+    log_event(
+        "sarvam.call_refused",
+        status=response.status_code,
+        about=",".join(dict.fromkeys(_REFUSAL_WORDS.findall(said))) or "nothing_known",
+    )
 
 
 def _dialling_failure(failure: ExternalFailure) -> ExternalFailure:

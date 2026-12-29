@@ -201,6 +201,31 @@ def test_a_clear_refusal_ends_the_call(
     assert runs.get(run["id"])["state"] == "finished"
 
 
+def test_the_log_says_what_was_refused_and_never_quotes_it(
+    runs: Runs,
+    add_person: AddPerson,
+    work: Work,
+    db: DbSession,
+    sarvam: FakeSarvam,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    add_person()
+    person = db.scalars(select(Contact)).one()
+    phone = open_phone(person.phone_encrypted, person.phone_hash, settings)
+    details = f"user_config.user_phone_number: Invalid format `{phone}` of Kamla Textiles"
+    answer = httpx.Response(422, json={"error": {"data": {"details": details}}})
+    monkeypatch.setattr(sarvam, "_voice_agents", lambda _: answer)
+    runs.launch()
+    with caplog.at_level(logging.DEBUG):
+        work()
+    [line] = [text for text in caplog.messages if text.startswith("sarvam.call_refused")]
+    assert line.endswith("status=422 about=user_config,user_phone_number,invalid,format")
+    assert phone not in caplog.text
+    assert "kamla" not in caplog.text.lower()
+
+
 def test_without_credits_the_other_calls_wait(
     runs: Runs,
     add_person: AddPerson,
