@@ -809,8 +809,10 @@ def test_an_answer_that_runs_on_in_blanks_is_asked_for_twice_more(desk: Desk) ->
     call = desk.call(*ORDERED)
     desk.work()
     # More room would only buy more blanks.
-    sent = [each["max_tokens"] for each in desk.sarvam.sent("/chat/completions")]
-    assert sent == [2048, 2048, 2048]
+    sent = desk.sarvam.sent("/chat/completions")
+    assert [each["max_tokens"] for each in sent] == [2048, 2048, 2048]
+    # Asking in the same way often ends the same way, so the last one is held back from repeating.
+    assert [each["frequency_penalty"] for each in sent] == [0, 0, 0.3]
     assert outcome(desk, call) == [("verified", None)]
 
 
