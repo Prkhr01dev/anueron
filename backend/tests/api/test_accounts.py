@@ -184,7 +184,11 @@ def test_an_owner_removed_mid_request_cannot_grant_access(
             response = api.patch(f"{USERS}/{friend}", headers=owner, json={"role": "owner"})
         return response
 
-    waiting = text("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'")
+    # Only in this database: other tests may run on the same server.
+    waiting = text(
+        "SELECT count(*) FROM pg_stat_activity "
+        "WHERE wait_event_type = 'Lock' AND datname = current_database()"
+    )
     with ThreadPoolExecutor(1) as pool, sync_engine.connect() as watcher:
         with DbSession(sync_engine) as session, session.begin():
             session.get_one(User, me, with_for_update=True).is_active = False
