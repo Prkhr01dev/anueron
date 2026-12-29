@@ -29,8 +29,8 @@ void main() {
   float i = bar, part = (bar + .5) / count, far = abs(part - .5) * 2.;
   float up = ease(rise * 1.7 - far * .7);                      // comes in from the middle outward
   float down = ease(fold * 1.6 - (1. - part) * .6);             // lies down from the far end
-  float gap = 2. * size.x / count, wide = gap * .41;
-  float x = (i + .5) * gap - size.x;
+  float ends = size.x - .09, gap = 2. * ends / count, wide = gap * .41;
+  float x = (i + .5) * gap - ends;
   float near = exp(-pow((x - hand) / .42, 2.)) * (1. - down);
   float edge = smoothstep(0., .16, min(part, 1. - part));
   float tall = mix(.02, (.16 + .74 * swell(i)) * mix(.45, 1., edge) + near * .1, up * (1. - down));
@@ -47,7 +47,7 @@ void main() {
   here.z += .16 * sin(i * .31 + time * .25);
   place = here;
   along = here.y / max(tall, .05);
-  order = up * (1. - smoothstep(.82, 1., down)) * smoothstep(0., .05, min(part, 1. - part) + .012);
+  order = up * (1. - smoothstep(.82, 1., down));
   float w = 1. - here.z / 7.;
   gl_Position = vec4(here.x / size.x, here.y / size.y, -here.z * .2, w);
 }`;
@@ -201,7 +201,8 @@ export function glass(canvas) {
   if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
     const hero = canvas.closest(".sky");
     hero.addEventListener("pointermove", (e) => {
-      const to = (e.clientX / innerWidth * 2 - 1) * wide;
+      const { left, width } = canvas.getBoundingClientRect();
+      const to = ((e.clientX - left) / width * 2 - 1) * wide;
       if (pull.hand[2] === 9) pull.hand[0] = to;
       pull.hand[2] = to;
     });
