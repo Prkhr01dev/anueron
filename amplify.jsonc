@@ -5,7 +5,7 @@
     "install": "true",
     // The file's checksum goes into its address. Amplify lets a browser show an old copy once more,
     // and a new page with the old styles looks broken.
-    "build": "rm -rf site && mkdir site && cp -R design/landing/. site/ && for f in styles.css app.js contact.js; do sed -i.old \"s|\\\"$f\\\"|\\\"$f?$(cksum < site/$f | cut -d' ' -f1)\\\"|\" site/*.html; done && rm site/*.old",
+    "build": "rm -rf site && mkdir site && cp -R design/landing/. site/ && sed -i.old \"s|glass.js|glass.js?$(cksum < site/glass.js | cut -d' ' -f1)|\" site/app.js && for f in styles.css app.js contact.js; do sed -i.old \"s|\\\"$f\\\"|\\\"$f?$(cksum < site/$f | cut -d' ' -f1)\\\"|\" site/*.html; done && rm site/*.old",
     "output_directory": "site"
   },
   // Short addresses, and our own page for anything unknown.

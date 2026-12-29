@@ -55,6 +55,11 @@ h1{font:400 clamp(3.1rem,8.6vw,6.5rem)/.98 var(--serif);letter-spacing:-.035em}
 
 /* Hero voice: speaks for four seconds, then settles into the line that leads down the page */
 .voice{position:relative;margin-top:clamp(2.25rem,5vw,3.5rem);height:72px}
+/* In glass it is as wide as the window and taller. It lies over the line it will become. */
+.glass{display:none}
+.voice.lit{height:clamp(190px,30svh,300px);margin-top:clamp(1.5rem,3vw,2.25rem)}
+.voice.lit .strip{display:none}
+.lit .glass{display:block;position:absolute;z-index:1;left:50%;top:0;width:100vw;height:100%;translate:-50%;pointer-events:none}
 .voice .strip{height:100%}
 .voice::before{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;border-radius:2px;background:linear-gradient(90deg,var(--indigo),rgb(43 43 184/.12))}
 .voice .base{display:none}
@@ -220,6 +225,17 @@ footer :focus-visible{outline-color:var(--violet)}
 /* Motion: sections arrive once, and only when the script is there to bring them in */
 .reveal{opacity:0;transform:translateY(18px);filter:blur(6px);transition:opacity .6s var(--out),transform .6s var(--out),filter .6s var(--out);transition-delay:var(--wait,0ms)}
 .reveal.in{opacity:1;transform:none;filter:none}
+.reveal:is(.h,.end){transform:translateY(34px)}.reveal.in:is(.h,.end){transform:none}
+/* The hero comes in as one wave: the title leads, line by line, and the rest follows with less */
+.line{display:block}.line>span,.lead>span{display:inline-block}
+@media(prefers-reduced-motion:no-preference){
+  .line>span{animation:arrive .9s var(--out) backwards}
+  .line+.line>span{animation-delay:.1s}
+  .lead>span{animation:arrive .7s var(--out) .24s backwards;--from:14px}
+  .cta .btn{animation:arrive .6s var(--out) .34s backwards;--from:10px}
+  .cta .btn+.btn{animation-delay:.4s}
+}
+@keyframes arrive{from{opacity:0;transform:translateY(var(--from,38px));filter:blur(6px)}}
 /* Parallax runs off the main thread; browsers without scroll timelines simply stay still */
 @media(prefers-reduced-motion:no-preference){@supports(animation-timeline:scroll()){
   .glow{animation:drift linear both;animation-timeline:scroll();animation-range:0 900px}
