@@ -1,3 +1,4 @@
+from math import isfinite
 from typing import Self
 from uuid import UUID
 
@@ -59,6 +60,8 @@ class LineItem(Schema):
         if self.quantity is None or self.factor is None:
             return None
         amount = round(self.quantity * self.factor, 6)
+        if not isfinite(amount):
+            return None
         return int(amount) if amount.is_integer() else amount
 
     @property

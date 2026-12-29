@@ -21,6 +21,10 @@ MOST_PRODUCTS = 100
 # Tried in this order until the list fits. The names a caller may use go before whole products do.
 _ALIASES = (3, 1, 0)
 
+# Sarvam puts variables where a text has {{name}}, and one of them is the manager's number. A name
+# from a file must never read like one (SECURITY C12).
+_NO_BRACES = str.maketrans("", "", "{}")
+
 _GOODS = read_prompt("goods.v2")
 _NO_GOODS = read_prompt("goods_none.v1")
 # Which of the two holds is for the code to say. Told both, a model has to guess.
@@ -92,9 +96,11 @@ def _note(shown: Sequence[Product], most_aliases: int, total: int) -> str:
     is_whole = len(shown) == total and all(
         len(product.aliases or []) <= most_aliases for product in shown
     )
+    in_stock = _listed([p for p in shown if p.available > 0], most_aliases)
+    out = _listed([p for p in shown if p.available == 0], most_aliases)
     return _GOODS.text.strip().format(
-        in_stock=_listed([p for p in shown if p.available > 0], most_aliases),
-        out=_listed([p for p in shown if p.available == 0], most_aliases),
+        in_stock=in_stock.translate(_NO_BRACES),
+        out=out.translate(_NO_BRACES),
         missing=_ALL if is_whole else _NOT_ALL,
     )
 

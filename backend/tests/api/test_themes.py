@@ -211,8 +211,21 @@ def test_a_day_is_a_day_in_india(survey: Survey) -> None:
         [theme("Smell, 3 people", 1, 2)],
         [theme("Smell, ३ लोग", 1, 2)],
         [{"label": "Smell", "answers": ["a1", "a2"], "count": 2}],
+        [theme("Refund at pay.example", 1, 2)],
+        [theme("<b>Smell</b>", 1, 2)],
+        [theme("Smell \u202egnorts oot", 1, 2)],
     ],
-    ids=["unknown", "in-two-themes", "twice", "digit", "hindi-digit", "own-count"],
+    ids=[
+        "unknown",
+        "in-two-themes",
+        "twice",
+        "digit",
+        "hindi-digit",
+        "own-count",
+        "web-address",
+        "markup",
+        "hidden-character",
+    ],
 )
 def test_a_wrong_reply_is_never_shown(
     survey: Survey, api: TestClient, manager: Headers, reply: list[Json]

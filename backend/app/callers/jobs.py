@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import StringConstraints
+from pydantic import AfterValidator, StringConstraints
 from sqlalchemy import exists, select
 
 from app.callers.models import Named, SaidName
@@ -22,6 +22,7 @@ from app.core.external import ExternalFailure
 from app.core.logging import log_event
 from app.core.prompts import Prompt, read_prompt
 from app.core.schemas import IST
+from app.core.text import tidy
 from app.evidence.checks import quote_matches
 from app.evidence.extraction import call_data, line_ids
 from app.jobs.runner import JobKind
@@ -34,7 +35,10 @@ class _Said(StrictShape):
     # Asked for first. A model that must say whose name it is stops handing over other people's.
     whose: Literal["their_own", "someone_else", "told_to_write", "nobody"]
     line: Annotated[str, StringConstraints(pattern=r"^(u\d{1,6})?$")]
-    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
+    # On one line, because `quote_matches` looks for each line of a quote by itself.
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=80), AfterValidator(tidy)
+    ]
 
 
 class _Answer(StrictShape):
