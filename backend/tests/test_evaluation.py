@@ -24,8 +24,8 @@ from app.core.config import REPO_ROOT
 from app.core.deps import SessionFactory
 from app.core.schemas import IST
 from app.core.tenancy import acting_for
-from app.evaluation.__main__ import evaluate
-from app.evaluation.inputs import Persona, Refused, Splits
+from app.evaluation.__main__ import evaluate, main
+from app.evaluation.inputs import Persona, Refused, Splits, read_inputs
 from app.evaluation.report import PLANNED_HELD_OUT
 from app.evaluation.saved import SavedCall
 from app.evaluation.schemas import Metric
@@ -169,7 +169,8 @@ class Study:
         self.db.commit()
         self.write("calls.json", {name: str(call) for name, call in self.calls.items()})
         with acting_for(BUSINESS_ID):
-            return asyncio.run(evaluate(self.sessions, self.folder)).read_text()
+            inputs = read_inputs(self.folder)
+            return asyncio.run(evaluate(self.sessions, self.folder, inputs)).read_text()
 
     def refusal(self) -> str:
         with pytest.raises(Refused) as refused:
@@ -358,6 +359,35 @@ def test_an_order_and_stock_that_nobody_approved_are_counted(study: Study) -> No
 
 def test_without_any_files_nothing_is_reported(study: Study) -> None:
     assert study.refusal() == "splits.json is missing."
+
+
+def test_before_the_first_call_the_report_says_that_nothing_was_measured(
+    study: Study, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`make eval` itself, which then needs neither a database nor settings."""
+    study.cards({"order-1": CARD, "order-2": CARD}, tuning={"order-3": CARD})
+    monkeypatch.setattr("app.evaluation.__main__.load_settings", pytest.fail)
+    monkeypatch.setattr("sys.argv", ["evaluation", "--directory", str(study.folder)])
+    asyncio.run(main())
+    assert "without any test call" in capsys.readouterr().out
+    report = (study.folder / "report.md").read_text()
+    shown = read_accuracy(study.folder)
+    assert (len(shown.metrics), shown.calls) == (len(Metric), None)
+    for each in shown.metrics:
+        assert each.measured is None
+        assert row(report, each.title) == f"Not measured: {each.reason}"
+    assert "0 made, 2 listed, 20 planned" in report
+    assert not (study.folder / "report.json").exists()
+
+
+def test_a_measured_result_is_never_replaced_by_an_empty_one(study: Study) -> None:
+    study.cards({"order-1": CARD})
+    study.call("order-1")
+    before = study.report()
+    (study.folder / "calls.json").unlink()
+    with pytest.raises(Refused, match=r"holds measured calls, but calls\.json is missing"):
+        read_inputs(study.folder)
+    assert (study.folder / "report.md").read_text() == before
 
 
 def test_without_a_held_out_call_nothing_is_reported(study: Study) -> None:

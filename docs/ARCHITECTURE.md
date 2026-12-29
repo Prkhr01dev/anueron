@@ -500,7 +500,7 @@ When a release stops the worker, it takes no new job and gives those that run 25
 
 Logs carry request, call and job IDs, never phone numbers or transcripts. `usage_events` records each paid model request. Its highest possible cost is saved before the request, corrected afterwards, and counts towards the spend cap. `audit_events` records who published, launched, approved, edited or declined.
 
-`make eval` compares results with persona cards and writes `eval/report.md`: PRD metrics per playbook, every error, model and prompt versions, and commit hash. Held-out calls are fixed in a committed file before tuning.
+`make eval` compares results with persona cards and writes `eval/report.md`: PRD metrics per playbook, every error, model and prompt versions, and commit hash. Held-out calls are fixed in a committed file before tuning. Before the first call it needs no database and writes a report in which every metric of the calls says "Not measured", and no `report.json`.
 
 The results are computed once. `make eval` saves them as `eval/report.json` too, and `GET /accuracy` reads that file and the consultant's rounds from the image. Both the report and the page come from `combine` in `app/evaluation/report.py`. No file means "Not measured yet"; a file that cannot be read is said to be so, and logged as `evaluation.unreadable`.
 
